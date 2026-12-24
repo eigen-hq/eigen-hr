@@ -4,6 +4,7 @@
 package ops
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -20,6 +21,7 @@ import (
 	"github.com/eigen-hq/eigen-hr/internal/law"
 	"github.com/eigen-hq/eigen-kit/app"
 	"github.com/eigen-hq/eigen-kit/fault"
+	"github.com/eigen-hq/eigen-kit/mail"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/who"
@@ -31,7 +33,8 @@ type HR struct {
 	k *app.Kit
 	// Clock is the moment the app works at; the example has its own.
 	Clock func() time.Time
-	met   sync.Map // who has an entry for sure
+	met   sync.Map   // who has an entry for sure
+	reads sync.Mutex // one at a time empties the mailboxes
 }
 
 // looking lets a reading operation read and nothing else.
@@ -164,6 +167,7 @@ func (h *HR) Setup(k *app.Kit) error {
 	h.time()
 	h.papers()
 	h.jobs()
+	h.mailboxes()
 	h.month()
 	h.work()
 	return nil
@@ -754,7 +758,10 @@ func (h *HR) jobs() {
 			}
 			a, err := d.MoveApplicant(in)
 			store.Note(d.Ctx, ref("applicant", a.ID), a.Name)
-			return a, err
+			if err != nil || in.Job == "" {
+				return a, err
+			}
+			return a, h.k.Jobs.Add(d.Ctx, "read-application", a.ID, byID{a.ID}, time.Time{})
 		})
 	type remark struct {
 		ID    string `json:"id"`
@@ -769,6 +776,8 @@ func (h *HR) jobs() {
 		ID      string `json:"id"`
 		Subject string `json:"subject"`
 		Words   string `json:"words" jsonschema:"the whole mail, ready to send, in the language they applied in"`
+		At      string `json:"at,omitempty" jsonschema:"when it invites them to a talk: its start, RFC 3339. A calendar entry goes along"`
+		Minutes int    `json:"minutes,omitempty" jsonschema:"how long the talk is, 60 when left out"`
 	}
 	add(h, op.Op{Name: "mailApplicant", Kind: op.Reach, Title: t("Bewerber geschrieben", "Wrote to an applicant"), Lasting: "Die Mail ist verschickt. The mail is out.",
 		About: "Mails an applicant: an invitation, a question, an offer or a no. A no is kind, thanks them and gives no reason that touches age, sex, origin, belief, disability or family."},
@@ -785,11 +794,22 @@ func (h *HR) jobs() {
 			if err != nil {
 				return m, err
 			}
-			text := in.Words
-			if p := who.From(d.Ctx); p.Email != "" && !strings.Contains(text, p.Email) {
-				text += "\n\n" + t("Antworten erreichen mich hier: ", "You reach me here: ").In(d.Lang()) + p.Email
+			set, err := d.Settings()
+			if err != nil {
+				return m, err
 			}
-			return m, h.post(d, "applicant-"+m.ID, mailOut{To: a.Mail, Name: a.Name, Subject: in.Subject, Text: text})
+			p, company := who.From(d.Ctx), cmp.Or(set.Company, h.k.Company(d.Ctx))
+			o := mailOut{Subject: in.Subject, Text: in.Words, As: cmp.Or(asked(d.Ctx, company), company), ReplyTo: mail.Who{Name: p.Name, Address: p.Email}}
+			if in.At != "" {
+				from, err := d.WriteFrom(a)
+				if err != nil {
+					return m, err
+				}
+				if o.Calendar, err = invitation(in.At, in.Minutes, in.Subject, strings.Trim(set.Street+", "+set.Town, ", "), mail.Who{Name: company, Address: cmp.Or(from, p.Email)}, mail.Who{Name: a.Name, Address: a.Mail}, m.ID); err != nil {
+					return m, err
+				}
+			}
+			return m, h.toApplicant(d, "applicant-"+m.ID, a, o)
 		}, op.Card(func(ctx context.Context, in letter) (string, string) {
 			a, _ := Look(ctx, h, func(d *hr.Do) (hr.Applicant, error) { return d.Applicant(in.ID) })
 			return t("Mail an "+a.Name+": "+in.Subject, "Mail to "+a.Name+": "+in.Subject).In(who.From(ctx).Lang), ref("applicant", in.ID)

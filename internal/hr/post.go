@@ -1,0 +1,188 @@
+package hr
+
+import (
+	"slices"
+	"strings"
+	"time"
+)
+
+// Applications also come by mail. The app reads the shared mailboxes an admin
+// lets it into, takes in what is an application, hears what applicants answer
+// and leaves everything else where it is.
+
+// MailIn is a mailbox applications come to, and how far it is read.
+type MailIn struct {
+	Address string `json:"address"`
+	Valid   uint32 `json:"-"`
+	Next    uint32 `json:"-"`
+	ReadAt  string `json:"readAt,omitempty"`
+	Fault   Text   `json:"fault,omitzero"` // why it cannot be read right now
+}
+
+// Post is a mail that came in there and what it was taken for.
+type Post struct {
+	ID        string `json:"id"`
+	Applicant string `json:"-"`
+	Address   string `json:"address"` // the mailbox
+	Valid     uint32 `json:"-"`
+	UID       uint32 `json:"-"`
+	Kind      string `json:"-"` // application, answer, sent, other
+	Name      string `json:"name"`
+	Mail      string `json:"mail"`
+	Subject   string `json:"subject"`
+	At        string `json:"at"`
+}
+
+const mailInCols = `address, valid, next, read_at, fault`
+
+func scanMailIn(r scanner) (m MailIn, err error) {
+	var why both
+	err = r.Scan(&m.Address, &m.Valid, &m.Next, &m.ReadAt, js[both]{&why})
+	m.Fault = Text(why)
+	return m, err
+}
+
+// Mailboxes are the ones the app reads.
+func (d *Do) Mailboxes() ([]MailIn, error) {
+	return list(d, scanMailIn, `SELECT `+mailInCols+` FROM x_mailboxes ORDER BY address`)
+}
+
+// KeepMailboxes takes over which mailboxes an admin lets the app into now.
+func (d *Do) KeepMailboxes(addresses []string) error {
+	was, err := d.Mailboxes()
+	if err != nil {
+		return err
+	}
+	for _, m := range was {
+		if !slices.Contains(addresses, m.Address) {
+			if err := d.exec(`DELETE FROM x_mailboxes WHERE address = ?`, m.Address); err != nil {
+				return err
+			}
+		}
+	}
+	for _, a := range addresses {
+		if err := d.exec(`INSERT INTO x_mailboxes (address) VALUES (?) ON CONFLICT (address) DO NOTHING`, a); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// ReadTo notes how far a mailbox is read, or why it could not be.
+func (d *Do) ReadTo(m MailIn) error {
+	why := ""
+	if m.Fault != (Text{}) {
+		why = asJSON(both(m.Fault))
+	} else {
+		m.ReadAt = d.stamp()
+	}
+	return d.exec(`UPDATE x_mailboxes SET valid = ?, next = ?, read_at = ?, fault = ? WHERE address = ?`, m.Valid, m.Next, m.ReadAt, why, m.Address)
+}
+
+// WriteFrom is the address an applicant hears from: the mailbox they wrote
+// to, or the one applications come to. Empty: there is none.
+func (d *Do) WriteFrom(a Applicant) (string, error) {
+	l, err := d.Mailboxes()
+	if err != nil || len(l) == 0 {
+		return "", err
+	}
+	for _, m := range l {
+		if m.Address == a.Address {
+			return m.Address, nil
+		}
+	}
+	return l[0].Address, nil
+}
+
+const postCols = `id, coalesce(applicant, ''), address, valid, uid, kind, name, mail, subject, at`
+
+func scanPost(r scanner) (l Post, err error) {
+	return l, r.Scan(&l.ID, &l.Applicant, &l.Address, &l.Valid, &l.UID, &l.Kind, &l.Name, &l.Mail, &l.Subject, &l.At)
+}
+
+// Post finds a mail by its Message-ID.
+func (d *Do) Post(id string) (Post, bool, error) {
+	return one(d, scanPost, `SELECT `+postCols+` FROM x_post WHERE id = ?`, id)
+}
+
+// Posts are the mails that were taken for no application, newest first.
+func (d *Do) Posts() ([]Post, error) {
+	if !d.By.HR {
+		return nil, errNotYours
+	}
+	return list(d, scanPost, `SELECT `+postCols+` FROM x_post WHERE kind = 'other' ORDER BY at DESC LIMIT 100`)
+}
+
+// KeepPost notes what a mail was taken for.
+func (d *Do) KeepPost(l Post) error {
+	var who any
+	if l.Applicant != "" {
+		who = l.Applicant
+	}
+	return d.exec(`INSERT INTO x_post (id, applicant, address, valid, uid, kind, name, mail, subject, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (id) DO UPDATE SET applicant = excluded.applicant, kind = excluded.kind`,
+		l.ID, who, l.Address, l.Valid, l.UID, l.Kind, l.Name, l.Mail, l.Subject, l.At)
+}
+
+// OldPosts forgets the mails that were none after a month.
+func (d *Do) OldPosts() error {
+	return d.exec(`DELETE FROM x_post WHERE kind = 'other' AND at < ?`, d.Now.AddDate(0, 0, -31).UTC().Format(time.RFC3339))
+}
+
+// Writes finds whose application a mail belongs to: by the mail it answers,
+// or by who wrote it, the latest first.
+func (d *Do) Writes(from string, answers []string) (Applicant, bool, error) {
+	for _, id := range answers {
+		l, ok, err := d.Post(id)
+		if err != nil {
+			return Applicant{}, false, err
+		}
+		if ok && l.Applicant != "" {
+			a, err := d.Applicant(l.Applicant)
+			return a, err == nil, err
+		}
+	}
+	if from == "" {
+		return Applicant{}, false, nil
+	}
+	return one(d, scanApplicant, `SELECT `+applicantCols+` FROM applicants WHERE mail = ? COLLATE NOCASE ORDER BY stage = 'no', came DESC LIMIT 1`, from)
+}
+
+// ByMail is whoever works here and writes from this address.
+func (d *Do) ByMail(address string) (string, error) {
+	if address == "" {
+		return "", nil
+	}
+	id, _, err := one(d, text, `SELECT id FROM people WHERE (mail = ? COLLATE NOCASE OR own_mail = ? COLLATE NOCASE) AND active = 1 LIMIT 1`, address, address)
+	return id, err
+}
+
+// Wrote adds what an applicant answered to their application. Someone here
+// has to read it, so it waits on their page until they did.
+func (d *Do) Wrote(id, words, address, letter string, files []Attached) (Applicant, error) {
+	a, err := d.Applicant(id)
+	if err != nil {
+		return a, err
+	}
+	a.Wrote, a.Address, a.Letter = d.stamp(), address, letter
+	if len(files) > 0 {
+		a.Files, a.Read = append(a.Files, files...), []NeedMet{}
+	}
+	if err := d.saveApplicant(a); err != nil {
+		return a, err
+	}
+	if words = strings.TrimSpace(words); words == "" {
+		return a, nil
+	}
+	return a, d.exec(`INSERT INTO remarks (id, applicant, by, at, mail, words) VALUES (?, ?, 'applicant', ?, 1, ?)`, newID("r"), a.ID, d.stamp(), words)
+}
+
+// Speculative is the place for people who apply without naming a job.
+func (d *Do) Speculative() (Job, error) {
+	j, ok, err := one(d, scanJob, `SELECT `+jobCols+` FROM jobs WHERE slug = 'initiativ'`)
+	if ok || err != nil {
+		return j, err
+	}
+	j = Job{ID: newID("j"), Slug: "initiativ", Title: Text{"Initiativbewerbungen", "Speculative applications"}.In(d.Lang()), Needs: []string{}, State: "standing"}
+	return j, d.exec(`INSERT INTO jobs (`+jobCols+`, changed) VALUES (?, ?, ?, '', '[]', '', '', '', '', '', ?, ?, ?)`, j.ID, j.Slug, j.Title, j.State, d.stamp(), d.stamp())
+}

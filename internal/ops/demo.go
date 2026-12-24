@@ -9,6 +9,7 @@ import (
 	"github.com/eigen-hq/eigen-hr/internal/hr"
 	"github.com/eigen-hq/eigen-hr/internal/law"
 	"github.com/eigen-hq/eigen-kit/app"
+	"github.com/eigen-hq/eigen-kit/mail"
 	"github.com/eigen-hq/eigen-kit/who"
 )
 
@@ -146,6 +147,7 @@ func (x *example) fill() error {
 	x.absences(today)
 	x.days(today, back)
 	x.hiring()
+	x.post()
 	if x.err == nil {
 		_, x.err = x.as("", 0).Round()
 	}
@@ -282,6 +284,54 @@ func (x *example) hiring() {
 		}
 	}
 	did[hr.Job](x)(x.as("rita", 2).KeepJob(hr.Job{Title: "Verkäufer (m/w/d)", Team: "Laden Kreuzberg", Lead: x.id["sofia"], Place: "Berlin Kreuzberg", Hours: "30 Stunden", Words: "Paul zieht im Frühjahr weiter, und wir suchen jemanden, der morgens schon gute Laune hat.", Needs: []string{"Freude am Umgang mit Gästen", "Zwei Samstage im Monat"}}))
+}
+
+// post is a mailbox for applications, read a moment ago.
+func (x *example) post() {
+	const address = "jobs@krume.example"
+	did[none](x)(func() (none, error) {
+		d := x.as("rita", 0)
+		if err := d.KeepMailboxes([]string{address}); err != nil {
+			return none{}, err
+		}
+		if err := d.ReadTo(hr.MailIn{Address: address, Valid: 1, Next: 40}); err != nil {
+			return none{}, err
+		}
+		for i, p := range []hr.Post{
+			{ID: "praktikum@demo", Name: "Tim Krause", Mail: "tim@post.example", Subject: "Schülerpraktikum im März?"},
+			{ID: "agentur@demo", Name: "Personal Nord GmbH", Mail: "profile@nord.example", Subject: "Drei Profile für Ihre Backstube"},
+		} {
+			p.Address, p.Kind, p.Valid, p.UID, p.At = address, "other", 1, uint32(30+i), x.now.AddDate(0, 0, -2-i).Format(time.RFC3339)
+			if err := d.KeepPost(p); err != nil {
+				return none{}, err
+			}
+		}
+		l, err := d.Jobs()
+		if err != nil {
+			return none{}, err
+		}
+		for _, j := range l {
+			as, err := d.Applicants(j.ID)
+			if err != nil {
+				return none{}, err
+			}
+			for _, a := range as {
+				if a.Mail == "jan@post.example" {
+					_, err = d.Wrote(a.ID, "Hallo Lena,\n\nder Termin passt mir gut. Soll ich eigene Arbeitskleidung mitbringen, und wo komme ich morgens am besten hinein?\n\nViele Grüße\nJan", address, "jan@demo", nil)
+				}
+				if err != nil {
+					return none{}, err
+				}
+			}
+		}
+		return none{}, nil
+	}())
+}
+
+// demoMail stands in for the mailbox in the example.
+func demoMail(p hr.Post) mail.Mail {
+	return mail.Mail{ID: p.ID, From: mail.Who{Name: p.Name, Address: p.Mail}, Subject: p.Subject,
+		Text: "Hallo,\n\nich bin 15 und gehe in die neunte Klasse. Im März haben wir drei Wochen Praktikum, und ich würde es gern bei euch in der Backstube machen. Früh aufstehen ist kein Problem.\n\nViele Grüße\nTim Krause"}
 }
 
 // platform stands in for the cell in the example, so an account can be made.

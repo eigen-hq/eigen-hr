@@ -30,6 +30,12 @@ type mailOut struct {
 	To, Name, Subject, Text string
 	Files                   []mail.Attachment
 	Data                    [][]byte // of the files, which do not travel in the JSON
+	// From is a mailbox of the company to send from, As the name with it; empty: the app's own address.
+	From, As string
+	// ID and InReplyTo join the mail to its conversation, ReplyTo is who hears the answer.
+	ID, InReplyTo string
+	ReplyTo       mail.Who
+	Calendar      []byte
 }
 
 // post lines a mail up; it goes once the change around it is kept.
@@ -84,19 +90,55 @@ func (h *HR) work() {
 			k.Log.Info("there is no mail here, so this one stays unsent", "subject", m.Subject)
 			return nil
 		}
-		return k.Cell.Mail(ctx, mail.Out{To: []mail.Who{{Name: m.Name, Address: m.To}}, Subject: m.Subject, Text: m.Text, Files: m.Files, Auto: true})
+		return h.send(ctx, m)
 	})
 	jobs.Handle(k.Jobs, "read-application", 1, 3, func(ctx context.Context, in byID) error { return h.read(ctx, in.ID) })
 	k.Jobs.Every("people", time.Minute, h.sync)
+	k.Jobs.Every("mailboxes", 2*time.Minute, h.collect)
 	k.Jobs.Daily("round", 7, -1, h.round)
 	k.Jobs.Daily("forget", 3, -1, func(ctx context.Context) error {
-		g, err := Work(ctx, h, func(d *hr.Do) (hr.Gone, error) { return d.Due() })
+		g, err := Work(ctx, h, func(d *hr.Do) (hr.Gone, error) {
+			if err := d.OldPosts(); err != nil {
+				return hr.Gone{}, err
+			}
+			return d.Due()
+		})
 		if err != nil {
 			return err
 		}
 		return h.drop(ctx, g)
 	})
 	h.accounts()
+}
+
+// send hands a mail over. One with a mailbox of the company as its sender
+// also lies in that mailbox's sent folder, where the others see it.
+func (h *HR) send(ctx context.Context, m mailOut) error {
+	out := mail.Out{ID: m.ID, To: []mail.Who{{Name: m.Name, Address: m.To}}, Subject: m.Subject, Text: m.Text, InReplyTo: m.InReplyTo, Files: m.Files, Calendar: m.Calendar, Auto: m.As == ""}
+	if m.ReplyTo.Address != "" {
+		out.ReplyTo = []mail.Who{m.ReplyTo}
+	}
+	if m.From == "" {
+		if m.As == "" {
+			return h.k.Cell.Mail(ctx, out)
+		}
+		own := *h.k.Cell.Post
+		own.Name = m.As
+		_, err := own.Send(ctx, out)
+		return err
+	}
+	box, err := h.k.Cell.SharedBox(m.From, cmp.Or(m.As, h.k.Company(ctx)))
+	if err != nil {
+		return err
+	}
+	raw, err := box.Send(ctx, out)
+	if err != nil {
+		return err
+	}
+	if err := box.File(ctx, raw, out.ID); err != nil {
+		h.k.Log.Info("a sent mail lies in no sent folder", "mailbox", m.From, "error", err)
+	}
+	return nil
 }
 
 // sync takes over who the cell lets into the app, and who no longer.

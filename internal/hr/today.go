@@ -399,6 +399,17 @@ func (d *Do) waitSteps() ([]Wait, error) {
 	return out, nil
 }
 
+// brief is the beginning of a text on one line, cut between words.
+func brief(s string, n int) string {
+	s = strings.Join(strings.Fields(s), " ")
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	s = string(r[:n])
+	return s[:max(strings.LastIndexByte(s, ' '), 1)] + " …"
+}
+
 func (d *Do) waitApplicants() ([]Wait, error) {
 	jobs, err := d.Jobs()
 	if err != nil {
@@ -415,6 +426,15 @@ func (d *Do) waitApplicants() ([]Wait, error) {
 		}
 		fresh, long := 0, 0
 		for _, a := range l {
+			if a.Wrote != "" {
+				said, _, err := one(d, text, `SELECT words FROM remarks WHERE applicant = ? AND by = 'applicant' ORDER BY rid DESC LIMIT 1`, a.ID)
+				if err != nil {
+					return nil, err
+				}
+				out = append(out, Wait{ID: "wrote-" + a.ID, Kind: "applicants", Title: Text{a.Name + " hat geantwortet", a.Name + " has answered"}, Why: Text{"„" + brief(said, 160) + "“", "“" + brief(said, 160) + "”"},
+					Do: &Act{Label: Text{"Lesen", "Read it"}, Page: "/applicants/" + a.ID}, Page: "/applicants/" + a.ID})
+				continue
+			}
 			if a.Stage == "new" {
 				fresh++
 			} else if a.Fair != nil {

@@ -250,7 +250,7 @@ func (h *HR) apply(w http.ResponseWriter, r *http.Request) {
 			return a, err
 		}
 		store.Note(d.Ctx, ref("applicant", a.ID), a.Name)
-		if err := h.post(d, "thanks-"+a.ID, mailOut{To: a.Mail, Name: a.Name, Subject: v.T("Deine Bewerbung ist angekommen: ", "Your application has arrived: ") + j.Title,
+		if err := h.toApplicant(d, "thanks-"+a.ID, a, mailOut{Subject: v.T("Deine Bewerbung ist angekommen: ", "Your application has arrived: ") + j.Title,
 			Text: v.T("Hallo "+a.Name+",\n\ndanke für deine Bewerbung als "+j.Title+". Ein Mensch liest sie und meldet sich in den nächsten Tagen bei dir, so oder so.\n\nMöchtest du etwas ergänzen, schick das Formular einfach noch einmal ab, es kommt dann dazu:\n"+h.url("/join/"+j.Slug)+"\n\nViele Grüße\n"+v.Company,
 				"Hello "+a.Name+",\n\nthank you for applying as "+j.Title+". A person reads it and gets back to you in the next days, either way.\n\nTo add something, just send the form again, it is added to it:\n"+h.url("/join/"+j.Slug)+"\n\nKind regards\n"+v.Company)}); err != nil {
 			return a, err

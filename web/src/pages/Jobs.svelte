@@ -1,7 +1,7 @@
 <script lang="ts">
   // The jobs to fill, and where everyone who applied stands.
   import Icon from "@cell/ui/Icon.svelte";
-  import { at, data, day, go, t, talk, type Me } from "@cell/app";
+  import { ago, at, data, day, Doing, go, t, talk, tell, type Me } from "@cell/app";
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import { api, type Job } from "../api.ts";
@@ -9,9 +9,19 @@
   let { me }: { me: Me } = $props();
   const jobs = data(() => api.listJobs({}), ["jobs", "applicants"]);
   const all = $derived(jobs.value?.jobs ?? []);
-  const open = $derived(all.filter((j) => j.state === "open")), drafts = $derived(all.filter((j) => j.state === "draft")), closed = $derived(all.filter((j) => j.state === "closed"));
+  const open = $derived(all.filter((j) => j.state === "open")), standing = $derived(all.filter((j) => j.state === "standing" && Object.values(j.stages ?? {}).some(Boolean))), drafts = $derived(all.filter((j) => j.state === "draft")), closed = $derived(all.filter((j) => j.state === "closed"));
   const fresh = $derived(all.reduce((a, j) => a + (j.stages?.new ?? 0), 0));
   let making = $state(at.query.has("new"));
+  const mail = data(async () => (me.more.hr ? api.getJobMail({}) : undefined), ["mailboxes", "applicants"]);
+  const boxes = $derived(mail.value?.mailboxes ?? []), left = $derived(mail.value?.left ?? []);
+  const doing = new Doing();
+  const take = (id: string) =>
+    doing.do(async () => {
+      const a = await api.takeMail({ id });
+      tell(t(`${a.name} steht jetzt bei den Bewerbungen.`, `${a.name} is among the applications now.`), { button: { label: t("Ansehen", "See it"), press: () => go("/applicants/" + a.id) } });
+      mail.again();
+      jobs.again();
+    });
   const stages: [string, string][] = [["new", t("neu", "new")], ["talk", t("im Gespräch", "in talks")], ["offer", t("mit Angebot", "with an offer")]];
 </script>
 
@@ -21,7 +31,7 @@
     {#if j.state === "draft"}<p class="says small">{t("Noch nicht veröffentlicht.", "Not published yet.")}{#if j.notes?.length}{" "}{t("Ein Hinweis dazu wartet.", "There is a note on it.")}{/if}</p>
     {:else}
       <div class="st">{#each stages as [k, w] (k)}<span class:zero={!j.stages?.[k]}><b>{j.stages?.[k] ?? 0}</b><small>{w}</small></span>{/each}</div>
-      {#if j.opened}<p class="mute small">{t(`Online seit ${day(j.opened)}`, `Online since ${day(j.opened)}`)}</p>{/if}
+      {#if j.state === "standing"}<p class="mute small">{t("Wer sich ohne eine bestimmte Stelle bewirbt", "Who applies without a certain job")}</p>{:else if j.opened}<p class="mute small">{t(`Online seit ${day(j.opened)}`, `Online since ${day(j.opened)}`)}</p>{/if}
     {/if}
   </a>
 {/snippet}
@@ -44,8 +54,24 @@
   {:else if !all.length}
     <section class="card"><Empty mood="think" title={t("Wen braucht ihr?", "Who do you need?")} text={t("Sag in einem Satz, wen ihr sucht. Ich schreibe die Anzeige, du liest sie und veröffentlichst sie. Bewerbungen kommen dann hierher.", "Say in one sentence who you are looking for. I write the ad, you read and publish it. Applications come here.")}><button class="b p l" onclick={() => talk.begin(undefined, t("Wir suchen ", "We are looking for "))}>{t("Erzählen", "Tell me")}</button></Empty></section>
   {:else}
-    <div class="grid2">{#each [...open, ...drafts] as j (j.id)}{@render tile(j)}{/each}</div>
+    <div class="grid2">{#each [...open, ...standing, ...drafts] as j (j.id)}{@render tile(j)}{/each}</div>
     {#if closed.length}<details class="card"><summary>{t(`${closed.length} geschlossen`, `${closed.length} closed`)}</summary><div class="rows gap">{#each closed as j (j.id)}<a class="row" href="/jobs/{j.id}"><span class="mid">{j.title}</span></a>{/each}</div></details>{/if}
+    {#if boxes.length}
+      <section class="card mail">
+        <h2 class="ct"><Icon name="mail" />{t("Bewerbungen per Mail", "Applications by mail")}</h2>
+        {#each boxes as b (b.address)}
+          <p class="says">{t(`Was an ${b.address} kommt, lese ich und nehme Bewerbungen von selbst auf. Auch die Antworten landen hier.`, `I read what comes to ${b.address} and take applications in by myself. Answers land here too.`)}</p>
+          {#if b.fault}<p class="says">{b.fault} {t("Ich versuche es alle zwei Minuten wieder.", "I try again every two minutes.")}</p>{:else if b.readAt}<p class="mute small">{t(`Zuletzt nachgesehen ${ago(b.readAt)}.`, `Last looked ${ago(b.readAt)}.`)}</p>{/if}
+        {/each}
+        {#if doing.fault}<Fault fault={doing.fault} small />{/if}
+        {#if left.length}
+          <details>
+            <summary>{left.length === 1 ? t("Eine Mail hielt ich nicht für eine Bewerbung", "One mail I took for no application") : t(`${left.length} Mails hielt ich nicht für Bewerbungen`, `${left.length} mails I took for no application`)}</summary>
+            <ul class="left">{#each left as l (l.id)}<li><div><b>{l.subject || t("Ohne Betreff", "No subject")}</b><small>{l.name || l.mail}, {ago(l.at)}</small></div><button class="b" disabled={doing.now} onclick={() => take(l.id)}>{t("Doch eine Bewerbung", "It is one")}</button></li>{/each}</ul>
+          </details>
+        {/if}
+      </section>
+    {/if}
     {#if open.length}<p class="mute small"><a class="lk" href="/join" target="_blank">{t("So sehen es Bewerber", "What applicants see")}</a></p>{/if}
   {/if}
 </div>
@@ -85,5 +111,34 @@
   }
   .gap {
     margin-top: 10px;
+  }
+  .mail {
+    display: grid;
+    gap: 6px;
+  }
+  .mail details {
+    margin-top: 8px;
+  }
+  .left {
+    display: grid;
+    gap: 14px;
+    margin-top: 14px;
+  }
+  .left li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+  }
+  .left div {
+    display: grid;
+    flex: 1 1 220px;
+    min-width: 0;
+  }
+  .left b {
+    font-weight: 500;
+  }
+  .left small {
+    color: var(--mute);
   }
 </style>

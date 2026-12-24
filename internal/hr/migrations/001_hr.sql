@@ -169,7 +169,7 @@ CREATE TABLE jobs (
   pay       TEXT NOT NULL DEFAULT '',
   team      TEXT NOT NULL DEFAULT '',
   lead      TEXT NOT NULL DEFAULT '',
-  state     TEXT NOT NULL,             -- draft, open, closed
+  state     TEXT NOT NULL,             -- draft, open, closed; standing: for who names no job
   opened    TEXT NOT NULL DEFAULT '',
   changed   TEXT NOT NULL
 );
@@ -191,7 +191,10 @@ CREATE TABLE applicants (
   talk_at   TEXT NOT NULL DEFAULT '',
   keep      INTEGER NOT NULL DEFAULT 0, -- they agreed to be kept for later jobs
   gone_on   TEXT NOT NULL DEFAULT '',  -- deleted on this day
-  source    TEXT NOT NULL DEFAULT '',  -- page, or who brought it in
+  source    TEXT NOT NULL DEFAULT '',  -- page, mail, or who brought it in
+  address   TEXT NOT NULL DEFAULT '',  -- the mailbox of ours they wrote to
+  letter    TEXT NOT NULL DEFAULT '',  -- the Message-ID of their last mail, so an answer joins it
+  wrote     TEXT NOT NULL DEFAULT '',  -- when they answered, until someone here saw to it
   person    TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX applicants_job ON applicants(job, stage);
@@ -204,6 +207,29 @@ CREATE TABLE remarks (
   at        TEXT NOT NULL,
   mail      INTEGER NOT NULL DEFAULT 0, -- sent to or by the applicant
   words     TEXT NOT NULL
+);
+
+-- The shared mailboxes applications come to, and how far each is read. What
+-- starts with x_ stays out of the log: it can be read again.
+CREATE TABLE x_mailboxes (
+  address   TEXT PRIMARY KEY,
+  valid     INTEGER NOT NULL DEFAULT 0,
+  next      INTEGER NOT NULL DEFAULT 0,
+  read_at   TEXT NOT NULL DEFAULT '',
+  fault     TEXT NOT NULL DEFAULT ''   -- why it cannot be read, in both languages
+);
+
+CREATE TABLE x_post (
+  id        TEXT PRIMARY KEY,          -- Message-ID
+  applicant TEXT REFERENCES applicants(id) ON DELETE CASCADE,
+  address   TEXT NOT NULL,
+  valid     INTEGER NOT NULL DEFAULT 0,
+  uid       INTEGER NOT NULL DEFAULT 0,
+  kind      TEXT NOT NULL,             -- application, answer, sent, other
+  name      TEXT NOT NULL DEFAULT '',
+  mail      TEXT NOT NULL DEFAULT '',
+  subject   TEXT NOT NULL DEFAULT '',
+  at        TEXT NOT NULL
 );
 
 -- What happens when someone comes or goes.

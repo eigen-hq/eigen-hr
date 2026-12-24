@@ -1,0 +1,269 @@
+package ops
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"net"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/emersion/go-imap/v2"
+	"github.com/emersion/go-imap/v2/imapserver"
+	"github.com/emersion/go-imap/v2/imapserver/imapmemserver"
+	"github.com/emersion/go-smtp"
+
+	"github.com/eigen-hq/eigen-hr/internal/hr"
+	"github.com/eigen-hq/eigen-kit/mail"
+	"github.com/eigen-hq/eigen-kit/who"
+)
+
+// outbox is a mail server that keeps what is sent through it.
+type outbox struct {
+	got  chan mail.Mail
+	from string
+}
+
+func (o *outbox) NewSession(*smtp.Conn) (smtp.Session, error) { return &outbox{got: o.got}, nil }
+func (o *outbox) Mail(from string, _ *smtp.MailOptions) error { o.from = from; return nil }
+func (o *outbox) Rcpt(string, *smtp.RcptOptions) error        { return nil }
+func (o *outbox) Reset()                                      {}
+func (o *outbox) Logout() error                               { return nil }
+func (o *outbox) Data(r io.Reader) error {
+	b, err := io.ReadAll(r)
+	if err != nil {
+		return err
+	}
+	m, err := mail.Parse(b)
+	m.Header["raw"] = []string{string(b)}
+	o.got <- m
+	return err
+}
+
+type lit struct {
+	*bytes.Reader
+	n int64
+}
+
+func (l lit) Size() int64 { return l.n }
+
+const jobsAt = "jobs@krume.example"
+
+// postOffice gives the shop a shared mailbox, and a way to drop mails into it.
+func postOffice(s *shop) (put func(string), out *outbox) {
+	mem := imapmemserver.New()
+	u := imapmemserver.NewUser("hr@krume.example", "pw")
+	for _, f := range []string{"INBOX", "Shared Folders/" + jobsAt + "/INBOX", "Shared Folders/" + jobsAt + "/Sent"} {
+		if err := u.Create(f, nil); err != nil {
+			s.Fatal(err)
+		}
+	}
+	mem.AddUser(u)
+	is := imapserver.New(&imapserver.Options{NewSession: func(*imapserver.Conn) (imapserver.Session, *imapserver.GreetingData, error) {
+		return mem.NewSession(), nil, nil
+	}, InsecureAuth: true, Caps: imap.CapSet{imap.CapIMAP4rev1: {}}})
+	il, _ := net.Listen("tcp", "127.0.0.1:0")
+	go func() { _ = is.Serve(il) }()
+	out = &outbox{got: make(chan mail.Mail, 20)}
+	ss := smtp.NewServer(out)
+	ss.Domain, ss.AllowInsecureAuth = "krume.example", true
+	sl, _ := net.Listen("tcp", "127.0.0.1:0")
+	go func() { _ = ss.Serve(sl) }()
+	s.Cleanup(func() { _ = is.Close(); _ = ss.Close() })
+	s.k.Cell.Post = &mail.Box{IMAP: mail.Server{Host: "127.0.0.1", Port: il.Addr().(*net.TCPAddr).Port, TLS: "none"}, SMTP: mail.Server{Host: "127.0.0.1", Port: sl.Addr().(*net.TCPAddr).Port, TLS: "none"},
+		User: "hr@krume.example", Password: "pw", Address: "hr@krume.example", Name: "HR"}
+	return func(m string) {
+		m = strings.ReplaceAll(m, "\n", "\r\n")
+		if _, err := u.Append("Shared Folders/"+jobsAt+"/INBOX", lit{bytes.NewReader([]byte(m)), int64(len(m))}, &imap.AppendOptions{Time: time.Now()}); err != nil {
+			s.Fatal(err)
+		}
+	}, out
+}
+
+func (o *outbox) next(t *testing.T) mail.Mail {
+	t.Helper()
+	select {
+	case m := <-o.got:
+		return m
+	case <-time.After(5 * time.Second):
+		t.Fatal("no mail went out")
+		return mail.Mail{}
+	}
+}
+
+type jobList struct {
+	Jobs []struct {
+		ID, Title, State string
+		Stages           map[string]int
+	}
+}
+
+func (s *shop) applicants(title string) (job string, l []hr.Applicant) {
+	s.Helper()
+	var js jobList
+	s.as("rita.sommer", "listJobs", m{}, &js)
+	for _, j := range js.Jobs {
+		if strings.HasPrefix(j.Title, title) {
+			var out struct{ Applicants []hr.Applicant }
+			s.as("rita.sommer", "listApplicants", m{"job": j.ID}, &out)
+			return j.ID, out.Applicants
+		}
+	}
+	return "", nil
+}
+
+func (s *shop) collect() {
+	s.Helper()
+	if err := s.h.collect(who.With(s.Context(), who.App(who.Rule, "de"))); err != nil {
+		s.Fatal(err)
+	}
+}
+
+func TestApplicationsByMail(t *testing.T) {
+	s := open(t)
+	s.k.AI.URL = "" // the rule alone
+	put, out := postOffice(s)
+
+	put("From: Kim Klein <kim@post.test>\nTo: jobs@krume.example\nSubject: Bewerbung als =?utf-8?q?B=C3=A4cker?=\nMessage-ID: <kim-1@post.test>\nContent-Type: multipart/mixed; boundary=x\n\n" +
+		"--x\nContent-Type: text/plain; charset=utf-8\n\nHallo zusammen,\n\nich backe seit 2015 und habe Erfahrung mit Sauerteig.\n\nViele Grüße\nKim Klein\nTel. 0151 2345678\n" +
+		"--x\nContent-Type: text/plain; name=\"lebenslauf.txt\"\nContent-Disposition: attachment; filename=\"lebenslauf.txt\"\n\nGeselle seit 2015\n" +
+		"--x\nContent-Type: application/zip; name=\"zeugnisse.zip\"\nContent-Disposition: attachment; filename=\"zeugnisse.zip\"\n\nPK\n--x--\n")
+	put("From: Backwelt <news@backwelt.test>\nTo: jobs@krume.example\nSubject: Bewerbung der Woche\nMessage-ID: <n1@backwelt.test>\nList-Unsubscribe: <https://backwelt.test/x>\n\nNeue Öfen!\n")
+	put("From: Agentur <info@agentur.test>\nTo: jobs@krume.example\nSubject: Unsere Angebote\nMessage-ID: <a1@agentur.test>\n\nWir vermitteln gern.\n")
+	// Someone wrote to a colleague, who passes it on.
+	put("From: Lena Vogt <lena@krume.example>\nTo: jobs@krume.example\nSubject: WG: Bewerbung\nMessage-ID: <l1@krume.example>\n\nKam bei mir an.\n\n---------- Weitergeleitete Nachricht ---------\nVon: Ole Ostermann <ole@post.test>\nDate: Mi., 23. Dez. 2026 um 10:00 Uhr\nSubject: Bewerbung\nTo: <lena@krume.example>\n\nHallo Lena,\n\nich möchte bei euch als Bäcker anfangen.\n")
+	put("From: Ina Imhof <ina@post.test>\nTo: jobs@krume.example\nSubject: Initiativbewerbung\nMessage-ID: <i1@post.test>\n\nHello,\n\nI am looking for work in the office and I would love to join the team.\n\nIna\n")
+	s.collect()
+	s.collect() // read once is enough
+
+	job, l := s.applicants("Bäcker")
+	var kim, ole hr.Applicant
+	for _, a := range l {
+		switch a.Mail {
+		case "kim@post.test":
+			kim = a
+		case "ole@post.test":
+			ole = a
+		}
+	}
+	if kim.Name != "Kim Klein" || len(kim.Files) != 1 || kim.Address != jobsAt || kim.Phone != "0151 2345678" || kim.Source != "mail" {
+		t.Fatalf("Kim: %+v", kim)
+	}
+	if ole.Name != "Ole Ostermann" || ole.Source != s.id("Lena Vogt") {
+		t.Fatalf("Ole: %+v", ole)
+	}
+	var one hr.Applicant
+	s.as("lena.vogt", "getApplicant", m{"id": kim.ID}, &one)
+	if !strings.Contains(one.Words, "Sauerteig") || !strings.Contains(one.Words, "zeugnisse.zip") {
+		t.Fatalf("Kim's words: %q", one.Words)
+	}
+	s.as("lena.vogt", "getApplicant", m{"id": ole.ID}, &one)
+	if one.Words != "Hallo Lena,\n\nich möchte bei euch als Bäcker anfangen." {
+		t.Fatalf("Ole's words: %q", one.Words)
+	}
+	_, any := s.applicants("Initiativ")
+	if len(any) != 1 || any[0].Mail != "ina@post.test" {
+		t.Fatalf("without a job: %+v", any)
+	}
+	thanks := map[string]mail.Mail{}
+	for range 2 {
+		m := out.next(t)
+		thanks[m.To[0].Address] = m
+	}
+	if m := thanks["kim@post.test"]; m.From.Address != jobsAt || m.Subject != "Re: Bewerbung als Bäcker" || m.Thread() != "kim-1@post.test" || !strings.Contains(m.Text, "sie ist angekommen") {
+		t.Fatalf("thanks to Kim: %+v", m)
+	}
+	if m := thanks["ina@post.test"]; !strings.Contains(m.Text, "it has arrived") {
+		t.Fatalf("thanks to Ina: %+v", m)
+	}
+
+	// What was none; two more are the example's own.
+	var in struct {
+		Mailboxes []struct{ Address, ReadAt, Fault string }
+		Left      []struct{ ID, Subject string }
+	}
+	s.as("rita.sommer", "getJobMail", m{}, &in)
+	if len(in.Mailboxes) != 1 || in.Mailboxes[0].ReadAt == "" || len(in.Left) != 3 || in.Left[0].Subject != "Unsere Angebote" {
+		t.Fatalf("the mailbox: %+v", in)
+	}
+	if code, _ := s.as("tom.brandt", "getJobMail", m{}, nil); code != 403 {
+		t.Fatalf("Tom sees the mailbox: %d", code)
+	}
+	if code, _ := s.as("lena.vogt", "takeMail", m{"id": in.Left[0].ID}, nil); code != 403 {
+		t.Fatalf("Lena takes a mail in: %d", code)
+	}
+
+	// The talk is set, with a calendar entry, and the answer comes back.
+	s.as("lena.vogt", "mailApplicant", m{"id": kim.ID, "subject": "Lernen wir uns kennen?", "words": "Passt dir Montag?", "at": "2027-01-04T09:00:00Z"}, &struct{}{})
+	ask := out.next(t)
+	if ask.From.Address != jobsAt || ask.From.Name != "Lena Vogt, Bäckerei Krume GmbH" || len(ask.Invites) != 1 || ask.Invites[0].Method != "REQUEST" || ask.Invites[0].Start.UTC().Hour() != 9 {
+		t.Fatalf("the invitation: %+v", ask)
+	}
+	put("From: Kim <kim@anderswo.test>\nTo: jobs@krume.example\nSubject: Re: Lernen wir uns kennen?\nMessage-ID: <kim-2@post.test>\nIn-Reply-To: <" + ask.ID + ">\n\nMontag passt!\n\nAm 24.12.2026 um 10:00 schrieb Lena Vogt:\n> Passt dir Montag?\n")
+	put("From: Kim Klein <kim@post.test>\nTo: jobs@krume.example\nSubject: Abwesend\nMessage-ID: <kim-3@post.test>\nAuto-Submitted: auto-replied\n\nIch bin im Urlaub.\n")
+	s.collect()
+	s.as("lena.vogt", "getApplicant", m{"id": kim.ID}, &one)
+	if last := one.Said[len(one.Said)-1]; one.Wrote == "" || last.By != "applicant" || last.Words != "Montag passt!" {
+		t.Fatalf("Kim's answer: %+v", one)
+	}
+	var today struct {
+		Waits []struct{ ID, Title, Why string }
+	}
+	waits := func() (n int) {
+		s.as("lena.vogt", "getToday", m{}, &today)
+		for _, w := range today.Waits {
+			if w.ID == "wrote-"+kim.ID {
+				n++
+			}
+		}
+		return n
+	}
+	if waits() != 1 {
+		t.Fatalf("the answer waits for nobody: %+v", today)
+	}
+	var read hr.Applicant
+	s.as("lena.vogt", "moveApplicant", m{"id": kim.ID, "stage": "talk", "talkAt": "2027-01-04T09:00:00Z"}, &read)
+	if read.Wrote != "" || waits() != 0 {
+		t.Fatalf("still waits: %+v", read)
+	}
+
+	// Ina fits the bakehouse after all, and Kim wants to be forgotten.
+	s.as("rita.sommer", "moveApplicant", m{"id": any[0].ID, "stage": "new", "job": job}, &one)
+	if one.Job != job {
+		t.Fatalf("Ina: %+v", one)
+	}
+	s.as("rita.sommer", "deleteApplicant", m{"id": kim.ID}, &struct{}{})
+	if code, _ := s.as("rita.sommer", "getApplicant", m{"id": kim.ID}, nil); code != 404 {
+		t.Fatalf("Kim is still there: %d", code)
+	}
+}
+
+// answers is a model that says the same to everything.
+type answers string
+
+func (a answers) RoundTrip(r *http.Request) (*http.Response, error) {
+	d, _ := json.Marshal(map[string]any{"choices": []any{map[string]any{"index": 0, "finish_reason": "tool_calls", "delta": map[string]any{"tool_calls": []any{map[string]any{"index": 0, "id": "1", "type": "function", "function": map[string]any{"name": "answer", "arguments": string(a)}}}}}}})
+	return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"text/event-stream"}}, Request: r, Body: io.NopCloser(strings.NewReader("data: " + string(d) + "\n\ndata: [DONE]\n\n"))}, nil
+}
+
+func TestTheModelOnlyCopies(t *testing.T) {
+	s := open(t)
+	job, _ := s.applicants("Bäcker")
+	in := mail.Mail{From: mail.Who{Name: "K. Klein", Address: "kk@post.test"}, Subject: "Arbeit", Text: "Ich bin Kim Klein, 0151 2345678, und backe gern."}
+	jobs := []hr.Job{{ID: job, Title: "Bäcker (m/w/d)", State: "open"}}
+	ask := func(a string) sorted {
+		s.k.AI.URL, s.k.AI.HTTP = "http://model.test/v1", &http.Client{Transport: answers(a)}
+		return s.h.judge(t.Context(), in, passed{in.From.Name, in.From.Address, in.Text}, jobs)
+	}
+	if v := ask(`{"application":true,"job":"` + job + `","name":"Kim Klein","phone":"+49 151 2345678"}`); !v.Application || v.Job != job || v.Name != "Kim Klein" || v.Phone != "" {
+		t.Errorf("%+v", v) // the number does not stand there like that
+	}
+	if v := ask(`{"application":true,"job":"another","name":"Kim Klein-Groß","mail":"else@post.test","phone":"0151/2345678"}`); v.Job != "" || v.Name != "K. Klein" || v.Mail != "" || v.Phone == "" {
+		t.Errorf("made up: %+v", v)
+	}
+	if v := ask(`{"application":false}`); v.Application {
+		t.Errorf("%+v", v)
+	}
+}

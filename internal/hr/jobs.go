@@ -1,6 +1,7 @@
 package hr
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 	"unicode"
@@ -21,7 +22,7 @@ type Job struct {
 	Pay    string   `json:"pay"`
 	Team   string   `json:"team"`
 	Lead   string   `json:"lead"`
-	State  string   `json:"state"` // draft, open, closed
+	State  string   `json:"state"` // draft, open, closed; standing: for who names no job
 	Opened string   `json:"opened,omitempty"`
 	// Stages counts the applicants by where they are.
 	Stages map[string]int `json:"stages,omitempty"`
@@ -219,25 +220,30 @@ func CheckAd(j Job) []AdNote {
 
 // Applicant is someone who wants to work here.
 type Applicant struct {
-	ID     string      `json:"id"`
-	Job    string      `json:"job"`
-	Name   string      `json:"name"`
-	Mail   string      `json:"mail"`
-	Phone  string      `json:"phone,omitempty"`
-	Words  string      `json:"words,omitempty"`
-	Files  []Attached  `json:"files"`
-	Read   []NeedMet   `json:"read"`
-	Stage  string      `json:"stage"`
-	Came   string      `json:"came"`
-	Moved  string      `json:"moved"`
-	By     string      `json:"by,omitempty"` // who moved them there
-	TalkAt string      `json:"talkAt,omitempty"`
-	Keep   bool        `json:"keep,omitempty"`
-	GoneOn civil.Date  `json:"goneOn,omitzero"` // everything about them is deleted then
-	Source string      `json:"source,omitempty"`
-	Person string      `json:"person,omitempty"` // the file, once they are hired
-	Said   []Remark    `json:"said,omitempty"`
-	Fair   *FairNotice `json:"fair,omitempty"`
+	ID     string     `json:"id"`
+	Job    string     `json:"job"`
+	Name   string     `json:"name"`
+	Mail   string     `json:"mail"`
+	Phone  string     `json:"phone,omitempty"`
+	Words  string     `json:"words,omitempty"`
+	Files  []Attached `json:"files"`
+	Read   []NeedMet  `json:"read"`
+	Stage  string     `json:"stage"`
+	Came   string     `json:"came"`
+	Moved  string     `json:"moved"`
+	By     string     `json:"by,omitempty"` // who moved them there
+	TalkAt string     `json:"talkAt,omitempty"`
+	Keep   bool       `json:"keep,omitempty"`
+	GoneOn civil.Date `json:"goneOn,omitzero"` // everything about them is deleted then
+	Source string     `json:"source,omitempty"`
+	Person string     `json:"person,omitempty"` // the file, once they are hired
+	// Address is the mailbox of ours they wrote to, Wrote when they answered
+	// last, until someone here saw to it. Letter is their last Message-ID.
+	Address string      `json:"address,omitempty"`
+	Letter  string      `json:"-"`
+	Wrote   string      `json:"wrote,omitempty"`
+	Said    []Remark    `json:"said,omitempty"`
+	Fair    *FairNotice `json:"fair,omitempty"`
 }
 
 // Attached is a file that came along, with the text in it.
@@ -269,11 +275,11 @@ type FairNotice struct {
 	Days int `json:"days"` // waiting for a word
 }
 
-const applicantCols = `id, job, name, mail, phone, words, files, read, stage, came, moved, moved_by, talk_at, keep, gone_on, source, person`
+const applicantCols = `id, job, name, mail, phone, words, files, read, stage, came, moved, moved_by, talk_at, keep, gone_on, source, person, address, letter, wrote`
 
 func scanApplicant(r scanner) (a Applicant, err error) {
 	a.Files, a.Read = []Attached{}, []NeedMet{}
-	return a, r.Scan(&a.ID, &a.Job, &a.Name, &a.Mail, &a.Phone, &a.Words, js[[]Attached]{&a.Files}, js[[]NeedMet]{&a.Read}, &a.Stage, &a.Came, &a.Moved, &a.By, &a.TalkAt, &a.Keep, &a.GoneOn, &a.Source, &a.Person)
+	return a, r.Scan(&a.ID, &a.Job, &a.Name, &a.Mail, &a.Phone, &a.Words, js[[]Attached]{&a.Files}, js[[]NeedMet]{&a.Read}, &a.Stage, &a.Came, &a.Moved, &a.By, &a.TalkAt, &a.Keep, &a.GoneOn, &a.Source, &a.Person, &a.Address, &a.Letter, &a.Wrote)
 }
 
 func (d *Do) saveApplicant(a Applicant) error {
@@ -281,9 +287,9 @@ func (d *Do) saveApplicant(a Applicant) error {
 	if len(a.Read) > 0 {
 		read = asJSON(a.Read)
 	}
-	return d.exec(`INSERT INTO applicants (`+applicantCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		ON CONFLICT (id) DO UPDATE SET name = excluded.name, mail = excluded.mail, phone = excluded.phone, words = excluded.words, files = excluded.files, read = excluded.read, stage = excluded.stage, moved = excluded.moved, moved_by = excluded.moved_by, talk_at = excluded.talk_at, keep = excluded.keep, gone_on = excluded.gone_on, person = excluded.person`,
-		a.ID, a.Job, a.Name, a.Mail, a.Phone, a.Words, asJSON(a.Files), read, a.Stage, a.Came, a.Moved, a.By, a.TalkAt, a.Keep, a.GoneOn, a.Source, a.Person)
+	return d.exec(`INSERT INTO applicants (`+applicantCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (id) DO UPDATE SET job = excluded.job, name = excluded.name, mail = excluded.mail, phone = excluded.phone, words = excluded.words, files = excluded.files, read = excluded.read, stage = excluded.stage, moved = excluded.moved, moved_by = excluded.moved_by, talk_at = excluded.talk_at, keep = excluded.keep, gone_on = excluded.gone_on, person = excluded.person, address = excluded.address, letter = excluded.letter, wrote = excluded.wrote`,
+		a.ID, a.Job, a.Name, a.Mail, a.Phone, a.Words, asJSON(a.Files), read, a.Stage, a.Came, a.Moved, a.By, a.TalkAt, a.Keep, a.GoneOn, a.Source, a.Person, a.Address, a.Letter, a.Wrote)
 }
 
 // Applicants of a job in the order they came: there is no ranking.
@@ -350,6 +356,11 @@ type Application struct {
 	Words string     `json:"words,omitempty" jsonschema:"what they wrote, word for word"`
 	Keep  bool       `json:"keep,omitempty" jsonschema:"they agreed to be kept for later jobs"`
 	Files []Attached `json:"files,omitempty"`
+	// Address, Letter and Came are set for one that came by mail.
+	Address string `json:"-"`
+	Letter  string `json:"-"`
+	Came    string `json:"-"`
+	Source  string `json:"-"`
 }
 
 // Apply takes an application in. page says it came from outside, where nobody
@@ -359,14 +370,14 @@ func (d *Do) Apply(x Application, page bool) (Applicant, error) {
 	if err != nil {
 		return Applicant{}, err
 	}
-	if page && j.State != "open" {
+	if page && j.State != "open" && x.Address == "" {
 		return Applicant{}, fault(409, "closed", Text{"Diese Stelle ist nicht mehr offen.", "This job is no longer open."}, Text{"Sie wurde besetzt oder zurückgezogen.", "It was filled or taken back."}, Text{"Schau, ob eine andere passt.", "See whether another one fits."}, "")
 	}
 	if !page && !d.fills(j) {
 		return Applicant{}, errNotYours
 	}
 	x.Name, x.Mail = strings.TrimSpace(x.Name), strings.TrimSpace(x.Mail)
-	if x.Name == "" || page && !strings.Contains(x.Mail, "@") {
+	if x.Name == "" || page && x.Address == "" && !strings.Contains(x.Mail, "@") {
 		return Applicant{}, bad("who", Text{"Wie erreichen wir dich?", "How do we reach you?"}, Text{"Ohne Namen und Mailadresse können wir nicht antworten.", "Without a name and a mail address we cannot answer."}, Text{"Trag beides ein, mehr muss es nicht sein.", "Enter both, it need not be more."})
 	}
 	// The same person for the same job again adds to what they sent.
@@ -385,6 +396,9 @@ func (d *Do) Apply(x Application, page bool) (Applicant, error) {
 	a = Applicant{ID: newID("b"), Job: j.ID, Name: x.Name, Mail: x.Mail, Phone: strings.TrimSpace(x.Phone), Words: strings.TrimSpace(x.Words), Files: x.Files, Keep: x.Keep, Read: []NeedMet{}, Stage: "new", Came: d.stamp(), Moved: d.stamp(), Source: "page"}
 	if !page {
 		a.Source = d.By.ID
+	}
+	if x.Address != "" {
+		a.Address, a.Letter, a.Came, a.Moved, a.Source = x.Address, x.Letter, x.Came, x.Came, cmp.Or(x.Source, "mail")
 	}
 	if a.Files == nil {
 		a.Files = []Attached{}
@@ -431,7 +445,8 @@ func (d *Do) KeepReading(id string, read []NeedMet) (Applicant, error) {
 // agent may propose it, and nobody is turned down by a rule.
 type Move struct {
 	ID     string `json:"id"`
-	Stage  string `json:"stage" jsonschema:"new, talk, offer or no"`
+	Stage  string `json:"stage" jsonschema:"new, talk, offer or no; the one they are in to say that an answer of theirs was read"`
+	Job    string `json:"job,omitempty" jsonschema:"another job they fit better, by its id: what they sent is read again for it"`
 	TalkAt string `json:"talkAt,omitempty" jsonschema:"when the talk is, RFC 3339"`
 	Why    string `json:"why,omitempty" jsonschema:"for the file, never shown to the applicant"`
 }
@@ -447,7 +462,17 @@ func (d *Do) MoveApplicant(m Move) (Applicant, error) {
 	if a.Stage == "hired" {
 		return a, fault(409, "hired", Text{a.Name + " ist schon eingestellt.", a.Name + " is hired already."}, Text{"Alles Weitere steht in der Personalakte.", "The rest is in their file."}, Text{"Öffne die Akte.", "Open the file."}, "getPerson")
 	}
-	a.Stage, a.Moved, a.By = m.Stage, d.stamp(), d.By.ID
+	a.Stage, a.Moved, a.By, a.Wrote = m.Stage, d.stamp(), d.By.ID, ""
+	if m.Job != "" && m.Job != a.Job {
+		j, err := d.job1(m.Job)
+		if err != nil {
+			return a, err
+		}
+		if !d.fills(j) {
+			return a, errNotYours
+		}
+		a.Job, a.Read = j.ID, []NeedMet{}
+	}
 	if m.TalkAt != "" {
 		a.TalkAt = m.TalkAt
 	}
@@ -476,6 +501,11 @@ func (d *Do) Remark(id, words string, mail bool) (Remark, error) {
 	m := Remark{ID: newID("r"), By: d.By.ID, At: d.stamp(), Mail: mail, Words: strings.TrimSpace(words)}
 	if m.Words == "" {
 		return m, bad("empty", Text{"Da steht noch nichts.", "There is nothing in it yet."}, Text{"Eine leere Notiz hilft niemandem.", "An empty note helps nobody."}, Text{"Schreib einen Satz.", "Write a sentence."})
+	}
+	if mail { // whoever writes to them has read what they wrote
+		if err := d.exec(`UPDATE applicants SET wrote = '' WHERE id = ? AND wrote <> ''`, id); err != nil {
+			return m, err
+		}
 	}
 	return m, d.exec(`INSERT INTO remarks (id, applicant, by, at, mail, words) VALUES (?, ?, ?, ?, ?, ?)`, m.ID, id, m.By, m.At, m.Mail, m.Words)
 }

@@ -44,6 +44,7 @@ test("a wish in the way comes with other days, for the lead to suggest", async (
 test("a day is right with one press, or changed and booked on a project", async ({ browser }) => {
   const p = await as(browser, "mia.novak");
   await p.goto("/time");
+  await p.getByRole("button", { name: "Stimmt so" }).or(p.getByRole("link", { name: "Ansehen" })).first().waitFor();
   if (!(await p.getByRole("button", { name: "Stimmt so" }).isVisible())) await p.getByRole("link", { name: "Ansehen" }).click();
   await p.getByRole("button", { name: "Stimmt so" }).click();
   await expect(p.getByText("Danke, die Tage zählen.")).toBeVisible();

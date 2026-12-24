@@ -9,8 +9,9 @@ import (
 )
 
 // App is Eigen HR as the kit runs it.
-func App(ui fs.FS, version string) app.App {
-	h := &HR{}
+func App(ui fs.FS, version string) app.App { return (&HR{}).app(ui, version) }
+
+func (h *HR) app(ui fs.FS, version string) app.App {
 	tables, err := fs.Sub(hr.Migrations, "migrations")
 	if err != nil {
 		panic(err)

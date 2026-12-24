@@ -37,12 +37,14 @@ func TestMain(m *testing.M) {
 
 type shop struct {
 	*testing.T
+	h   *HR
 	k   *app.Kit
 	url string
 }
 
 func open(t *testing.T) *shop {
-	a := App(fstest.MapFS{"index.html": {Data: []byte("<html>")}}, "test")
+	h := &HR{}
+	a := h.app(fstest.MapFS{"index.html": {Data: []byte("<html>")}}, "test")
 	ctx, cancel := context.WithCancel(context.Background())
 	k, err := app.New(ctx, a, slog.New(slog.DiscardHandler), true, t.TempDir())
 	if err != nil {
@@ -54,7 +56,7 @@ func open(t *testing.T) *shop {
 	go func() { _ = k.Jobs.Run(ctx) }()
 	s := httptest.NewServer(k.Handler())
 	t.Cleanup(func() { s.Close(); cancel(); _ = k.DB.Close() })
-	return &shop{t, k, s.URL}
+	return &shop{t, h, k, s.URL}
 }
 
 // as calls an operation the way the page does, for one of the bakery.

@@ -55,7 +55,7 @@
   const ready = $derived(words.replaceAll("{tag}", at ? (t("de", "en") === "de" ? new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(at)).replace(/ um /, " um ") + " Uhr" : new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(at))) : ""));
   const finish = () =>
     doing.do(async () => {
-      if (send) await api.mailApplicant({ id, subject, words: ready });
+      if (send) await api.mailApplicant({ id, subject, words: ready, at: what === "talk" && at ? new Date(at).toISOString().replace(/\.\d+Z/, "Z") : undefined });
       if (what !== "mail") await api.moveApplicant({ id, stage: what!, talkAt: what === "talk" && at ? new Date(at).toISOString().replace(/\.\d+Z/, "Z") : undefined, why: why.trim() || undefined });
       tell(send ? t("Die Mail ist unterwegs.", "The mail is on its way.") : t("Eingetragen.", "Entered."));
       what = undefined;
@@ -64,6 +64,10 @@
     }, true);
   const keep = () => doing.do(async () => (await api.noteApplicant({ id, words: note.trim() }), (note = ""), one.again()));
   const next = $derived(a?.stage === "new" ? (["talk", t("Kennenlernen", "Meet them")] as const) : a?.stage === "talk" ? (["offer", t("Stelle anbieten", "Offer the job")] as const) : a?.stage === "offer" ? (["hire", t("Einstellen", "Hire")] as const) : undefined);
+  const said = $derived(a?.wrote ? a.said?.findLast((s) => s.by === "applicant") : undefined);
+  const seen = () => doing.do(async () => (await api.moveApplicant({ id, stage: a!.stage, talkAt: a!.talkAt }), one.again()));
+  const other = $derived(jobs.value?.jobs.filter((j) => j.id !== a?.job && j.state === "open" && j.stages) ?? []);
+  const to = (j: { id: string; title: string }) => doing.do(async () => (await api.moveApplicant({ id, stage: a!.stage, talkAt: a!.talkAt, job: j.id }), tell(t(`Steht jetzt bei ${j.title}.`, `Stands with ${j.title} now.`), { undo: true }), one.again()));
   const drop = () => doing.do(async () => (await api.deleteApplicant({ id }), tell(t("Alles darüber ist gelöscht.", "Everything about it is deleted.")), go("/jobs/" + a!.job)));
 </script>
 
@@ -93,11 +97,20 @@
           ...(a.mail ? [{ label: t("Etwas schreiben", "Write something"), press: () => begin("mail") }] : []),
           ...(a.stage !== "new" && a.stage !== "hired" ? [{ label: t("Zurück zu neu", "Back to new"), press: () => void doing.do(async () => (await api.moveApplicant({ id, stage: "new" }), one.again())) }] : []),
           { label: t("Einstellen", "Hire"), press: () => begin("hire") },
+          ...(a.stage === "hired" ? [] : other.map((j) => ({ label: t(`Passt besser zu ${j.title.split("(")[0]!.trim()}`, `Fits ${j.title.split("(")[0]!.trim()} better`), press: () => void to(j) }))),
           "-" as const,
           { label: t("Auf Wunsch löschen", "Delete on request"), bad: true, hint: t("Sofort und für immer", "At once and for good"), press: () => (what = "delete") },
         ]}><Icon name="dots" size={16} /></Menu>
       </div>
     </header>
+
+    {#if said}
+      <section class="card need">
+        <h2 class="ct"><Icon name="mail" />{t(`${first(a.name)} hat geantwortet`, `${first(a.name)} has answered`)}<span class="end">{ago(a.wrote!)}</span></h2>
+        <p class="letter">{said.words}</p>
+        <div class="acts gap"><button class="b p l" onclick={() => begin("mail")}>{t("Antworten", "Answer")}</button><button class="b l" disabled={doing.now} onclick={seen}>{t("Gelesen", "I have read it")}</button></div>
+      </section>
+    {/if}
 
     <div class="cols">
       <div class="stack">
@@ -108,10 +121,10 @@
             {:else}<p class="mute">{t("Diese Datei konnte ich nicht lesen. Öffne das Original.", "I could not read this file. Open the original.")}</p>{/if}
           </section>
         {/each}
-        {#if a.said?.length}
+        {#if a.said?.some((s) => s !== said)}
           <section class="card">
             <h2 class="ct"><Icon name="chat" />{t("Notizen und Mails", "Notes and mails")}</h2>
-            <ul class="said">{#each a.said as s (s.id)}<li><Icon name={s.mail ? "mail" : "write"} size={14} /><div><p class="pre">{s.words}</p><small>{staff.value?.people.find((p) => p.id === s.by)?.name ?? ""}, {when(s.at)}</small></div></li>{/each}</ul>
+            <ul class="said">{#each a.said.filter((s) => s !== said) as s (s.id)}<li><Icon name={s.mail ? "mail" : "write"} size={14} /><div><p class="pre">{s.words}</p><small>{s.by === "applicant" ? a.name : (staff.value?.people.find((p) => p.id === s.by)?.name ?? "")}, {when(s.at)}</small></div></li>{/each}</ul>
           </section>
         {/if}
       </div>
@@ -140,7 +153,7 @@
 {#if what === "hire" && a}<HireSheet applicant={a} {title} team={job?.team} lead={job?.lead} people={staff.value?.people.filter((p) => p.stage === "here") ?? []} onclose={() => (what = undefined)} />
 {:else if what === "delete" && a}
   <Sheet title={t("Alles darüber löschen?", "Delete everything about it?")} onclose={() => (what = undefined)}>
-    <p class="says">{t(`Bewerbung, Dateien und Notizen zu ${a.name} verschwinden sofort und für immer. Das ist richtig, wenn ${a.name} darum bittet. Sonst geschieht es sechs Monate nach einer Absage von selbst.`, `The application, files and notes on ${a.name} go at once and for good. That is right when ${a.name} asks for it. Otherwise it happens by itself six months after a no.`)}</p>
+    <p class="says">{t(`Bewerbung, Dateien und Notizen zu ${a.name} verschwinden sofort und für immer. Das ist richtig, wenn ${a.name} darum bittet. Sonst geschieht es sechs Monate nach einer Absage von selbst.${a.address ? ` Die Mails selbst liegen weiter im Postfach ${a.address}, dort löscht ihr sie bitte auch.` : ""}`, `The application, files and notes on ${a.name} go at once and for good. That is right when ${a.name} asks for it. Otherwise it happens by itself six months after a no.${a.address ? ` The mails themselves stay in the mailbox ${a.address}, please delete them there too.` : ""}`)}</p>
     {#snippet foot()}<button class="b p l" disabled={doing.now} onclick={drop}>{t("Für immer löschen", "Delete for good")}</button><button class="b q l" onclick={() => (what = undefined)}>{t("Behalten", "Keep it")}</button>{/snippet}
   </Sheet>
 {:else if what && a}
@@ -151,6 +164,7 @@
         <label class="field"><span>{t("Betreff", "Subject")}</span><input bind:value={subject} /></label>
         <label class="field"><span>{t("Mail", "Mail")}</span><textarea class="long" value={ready} oninput={(e) => (words = e.currentTarget.value)}></textarea></label>
       {/if}
+      {#if what === "talk" && send}<p class="mute small">{t("Der Termin geht als Kalendereintrag mit.", "The date goes along as a calendar entry.")}</p>{/if}
       {#if what !== "mail" && a.mail}<label class="check"><input type="checkbox" bind:checked={send} /><span>{t("Diese Mail schicken", "Send this mail")}</span></label>{/if}
       {#if what === "no"}<label class="field"><span>{t("Grund, nur für euch: sachlich und auf die Stelle bezogen", "Reason, for you only: factual and about the job")}</span><input bind:value={why} /></label>{/if}
       {#if doing.fault}<Fault fault={doing.fault} small />{/if}
@@ -179,6 +193,9 @@
     white-space: pre-line;
     line-height: 1.65;
     overflow-wrap: anywhere;
+  }
+  .gap {
+    margin-top: 16px;
   }
   .letter {
     max-width: 68ch;

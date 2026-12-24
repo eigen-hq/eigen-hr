@@ -384,6 +384,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/getJobMail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See the mailboxes for applications
+         * @description The mailboxes the app takes applications from by itself, when it last looked, and the mails there it took for something else. Use it for: did an application by mail arrive, why is it not here. If one of them is an application after all, call takeMail.
+         */
+        post: operations["getJobMail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/getLeave": {
         parameters: {
             query?: never;
@@ -1324,6 +1344,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/takeMail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Took a mail in as an application
+         * @description Takes a mail in as an application that was taken for something else.
+         */
+        post: operations["takeMail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/takeMonthBack": {
         parameters: {
             query?: never;
@@ -1477,7 +1517,9 @@ export interface operations {
                             /** @description the operation a yes runs; empty when the step is the person's own, such as a call */
                             op?: string;
                             /** @description what it runs with */
-                            input: unknown;
+                            input: {
+                                [key: string]: unknown;
+                            };
                             /** @description what sort of step it is, for its card */
                             kind: string;
                             title: string;
@@ -1492,8 +1534,11 @@ export interface operations {
                             talk?: number;
                             /** @description higher comes first */
                             rank: number;
-                            /** @description open, later, done, no, gone (no longer needed) or failed */
-                            state: string;
+                            /**
+                             * @description open, later, done, no, gone (no longer needed) or failed
+                             * @enum {string}
+                             */
+                            state: "open" | "later" | "done" | "no" | "gone" | "failed";
                             /** @description when it comes back, for later */
                             until?: string;
                             /** @description what the person said to it */
@@ -1505,7 +1550,9 @@ export interface operations {
                             decidedAt?: string;
                         };
                         /** @description what the operation answered */
-                        result?: unknown;
+                        result?: {
+                            [key: string]: unknown;
+                        };
                     };
                 };
             };
@@ -1584,6 +1631,8 @@ export interface operations {
                         goneOn?: string;
                         source?: string;
                         person?: string;
+                        address?: string;
+                        wrote?: string;
                         said?: {
                             id: string;
                             by: string;
@@ -1865,7 +1914,7 @@ export interface operations {
                     team?: null | string;
                     lead?: null | string;
                     /** @enum {null|string} */
-                    region?: "" | "MV" | "NW" | "RP" | "TH" | "BW" | "BB" | "SN" | "ST" | "SH" | "BE" | "HH" | "BY" | "HB" | "NI" | "SL" | "HE" | null;
+                    region?: "" | "HH" | "HE" | "RP" | "BW" | "BY" | "BB" | "NI" | "ST" | "BE" | "SL" | "SH" | "TH" | "HB" | "MV" | "NW" | "SN" | null;
                     /** @description a day, such as 2026-12-24; empty: none */
                     start?: null | string;
                     number?: null | string;
@@ -1900,7 +1949,7 @@ export interface operations {
                         team: string;
                         lead: string;
                         /** @enum {string} */
-                        region?: "" | "MV" | "NW" | "RP" | "TH" | "BW" | "BB" | "SN" | "ST" | "SH" | "BE" | "HH" | "BY" | "HB" | "NI" | "SL" | "HE";
+                        region?: "" | "HH" | "HE" | "RP" | "BW" | "BY" | "BB" | "NI" | "ST" | "BE" | "SL" | "SH" | "TH" | "HB" | "MV" | "NW" | "SN";
                         /** @description a day, such as 2026-12-24; empty: none */
                         start?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
@@ -2237,7 +2286,9 @@ export interface operations {
                         /** @description the operation a yes runs; empty when the step is the person's own, such as a call */
                         op?: string;
                         /** @description what it runs with */
-                        input: unknown;
+                        input: {
+                            [key: string]: unknown;
+                        };
                         /** @description what sort of step it is, for its card */
                         kind: string;
                         title: string;
@@ -2252,8 +2303,11 @@ export interface operations {
                         talk?: number;
                         /** @description higher comes first */
                         rank: number;
-                        /** @description open, later, done, no, gone (no longer needed) or failed */
-                        state: string;
+                        /**
+                         * @description open, later, done, no, gone (no longer needed) or failed
+                         * @enum {string}
+                         */
+                        state: "open" | "later" | "done" | "no" | "gone" | "failed";
                         /** @description when it comes back, for later */
                         until?: string;
                         /** @description what the person said to it */
@@ -2462,7 +2516,7 @@ export interface operations {
                             team: string;
                             lead: string;
                             /** @enum {string} */
-                            region?: "" | "MV" | "NW" | "RP" | "TH" | "BW" | "BB" | "SN" | "ST" | "SH" | "BE" | "HH" | "BY" | "HB" | "NI" | "SL" | "HE";
+                            region?: "" | "HH" | "HE" | "RP" | "BW" | "BY" | "BB" | "NI" | "ST" | "BE" | "SL" | "SH" | "TH" | "HB" | "MV" | "NW" | "SN";
                             /** @description a day, such as 2026-12-24; empty: none */
                             start?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -2617,8 +2671,12 @@ export interface operations {
                             row: number;
                             /** @description i: added, u: changed, d: removed */
                             kind: string;
-                            before?: unknown;
-                            after?: unknown;
+                            before?: {
+                                [key: string]: unknown;
+                            };
+                            after?: {
+                                [key: string]: unknown;
+                            };
                         }[];
                     };
                 };
@@ -2684,6 +2742,8 @@ export interface operations {
                         goneOn?: string;
                         source?: string;
                         person?: string;
+                        address?: string;
+                        wrote?: string;
                         said?: {
                             id: string;
                             by: string;
@@ -2811,6 +2871,54 @@ export interface operations {
                             }[];
                             managers: string[];
                             url?: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    getJobMail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        mailboxes: {
+                            address: string;
+                            readAt?: string;
+                            fault?: string;
+                        }[];
+                        /** @description mails of the last month that were taken for no application */
+                        left: {
+                            id: string;
+                            address: string;
+                            name: string;
+                            mail: string;
+                            subject: string;
+                            at: string;
                         }[];
                     };
                 };
@@ -3164,7 +3272,7 @@ export interface operations {
                             team: string;
                             lead: string;
                             /** @enum {string} */
-                            region?: "" | "MV" | "NW" | "RP" | "TH" | "BW" | "BB" | "SN" | "ST" | "SH" | "BE" | "HH" | "BY" | "HB" | "NI" | "SL" | "HE";
+                            region?: "" | "HH" | "HE" | "RP" | "BW" | "BY" | "BB" | "NI" | "ST" | "BE" | "SL" | "SH" | "TH" | "HB" | "MV" | "NW" | "SN";
                             /** @description a day, such as 2026-12-24; empty: none */
                             start?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -3318,7 +3426,9 @@ export interface operations {
                         /** @description the operation a yes runs; empty when the step is the person's own, such as a call */
                         op?: string;
                         /** @description what it runs with */
-                        input: unknown;
+                        input: {
+                            [key: string]: unknown;
+                        };
                         /** @description what sort of step it is, for its card */
                         kind: string;
                         title: string;
@@ -3333,8 +3443,11 @@ export interface operations {
                         talk?: number;
                         /** @description higher comes first */
                         rank: number;
-                        /** @description open, later, done, no, gone (no longer needed) or failed */
-                        state: string;
+                        /**
+                         * @description open, later, done, no, gone (no longer needed) or failed
+                         * @enum {string}
+                         */
+                        state: "open" | "later" | "done" | "no" | "gone" | "failed";
                         /** @description when it comes back, for later */
                         until?: string;
                         /** @description what the person said to it */
@@ -3383,7 +3496,7 @@ export interface operations {
                             street: string;
                             town: string;
                             /** @enum {string} */
-                            region: "" | "MV" | "NW" | "RP" | "TH" | "BW" | "BB" | "SN" | "ST" | "SH" | "BE" | "HH" | "BY" | "HB" | "NI" | "SL" | "HE";
+                            region: "" | "HH" | "HE" | "RP" | "BW" | "BY" | "BB" | "NI" | "ST" | "BE" | "SL" | "SH" | "TH" | "HB" | "MV" | "NW" | "SN";
                             hr: string[];
                             leave: number;
                             weekly: number;
@@ -3905,7 +4018,7 @@ export interface operations {
                             team: string;
                             lead: string;
                             /** @enum {string} */
-                            region?: "" | "MV" | "NW" | "RP" | "TH" | "BW" | "BB" | "SN" | "ST" | "SH" | "BE" | "HH" | "BY" | "HB" | "NI" | "SL" | "HE";
+                            region?: "" | "HH" | "HE" | "RP" | "BW" | "BY" | "BB" | "NI" | "ST" | "BE" | "SL" | "SH" | "TH" | "HB" | "MV" | "NW" | "SN";
                             /** @description a day, such as 2026-12-24; empty: none */
                             start?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -4111,7 +4224,7 @@ export interface operations {
                             team: string;
                             lead: string;
                             /** @enum {string} */
-                            region?: "" | "MV" | "NW" | "RP" | "TH" | "BW" | "BB" | "SN" | "ST" | "SH" | "BE" | "HH" | "BY" | "HB" | "NI" | "SL" | "HE";
+                            region?: "" | "HH" | "HE" | "RP" | "BW" | "BY" | "BB" | "NI" | "ST" | "BE" | "SL" | "SH" | "TH" | "HB" | "MV" | "NW" | "SN";
                             /** @description a day, such as 2026-12-24; empty: none */
                             start?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -4323,7 +4436,7 @@ export interface operations {
                             street: string;
                             town: string;
                             /** @enum {string} */
-                            region: "" | "MV" | "NW" | "RP" | "TH" | "BW" | "BB" | "SN" | "ST" | "SH" | "BE" | "HH" | "BY" | "HB" | "NI" | "SL" | "HE";
+                            region: "" | "HH" | "HE" | "RP" | "BW" | "BY" | "BB" | "NI" | "ST" | "BE" | "SL" | "SH" | "TH" | "HB" | "MV" | "NW" | "SN";
                             hr: string[];
                             leave: number;
                             weekly: number;
@@ -4584,7 +4697,7 @@ export interface operations {
                      * @description the German state whose public holidays count, such as BE or BY
                      * @enum {null|string}
                      */
-                    region?: "" | "MV" | "NW" | "RP" | "TH" | "BW" | "BB" | "SN" | "ST" | "SH" | "BE" | "HH" | "BY" | "HB" | "NI" | "SL" | "HE" | null;
+                    region?: "" | "HH" | "HE" | "RP" | "BW" | "BY" | "BB" | "NI" | "ST" | "BE" | "SL" | "SH" | "TH" | "HB" | "MV" | "NW" | "SN" | null;
                     /** @description ids of the people who look after people and see every file; replaces the list */
                     hr?: string[];
                     /** @description usual days of leave a year in a week of five days */
@@ -4634,7 +4747,7 @@ export interface operations {
                             street: string;
                             town: string;
                             /** @enum {string} */
-                            region: "" | "MV" | "NW" | "RP" | "TH" | "BW" | "BB" | "SN" | "ST" | "SH" | "BE" | "HH" | "BY" | "HB" | "NI" | "SL" | "HE";
+                            region: "" | "HH" | "HE" | "RP" | "BW" | "BY" | "BB" | "NI" | "ST" | "BE" | "SL" | "SH" | "TH" | "HB" | "MV" | "NW" | "SN";
                             hr: string[];
                             leave: number;
                             weekly: number;
@@ -4726,6 +4839,8 @@ export interface operations {
                             goneOn?: string;
                             source?: string;
                             person?: string;
+                            address?: string;
+                            wrote?: string;
                             said?: {
                                 id: string;
                                 by: string;
@@ -5122,7 +5237,9 @@ export interface operations {
                             /** @description the operation a yes runs; empty when the step is the person's own, such as a call */
                             op?: string;
                             /** @description what it runs with */
-                            input: unknown;
+                            input: {
+                                [key: string]: unknown;
+                            };
                             /** @description what sort of step it is, for its card */
                             kind: string;
                             title: string;
@@ -5137,8 +5254,11 @@ export interface operations {
                             talk?: number;
                             /** @description higher comes first */
                             rank: number;
-                            /** @description open, later, done, no, gone (no longer needed) or failed */
-                            state: string;
+                            /**
+                             * @description open, later, done, no, gone (no longer needed) or failed
+                             * @enum {string}
+                             */
+                            state: "open" | "later" | "done" | "no" | "gone" | "failed";
                             /** @description when it comes back, for later */
                             until?: string;
                             /** @description what the person said to it */
@@ -5380,6 +5500,10 @@ export interface operations {
                     subject: string;
                     /** @description the whole mail, ready to send, in the language they applied in */
                     words: string;
+                    /** @description when it invites them to a talk: its start, RFC 3339. A calendar entry goes along */
+                    at?: string;
+                    /** @description how long the talk is, 60 when left out */
+                    minutes?: number;
                 };
             };
         };
@@ -5465,8 +5589,10 @@ export interface operations {
             content: {
                 "application/json": {
                     id: string;
-                    /** @description new, talk, offer or no */
+                    /** @description new, talk, offer or no; the one they are in to say that an answer of theirs was read */
                     stage: string;
+                    /** @description another job they fit better, by its id: what they sent is read again for it */
+                    job?: string;
                     /** @description when the talk is, RFC 3339 */
                     talkAt?: string;
                     /** @description for the file, never shown to the applicant */
@@ -5510,6 +5636,8 @@ export interface operations {
                         goneOn?: string;
                         source?: string;
                         person?: string;
+                        address?: string;
+                        wrote?: string;
                         said?: {
                             id: string;
                             by: string;
@@ -5758,7 +5886,9 @@ export interface operations {
                         /** @description the operation a yes runs; empty when the step is the person's own, such as a call */
                         op?: string;
                         /** @description what it runs with */
-                        input: unknown;
+                        input: {
+                            [key: string]: unknown;
+                        };
                         /** @description what sort of step it is, for its card */
                         kind: string;
                         title: string;
@@ -5773,8 +5903,11 @@ export interface operations {
                         talk?: number;
                         /** @description higher comes first */
                         rank: number;
-                        /** @description open, later, done, no, gone (no longer needed) or failed */
-                        state: string;
+                        /**
+                         * @description open, later, done, no, gone (no longer needed) or failed
+                         * @enum {string}
+                         */
+                        state: "open" | "later" | "done" | "no" | "gone" | "failed";
                         /** @description when it comes back, for later */
                         until?: string;
                         /** @description what the person said to it */
@@ -6355,6 +6488,85 @@ export interface operations {
                             usual: boolean;
                         };
                         state: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    takeMail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the mail's id from getJobMail */
+                    id: string;
+                    /** @description the id of the job it is for; left out: found out from the mail */
+                    job?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        job: string;
+                        name: string;
+                        mail: string;
+                        phone?: string;
+                        words?: string;
+                        files: {
+                            /** @description the number of the uploaded file */
+                            id?: string;
+                            name: string;
+                            /** @description the words in it */
+                            text?: string;
+                        }[];
+                        read: {
+                            need: string;
+                            quote?: string;
+                            from?: string;
+                        }[];
+                        stage: string;
+                        came: string;
+                        moved: string;
+                        by?: string;
+                        talkAt?: string;
+                        keep?: boolean;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        goneOn?: string;
+                        source?: string;
+                        person?: string;
+                        address?: string;
+                        wrote?: string;
+                        said?: {
+                            id: string;
+                            by: string;
+                            at: string;
+                            mail?: boolean;
+                            words: string;
+                        }[];
+                        fair?: {
+                            days: number;
+                        };
                     };
                 };
             };
