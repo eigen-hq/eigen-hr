@@ -124,7 +124,7 @@
             <li class:done={s.done} class:late={!s.done && s.due && daysTo(s.due) < 0}>
               {#if s.who === "app" || !own}<span class="dot">{#if s.done}<Icon name="check" size={12} />{:else if s.who === "app"}<Icon name="ai" size={12} />{/if}</span>
               {:else}<button class="dot" aria-label={s.done ? t(`${label(s)}: doch nicht erledigt`, `${label(s)}: not done after all`) : t(`${label(s)}: erledigt`, `${label(s)}: done`)} aria-pressed={!!s.done} disabled={doing.now} onclick={() => tick(s)}>{#if s.done}<Icon name="check" size={12} />{/if}</button>{/if}
-              <span class="mid"><b>{label(s)}</b><small>{s.done ? `${day(s.done)}${s.said ? `, ${s.said}` : ""}` : [whose(s), s.due && (daysTo(s.due) < 0 ? t(`seit ${longDay(s.due)} dran`, `due since ${longDay(s.due)}`) : t(`bis ${longDay(s.due)}`, `by ${longDay(s.due)}`))].filter(Boolean).join(", ")}</small></span>
+              <span class="mid"><b>{label(s)}</b><small>{s.done ? `${day(s.done)}${s.said ? `, ${s.said}` : ""}` : [s.said === "asked" ? t("Die IT ist gebeten", "IT is asked") : whose(s), s.due && (daysTo(s.due) < 0 ? t(`seit ${longDay(s.due)} dran`, `due since ${longDay(s.due)}`) : t(`bis ${longDay(s.due)}`, `by ${longDay(s.due)}`))].filter(Boolean).join(", ")}</small></span>
               {#if a}<button class="b" disabled={doing.now} onclick={() => void a.press()}>{a.label}</button>{/if}
             </li>
           {/each}
@@ -293,6 +293,20 @@
   .late small {
     color: var(--ink);
     font-weight: 500;
+  }
+  @media (max-width: 520px) {
+    .road li {
+      flex-wrap: wrap;
+    }
+    .road li:not(:last-child)::after {
+      bottom: -7px;
+    }
+    .road .mid {
+      flex-basis: calc(100% - 42px);
+    }
+    .road .b {
+      margin: -4px 0 12px 42px;
+    }
   }
   .wk {
     display: grid;

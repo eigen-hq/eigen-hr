@@ -51,7 +51,7 @@ func (looking) ExecContext(context.Context, string, ...any) (sql.Result, error) 
 // do prepares a piece of work for whoever the context says.
 func (h *HR) do(ctx context.Context, db hr.DB) (*hr.Do, error) {
 	p := who.From(ctx)
-	d := &hr.Do{Ctx: ctx, DB: db, Now: h.Clock(), In: h.k.Config.Zone, By: hr.Actor{Username: p.Username, Name: p.Name, Admin: p.Admin}}
+	d := &hr.Do{Ctx: ctx, DB: db, Now: h.Clock(), In: h.k.Config.Zone, Company: h.k.Config.Company, By: hr.Actor{Username: p.Username, Name: p.Name, Admin: p.Admin}}
 	if p.Sub == "" {
 		d.By.HR, d.By.App = true, true
 		return d, nil
@@ -808,6 +808,12 @@ func (h *HR) jobs() {
 		func(d *hr.Do, in remark) (hr.Remark, error) {
 			store.Note(d.Ctx, ref("applicant", in.ID), "")
 			return d.Remark(in.ID, in.Words, false)
+		})
+	add(h, op.Op{Name: "changeApplicant", Kind: op.Write, Title: t("Angaben zur Bewerbung geändert", "Changed an applicant's details"), About: "Corrects an applicant's name, mail address or phone number; only what is given changes. Use it when a mail to them did not arrive and the right address is known."},
+		func(d *hr.Do, in hr.Contact) (hr.Applicant, error) {
+			a, err := d.KeepContact(in)
+			store.Note(d.Ctx, ref("applicant", a.ID), a.Name)
+			return a, err
 		})
 	type letter struct {
 		ID      string `json:"id"`

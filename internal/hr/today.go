@@ -367,7 +367,7 @@ func (d *Do) waitSteps() ([]Wait, error) {
 		if err != nil {
 			return nil, err
 		}
-		if !d.mine(s, p) || s.Key == "account" && s.Plan == "in" && p.Sub != "" {
+		if !d.mine(s, p) || s.Said == asked && !d.By.Admin || s.Key == "account" && s.Plan == "in" && p.Sub != "" {
 			continue
 		}
 		w := Wait{ID: s.ID, Kind: "step", Person: p.ID, Name: p.Name, Page: "/people/" + p.ID}
@@ -443,6 +443,12 @@ func (d *Do) waitApplicants() ([]Wait, error) {
 				}
 				out = append(out, Wait{ID: "wrote-" + a.ID, Kind: "applicants", Title: Text{a.Name + " hat geantwortet", a.Name + " has answered"}, Why: Text{"„" + brief(said, 160) + "“", "“" + brief(said, 160) + "”"},
 					Do: &Act{Label: Text{"Lesen", "Read it"}, Page: "/applicants/" + a.ID}, Page: "/applicants/" + a.ID})
+				continue
+			}
+			if a.Lost != "" {
+				out = append(out, Wait{ID: "lost-" + a.ID, Kind: "applicants", Title: Text{"Die Mail an " + a.Name + " kam nicht an", "The mail to " + a.Name + " did not arrive"},
+					Why: Text{"Unter " + a.Mail + " nimmt niemand Post an, oft ist es ein Tippfehler. " + First(a.Name) + " weiß also noch nichts von euch.", "Nobody takes mail at " + a.Mail + ", often it is a typo. So " + First(a.Name) + " has not heard from you yet."},
+					Do:  &Act{Label: Text{"Ansehen", "See to it"}, Page: "/applicants/" + a.ID}, Page: "/applicants/" + a.ID})
 				continue
 			}
 			if a.Stage == "new" {
@@ -636,7 +642,11 @@ func (d *Do) waitSetup() ([]Wait, error) {
 	}
 	out := []Wait{}
 	if s.Company == "" || s.Street == "" || s.Town == "" {
-		out = append(out, Wait{ID: "setup-company", Kind: "setup", Title: Text{"Wie heißt eure Firma, und wo sitzt sie?", "What is your company called, and where is it?"},
+		title := Text{"Wie heißt eure Firma, und wo sitzt sie?", "What is your company called, and where is it?"}
+		if s.Company != "" {
+			title = Text{"Wo sitzt " + s.Company + "?", "Where is " + s.Company + "?"}
+		}
+		out = append(out, Wait{ID: "setup-company", Kind: "setup", Title: title,
 			Why: Text{"Name und Anschrift stehen in jedem Vertrag, und das Bundesland entscheidet über die Feiertage.", "Name and address stand in every contract, and the state decides on the public holidays."},
 			Do:  &Act{Label: Text{"Eintragen", "Enter it"}, Page: "/settings#company"}})
 	}

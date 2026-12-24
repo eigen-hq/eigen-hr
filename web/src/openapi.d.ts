@@ -124,6 +124,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/changeApplicant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Changed an applicant's details
+         * @description Corrects an applicant's name, mail address or phone number; only what is given changes. Use it when a mail to them did not arrive and the right address is known.
+         */
+        post: operations["changeApplicant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/changePerson": {
         parameters: {
             query?: never;
@@ -1753,6 +1773,7 @@ export interface operations {
                         person?: string;
                         address?: string;
                         wrote?: string;
+                        lost?: string;
                         said?: {
                             id: string;
                             by: string;
@@ -1998,6 +2019,86 @@ export interface operations {
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorTo?: string;
                         days: number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    changeApplicant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    name?: null | string;
+                    mail?: null | string;
+                    phone?: null | string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        job: string;
+                        name: string;
+                        mail: string;
+                        phone?: string;
+                        words?: string;
+                        files: {
+                            /** @description the number of the uploaded file */
+                            id?: string;
+                            name: string;
+                            /** @description the words in it */
+                            text?: string;
+                        }[];
+                        read: {
+                            need: string;
+                            quote?: string;
+                            from?: string;
+                        }[];
+                        stage: string;
+                        came: string;
+                        moved: string;
+                        by?: string;
+                        talkAt?: string;
+                        keep?: boolean;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        goneOn?: string;
+                        source?: string;
+                        person?: string;
+                        address?: string;
+                        wrote?: string;
+                        lost?: string;
+                        said?: {
+                            id: string;
+                            by: string;
+                            at: string;
+                            mail?: boolean;
+                            words: string;
+                        }[];
+                        fair?: {
+                            days: number;
+                        };
                     };
                 };
             };
@@ -3027,6 +3128,7 @@ export interface operations {
                         person?: string;
                         address?: string;
                         wrote?: string;
+                        lost?: string;
                         said?: {
                             id: string;
                             by: string;
@@ -5181,6 +5283,7 @@ export interface operations {
                             person?: string;
                             address?: string;
                             wrote?: string;
+                            lost?: string;
                             said?: {
                                 id: string;
                                 by: string;
@@ -6018,6 +6121,7 @@ export interface operations {
                         person?: string;
                         address?: string;
                         wrote?: string;
+                        lost?: string;
                         said?: {
                             id: string;
                             by: string;
@@ -7114,6 +7218,7 @@ export interface operations {
                         person?: string;
                         address?: string;
                         wrote?: string;
+                        lost?: string;
                         said?: {
                             id: string;
                             by: string;

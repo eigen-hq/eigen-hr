@@ -252,6 +252,61 @@ func (a answers) RoundTrip(r *http.Request) (*http.Response, error) {
 	return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"text/event-stream"}}, Request: r, Body: io.NopCloser(strings.NewReader("data: " + string(d) + "\n\ndata: [DONE]\n\n"))}, nil
 }
 
+// A mail server says that a mail did not arrive, the way ours does it.
+func TestAMailCameBack(t *testing.T) {
+	s := open(t)
+	s.k.AI.URL = "" // the rule alone
+	put, out := postOffice(s)
+	report := func(action, id string) string {
+		return "Return-Path: <>\nFrom: \"Mail Delivery Subsystem\" <MAILER-DAEMON@krume.example>\nTo: jobs@krume.example\nAuto-Submitted: auto-generated\nMessage-ID: <report-" + action + "@krume.example>\nSubject: Failed to deliver message\nMIME-Version: 1.0\n" +
+			"Content-Type: multipart/report; report-type=\"delivery-status\";\n boundary=\"x\"\n\n--x\nContent-Type: text/plain; charset=\"utf-8\"\n\nYour message could not be delivered to the following recipients:\n\n<kim@post.test> (no MX record found.)\n\n" +
+			"--x\nContent-Type: message/delivery-status\n\nReporting-MTA: dns;mail.krume.example\n\nFinal-Recipient: rfc822;kim@post.test\nAction: " + action + "\nStatus: 5.0.0\n\n" +
+			"--x\nContent-Type: message/rfc822; charset=\"utf-8\"\nContent-Transfer-Encoding: quoted-printable\n\nDKIM-Signature: v=3D1; a=3Drsa-sha256;\n\tb=3DM8tab3mGt4liHKABYJkvkPm2gjnFaTVV8QIGK30e1ulgM=\nS1W0K\nMessage-Id: <" + id + ">\nTo: \"Kim Klein\" <kim@post.test>\nSubject: Re: Bewerbung\n\n\n--x--\n"
+	}
+	put("From: Kim Klein <kim@post.test>\nTo: jobs@krume.example\nSubject: Bewerbung\nMessage-ID: <kim-1@post.test>\nContent-Type: text/plain; charset=utf-8\n\nHallo,\n\nich bewerbe mich bei euch als Bäcker und backe seit 2015.\n\nKim Klein\n")
+	s.collect()
+	thanks := out.next(t)
+	_, l := s.applicants("Bäcker")
+	at := slices.IndexFunc(l, func(a hr.Applicant) bool { return a.Name == "Kim Klein" })
+	if at < 0 {
+		t.Fatalf("no application in %+v", l)
+	}
+	kim := l[at].ID
+	lost := func() bool {
+		var today struct{ Waits []struct{ ID string } }
+		s.as("rita.sommer", "getToday", m{}, &today)
+		var a hr.Applicant
+		s.as("rita.sommer", "getApplicant", m{"id": kim}, &a)
+		waits := slices.ContainsFunc(today.Waits, func(w struct{ ID string }) bool { return w.ID == "lost-"+kim })
+		if waits != (a.Lost != "") {
+			t.Errorf("waits %v, lost %q", waits, a.Lost)
+		}
+		return waits
+	}
+	put(report("delayed", thanks.ID))
+	s.collect()
+	if lost() {
+		t.Error("a delay counts as lost")
+	}
+	put(report("failed", thanks.ID))
+	s.collect()
+	if !lost() {
+		t.Fatal("nobody hears that the mail did not arrive")
+	}
+	// The right address, and the mail once more.
+	if c, body := s.as("rita.sommer", "changeApplicant", m{"id": kim, "mail": "kim at post"}, nil); c != 400 || !strings.Contains(body, "no-address") {
+		t.Errorf("%d %s", c, body)
+	}
+	s.as("rita.sommer", "changeApplicant", m{"id": kim, "mail": "kim.klein@post.test"}, &m{})
+	if !lost() {
+		t.Error("an address alone reaches nobody")
+	}
+	s.as("rita.sommer", "mailApplicant", m{"id": kim, "subject": "Hallo", "words": "Hallo Kim"}, &m{})
+	if got := out.next(t); lost() || got.To[0].Address != "kim.klein@post.test" {
+		t.Errorf("still lost, to %v", got.To)
+	}
+}
+
 func TestTheModelOnlyCopies(t *testing.T) {
 	s := open(t)
 	job, _ := s.applicants("Bäcker")

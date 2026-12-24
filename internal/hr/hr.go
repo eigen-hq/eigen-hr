@@ -5,6 +5,7 @@
 package hr
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"database/sql"
@@ -50,6 +51,8 @@ type Do struct {
 	By  Actor
 	Now time.Time      // UTC
 	In  *time.Location // the company's zone
+	// Company is its name as the platform has it, until the rules say another.
+	Company string
 }
 
 func (d *Do) today() civil.Date {
@@ -222,6 +225,7 @@ func defaults() Settings {
 func (d *Do) Settings() (Settings, error) {
 	s := defaults()
 	_, _, err := one(d, func(r scanner) (struct{}, error) { return struct{}{}, r.Scan(js[Settings]{&s}) }, `SELECT value FROM settings WHERE key = 'company'`)
+	s.Company = cmp.Or(s.Company, d.Company)
 	return s, err
 }
 

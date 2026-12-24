@@ -32,6 +32,15 @@ func (d *Do) Accounts() (map[string]Account, error) {
 	return out, err
 }
 
+// ForAccount is someone whose account is to be made or closed: for who looks
+// after people, and for who runs the IT, who opens no file for it.
+func (d *Do) ForAccount(id string) (Person, error) {
+	if !d.By.HR && !d.By.Admin {
+		return Person{}, errNotYours
+	}
+	return d.person(id)
+}
+
 // KeepUsername notes the account someone will have, so that it is found when
 // it comes.
 func (d *Do) KeepUsername(id, name string) error {
@@ -42,6 +51,16 @@ func (d *Do) KeepUsername(id, name string) error {
 func (d *Do) StepDone(person, step, said string) error {
 	plan, key, _ := strings.Cut(step, "/")
 	return d.exec(`UPDATE steps SET done = ?, done_by = ?, said = ? WHERE person = ? AND plan = ? AND key = ? AND done = ''`, d.stamp(), d.By.ID, said, person, plan, key)
+}
+
+// asked marks a step the IT was asked for by mail.
+const asked = "asked"
+
+// AskIT hands a step to who runs the IT: it waits there from today on, and no
+// more with who asked.
+func (d *Do) AskIT(person, step string) error {
+	plan, key, _ := strings.Cut(step, "/")
+	return d.exec(`UPDATE steps SET due = min(due, ?), said = ? WHERE person = ? AND plan = ? AND key = ? AND done = ''`, d.today(), asked, person, plan, key)
 }
 
 // PaySheet is what the payroll office needs to register someone, or to sign

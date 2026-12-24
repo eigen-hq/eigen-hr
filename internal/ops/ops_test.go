@@ -378,6 +378,57 @@ func TestUsername(t *testing.T) {
 	}
 }
 
+// Who runs the IT opens and closes accounts without seeing a file for it, and nobody else does.
+func TestTheITSeesToAccountsAndToNothingElse(t *testing.T) {
+	s := open(t)
+	nele, tom, lena := s.id("Nele Friedrich"), s.id("Tom Brandt"), s.id("Lena Vogt")
+	s.h.platform = func(ctx context.Context, _, _ string, _, out any) error {
+		if !who.From(ctx).Admin {
+			return fault.New(403, "forbidden", "a | b | c", "a | b | c")
+		}
+		if x, ok := out.(*invited); ok {
+			*x = invited{Mailed: true}
+		}
+		return nil
+	}
+	s.as("rita.sommer", "keepRules", m{"hr": []string{lena}}, &m{}) // rita is left with the IT
+	if c, _ := s.as("rita.sommer", "getPerson", m{"person": nele}, nil); c != 403 {
+		t.Errorf("the IT opens a file: %d", c)
+	}
+	waits := func(user string) bool {
+		var today struct {
+			Waits []struct {
+				Person string
+				Do     *struct{ Op string }
+			}
+		}
+		s.as(user, "getToday", m{}, &today)
+		for _, w := range today.Waits {
+			if w.Person == nele && w.Do != nil && w.Do.Op == "openAccount" {
+				return true
+			}
+		}
+		return false
+	}
+	for _, x := range []string{nele, tom} {
+		if c, body := s.as("tom.brandt", "openAccount", m{"person": x}, nil); c != 403 {
+			t.Errorf("a colleague opens an account: %d %s", c, body)
+		}
+	}
+	if c, _ := s.as("tom.brandt", "closeAccount", m{"person": tom}, nil); c != 403 {
+		t.Errorf("someone closes their own account: %d", c)
+	}
+	// Who looks after people asks, and from then on it waits with the IT alone.
+	var got opened
+	if s.as("lena.vogt", "openAccount", m{"person": nele}, &got); !got.Asked || waits("lena.vogt") || !waits("rita.sommer") {
+		t.Errorf("%+v, waits with lena %v, with rita %v", got, waits("lena.vogt"), waits("rita.sommer"))
+	}
+	got = opened{}
+	if s.as("rita.sommer", "openAccount", m{"person": nele}, &got); !got.Mailed || waits("rita.sommer") {
+		t.Errorf("%+v, still waits %v", got, waits("rita.sommer"))
+	}
+}
+
 func TestAnAccountIsMadeOnceAndInvitedAgain(t *testing.T) {
 	s := open(t)
 	nele := s.id("Nele Friedrich")

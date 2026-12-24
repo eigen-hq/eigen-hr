@@ -150,7 +150,17 @@ func (h *HR) sort(ctx context.Context, x *mail.Conn, p hr.Post, r mail.Raw) erro
 	if err != nil || len(whole) == 0 {
 		return err
 	}
-	if m, err = mail.Parse(whole[0].Body); err != nil {
+	if ids := cameBack(whole[0].Body); len(ids) > 0 {
+		_, err := Work(h.byRule(ctx, "mailCameBack", t("Eine Mail kam nicht an", "A mail did not arrive")), h, func(d *hr.Do) (none, error) {
+			a, ok, err := d.CameBack(ids)
+			if ok {
+				store.Note(d.Ctx, ref("applicant", a.ID), a.Name)
+			}
+			return none{}, err
+		})
+		return err
+	}
+	if m, err = parse(whole[0].Body); err != nil {
 		return nil
 	}
 	if k.writes && k.staff == "" {
@@ -188,6 +198,13 @@ func (h *HR) answered(ctx context.Context, p hr.Post, m mail.Mail, a hr.Applican
 		return none{}, h.k.Jobs.Add(d.Ctx, "read-application", a.ID, byID{a.ID}, time.Time{})
 	})
 	return err
+}
+
+// parse reads a mail with plain line ends, however it was sent.
+func parse(raw []byte) (mail.Mail, error) {
+	m, err := mail.Parse(raw)
+	m.Text = strings.ReplaceAll(m.Text, "\r\n", "\n")
+	return m, err
 }
 
 // passed is an application inside a mail someone here passed on.
@@ -637,7 +654,7 @@ func (h *HR) fetch(ctx context.Context, p hr.Post) (mail.Mail, error) {
 	if now.Valid != p.Valid || len(raw) == 0 {
 		return mail.Mail{}, noMail
 	}
-	return mail.Parse(raw[0].Body)
+	return parse(raw[0].Body)
 }
 
 // asked is who is behind a request, for the name an applicant reads.

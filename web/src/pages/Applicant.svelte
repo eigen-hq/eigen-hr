@@ -32,7 +32,7 @@
     lit = q;
     document.querySelector(`[data-q="${CSS.escape(q)}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
   }
-  type What = "talk" | "no" | "offer" | "hire" | "mail" | "delete";
+  type What = "talk" | "no" | "offer" | "hire" | "mail" | "delete" | "contact";
   let what = $state<What>(), subject = $state(""), words = $state(""), at = $state(""), note = $state(""), why = $state(""), send = $state(true);
   const doing = new Doing();
   const title = $derived((job?.title ?? "").split("(")[0]!.trim());
@@ -68,6 +68,19 @@
   const next = $derived(a?.stage === "new" ? (["talk", t("Kennenlernen", "Meet them")] as const) : a?.stage === "talk" ? (["offer", t("Stelle anbieten", "Offer the job")] as const) : a?.stage === "offer" ? (["hire", t("Einstellen", "Hire")] as const) : undefined);
   const said = $derived(a?.wrote ? a.said?.findLast((s) => s.by === "applicant") : undefined);
   const seen = () => doing.do(async () => (await api.moveApplicant({ id, stage: a!.stage, talkAt: a!.talkAt }), one.again()));
+  let way = $state({ name: "", mail: "", phone: "" });
+  const contact = () => ((way = { name: a!.name, mail: a!.mail, phone: a!.phone ?? "" }), (doing.fault = undefined), (what = "contact"));
+  /** The new address is kept, and the mail that did not arrive is ready to go once more. */
+  const reach = () =>
+    doing.do(async () => {
+      const lost = a!.lost, moved = way.mail.trim() !== a!.mail, last = a!.said?.findLast((s) => s.mail && s.by !== "applicant")?.words;
+      await api.changeApplicant({ id, name: way.name, mail: way.mail, phone: way.phone });
+      what = undefined;
+      await one.again();
+      if (!lost || !moved || !way.mail.trim()) return;
+      begin("mail");
+      if (last) [subject, words] = [last.split("\n\n")[0]!, last.split("\n\n").slice(1).join("\n\n")];
+    }, true);
   const other = $derived(jobs.value?.jobs.filter((j) => j.id !== a?.job && j.state === "open" && j.stages) ?? []);
   const to = (j: { id: string; title: string }) => doing.do(async () => (await api.moveApplicant({ id, stage: a!.stage, talkAt: a!.talkAt, job: j.id }), tell(t(`Steht jetzt bei ${j.title}.`, `Stands with ${j.title} now.`), { undo: true }), one.again()));
   const drop = () => doing.do(async () => (await api.deleteApplicant({ id }), tell(t("Alles darüber ist gelöscht.", "Everything about it is deleted.")), go("/jobs/" + a!.job)));
@@ -99,12 +112,21 @@
           ...(a.mail ? [{ label: t("Etwas schreiben", "Write something"), press: () => begin("mail") }] : []),
           ...(a.stage !== "new" && a.stage !== "hired" ? [{ label: t("Zurück zu neu", "Back to new"), press: () => void doing.do(async () => (await api.moveApplicant({ id, stage: "new" }), one.again())) }] : []),
           { label: t("Einstellen", "Hire"), press: () => begin("hire") },
+          { label: t("Kontakt ändern", "Change contact details"), press: contact },
           ...(a.stage === "hired" ? [] : other.map((j) => ({ label: t(`Passt besser zu ${j.title.split("(")[0]!.trim()}`, `Fits ${j.title.split("(")[0]!.trim()} better`), press: () => void to(j) }))),
           "-" as const,
           { label: t("Auf Wunsch löschen", "Delete on request"), bad: true, hint: t("Sofort und für immer", "At once and for good"), press: () => (what = "delete") },
         ]}><Icon name="dots" size={16} /></Menu>
       </div>
     </header>
+
+    {#if a.lost}
+      <section class="card need">
+        <h2 class="ct"><Icon name="mail" />{t(`Die Mail an ${first(a.name)} kam nicht an`, `The mail to ${first(a.name)} did not arrive`)}<span class="end">{ago(a.lost)}</span></h2>
+        <p class="letter">{t(`Unter ${a.mail} nimmt niemand Post an. Oft ist es ein Tippfehler, die richtige Adresse steht meist im Lebenslauf.`, `Nobody takes mail at ${a.mail}. Often it is a typo, the right address is usually in the CV.`)}</p>
+        <div class="acts gap"><button class="b p l" onclick={contact}>{t("Adresse ändern", "Change the address")}</button>{#if a.phone}<a class="b l" href="tel:{a.phone}">{t("Anrufen", "Call")}</a>{/if}<button class="b l" disabled={doing.now} onclick={seen}>{t("Erledigt", "Done")}</button></div>
+      </section>
+    {/if}
 
     {#if said}
       <section class="card need">
@@ -139,7 +161,7 @@
             {#each met as r (r.need)}<li><button onclick={() => show(r.quote!)}><b>{r.need}</b><span>„{r.quote}“</span></button></li>{/each}
             {#each open as r (r.need)}<li class="ask"><b>{r.need}</b><span>{t("Dazu steht nichts da. Eine gute Frage fürs Gespräch.", "Nothing is said about it. A good question for a talk.")}</span></li>{/each}
           </ul>
-          {#if !a.read.length}<p class="mute">{t("Ich lese die Bewerbung gerade.", "I am reading the application.")}</p>{:else}<p class="mute small">{t("Ich zitiere nur, was dasteht. Ob jemand passt, entscheidet ihr.", "I only quote what is there. Whether someone fits is yours to decide.")}</p>{/if}
+          {#if !a.read.length}<p class="mute first">{job && !job.needs.length ? t("Dafür habt ihr nichts festgelegt. Lest selbst, ob es passt.", "You have not said what it needs. Read for yourself whether it fits.") : !me.model ? t("Ich vergleiche beides, sobald ein KI-Modell verbunden ist.", "I compare the two once an AI model is connected.") : t("Ich lese die Bewerbung gerade.", "I am reading the application.")}</p>{:else}<p class="mute small">{t("Ich zitiere nur, was dasteht. Ob jemand passt, entscheidet ihr.", "I only quote what is there. Whether someone fits is yours to decide.")}</p>{/if}
           <div class="acts"><button class="b" onclick={() => talk.begin({ ref: `applicant/${id}`, label: a!.name }, t("Welche Fragen passen ins Gespräch?", "What should we ask in the talk?"))}><Icon name="ai" size={13} />{t("Fragen fürs Gespräch", "Questions for the talk")}</button></div>
         </section>
         <section class="card">
@@ -160,6 +182,16 @@
     <p class="says">{t(`Bewerbung, Dateien und Notizen zu ${a.name} verschwinden sofort und für immer. Das ist richtig, wenn ${a.name} darum bittet. Sonst geschieht es sechs Monate nach einer Absage von selbst.${a.address ? ` Die Mails selbst liegen weiter im Postfach ${a.address}, dort löscht ihr sie bitte auch.` : ""}`, `The application, files and notes on ${a.name} go at once and for good. That is right when ${a.name} asks for it. Otherwise it happens by itself six months after a no.${a.address ? ` The mails themselves stay in the mailbox ${a.address}, please delete them there too.` : ""}`)}</p>
     {#snippet foot()}<button class="b p l" disabled={doing.now} onclick={drop}>{t("Für immer löschen", "Delete for good")}</button><button class="b q l" onclick={() => (what = undefined)}>{t("Behalten", "Keep it")}</button>{/snippet}
   </Sheet>
+{:else if what === "contact" && a}
+  <Sheet title={t(`So erreichen wir ${first(a.name)}`, `How we reach ${first(a.name)}`)} onclose={() => (what = undefined)}>
+    <form class="stack" id="contact" onsubmit={(e) => (e.preventDefault(), reach())}>
+      <label class="field"><span>{t("Name", "Name")}</span><input bind:value={way.name} required /></label>
+      <label class="field"><span>{t("Mailadresse", "Mail address")}</span><input type="email" bind:value={way.mail} data-first /></label>
+      <label class="field"><span>{t("Telefon", "Phone")}</span><input type="tel" bind:value={way.phone} /></label>
+      {#if doing.fault}<Fault fault={doing.fault} small />{/if}
+    </form>
+    {#snippet foot()}<button class="b p l" form="contact" disabled={doing.now}>{t("Speichern", "Save")}</button><button class="b q l" onclick={() => (what = undefined)}>{t("Abbrechen", "Cancel")}</button>{/snippet}
+  </Sheet>
 {:else if what && a}
   <Sheet title={what === "talk" ? t(`${first(a.name)} kennenlernen`, `Meet ${first(a.name)}`) : what === "no" ? t(`${first(a.name)} absagen`, `Turn ${first(a.name)} down`) : what === "offer" ? t(`${first(a.name)} die Stelle anbieten`, `Offer ${first(a.name)} the job`) : t(`An ${first(a.name)}`, `To ${first(a.name)}`)} onclose={() => (what = undefined)}>
     <div class="stack">
@@ -178,6 +210,9 @@
 {/if}
 
 <style>
+  .first {
+    margin-bottom: 14px;
+  }
   .way a {
     display: inline-block;
     padding: 4px 0;

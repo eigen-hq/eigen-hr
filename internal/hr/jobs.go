@@ -239,11 +239,14 @@ type Applicant struct {
 	Person string     `json:"person,omitempty"` // the file, once they are hired
 	// Address is the mailbox of ours they wrote to, Wrote when they answered
 	// last, until someone here saw to it. Letter is their last Message-ID.
-	Address string      `json:"address,omitempty"`
-	Letter  string      `json:"-"`
-	Wrote   string      `json:"wrote,omitempty"`
-	Said    []Remark    `json:"said,omitempty"`
-	Fair    *FairNotice `json:"fair,omitempty"`
+	Address string `json:"address,omitempty"`
+	Letter  string `json:"-"`
+	Wrote   string `json:"wrote,omitempty"`
+	// Lost is when a mail to them went out that did not arrive, until someone
+	// reaches them another way.
+	Lost string      `json:"lost,omitempty"`
+	Said []Remark    `json:"said,omitempty"`
+	Fair *FairNotice `json:"fair,omitempty"`
 }
 
 // Attached is a file that came along, with the text in it.
@@ -308,6 +311,9 @@ func (d *Do) Applicants(job string) ([]Applicant, error) {
 			l[i].Files[k].Text = ""
 		}
 		l[i].Fair = d.fair(l[i])
+		if l[i].Lost, err = d.lost(l[i].ID); err != nil {
+			return nil, err
+		}
 	}
 	return l, err
 }
@@ -343,6 +349,9 @@ func (d *Do) Applicant(id string) (Applicant, error) {
 		return Applicant{}, errNotYours
 	}
 	a.Fair = d.fair(a)
+	if a.Lost, err = d.lost(a.ID); err != nil {
+		return a, err
+	}
 	a.Said, err = list(d, func(r scanner) (m Remark, err error) { return m, r.Scan(&m.ID, &m.By, &m.At, &m.Mail, &m.Words) }, `SELECT id, by, at, mail, words FROM remarks WHERE applicant = ? ORDER BY at`, id)
 	return a, err
 }
@@ -482,6 +491,9 @@ func (d *Do) MoveApplicant(m Move) (Applicant, error) {
 			a.GoneOn = d.today().AddMonths(24)
 		}
 	}
+	if err := d.reached(a.ID); err != nil {
+		return a, err
+	}
 	if err := d.saveApplicant(a); err != nil {
 		return a, err
 	}
@@ -501,6 +513,9 @@ func (d *Do) Remark(id, words string, mail bool) (Remark, error) {
 	m := Remark{ID: newID("r"), By: d.By.ID, At: d.stamp(), Mail: mail, Words: strings.TrimSpace(words)}
 	if m.Words == "" {
 		return m, bad("empty", Text{"Da steht noch nichts.", "There is nothing in it yet."}, Text{"Eine leere Notiz hilft niemandem.", "An empty note helps nobody."}, Text{"Schreib einen Satz.", "Write a sentence."})
+	}
+	if err := d.reached(id); err != nil {
+		return m, err
 	}
 	if mail { // whoever writes to them has read what they wrote
 		if err := d.Read(id); err != nil {

@@ -504,11 +504,10 @@ func (h *HR) accounts() {
 	op.Add(k.R, op.Op{Name: "openAccount", Kind: op.Reach, Title: t("Konto angelegt", "Created an account"), Lasting: "Das Konto lebt auf der Plattform weiter. The account lives on the platform.",
 		About: "Creates the account of someone who starts here on the platform and invites them at their private address, so every app is there on the first day. Calling it again sends a new invitation to someone who has not signed in yet."},
 		func(ctx context.Context, in account) (opened, error) {
-			f, err := Look(ctx, h, func(d *hr.Do) (hr.File, error) { return d.File(in.Person) })
+			p, err := Look(ctx, h, func(d *hr.Do) (hr.Person, error) { return d.ForAccount(in.Person) })
 			if err != nil {
 				return opened{}, err
 			}
-			p := f.Person
 			name := cmp.Or(p.Username, in.Username, Username(p.Name))
 			if p.Username == "" {
 				body := map[string]any{"username": name, "name": p.Name}
@@ -517,7 +516,7 @@ func (h *HR) accounts() {
 				}
 				err = h.platform(ctx, http.MethodPost, "/v0/users", body, nil)
 				if h.notTheirs(err) {
-					return opened{Asked: true}, h.askAccount(ctx, p, err)
+					return opened{Asked: true}, h.askAccount(ctx, p, "in/account", err)
 				}
 				if err != nil {
 					return opened{}, err
@@ -532,7 +531,7 @@ func (h *HR) accounts() {
 			case fault.Of(err).Code == "has-a-way-in":
 				return opened{Username: name, In: true}, h.tick(ctx, p, "in/account", name)
 			case h.notTheirs(err):
-				return opened{Asked: true}, h.askAccount(ctx, p, err)
+				return opened{Asked: true}, h.askAccount(ctx, p, "in/account", err)
 			case err != nil:
 				return opened{}, err
 			case invite.Mailed:
@@ -554,11 +553,10 @@ func (h *HR) accounts() {
 	op.Add(k.R, op.Op{Name: "closeAccount", Kind: op.Reach, Title: t("Konto wird geschlossen", "Set the end of an account"), Lasting: "Der Termin steht auf der Plattform, dort lässt er sich verschieben. The date is on the platform, where it can be moved.",
 		About: "Tells the platform to close someone's account at the end of their last day: it locks access and their computer by itself then. Their mail is kept; who reads it on is said on the platform."},
 		func(ctx context.Context, in shut) (opened, error) {
-			f, err := Look(ctx, h, func(d *hr.Do) (hr.File, error) { return d.File(in.Person) })
+			p, err := Look(ctx, h, func(d *hr.Do) (hr.Person, error) { return d.ForAccount(in.Person) })
 			if err != nil {
 				return opened{}, err
 			}
-			p := f.Person
 			if p.End.IsZero() {
 				return opened{}, fault.New(409, "no-end", "Für "+p.Name+" steht kein letzter Tag fest. | Das Konto soll an diesem Tag schließen. | Trag erst den Austritt ein.", p.Name+" has no last day. | The account closes on that day. | Enter first that they leave.").Then("endJob")
 			}
@@ -568,7 +566,7 @@ func (h *HR) accounts() {
 			at := time.Date(p.End.Year(), p.End.Month(), p.End.Day(), 23, 59, 0, 0, k.Config.Zone)
 			err = h.platform(ctx, http.MethodPut, "/v0/users/"+p.Username+"/leave", map[string]any{"at": at.UTC().Format(time.RFC3339)}, nil)
 			if h.notTheirs(err) {
-				return opened{Asked: true}, h.askAccount(ctx, p, err)
+				return opened{Asked: true}, h.askAccount(ctx, p, "out/account", err)
 			}
 			if err != nil {
 				return opened{}, err
@@ -604,12 +602,16 @@ func (h *HR) notTheirs(err error) bool {
 	return err != nil && (fault.Of(err).Status == http.StatusForbidden || errors.Is(err, cell.ErrOff))
 }
 
-func (h *HR) askAccount(ctx context.Context, p hr.Person, cause error) error {
+func (h *HR) askAccount(ctx context.Context, p hr.Person, step string, cause error) error {
 	err := h.askIT(ctx, "it-"+p.ID, "/", hr.Text{DE: "Bitte kümmere dich um das Konto von " + p.Name, EN: "Please see to the account of " + p.Name},
 		hr.Text{DE: "bittet dich um das Konto von " + p.Name + ". Es ist ein Klick, alles ist vorbereitet.", EN: "asks you to see to the account of " + p.Name + ". It is one click, everything is ready."})
 	if errors.Is(err, errNobody) {
 		return fault.New(409, "no-platform", "Das Konto konnte ich nicht anlegen. | Die Plattform lässt diese App noch keine Konten verwalten. | Leg es in der Console unter Menschen an, ich erkenne es dann von selbst.", "I could not see to the account. | The platform does not let this app manage accounts yet. | Do it in the console under People, I will notice by myself.").With(cause)
 	}
+	if err != nil {
+		return err
+	}
+	_, err = Work(ctx, h, func(d *hr.Do) (none, error) { return none{}, d.AskIT(p.ID, step) })
 	return err
 }
 

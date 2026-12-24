@@ -182,6 +182,7 @@ form {
 }
 label {
   display: grid;
+  align-content: end;
   gap: 6px;
 }
 label > span {

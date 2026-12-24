@@ -1,6 +1,7 @@
 package hr
 
 import (
+	"net/mail"
 	"slices"
 	"strings"
 	"time"
@@ -26,7 +27,7 @@ type Post struct {
 	Address   string `json:"address"` // the mailbox
 	Valid     uint32 `json:"-"`
 	UID       uint32 `json:"-"`
-	Kind      string `json:"-"` // application, answer, sent, other
+	Kind      string `json:"-"` // application, answer, sent, back (sent, but it did not arrive), other
 	Name      string `json:"name"`
 	Mail      string `json:"mail"`
 	Subject   string `json:"subject"`
@@ -180,6 +181,68 @@ func (d *Do) Wrote(id, words, address, letter string, files []Attached) (Applica
 // Read notes that someone here saw to what an applicant wrote.
 func (d *Do) Read(id string) error {
 	return d.exec(`UPDATE applicants SET wrote = '' WHERE id = ? AND wrote <> ''`, id)
+}
+
+// CameBack notes that a mail to an applicant did not arrive, by its ids. It
+// waits on their page until someone reaches them another way.
+func (d *Do) CameBack(ids []string) (Applicant, bool, error) {
+	for _, id := range ids {
+		l, ok, err := d.Post(id)
+		if err != nil {
+			return Applicant{}, false, err
+		}
+		if !ok || l.Kind != "sent" || l.Applicant == "" {
+			continue
+		}
+		a, err := d.Applicant(l.Applicant)
+		if err != nil {
+			return a, false, err
+		}
+		return a, true, d.exec(`UPDATE x_post SET kind = 'back' WHERE id = ?`, id)
+	}
+	return Applicant{}, false, nil
+}
+
+// reached closes the matter of a mail that did not arrive.
+func (d *Do) reached(applicant string) error {
+	return d.exec(`UPDATE x_post SET kind = 'sent' WHERE applicant = ? AND kind = 'back'`, applicant)
+}
+
+// lost is when the mail went out that did not arrive.
+func (d *Do) lost(applicant string) (string, error) {
+	at, _, err := one(d, text, `SELECT at FROM x_post WHERE applicant = ? AND kind = 'back' ORDER BY at DESC LIMIT 1`, applicant)
+	return at, err
+}
+
+// Contact corrects how an applicant is called and reached.
+type Contact struct {
+	ID    string  `json:"id"`
+	Name  *string `json:"name,omitempty"`
+	Mail  *string `json:"mail,omitempty"`
+	Phone *string `json:"phone,omitempty"`
+}
+
+// KeepContact keeps it.
+func (d *Do) KeepContact(c Contact) (Applicant, error) {
+	a, err := d.Applicant(c.ID)
+	if err != nil {
+		return a, err
+	}
+	set := func(to, from *string) {
+		if from != nil {
+			*to = strings.TrimSpace(*from)
+		}
+	}
+	set(&a.Name, c.Name)
+	set(&a.Mail, c.Mail)
+	set(&a.Phone, c.Phone)
+	if a.Name == "" {
+		return a, bad("no-name", Text{"Wie heißt der Mensch?", "What are they called?"}, Text{"Ohne Namen finde ich die Bewerbung nicht wieder.", "Without a name I cannot find the application again."}, Text{"Schreib den Namen dazu.", "Add the name."})
+	}
+	if _, err := mail.ParseAddress(a.Mail); a.Mail != "" && err != nil {
+		return a, bad("no-address", Text{"Diese Mailadresse stimmt nicht.", "This mail address is not right."}, Text{"Es fehlt etwas, zum Beispiel das @ oder das Ende.", "Something is missing, such as the @ or its end."}, Text{"Sieh sie noch einmal durch.", "Look it over once more."})
+	}
+	return a, d.saveApplicant(a)
 }
 
 // Answers is who writes to an applicant: whoever did last, else who leads the
