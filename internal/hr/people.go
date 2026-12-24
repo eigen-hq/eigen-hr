@@ -544,3 +544,23 @@ func IBAN(s string) (string, bool) {
 	}
 	return s, n == 1
 }
+
+// Who finds the asker's own entry by their account.
+func (d *Do) Who(sub string) (Person, bool, error) {
+	return one(d, scanPerson, `SELECT `+personCols+` FROM people WHERE sub = ? AND sub <> ''`, sub)
+}
+
+// MayFile says whether the asker may open an uploaded file: a paper in a file
+// they may read, or what an applicant sent for a job they fill.
+func (d *Do) MayFile(id string) (bool, error) {
+	if d.By.HR {
+		return true, nil
+	}
+	if n, _, err := one(d, count, `SELECT count(*) FROM papers WHERE file = ? AND person = ? AND seen = 1 AND state <> 'draft'`, id, d.By.ID); err != nil || n > 0 {
+		return n > 0, err
+	}
+	n, _, err := one(d, count, `SELECT count(*) FROM applicants a JOIN jobs j ON j.id = a.job, json_each(a.files) f WHERE f.value ->> 'id' = ? AND j.lead = ? AND j.lead <> ''`, id, d.By.ID)
+	return n > 0, err
+}
+
+func count(r scanner) (n int, err error) { return n, r.Scan(&n) }

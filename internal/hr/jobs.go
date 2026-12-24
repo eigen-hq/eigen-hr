@@ -242,9 +242,9 @@ type Applicant struct {
 
 // Attached is a file that came along, with the text in it.
 type Attached struct {
-	ID   string `json:"id"`
+	ID   string `json:"id,omitempty" jsonschema:"the number of the uploaded file"`
 	Name string `json:"name"`
-	Text string `json:"text,omitempty"`
+	Text string `json:"text,omitempty" jsonschema:"the words in it"`
 }
 
 // NeedMet is what an application says about one thing the job asks for: the
@@ -345,11 +345,11 @@ func (d *Do) Applicant(id string) (Applicant, error) {
 type Application struct {
 	Job   string     `json:"job"`
 	Name  string     `json:"name"`
-	Mail  string     `json:"mail"`
-	Phone string     `json:"phone"`
-	Words string     `json:"words"`
-	Keep  bool       `json:"keep"`
-	Files []Attached `json:"files"`
+	Mail  string     `json:"mail,omitempty"`
+	Phone string     `json:"phone,omitempty"`
+	Words string     `json:"words,omitempty" jsonschema:"what they wrote, word for word"`
+	Keep  bool       `json:"keep,omitempty" jsonschema:"they agreed to be kept for later jobs"`
+	Files []Attached `json:"files,omitempty"`
 }
 
 // Apply takes an application in. page says it came from outside, where nobody
@@ -431,9 +431,9 @@ func (d *Do) KeepReading(id string, read []NeedMet) (Applicant, error) {
 // agent may propose it, and nobody is turned down by a rule.
 type Move struct {
 	ID     string `json:"id"`
-	Stage  string `json:"stage"`
-	TalkAt string `json:"talkAt,omitempty"` // RFC 3339, for a talk
-	Why    string `json:"why,omitempty"`    // for the file, not for the applicant
+	Stage  string `json:"stage" jsonschema:"new, talk, offer or no"`
+	TalkAt string `json:"talkAt,omitempty" jsonschema:"when the talk is, RFC 3339"`
+	Why    string `json:"why,omitempty" jsonschema:"for the file, never shown to the applicant"`
 }
 
 func (d *Do) MoveApplicant(m Move) (Applicant, error) {
@@ -542,4 +542,14 @@ func (d *Do) PublicJobs() ([]PublicJob, error) {
 		j, err := scanJob(r)
 		return PublicJob{j.Slug, j.Title, j.Words, j.Needs, j.Place, j.Hours, j.Pay, j.Opened}, err
 	}, `SELECT `+jobCols+` FROM jobs WHERE state = 'open' ORDER BY opened DESC`)
+}
+
+// DropApplicant deletes an application for good, because the person asked for
+// it or it came by mistake.
+func (d *Do) DropApplicant(id string) (Applicant, error) {
+	a, err := d.Applicant(id)
+	if err != nil {
+		return a, err
+	}
+	return a, d.exec(`DELETE FROM applicants WHERE id = ?`, id)
 }

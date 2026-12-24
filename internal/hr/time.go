@@ -256,20 +256,20 @@ func mustFree(d *Do) []FreeDay { _, l, _ := d.freeDays(); return l }
 
 // Tell is how a day was.
 type Tell struct {
-	Person string        `json:"person"`
-	Day    civil.Date    `json:"day"`
-	Work   []law.Stretch `json:"work"`
-	Break  int           `json:"break"`
-	Note   string        `json:"note"`
-	Lines  []TellLine    `json:"lines"` // left out: what is booked stays
+	Person string        `json:"person,omitempty" jsonschema:"whose day; left out: the person asking"`
+	Day    civil.Date    `json:"day,omitzero" jsonschema:"left out: today"`
+	Work   []law.Stretch `json:"work" jsonschema:"the stretches worked, in minutes from midnight: 8:00 to 12:00 is from 480 to 720. The gaps between them are breaks"`
+	Break  int           `json:"break,omitempty" jsonschema:"minutes of break inside a stretch, not the gaps"`
+	Note   string        `json:"note,omitempty"`
+	Lines  []TellLine    `json:"lines,omitempty" jsonschema:"what the time went into; left out, what is booked stays"`
 }
 
 // TellLine is time on a project as a person or an agent says it.
 type TellLine struct {
-	Project  string `json:"project"`
-	Activity string `json:"activity"`
+	Project  string `json:"project" jsonschema:"the project's id, from listProjects"`
+	Activity string `json:"activity,omitempty" jsonschema:"the activity's id, if the project has some"`
 	Minutes  int    `json:"minutes"`
-	Note     string `json:"note"`
+	Note     string `json:"note,omitempty" jsonschema:"what was done, may stand on an invoice"`
 }
 
 // TellDay records a day as the person says it was, and so confirms it.

@@ -246,12 +246,12 @@ func (d *Do) leaveOf(p Person, year int) (out LeaveYear, err error) {
 
 // Ask is a wish for time off.
 type Ask struct {
-	Person string     `json:"person"`
-	Kind   string     `json:"kind"`
-	First  civil.Date `json:"first"`
-	Last   civil.Date `json:"last"`
-	Half   bool       `json:"half"`
-	Note   string     `json:"note"`
+	Person string     `json:"person,omitempty" jsonschema:"whose time off; left out: the person asking"`
+	Kind   string     `json:"kind" jsonschema:"leave: holiday from the account; special: a wedding, a funeral, moving; unpaid; comp: overtime taken as time off; training; parental; maternity; child: at home with a sick child. For sickness use saySick"`
+	First  civil.Date `json:"first" jsonschema:"the first day off"`
+	Last   civil.Date `json:"last,omitzero" jsonschema:"the last day off, left out for a single day"`
+	Half   bool       `json:"half,omitempty" jsonschema:"only half of that one day"`
+	Note   string     `json:"note,omitempty" jsonschema:"a word for who decides"`
 
 	again Absence // looks at this request once more, as if it were not there
 }
@@ -529,13 +529,12 @@ func (d *Do) CancelAbsence(id string) (Absence, error) {
 
 // Sick is a word that someone is sick, or better.
 type Sick struct {
-	Person string     `json:"person"`
-	First  civil.Date `json:"first"` // none: today
-	Last   civil.Date `json:"last"`  // none: not known yet
-	Half   bool       `json:"half"`  // went home during the day
-	// DoctorTo: a doctor's word covers it to this day. What someone has is
-	// never asked and never kept.
-	DoctorTo civil.Date `json:"doctorTo"`
+	Person string     `json:"person,omitempty" jsonschema:"who is sick; left out: the person asking"`
+	First  civil.Date `json:"first,omitzero" jsonschema:"the first day, left out: today"`
+	Last   civil.Date `json:"last,omitzero" jsonschema:"the last day, only if it is known"`
+	Half   bool       `json:"half,omitempty" jsonschema:"went home during the day"`
+	// What someone has is never asked and never kept.
+	DoctorTo civil.Date `json:"doctorTo,omitzero" jsonschema:"to this day a doctor signed them off. Never ask what they have"`
 }
 
 // SickState is a sickness with what follows from it.

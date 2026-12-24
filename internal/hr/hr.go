@@ -193,7 +193,7 @@ type Settings struct {
 	Street   string      `json:"street"`
 	Town     string      `json:"town"`
 	Region   civil.State `json:"region"`
-	HR       []string    `json:"hr"`       // usernames who look after people
+	HR       []string    `json:"hr"`       // ids of who looks after people; nobody: the admins do
 	Leave    float64     `json:"leave"`    // days a year in a week of five
 	Weekly   int         `json:"weekly"`   // minutes
 	LeaveAsk bool        `json:"leaveAsk"` // a person decides on every leave, also a clear one
@@ -255,4 +255,39 @@ func (d *Do) freeDays() (map[civil.Date]float64, []FreeDay, error) {
 		m[f.Day] = f.Share
 	}
 	return m, l, err
+}
+
+// Rules are the settings with what goes with them.
+type Rules struct {
+	Settings Settings  `json:"settings"`
+	Free     []FreeDay `json:"free"` // days off the company gives beside the public holidays
+}
+
+// Rules reads the company's rules: everyone may know them.
+func (d *Do) Rules() (Rules, error) {
+	s, err := d.Settings()
+	if err != nil {
+		return Rules{}, err
+	}
+	_, l, err := d.freeDays()
+	if !d.By.HR && !d.By.Admin {
+		s.Adviser = ""
+		s.DATEV = defaults().DATEV
+	}
+	return Rules{s, l}, err
+}
+
+// KeepFreeDay gives everyone a day off, or half of it; with no share it is
+// taken back.
+func (d *Do) KeepFreeDay(f FreeDay) error {
+	if !d.By.HR {
+		return errNotYours
+	}
+	if f.Day.IsZero() {
+		return bad("day", Text{"Welcher Tag?", "Which day?"}, Text{"Ohne Datum weiß ich nicht, wann alle frei haben.", "Without a date I do not know when everyone is off."}, Text{"Nenn den Tag.", "Name the day."})
+	}
+	if f.Share <= 0 {
+		return d.exec(`DELETE FROM freedays WHERE day = ?`, f.Day)
+	}
+	return d.exec(`INSERT INTO freedays (day, name, share) VALUES (?, ?, ?) ON CONFLICT (day) DO UPDATE SET name = excluded.name, share = excluded.share`, f.Day, f.Name, min(f.Share, 1))
 }

@@ -12,19 +12,19 @@ var termKinds = []string{"open", "fixed", "mini", "student", "trainee", "intern"
 // NewTerms are the terms someone works on from a day on. What is left out
 // stays as it was, or is the company's usual.
 type NewTerms struct {
-	Person  string       `json:"person"`
-	Since   civil.Date   `json:"since"`
-	Kind    string       `json:"kind"`
-	Until   civil.Date   `json:"until"`
-	TrialTo *civil.Date  `json:"trialTo"`
-	Hours   float64      `json:"hours"` // a week, spread evenly over Days
-	Days    int          `json:"days"`  // days a week
-	Week    *law.Pattern `json:"week"`  // minutes per weekday from Sunday, instead of hours and days
-	Leave   *float64     `json:"leave"`
-	Pay     *int64       `json:"pay"` // cents
-	PayPer  string       `json:"payPer"`
-	Notice  *int         `json:"notice"`
-	Why     string       `json:"why"`
+	Person  string       `json:"person,omitempty" jsonschema:"whose terms"`
+	Since   civil.Date   `json:"since,omitzero" jsonschema:"from this day on; left out: today, or the first day of work"`
+	Kind    string       `json:"kind,omitempty" jsonschema:"open (no end), fixed, mini (Minijob), student, trainee or intern"`
+	Until   civil.Date   `json:"until,omitzero" jsonschema:"the last day of a fixed term"`
+	TrialTo *civil.Date  `json:"trialTo,omitempty" jsonschema:"the last day of the trial period, six months at most; left out on a first contract: six months"`
+	Hours   float64      `json:"hours,omitempty" jsonschema:"hours a week, spread evenly over the days"`
+	Days    int          `json:"days,omitempty" jsonschema:"days of work a week"`
+	Week    *law.Pattern `json:"week,omitempty" jsonschema:"minutes per weekday from Sunday to Saturday, instead of hours and days, for an uneven week"`
+	Leave   *float64     `json:"leave,omitempty" jsonschema:"days of leave a year"`
+	Pay     *int64       `json:"pay,omitempty" jsonschema:"gross pay in cents"`
+	PayPer  string       `json:"payPer,omitempty" jsonschema:"month or hour"`
+	Notice  *int         `json:"notice,omitempty" jsonschema:"agreed notice in months to the end of a month; 0: as the law says"`
+	Why     string       `json:"why,omitempty" jsonschema:"what changed and why, for the file"`
 }
 
 // SetTerms says on what terms someone works from a day on. A change is a new
@@ -149,16 +149,16 @@ func (d *Do) SetTerms(n NewTerms) (Terms, error) {
 // Hire is someone who will work here.
 type Hire struct {
 	NewTerms
-	Name    string     `json:"name"`
-	OwnMail string     `json:"ownMail"`
-	Phone   string     `json:"phone"`
-	Title   string     `json:"title"`
-	Team    string     `json:"team"`
-	Lead    string     `json:"lead"`
-	Start   civil.Date `json:"start"`
-	Street  string     `json:"street"`
-	Town    string     `json:"town"`
-	Born    civil.Date `json:"born"`
+	Name    string     `json:"name,omitempty"`
+	OwnMail string     `json:"ownMail,omitempty" jsonschema:"their private address, for the time before the first day"`
+	Phone   string     `json:"phone,omitempty"`
+	Title   string     `json:"title,omitempty" jsonschema:"what they will do, such as Baker"`
+	Team    string     `json:"team,omitempty" jsonschema:"the team as it is called here, see listStaff"`
+	Lead    string     `json:"lead,omitempty" jsonschema:"the id of who leads them; left out: who leads the team"`
+	Start   civil.Date `json:"start" jsonschema:"the first day of work"`
+	Street  string     `json:"street,omitempty"`
+	Town    string     `json:"town,omitempty" jsonschema:"with the postcode"`
+	Born    civil.Date `json:"born,omitzero"`
 }
 
 // Hire takes someone in: their file, their terms, the draft of the contract
@@ -213,9 +213,9 @@ func (d *Do) Hire(h Hire) (File, error) {
 // Leaving is an end of a job.
 type Leaving struct {
 	Person  string     `json:"person"`
-	By      law.Who    `json:"by"`      // who ends it: company, person; empty: both agreed
-	Arrives civil.Date `json:"arrives"` // when the notice arrived, none: today
-	Last    civil.Date `json:"last"`    // the last day, none: the law's
+	By      law.Who    `json:"by,omitempty" jsonschema:"who gave notice: company or person; left out: both agreed, or a fixed term ends"`
+	Arrives civil.Date `json:"arrives,omitzero" jsonschema:"the day the notice arrived, left out: today"`
+	Last    civil.Date `json:"last,omitzero" jsonschema:"the last day; left out after a notice: the earliest the law and the contract allow"`
 }
 
 // LastDays answers "when would be the last day?" without ending anything.

@@ -46,8 +46,6 @@ func newOffice(t *testing.T) *office {
 	o := &office{t: t, db: db, at: time.Date(2027, 1, 13, 10, 0, 0, 0, time.UTC), id: map[string]string{}}
 	hr := o.as("rita")
 	s, _ := hr.Settings()
-	s.Company, s.Region, s.HR = "Bäckerei Krume", "BE", []string{"rita"}
-	must(hr.KeepSettings(s))(t)
 	for _, p := range []struct{ user, team, lead, start string }{
 		{"rita", "Büro", "", "2020-01-01"}, {"lena", "Backstube", "rita", "2021-03-01"},
 		{"tom", "Backstube", "lena", "2022-01-01"}, {"ali", "Backstube", "lena", "2023-01-01"}, {"mia", "Backstube", "lena", "2024-01-01"},
@@ -56,6 +54,8 @@ func newOffice(t *testing.T) *office {
 		o.id[p.user] = a.ID
 		must(hr.Hire(Hire{NewTerms: NewTerms{Person: a.ID, Hours: 40, Days: 5, Leave: ptr(30.0), Pay: ptr(int64(320000))}, Name: p.user, Team: p.team, Lead: o.id[p.lead], Start: day(p.start)}))(t)
 	}
+	s.Company, s.Region, s.HR = "Bäckerei Krume", "BE", []string{o.id["rita"]}
+	must(hr.KeepSettings(s))(t)
 	return o
 }
 

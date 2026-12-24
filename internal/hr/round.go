@@ -82,7 +82,7 @@ func (r *round) hr() ([]Person, error) {
 		return nil, err
 	}
 	all, err := list(r.Do, scanPerson, `SELECT `+personCols+` FROM people WHERE active = 1`)
-	return slices.DeleteFunc(all, func(p Person) bool { return p.Username == "" || !slices.Contains(s.HR, p.Username) }), err
+	return slices.DeleteFunc(all, func(p Person) bool { return !slices.Contains(s.HR, p.ID) }), err
 }
 
 // leaveWord tells everyone at the start of the year, and once more in
