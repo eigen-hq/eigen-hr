@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
+	"github.com/eigen-hq/eigen-kit/ai"
 	"github.com/eigen-hq/eigen-kit/app"
 )
 
@@ -49,11 +50,9 @@ func (m said) text() string {
 func (s *script) RoundTrip(r *http.Request) (*http.Response, error) {
 	var in struct {
 		Messages []said `json:"messages"`
-		Choice   *struct {
-			Function struct {
-				Name string `json:"name"`
-			} `json:"function"`
-		} `json:"tool_choice"`
+		Tools    []struct {
+			Function struct{ Name string } `json:"function"`
+		} `json:"tools"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 		return nil, err
@@ -69,8 +68,8 @@ func (s *script) RoundTrip(r *http.Request) (*http.Response, error) {
 	}
 	de := !strings.Contains(system, "in English")
 	switch {
-	case in.Choice != nil && in.Choice.Function.Name == "answer":
-		call("answer", quotes(last.text()))
+	case len(in.Tools) == 1 && in.Tools[0].Function.Name == ai.Answer:
+		call(ai.Answer, quotes(last.text()))
 	case last.Role == "tool":
 		name := ""
 		for _, m := range in.Messages {
