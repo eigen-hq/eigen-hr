@@ -1,0 +1,89 @@
+{{define "head"}}<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{.Title}}</title>
+{{if .Hidden}}<meta name="robots" content="noindex">{{end}}
+{{with .About}}<meta name="description" content="{{.}}">{{end}}
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/join/page.css">
+</head>
+<body><main>
+<div class="top"><a href="{{.Home}}">{{.Company}}</a>{{if .Back}}<a class="back" href="/join">{{.T "Alle Stellen" "All jobs"}}</a>{{end}}</div>
+{{end}}
+
+{{define "foot"}}</main></body></html>{{end}}
+
+{{define "wrong"}}{{with .Wrong}}<p class="wrong" role="alert"><b>{{.Error}}</b>{{.Detail}} {{.Next}}</p>{{end}}{{end}}
+
+{{define "jobs"}}{{template "head" .}}
+{{if .Jobs}}<h1>{{.T "Arbeite mit uns" "Work with us"}}</h1>
+<p class="lead">{{.T "Such dir aus, was passt. Ein paar Sätze genügen, einen perfekten Lebenslauf brauchst du nicht." "Pick what fits. A few sentences are enough, you do not need a perfect CV."}}</p>
+<ul class="jobs">{{range .Jobs}}<li><a href="/join/{{.Slug}}"><strong>{{.Title}}</strong><span>{{range $i, $x := (facts .)}}{{if $i}} | {{end}}{{$x}}{{end}}</span></a></li>{{end}}</ul>
+{{else}}<h1>{{.T "Gerade suchen wir niemanden" "We are not hiring right now"}}</h1>
+<p class="lead">{{.T "Alle Stellen sind besetzt. Schau gern in ein paar Wochen wieder vorbei." "Every job is filled. Do look again in a few weeks."}}</p>{{end}}
+{{template "foot" .}}{{end}}
+
+{{define "job"}}{{template "head" .}}
+<h1>{{.Job.Title}}</h1>
+{{with facts .Job}}<ul class="facts">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
+<div class="words">{{rich .Job.Words}}</div>
+{{if .Job.Needs}}<h2>{{.T "Das solltest du mitbringen" "What you should bring"}}</h2><div class="words"><ul>{{range .Job.Needs}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
+<section class="card" id="apply"><h2>{{.T "Bewirb dich" "Apply"}}</h2>
+{{template "wrong" .}}
+<form method="post" action="/join/{{.Job.Slug}}" enctype="multipart/form-data">
+<div class="two">
+<label><span>{{.T "Dein Name" "Your name"}}</span><input name="name" autocomplete="name" required value="{{.In.name}}"></label>
+<label><span>{{.T "Deine Mailadresse" "Your mail address"}}</span><input name="mail" type="email" autocomplete="email" required value="{{.In.mail}}"></label>
+</div>
+<label><span>{{.T "Telefon, wenn du magst" "Phone, if you like"}}</span><input name="phone" type="tel" autocomplete="tel" value="{{.In.phone}}"></label>
+<label><span>{{.T "Warum du, warum wir? Ein paar Sätze genügen." "Why you, why us? A few sentences are enough."}}</span><textarea name="words" maxlength="8000">{{.In.words}}</textarea></label>
+<label><span>{{.T "Unterlagen, wenn du welche hast" "Papers, if you have some"}} <small>{{.T "(PDF oder Word, zusammen bis 20 MB, ein Foto brauchen wir nicht)" "(PDF or Word, up to 20 MB together, we do not need a photo)"}}</small></span><input name="files" type="file" multiple accept=".pdf,.docx,.odt,.txt"></label>
+<label class="trap" aria-hidden="true"><span>Website</span><input name="website" tabindex="-1" autocomplete="off"></label>
+<label class="check"><input name="keep" type="checkbox" value="1"><span>{{.T "Passt es diesmal nicht, dürft ihr euch bis zu zwei Jahre lang wegen einer anderen Stelle melden." "If it does not fit this time, you may get in touch about another job for up to two years."}}</span></label>
+<button>{{.T "Abschicken" "Send"}}</button>
+<p class="small">{{.T "Deine Angaben sieht nur, wer über diese Stelle entscheidet. Ein Programm hilft beim Lesen, es bewertet dich nicht und sagt niemandem ab. Sechs Monate nach einer Absage löschen wir alles, auf Wunsch sofort." "Only the people who decide on this job see what you send. A program helps with reading, it does not judge you and turns nobody down. Six months after a no we delete everything, sooner if you ask."}} {{.T "Verantwortlich ist" "Responsible is"}} {{.Address}}.</p>
+</form></section>
+{{if .LD}}<script type="application/ld+json">{{.LD}}</script>{{end}}
+{{template "foot" .}}{{end}}
+
+{{define "thanks"}}{{template "head" .}}
+<h1>{{.T "Danke, das ist angekommen" "Thank you, it has arrived"}}</h1>
+<p class="lead">{{.T "Ein Mensch liest deine Bewerbung und meldet sich in den nächsten Tagen bei dir, so oder so. Eine Bestätigung ist auf dem Weg an" "A person reads your application and gets back to you in the next days, either way. A confirmation is on its way to"}} {{.In.mail}}.</p>
+{{template "foot" .}}{{end}}
+
+{{define "sorry"}}{{template "head" .}}
+{{with .Wrong}}<h1>{{.Error}}</h1><p class="lead">{{.Detail}} {{.Next}}</p>{{end}}
+{{template "foot" .}}{{end}}
+
+{{define "hello"}}{{template "head" .}}
+{{$p := .Hello.Person}}
+{{if eq .Hello.Stage "left"}}<h1>{{.T "Danke für alles" "Thank you for everything"}}, {{first $p.Name}}</h1>
+<p class="lead">{{.T "Hier liegen noch drei Monate lang deine Unterlagen. Speichere sie dir." "Your papers stay here for another three months. Save them."}}</p>
+{{else}}<h1>{{.T "Willkommen" "Welcome"}}, {{first $p.Name}}</h1>
+<p class="lead">{{.T "Am" "On"}} {{day $p.Start}} {{.T "geht es los." "it begins."}}{{with .Hello.Lead}} {{.}} {{$.T "freut sich auf dich." "is looking forward to you."}}{{end}} {{.T "Was vorher noch fehlt, steht hier." "What is missing before that is here."}}</p>{{end}}
+{{template "wrong" .}}
+{{range .Hello.Papers}}<section class="card"><h2>{{.Title}}</h2>
+{{if .File}}<p><a href="?file={{.File}}">{{$.T "Datei öffnen" "Open the file"}}</a></p>{{else}}<div class="paper words" tabindex="0">{{rich .Words}}</div>{{end}}
+{{if eq .State "agreed"}}<p class="done">{{$.T "Du hast zugesagt, hier liegt dein Exemplar." "You said yes, this is your copy."}}</p>
+{{else if .OnPaper}}<p>{{$.T "Dieser Vertrag gilt nur mit Unterschrift auf Papier, vor dem ersten Arbeitstag. Lies ihn hier, unterschrieben wird bei uns." "This contract only holds signed on paper, before the first day of work. Read it here, it is signed at our place."}}</p>
+{{else if or (eq .Kind "contract") (eq .Kind "change")}}<form method="post"><input type="hidden" name="agree" value="{{.ID}}"><p class="small">{{$.T "Mit deinem Ja bestätigst du, dass du den Vertrag bekommen hast und einverstanden bist. Stimmt etwas nicht, antworte vorher auf unsere Mail." "With your yes you confirm that you have the contract and agree to it. If something is wrong, answer our mail first."}}</p><button>{{$.T "Ja, ich bin einverstanden" "Yes, I agree"}}</button></form>{{end}}
+</section>{{end}}
+{{if ne .Hello.Stage "left"}}<section class="card" id="facts"><h2>{{.T "Damit dein Gehalt pünktlich kommt" "So your pay arrives in time"}}</h2>
+{{if .Missing}}<form method="post"><input type="hidden" name="facts" value="1">
+<div class="two">
+<label><span>{{.T "Geboren am" "Born on"}}</span><input name="born" type="date" autocomplete="bday" value="{{$p.Born}}"></label>
+<label><span>{{.T "Telefon" "Phone"}}</span><input name="phone" type="tel" autocomplete="tel" value="{{$p.Phone}}"></label>
+<label><span>{{.T "Straße und Hausnummer" "Street and number"}}</span><input name="street" autocomplete="street-address" value="{{$p.Street}}"></label>
+<label><span>{{.T "Postleitzahl und Ort" "Postcode and town"}}</span><input name="town" value="{{$p.Town}}"></label>
+<label><span>IBAN</span><input name="iban" autocomplete="off" placeholder="{{mask .Hello.Facts.IBAN "DE"}}"></label>
+<label><span>{{.T "Krankenkasse" "Health insurance"}}</span><input name="insurer" value="{{.Hello.Facts.Insurer}}"></label>
+<label><span>{{.T "Steuer-ID" "Tax ID"}} <small>{{.T "(elf Ziffern, steht im Steuerbescheid)" "(eleven digits, on your tax assessment)"}}</small></span><input name="taxId" inputmode="numeric" autocomplete="off" placeholder="{{mask .Hello.Facts.TaxID ""}}"></label>
+<label><span>{{.T "Sozialversicherungsnummer" "Social security number"}} <small>{{.T "(steht auf der Karte der Rentenversicherung)" "(on the card of the pension insurance)"}}</small></span><input name="socialNo" autocomplete="off" placeholder="{{mask .Hello.Facts.SocialNo ""}}"></label>
+</div>
+<p class="small">{{.T "Lass offen, was du gerade nicht findest, und komm mit demselben Link wieder. Das sieht nur, wer sich bei uns um Personal kümmert." "Leave out what you cannot find now and come back with the same link. Only the people who look after staff see this."}}</p>
+<button>{{.T "Speichern" "Save"}}</button></form>
+{{else}}<p class="done">{{.T "Alles da, danke. Mehr brauchen wir nicht." "All here, thank you. That is all we need."}}</p>{{end}}</section>{{end}}
+{{template "foot" .}}{{end}}

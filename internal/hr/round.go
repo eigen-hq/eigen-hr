@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
-	"github.com/eigen-hq/eigen-hr/internal/law"
 )
 
 // Note is something the app did by rule or told someone.
@@ -43,11 +42,11 @@ type Letter struct {
 }
 
 // Round is the app's own work once a day: it tells people what they need to
-// know in time, does what a rule can do, and deletes what has to go. Each
-// thing happens once; the round can run again at any time.
+// know in time and does what a rule can do. Each thing happens once; the
+// round can run again at any time. What has to go is in Due.
 func (d *Do) Round() ([]Letter, error) {
 	r := &round{Do: d, day: d.today()}
-	for _, f := range []func() error{r.leaveWord, r.waiting, r.openDays, r.jobSeeking, r.hello, r.steps, r.forget} {
+	for _, f := range []func() error{r.leaveWord, r.waiting, r.openDays, r.jobSeeking, r.hello, r.steps} {
 		if err := f(); err != nil {
 			return r.out, err
 		}
@@ -333,61 +332,4 @@ func (r *round) steps() error {
 		}
 	}
 	return nil
-}
-
-// forget deletes what may not be kept any longer.
-func (r *round) forget() error {
-	gone := func(kind string, n int64, one, many Text) error {
-		if n == 0 {
-			return nil
-		}
-		t := many
-		t.DE, t.EN = fmt.Sprintf(t.DE, n), fmt.Sprintf(t.EN, n)
-		if n == 1 {
-			t = one
-		}
-		return r.note(Note{Key: kind + "-" + r.day.String(), Kind: "gone", Words: t})
-	}
-	del := func(q string, args ...any) (int64, error) {
-		x, err := r.DB.ExecContext(r.Ctx, q, args...)
-		if err != nil {
-			return 0, err
-		}
-		return x.RowsAffected()
-	}
-	n, err := del(`DELETE FROM applicants WHERE gone_on <> '' AND gone_on < ?`, r.day)
-	if err != nil {
-		return err
-	}
-	if err := gone("gone-applicants", n, Text{"Eine alte Bewerbung gelöscht, die Frist war um", "Deleted an old application, its time was up"}, Text{"%d alte Bewerbungen gelöscht, die Frist war um", "Deleted %d old applications, their time was up"}); err != nil {
-		return err
-	}
-	// The oldest day that may stay: the first whose keep-until is today or later.
-	keep := civil.YearStart(r.day.Year() - 2)
-	if !law.TimeTo(keep).Before(r.day) {
-		if n, err = del(`DELETE FROM days WHERE day < ?`, keep); err != nil {
-			return err
-		}
-		if err := gone("gone-days", n, Text{"Eine Arbeitszeit gelöscht, die Frist war um", "Deleted the working time of a day, its time was up"}, Text{"Arbeitszeiten von %d Tagen gelöscht, die Frist war um", "Deleted the working time of %d days, their time was up"}); err != nil {
-			return err
-		}
-	}
-	left, err := list(r.Do, scanPerson, `SELECT `+personCols+` FROM people WHERE end <> '' AND end < ?`, r.day)
-	if err != nil {
-		return err
-	}
-	for _, p := range left {
-		if law.FileTo(p.End).Before(r.day) {
-			// Time on projects belongs to the projects; without a name it may stay
-			// no longer than the file itself.
-			if err := r.exec(`DELETE FROM people WHERE id = ?`, p.ID); err != nil {
-				return err
-			}
-			if err := gone("gone-file-"+p.ID, 1, Text{"Eine Personalakte gelöscht, drei Jahre nach dem Ende des Jahres", "Deleted a personnel file, three years after the end of the year"}, Text{}); err != nil {
-				return err
-			}
-		}
-	}
-	_, err = del(`DELETE FROM notes WHERE at < ? AND kind NOT IN ('return', 'leave-word')`, r.day.AddMonths(-14))
-	return err
 }

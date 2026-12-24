@@ -1,0 +1,239 @@
+package ops
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/eigen-hq/eigen-hr/internal/civil"
+	"github.com/eigen-hq/eigen-kit/app"
+)
+
+// script answers in the example, where no model is connected: it knows a few
+// sentences, calls the real tools for them and says what they answered.
+type script struct{ clock func() civil.Date }
+
+func (h *HR) demoModel(k *app.Kit) http.RoundTripper {
+	return &script{clock: func() civil.Date { return civil.On(h.Clock().In(k.Config.Zone)) }}
+}
+
+type said struct {
+	Role    string          `json:"role"`
+	Content json.RawMessage `json:"content"`
+	Calls   []struct {
+		Function struct{ Name, Arguments string } `json:"function"`
+	} `json:"tool_calls"`
+}
+
+func (m said) text() string {
+	var s string
+	if json.Unmarshal(m.Content, &s) == nil {
+		return s
+	}
+	var parts []struct {
+		Text string `json:"text"`
+	}
+	_ = json.Unmarshal(m.Content, &parts)
+	for _, p := range parts {
+		s += p.Text
+	}
+	return s
+}
+
+func (s *script) RoundTrip(r *http.Request) (*http.Response, error) {
+	var in struct {
+		Messages []said `json:"messages"`
+		Choice   *struct {
+			Function struct {
+				Name string `json:"name"`
+			} `json:"function"`
+		} `json:"tool_choice"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		return nil, err
+	}
+	delta := map[string]any{}
+	call := func(name string, args any) {
+		raw, _ := json.Marshal(args)
+		delta["tool_calls"] = []any{map[string]any{"index": 0, "id": "call_" + strconv.Itoa(len(in.Messages)), "type": "function", "function": map[string]any{"name": name, "arguments": string(raw)}}}
+	}
+	system, last := "", in.Messages[len(in.Messages)-1]
+	if in.Messages[0].Role == "system" {
+		system = in.Messages[0].text()
+	}
+	de := !strings.Contains(system, "in English")
+	switch {
+	case in.Choice != nil && in.Choice.Function.Name == "answer":
+		call("answer", quotes(last.text()))
+	case last.Role == "tool":
+		name := ""
+		for _, m := range in.Messages {
+			for _, c := range m.Calls {
+				name = c.Function.Name
+			}
+		}
+		delta["content"] = s.tell(name, last.text(), de)
+	default:
+		if name, args := s.hear(strings.ToLower(last.text())); name != "" {
+			call(name, args)
+		} else {
+			delta["content"] = words1(map[bool]string{true: "de", false: "en"}[de],
+				"Hier läuft das Beispiel, noch ohne KI-Modell. Ein paar Sätze verstehe ich trotzdem: „Ich bin krank“, „Wie viel Urlaub habe ich noch?“, „Am Freitag brauche ich frei“, „Gestern 8 bis 16:30 gearbeitet“ oder „Wer ist heute weg?“",
+				"This is the example, without an AI model yet. A few sentences I understand all the same: “I am sick”, “How much leave do I have?”, “I need Friday off”, “Worked 8 to 16:30 yesterday” or “Who is away today?”")
+		}
+	}
+	end := "stop"
+	if delta["tool_calls"] != nil {
+		end = "tool_calls"
+	}
+	a, _ := json.Marshal(map[string]any{"choices": []any{map[string]any{"index": 0, "delta": delta}}})
+	b, _ := json.Marshal(map[string]any{"choices": []any{map[string]any{"index": 0, "delta": map[string]any{}, "finish_reason": end}}})
+	return &http.Response{StatusCode: 200, Status: "200 OK", Proto: "HTTP/1.1", ProtoMajor: 1, ProtoMinor: 1, Header: http.Header{"Content-Type": {"text/event-stream"}}, Request: r,
+		Body: io.NopCloser(bytes.NewReader([]byte("data: " + string(a) + "\n\ndata: " + string(b) + "\n\ndata: [DONE]\n\n")))}, nil
+}
+
+var (
+	fromTo  = regexp.MustCompile(`(\d{1,2})(?:[:.](\d{2}))?\s*(?:uhr)?\s*(?:bis|to|-|–)\s*(\d{1,2})(?:[:.](\d{2}))?`)
+	weekday = map[string]time.Weekday{"montag": 1, "dienstag": 2, "mittwoch": 3, "donnerstag": 4, "freitag": 5, "samstag": 6, "monday": 1, "tuesday": 2, "wednesday": 3, "thursday": 4, "friday": 5, "saturday": 6}
+)
+
+func (s *script) hear(q string) (string, map[string]any) {
+	has := func(l ...string) bool {
+		for _, x := range l {
+			if strings.Contains(q, x) {
+				return true
+			}
+		}
+		return false
+	}
+	today := s.clock()
+	switch {
+	case has("ich bin krank", "krankmelden", "bin krank", "am sick", "i'm sick"):
+		return "saySick", map[string]any{}
+	case has("wieder da", "wieder gesund", "am back"):
+		return "recovered", map[string]any{}
+	case has("wer ist") && has("weg", "da", "krank", "urlaub"), has("who is away", "who is here"):
+		return "getToday", map[string]any{}
+	case has("wie viel", "wieviel", "how much", "how many") && has("urlaub", "leave", "tage", "days"):
+		return "getLeave", map[string]any{}
+	}
+	if m := fromTo.FindStringSubmatch(q); m != nil && !has("frei", "off") {
+		n := func(a, b string) int {
+			h, _ := strconv.Atoi(a)
+			min, _ := strconv.Atoi(b)
+			return h*60 + min
+		}
+		day := today
+		if has("gestern", "yesterday") {
+			day = today.Add(-1)
+		}
+		a, b := n(m[1], m[2]), n(m[3], m[4])
+		work := []map[string]int{{"from": a, "to": b}}
+		if b-a > 360 {
+			work = []map[string]int{{"from": a, "to": a + 240}, {"from": a + 270, "to": b}}
+		}
+		return "tellDay", map[string]any{"day": day, "work": work}
+	}
+	if has("frei", "urlaub", "off", "leave") {
+		for w, d := range weekday {
+			if has(w) {
+				day := today.Add(1)
+				for day.Weekday() != d {
+					day = day.Add(1)
+				}
+				return "askLeave", map[string]any{"kind": "leave", "first": day}
+			}
+		}
+	}
+	return "", nil
+}
+
+func (s *script) tell(op, raw string, de bool) string {
+	pick := func(a, b string) string { return words1(map[bool]string{true: "de", false: "en"}[de], a, b) }
+	var x map[string]any
+	_ = json.Unmarshal([]byte(raw), &x)
+	if d, ok := x["detail"].(string); ok && x["error"] != nil {
+		return fmt.Sprint(x["error"], " ", d, " ", x["next"])
+	}
+	when := func(key string) string {
+		v, _ := x[key].(string)
+		d, err := civil.Parse(v)
+		if err != nil {
+			return ""
+		}
+		return d.Time().Format(pick("2.1.", "2 Jan"))
+	}
+	num := func(v any) string {
+		f, _ := v.(float64)
+		n := strconv.FormatFloat(f, 'f', -1, 64)
+		if de {
+			n = strings.Replace(n, ".", ",", 1)
+		}
+		return n
+	}
+	switch op {
+	case "saySick":
+		t := pick("Gute Besserung. Du bist krankgemeldet, deine Leitung weiß Bescheid, alle anderen sehen nur, dass du nicht da bist.", "Get well soon. You are down as sick, who leads you knows, everyone else only sees that you are away.")
+		if d := when("doctorBy"); d != "" {
+			t += pick(" Dauert es länger, brauchst du ab dem "+d+" eine Krankschreibung.", " If it takes longer, you need a doctor's note from "+d+" on.")
+		}
+		return t
+	case "recovered":
+		return pick("Schön, dass du wieder da bist.", "Good to have you back.")
+	case "getLeave":
+		return pick("Du hast in diesem Jahr noch "+num(x["left"])+" Tage. Geplant sind "+num(x["planned"])+", genommen hast du "+num(x["taken"])+".", "You have "+num(x["left"])+" days left this year. "+num(x["planned"])+" are planned, you took "+num(x["taken"])+".")
+	case "askLeave":
+		if x["state"] == "yes" {
+			return pick("Erledigt, am "+when("first")+" hast du frei. Nichts sprach dagegen, deshalb ist es gleich zugesagt.", "Done, you are off on "+when("first")+". Nothing spoke against it, so it is agreed on at once.")
+		}
+		return pick("Ich habe für den "+when("first")+" gefragt. Es gibt etwas abzuwägen, deshalb entscheidet deine Leitung. Du bekommst eine Mail.", "I asked for "+when("first")+". There is something to weigh, so who leads you decides. You will get a mail.")
+	case "tellDay":
+		m, _ := x["minutes"].(float64)
+		return pick(fmt.Sprintf("Eingetragen, %d:%02d Stunden Arbeit. Eine halbe Stunde Pause habe ich angenommen, sag Bescheid, wenn es anders war.", int(m)/60, int(m)%60), fmt.Sprintf("Entered, %d:%02d hours of work. I assumed half an hour of break, tell me if it was different.", int(m)/60, int(m)%60))
+	case "getToday":
+		l, _ := x["away"].([]any)
+		var names []string
+		for _, a := range l {
+			if m, ok := a.(map[string]any); ok {
+				names = append(names, fmt.Sprintf("[%s](#person/%s)", m["name"], m["id"]))
+			}
+		}
+		if len(names) == 0 {
+			return pick("Heute sind alle da.", "Everyone is here today.")
+		}
+		return pick("Heute nicht da: ", "Away today: ") + strings.Join(names, ", ") + "."
+	}
+	return pick("Erledigt.", "Done.")
+}
+
+// quotes finds for each need the sentence of the letter that shares a word
+// with it.
+func quotes(q string) map[string]any {
+	list, rest, _ := strings.Cut(q, "<letter>")
+	letter, _, _ := strings.Cut(rest, "</letter>")
+	var needs []map[string]any
+	for l := range strings.Lines(list) {
+		need, ok := strings.CutPrefix(strings.TrimSpace(l), "- ")
+		if !ok {
+			continue
+		}
+		n := map[string]any{"need": need}
+	find:
+		for _, s := range regexp.MustCompile(`[^.!?\n]+`).FindAllString(letter, -1) {
+			for w := range strings.FieldsSeq(strings.ToLower(need)) {
+				if w = strings.Trim(w, ",.()"); len(w) > 6 && strings.Contains(strings.ToLower(s), w[:6]) {
+					n["quote"] = strings.TrimSpace(s)
+					break find
+				}
+			}
+		}
+		needs = append(needs, n)
+	}
+	return map[string]any{"needs": needs}
+}

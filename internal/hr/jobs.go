@@ -543,13 +543,3 @@ func (d *Do) PublicJobs() ([]PublicJob, error) {
 		return PublicJob{j.Slug, j.Title, j.Words, j.Needs, j.Place, j.Hours, j.Pay, j.Opened}, err
 	}, `SELECT `+jobCols+` FROM jobs WHERE state = 'open' ORDER BY opened DESC`)
 }
-
-// DropApplicant deletes an application for good, because the person asked for
-// it or it came by mistake.
-func (d *Do) DropApplicant(id string) (Applicant, error) {
-	a, err := d.Applicant(id)
-	if err != nil {
-		return a, err
-	}
-	return a, d.exec(`DELETE FROM applicants WHERE id = ?`, id)
-}

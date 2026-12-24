@@ -7,9 +7,10 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 	"reflect"
 	"strconv"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/jsonschema-go/jsonschema"
@@ -18,13 +19,11 @@ import (
 	"github.com/eigen-hq/eigen-hr/internal/hr"
 	"github.com/eigen-hq/eigen-hr/internal/law"
 	"github.com/eigen-hq/eigen-kit/app"
-	"github.com/eigen-hq/eigen-kit/desk"
+	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/who"
 	"github.com/eigen-hq/eigen-kit/words"
-
-	"encoding/json"
 )
 
 // HR is the app at work.
@@ -32,6 +31,7 @@ type HR struct {
 	k *app.Kit
 	// Clock is the moment the app works at; the example has its own.
 	Clock func() time.Time
+	met   sync.Map // who has an entry for sure
 }
 
 // looking lets a reading operation read and nothing else.
@@ -95,6 +95,9 @@ func t(de, en string) words.T { return words.T{De: de, En: en} }
 func add[I, O any](h *HR, o op.Op, f func(d *hr.Do, in I) (O, error), opts ...op.Option[I]) {
 	op.Add(h.k.R, o, func(ctx context.Context, in I) (out O, err error) {
 		run := func(d *hr.Do) (O, error) { return f(d, in) }
+		if err := h.meet(ctx); err != nil {
+			return out, err
+		}
 		if o.Kind == op.Read {
 			out, err = Look(ctx, h, run)
 		} else {
@@ -156,14 +159,6 @@ func (h *HR) Setup(k *app.Kit) error {
 		states = append(states, s)
 	}
 	op.Enum(r, states...)
-	// A card belongs to who asked for it: most of them are about someone.
-	r.Ask = func(ctx context.Context, o *op.Op, in json.RawMessage, title, ref, why string) (any, error) {
-		p, err := k.Desk.Propose(ctx, desk.Proposal{Op: o.Name, Input: in, Kind: o.Name, Title: title, Ref: ref, Why: why, For: who.From(ctx).Sub})
-		if err != nil {
-			return nil, err
-		}
-		return desk.Waiting{Waits: true, Proposal: p.ID, Title: p.Title, Says: "Nothing has happened yet. The person sees this as a card and decides there. If they say yes to exactly this in words, call acceptProposal with this number. Never say it is done."}, nil
-	}
 	h.people()
 	h.away()
 	h.time()
@@ -359,7 +354,11 @@ func (h *HR) away() {
 		About: "Asks for time off. A clear wish is agreed on at once (state yes); the rest waits for who leads the person (state asked), with the reasons in waits. Say which of the two it was."},
 		func(d *hr.Do, in hr.Ask) (hr.Absence, error) {
 			h.about(d, in.Person)
-			return d.AskLeave(in)
+			a, err := d.AskLeave(in)
+			if err != nil {
+				return a, err
+			}
+			return a, h.tellAsked(d, a)
 		})
 	type decide struct {
 		ID     string `json:"id" jsonschema:"the request's id"`
@@ -783,7 +782,11 @@ func (h *HR) jobs() {
 			if err != nil {
 				return m, err
 			}
-			return m, h.post(d, "applicant-"+m.ID, mailOut{To: a.Mail, Name: a.Name, Subject: in.Subject, Text: in.Words, ReplyTo: who.From(d.Ctx).Email})
+			text := in.Words
+			if p := who.From(d.Ctx); p.Email != "" && !strings.Contains(text, p.Email) {
+				text += "\n\n" + t("Antworten erreichen mich hier: ", "You reach me here: ").In(d.Lang()) + p.Email
+			}
+			return m, h.post(d, "applicant-"+m.ID, mailOut{To: a.Mail, Name: a.Name, Subject: in.Subject, Text: text})
 		}, op.Card(func(ctx context.Context, in letter) (string, string) {
 			a, _ := Look(ctx, h, func(d *hr.Do) (hr.Applicant, error) { return d.Applicant(in.ID) })
 			return t("Mail an "+a.Name+": "+in.Subject, "Mail to "+a.Name+": "+in.Subject).In(who.From(ctx).Lang), ref("applicant", in.ID)
@@ -799,14 +802,14 @@ func (h *HR) jobs() {
 			store.Note(d.Ctx, ref("person", f.Person.ID), f.Person.Name)
 			return f, err
 		})
-	add(h, op.Op{Name: "deleteApplicant", Kind: op.Final, Title: t("Bewerbung gelöscht", "Deleted an application"), Lasting: "Gelöscht ist gelöscht, so will es der Datenschutz. Deleted for good, as data protection wants it.",
+	op.Add(h.k.R, op.Op{Name: "deleteApplicant", Kind: op.Final, Title: t("Bewerbung gelöscht", "Deleted an application"), Lasting: "Gelöscht ist gelöscht, so will es der Datenschutz. Deleted for good, as data protection wants it.",
 		About: "Deletes an application and everything about it for good, when the applicant asks for it. Old ones go by themselves six months after a no."},
-		func(d *hr.Do, in byID) (done, error) {
-			a, err := d.DropApplicant(in.ID)
+		func(ctx context.Context, in byID) (done, error) {
+			g, err := Look(ctx, h, func(d *hr.Do) (hr.Gone, error) { return d.DropApplicant(in.ID) })
 			if err != nil {
 				return done{}, err
 			}
-			return done{true}, h.forget(d, a)
+			return done{true}, h.drop(ctx, g)
 		}, op.Card(func(ctx context.Context, in byID) (string, string) {
 			a, _ := Look(ctx, h, func(d *hr.Do) (hr.Applicant, error) { return d.Applicant(in.ID) })
 			return t("Bewerbung von "+a.Name+" löschen", "Delete the application by "+a.Name).In(who.From(ctx).Lang), ref("applicant", in.ID)
@@ -875,4 +878,4 @@ func (h *HR) byPerson(d *hr.Do) error {
 	return nil
 }
 
-var errPerson = fmt.Errorf("a person decides this")
+var errPerson = fault.New(403, "person-decides", "Das entscheidet ein Mensch. | Es geht um einen anderen Menschen. | Ich lege es bereit, das Ja oder Nein kommt von euch.", "A person decides this. | It is about another person. | I lay it out, the yes or no comes from you.")

@@ -1,0 +1,518 @@
+package ops
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+
+	"github.com/eigen-hq/eigen-hr/internal/civil"
+	"github.com/eigen-hq/eigen-hr/internal/dayplan"
+	"github.com/eigen-hq/eigen-hr/internal/hr"
+	"github.com/eigen-hq/eigen-kit/cell"
+	"github.com/eigen-hq/eigen-kit/fault"
+	"github.com/eigen-hq/eigen-kit/files"
+	"github.com/eigen-hq/eigen-kit/jobs"
+	"github.com/eigen-hq/eigen-kit/mail"
+	"github.com/eigen-hq/eigen-kit/op"
+	"github.com/eigen-hq/eigen-kit/store"
+	"github.com/eigen-hq/eigen-kit/who"
+)
+
+// mailOut is a mail that waits to go. Kept is written before it goes, so
+// nothing is sent for a change that did not happen.
+type mailOut struct {
+	To, Name, Subject, Text string
+	Files                   []mail.Attachment
+	Data                    [][]byte // of the files, which do not travel in the JSON
+}
+
+// post lines a mail up; it goes once the change around it is kept.
+func (h *HR) post(d *hr.Do, key string, m mailOut) error {
+	if m.To == "" {
+		return nil
+	}
+	for _, f := range m.Files {
+		m.Data = append(m.Data, f.Data)
+	}
+	return h.k.Jobs.Add(d.Ctx, "mail", key, m, time.Time{})
+}
+
+// letter writes to someone who works here, in the company's language.
+func (h *HR) letter(d *hr.Do, key, lang string, l hr.Letter) error {
+	to := l.To.Mail
+	if l.To.Sub == "" || to == "" {
+		to = cmp.Or(l.To.OwnMail, to) // no account yet, or none any more
+	}
+	if l.To.Sub == "" && l.To.ID != "" && l.Page != "" { // no account: their own link opens what is theirs
+		l.Page = "/hello/" + h.key(l.To.ID)
+	}
+	text := l.Body.In(lang)
+	if l.Page != "" {
+		text += "\n\n" + l.Button.In(lang) + ":\n" + h.url(l.Page)
+	}
+	return h.post(d, key, mailOut{To: to, Name: l.To.Name, Subject: l.Subject.In(lang), Text: text})
+}
+
+func (h *HR) url(page string) string {
+	if strings.HasPrefix(page, "http") {
+		return page
+	}
+	return strings.TrimSuffix(h.k.Config.URL, "/") + page
+}
+
+func (h *HR) work() {
+	k := h.k
+	jobs.Handle(k.Jobs, "mail", 1, 8, func(ctx context.Context, m mailOut) error {
+		for i := range m.Files {
+			m.Files[i].Data = m.Data[i]
+		}
+		err := k.Cell.Mail(ctx, mail.Out{To: []mail.Who{{Name: m.Name, Address: m.To}}, Subject: m.Subject, Text: m.Text, Files: m.Files, Auto: true})
+		if errors.Is(err, cell.ErrOff) {
+			k.Log.Info("no mail here, so this one was not sent", "subject", m.Subject)
+			return nil
+		}
+		return err
+	})
+	jobs.Handle(k.Jobs, "read-application", 1, 3, func(ctx context.Context, in byID) error { return h.read(ctx, in.ID) })
+	k.Jobs.Every("people", time.Minute, h.sync)
+	k.Jobs.Daily("round", 7, -1, h.round)
+	k.Jobs.Daily("forget", 3, -1, func(ctx context.Context) error {
+		g, err := Work(ctx, h, func(d *hr.Do) (hr.Gone, error) { return d.Due() })
+		if err != nil {
+			return err
+		}
+		return h.drop(ctx, g)
+	})
+	h.accounts()
+}
+
+// sync takes over who the cell lets into the app, and who no longer.
+func (h *HR) sync(ctx context.Context) error {
+	ps, err := h.k.Auth.People(ctx)
+	if err != nil || len(ps) == 0 {
+		return err
+	}
+	known, err := Look(ctx, h, func(d *hr.Do) (map[string]hr.Account, error) { return d.Accounts() })
+	if err != nil {
+		return err
+	}
+	var news []hr.Account
+	for _, p := range ps {
+		a := hr.Account{Sub: p.Sub, Username: p.Username, Name: p.Name, Mail: p.Email, Active: true}
+		was, ok := known[p.Sub]
+		delete(known, p.Sub)
+		if a.Username == "" {
+			a.Username = was.Username
+		}
+		if !ok || was != a && (was.Mail != a.Mail || was.Username != a.Username || !was.Active) {
+			news = append(news, a)
+		}
+	}
+	if len(news) == 0 && len(known) == 0 {
+		return nil
+	}
+	_, err = Work(ctx, h, func(d *hr.Do) (struct{}, error) {
+		for _, a := range news {
+			if _, err := d.KeepAccount(a); err != nil {
+				return struct{}{}, err
+			}
+		}
+		for sub := range known {
+			if err := d.DropAccount(sub); err != nil {
+				return struct{}{}, err
+			}
+		}
+		return struct{}{}, nil
+	})
+	return err
+}
+
+// meet makes sure who asks has an entry, also in the minute their account is
+// new.
+func (h *HR) meet(ctx context.Context) error {
+	p := who.From(ctx)
+	if p.Sub == "" {
+		return nil
+	}
+	if _, ok := h.met.Load(p.Sub); ok {
+		return nil
+	}
+	err := Quiet(ctx, h, func(d *hr.Do) error {
+		_, err := d.KeepAccount(hr.Account{Sub: p.Sub, Username: p.Username, Name: p.Name, Mail: p.Email, Active: true})
+		return err
+	})
+	if err == nil {
+		h.met.Store(p.Sub, true)
+	}
+	return err
+}
+
+// Quiet works outside the act under way, as the app itself.
+func Quiet(ctx context.Context, h *HR, f func(d *hr.Do) error) error {
+	ctx = who.With(store.Begin(ctx, nil), who.App(who.Rule, h.k.Lang()))
+	_, err := Work(ctx, h, func(d *hr.Do) (struct{}, error) { return struct{}{}, f(d) })
+	return err
+}
+
+func (h *HR) round(ctx context.Context) error {
+	_, err := Work(ctx, h, func(d *hr.Do) (struct{}, error) {
+		s, err := d.Settings()
+		if err != nil {
+			return struct{}{}, err
+		}
+		l, err := d.Round()
+		for i, x := range l {
+			if err == nil {
+				err = h.letter(d, fmt.Sprintf("round-%s-%d", d.Now.Format("20060102150405"), i), s.Lang, x)
+			}
+		}
+		return struct{}{}, err
+	})
+	return err
+}
+
+// drop deletes for good, from the tables, the log and the disk.
+func (h *HR) drop(ctx context.Context, g hr.Gone) error {
+	if g.Empty() {
+		return nil
+	}
+	if err := h.k.DB.Forget(ctx, g.Rows, g.Refs...); err != nil {
+		return err
+	}
+	for _, f := range g.Files {
+		if id, err := strconv.ParseInt(f, 10, 64); err == nil {
+			if err := h.k.Files.Forget(ctx, id); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// events is what the person's calendar held on those days; nothing yet, the
+// proposals come from their habits.
+func (h *HR) events(*hr.Do, string) map[civil.Date][]dayplan.Event { return nil }
+
+func (h *HR) tellAsked(d *hr.Do, a hr.Absence) error {
+	if a.State != "asked" {
+		return nil
+	}
+	p, lead, err := d.Lead(a.Person)
+	if err != nil || lead.ID == "" || lead.ID == d.By.ID {
+		return err
+	}
+	s, err := d.Settings()
+	if err != nil {
+		return err
+	}
+	at := hr.Stretch(a.First, a.Last)
+	return h.letter(d, "asked-"+a.ID, s.Lang, hr.Letter{To: lead, Page: "/", Button: hr.Text{DE: "Ansehen und antworten", EN: "Look and answer"},
+		Subject: hr.Text{DE: hr.First(p.Name) + " möchte " + at.DE + " frei", EN: hr.First(p.Name) + " would like time off " + at.EN},
+		Body: hr.Text{DE: "Hallo " + hr.First(lead.Name) + ",\n\n" + p.Name + " möchte " + at.DE + " frei. Es gibt etwas abzuwägen, deshalb entscheidest du. Was dagegen spricht und was ich empfehle, steht dabei.",
+			EN: "Hello " + hr.First(lead.Name) + ",\n\n" + p.Name + " would like time off " + at.EN + ". There is something to weigh, so you decide. What speaks against it and what I recommend is next to it."}})
+}
+
+func (h *HR) tellDecision(d *hr.Do, a hr.Absence) error {
+	p, _, err := d.Lead(a.Person)
+	if err != nil || p.ID == d.By.ID {
+		return err
+	}
+	s, err := d.Settings()
+	if err != nil {
+		return err
+	}
+	at := hr.Stretch(a.First, a.Last)
+	l := hr.Letter{To: p, Page: "/leave", Button: hr.Text{DE: "Mein Urlaub", EN: "My leave"},
+		Subject: hr.Text{DE: "Ja, du hast " + at.DE + " frei", EN: "Yes, you are off " + at.EN},
+		Body:    hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\n" + d.By.Name + " hat zugesagt: Du hast " + at.DE + " frei. Es steht schon im Kalender.", EN: "Hello " + hr.First(p.Name) + ",\n\n" + d.By.Name + " said yes: you are off " + at.EN + ". It is in the calendar already."}}
+	if a.State == "no" {
+		l.Subject = hr.Text{DE: "Zu deinem Wunsch " + at.DE, EN: "About your wish " + at.EN}
+		l.Button = hr.Text{DE: "Andere Tage ansehen", EN: "Look at other days"}
+		l.Body = hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\n" + at.DE + " geht es leider nicht. " + d.By.Name + " schreibt:", EN: "Hello " + hr.First(p.Name) + ",\n\ntime off " + at.EN + " does not work, sadly. " + d.By.Name + " writes:"}
+	}
+	if a.Answer != "" {
+		l.Body.DE += "\n\n" + a.Answer
+		l.Body.EN += "\n\n" + a.Answer
+	}
+	return h.letter(d, "decided-"+a.ID, s.Lang, l)
+}
+
+func (h *HR) tellSick(d *hr.Do, x hr.SickState) error {
+	p, lead, err := d.Lead(x.Person)
+	if err != nil || lead.ID == "" || lead.ID == d.By.ID {
+		return err
+	}
+	s, err := d.Settings()
+	if err != nil {
+		return err
+	}
+	de, en := "Wie lange, ist noch offen.", "How long is open."
+	if !x.Last.IsZero() {
+		at := hr.Stretch(x.First, x.Last)
+		de, en = "Eingetragen ist "+at.DE+".", "Entered is "+at.EN+"."
+	}
+	return h.letter(d, "sick-"+x.ID, s.Lang, hr.Letter{To: lead, Page: "/team", Button: hr.Text{DE: "Wer ist da", EN: "Who is here"},
+		Subject: hr.Text{DE: p.Name + " ist krank", EN: p.Name + " is sick"},
+		Body: hr.Text{DE: "Hallo " + hr.First(lead.Name) + ",\n\n" + p.Name + " hat sich krankgemeldet. " + de + " Alle anderen sehen nur, dass " + hr.First(p.Name) + " nicht da ist.",
+			EN: "Hello " + hr.First(lead.Name) + ",\n\n" + p.Name + " called in sick. " + en + " Everyone else only sees that " + hr.First(p.Name) + " is away."}})
+}
+
+func (h *HR) tellPaper(d *hr.Do, x hr.Paper) error {
+	p, _, err := d.Lead(x.Person)
+	if err != nil {
+		return err
+	}
+	s, err := d.Settings()
+	if err != nil {
+		return err
+	}
+	l := hr.Letter{To: p, Page: "/papers/" + x.ID, Button: hr.Text{DE: "Ansehen", EN: "Have a look"},
+		Subject: hr.Text{DE: "Für dich: " + x.Title, EN: "For you: " + x.Title},
+		Body:    hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\nda ist ein Dokument für dich: " + x.Title + ". Du kannst es hier lesen und behalten.", EN: "Hello " + hr.First(p.Name) + ",\n\nthere is a paper for you: " + x.Title + ". You can read and keep it here."}}
+	switch {
+	case (x.Kind == "contract" || x.Kind == "change") && x.OnPaper:
+		l.Body = hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\nhier ist dein Vertrag zum Lesen: " + x.Title + ". Weil er befristet ist, gilt er nur mit eurer beider Unterschrift auf Papier, und zwar vor dem ersten Arbeitstag. Lies ihn in Ruhe, unterschrieben wird bei uns.",
+			EN: "Hello " + hr.First(p.Name) + ",\n\nhere is your contract to read: " + x.Title + ". As it has an end, it only holds with both signatures on paper, before the first day of work. Read it in peace, it is signed at our place."}
+	case x.Kind == "contract" || x.Kind == "change":
+		l.Body = hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\nwir freuen uns auf dich. Hier ist dein Vertrag: " + x.Title + ". Lies ihn in Ruhe durch. Wenn alles passt, sagst du dort mit einem Klick Ja. Stimmt etwas nicht, antworte einfach.",
+			EN: "Hello " + hr.First(p.Name) + ",\n\nwe are looking forward to you. Here is your contract: " + x.Title + ". Read it in peace. If all is well, say yes there with one click. If something is wrong, just answer."}
+	}
+	return h.letter(d, "paper-"+x.ID, s.Lang, l)
+}
+
+// mailMonth sends the month to who runs the payroll.
+func (h *HR) mailMonth(d *hr.Do, s hr.Settings, m hr.Month, note string) error {
+	if s.Adviser == "" {
+		return nil
+	}
+	fs, lacks, err := d.PayrollFiles(m)
+	if err != nil {
+		return err
+	}
+	if len(lacks) > 0 {
+		return fault.New(409, "datev-gaps", "Für die DATEV-Datei fehlen noch Angaben. | Beraternummer, Mandantennummer und Lohnarten nennt dir dein Steuerbüro. | Trag sie in den Einstellungen ein, oder schick nur die Tabelle.",
+			"The DATEV file still lacks something. | Your tax adviser tells you the adviser number, the client number and the wage types. | Enter them in the settings, or send only the table.").Then("keepRules")
+	}
+	at := m.First.String()[:7]
+	name := words1(s.Lang, "Lohn ", "Payroll ") + at + " | " + cmp.Or(s.Company, h.k.Company(d.Ctx))
+	out := mailOut{To: s.Adviser, Subject: name, Text: h.payrollText(d, s, m, note)}
+	for _, f := range fs {
+		out.Files = append(out.Files, mail.Attachment{Name: f.Name, Mime: f.Type, Data: f.Data})
+	}
+	return h.post(d, "month-"+at, out)
+}
+
+func words1(lang, de, en string) string { return t(de, en).In(lang) }
+
+func (h *HR) payrollText(d *hr.Do, s hr.Settings, m hr.Month, note string) string {
+	var b strings.Builder
+	w := func(de, en string) { b.WriteString(words1(s.Lang, de, en)) }
+	w("Guten Tag,\n\nanbei die Angaben für die Lohnabrechnung ", "Hello,\n\nattached is what the payroll needs for ")
+	b.WriteString(m.First.String()[:7])
+	fmt.Fprintf(&b, words1(s.Lang, ", %d Beschäftigte.", ", %d people."), len(m.Rows))
+	if note != "" {
+		b.WriteString("\n\n" + note)
+	}
+	if len(m.News) > 0 {
+		w("\n\nNeu in diesem Monat:", "\n\nNew this month:")
+		for _, n := range m.News {
+			b.WriteString("\n- " + n.Line().In(s.Lang))
+		}
+	}
+	if len(m.Extras) > 0 {
+		w("\n\nEinmalig:", "\n\nOne-off:")
+		for _, e := range m.Extras {
+			b.WriteString("\n- " + d.Name(e.Person) + ": " + e.Line().In(s.Lang))
+		}
+	}
+	w("\n\nFragen beantworte ich gern.\n\n", "\n\nHappy to answer questions.\n\n")
+	b.WriteString(d.By.Name)
+	return b.String()
+}
+
+// MayFile and MayAct keep files and the log with those they concern.
+func (h *HR) MayFile(ctx context.Context, f files.File) error {
+	ok, err := Look(ctx, h, func(d *hr.Do) (bool, error) { return d.MayFile(strconv.FormatInt(f.ID, 10)) })
+	if err == nil && !ok {
+		err = fault.Missing("Diese Datei", "This file")
+	}
+	return err
+}
+
+// MayAct: who looks after people sees what was done; everyone else what they
+// did themselves these days, so they can take it back.
+func (h *HR) MayAct(ctx context.Context, e store.Entry) bool {
+	p := who.From(ctx)
+	d, err := h.do(ctx, looking{h.k.DB.Reader(ctx)})
+	if err != nil {
+		return false
+	}
+	return d.By.HR || p.Sub != "" && e.BySub == p.Sub && e.At > store.Time(h.Clock().Add(-7*24*time.Hour))
+}
+
+type account struct {
+	Person   string   `json:"person" jsonschema:"their id"`
+	Username string   `json:"username,omitempty" jsonschema:"left out: made from their name"`
+	Groups   []string `json:"groups,omitempty" jsonschema:"the platform's groups they start in, left out: none beside everyone"`
+}
+
+type opened struct {
+	Username string `json:"username"`
+	Mailed   bool   `json:"mailed" jsonschema:"the invitation is on its way to their private address"`
+	Password string `json:"password,omitempty" jsonschema:"only on the page: to hand over in person when no mail could go out"`
+	Asked    bool   `json:"asked,omitempty" jsonschema:"the asker may not create accounts, so who runs the IT was asked by mail"`
+}
+
+// accounts opens and closes people's accounts on the platform, with the
+// rights of the person who asks.
+func (h *HR) accounts() {
+	k := h.k
+	op.Add(k.R, op.Op{Name: "openAccount", Kind: op.Reach, Title: t("Konto angelegt", "Created an account"), Lasting: "Das Konto lebt auf der Plattform weiter. The account lives on the platform.",
+		About: "Creates the account of someone who starts here on the platform and invites them at their private address, so every app is there on the first day."},
+		func(ctx context.Context, in account) (opened, error) {
+			f, err := Look(ctx, h, func(d *hr.Do) (hr.File, error) { return d.File(in.Person) })
+			if err != nil {
+				return opened{}, err
+			}
+			p := f.Person
+			if p.Sub != "" {
+				return opened{Username: p.Username}, h.tick(ctx, p, "in/account", p.Username)
+			}
+			name := cmp.Or(in.Username, p.Username, Username(p.Name))
+			body := map[string]any{"username": name, "name": p.Name, "groups": in.Groups}
+			if in.Groups == nil {
+				delete(body, "groups")
+			}
+			if to := cmp.Or(p.OwnMail, p.Mail); to != "" {
+				body["email"] = to
+			}
+			err = h.platform(ctx, http.MethodPost, "/v0/users", body, nil)
+			if s := fault.Of(err).Status; err != nil && (s == 403 || errors.Is(err, cell.ErrOff)) {
+				return h.askIT(ctx, p, err)
+			}
+			if err != nil {
+				return opened{}, err
+			}
+			var invite invited
+			if err := h.platform(ctx, http.MethodPost, "/v0/users/"+name+"/invite", nil, &invite); err != nil {
+				return opened{}, err
+			}
+			out := opened{Username: name, Mailed: invite.Mailed}
+			if who.From(ctx).Via == who.Page {
+				out.Password = invite.Password
+			}
+			return out, h.tick(ctx, p, "in/account", name)
+		}, op.Card(func(ctx context.Context, in account) (string, string) {
+			name, _ := Look(ctx, h, func(d *hr.Do) (string, error) { return d.Name(in.Person), nil })
+			return words1(who.From(ctx).Lang, "Konto für "+name+" anlegen", "Create an account for "+name), ref("person", in.Person)
+		}))
+	type shut struct {
+		Person string `json:"person" jsonschema:"their id"`
+		Reader string `json:"reader,omitempty" jsonschema:"username of who reads their mailbox on; left out: it stays closed with its mail"`
+	}
+	op.Add(k.R, op.Op{Name: "closeAccount", Kind: op.Reach, Title: t("Konto wird geschlossen", "Set the end of an account"), Lasting: "Der Termin steht auf der Plattform, dort lässt er sich verschieben. The date is on the platform, where it can be moved.",
+		About: "Tells the platform to close someone's account at the end of their last day: it locks access and their computer by itself then."},
+		func(ctx context.Context, in shut) (opened, error) {
+			f, err := Look(ctx, h, func(d *hr.Do) (hr.File, error) { return d.File(in.Person) })
+			if err != nil {
+				return opened{}, err
+			}
+			p := f.Person
+			if p.End.IsZero() {
+				return opened{}, fault.New(409, "no-end", "Für "+p.Name+" steht kein letzter Tag fest. | Das Konto soll an diesem Tag schließen. | Trag erst den Austritt ein.", p.Name+" has no last day. | The account closes on that day. | Enter first that they leave.").Then("endJob")
+			}
+			if p.Username == "" {
+				return opened{}, h.tick(ctx, p, "out/account", "")
+			}
+			at := time.Date(p.End.Year(), p.End.Month(), p.End.Day(), 23, 59, 0, 0, k.Config.Zone)
+			body := map[string]any{"at": at.UTC().Format(time.RFC3339), "mailbox": "stays"}
+			if in.Reader != "" {
+				body["mailbox"], body["reader"] = "shared", in.Reader
+			}
+			err = h.platform(ctx, http.MethodPut, "/v0/users/"+p.Username+"/leave", body, nil)
+			if s := fault.Of(err).Status; err != nil && (s == 403 || errors.Is(err, cell.ErrOff)) {
+				return h.askIT(ctx, p, err)
+			}
+			if err != nil {
+				return opened{}, err
+			}
+			return opened{Username: p.Username}, h.tick(ctx, p, "out/account", p.Username)
+		}, op.Card(func(ctx context.Context, in shut) (string, string) {
+			name, _ := Look(ctx, h, func(d *hr.Do) (string, error) { return d.Name(in.Person), nil })
+			return words1(who.From(ctx).Lang, "Konto von "+name+" zum letzten Tag schließen", "Close the account of "+name+" on the last day"), ref("person", in.Person)
+		}))
+}
+
+func (h *HR) tick(ctx context.Context, p hr.Person, step, said string) error {
+	_, err := Work(ctx, h, func(d *hr.Do) (struct{}, error) {
+		store.Note(d.Ctx, ref("person", p.ID), p.Name)
+		if said != "" && p.Username == "" {
+			if err := d.KeepUsername(p.ID, said); err != nil {
+				return struct{}{}, err
+			}
+		}
+		return struct{}{}, d.StepDone(p.ID, step, said)
+	})
+	return err
+}
+
+// askIT writes to the admins, because who asks may not do it on the platform.
+func (h *HR) askIT(ctx context.Context, p hr.Person, cause error) (opened, error) {
+	ps, err := h.k.Auth.People(ctx)
+	if err != nil {
+		return opened{}, err
+	}
+	n := 0
+	_, err = Work(ctx, h, func(d *hr.Do) (struct{}, error) {
+		s, err := d.Settings()
+		if err != nil {
+			return struct{}{}, err
+		}
+		for _, a := range ps {
+			if !a.Admin || a.Sub == who.From(ctx).Sub || a.Email == "" {
+				continue
+			}
+			n++
+			if err := h.letter(d, "it-"+p.ID+"-"+a.Sub, s.Lang, hr.Letter{To: hr.Person{Sub: a.Sub, Name: a.Name, Mail: a.Email}, Page: "/", Button: hr.Text{DE: "Erledigen", EN: "Do it"},
+				Subject: hr.Text{DE: "Bitte kümmere dich um das Konto von " + p.Name, EN: "Please see to the account of " + p.Name},
+				Body:    hr.Text{DE: "Hallo " + hr.First(a.Name) + ",\n\n" + d.By.Name + " bittet dich um das Konto von " + p.Name + ". Es ist ein Klick, alles ist vorbereitet.", EN: "Hello " + hr.First(a.Name) + ",\n\n" + d.By.Name + " asks you to see to the account of " + p.Name + ". It is one click, everything is ready."}}); err != nil {
+				return struct{}{}, err
+			}
+		}
+		return struct{}{}, nil
+	})
+	if err != nil {
+		return opened{}, err
+	}
+	if n == 0 {
+		return opened{}, fault.New(409, "no-platform", "Das Konto konnte ich nicht anlegen. | Die Plattform lässt diese App noch keine Konten verwalten. | Leg es in der Console unter Menschen an, ich erkenne es dann von selbst.", "I could not see to the account. | The platform does not let this app manage accounts yet. | Do it in the console under People, I will notice by myself.").With(cause)
+	}
+	return opened{Asked: true}, nil
+}
+
+// Username is a name as an account: Lena Vögt is lena.voegt.
+func Username(name string) string {
+	fold := strings.NewReplacer("ä", "ae", "ö", "oe", "ü", "ue", "ß", "ss", "é", "e", "è", "e", "ê", "e", "á", "a", "à", "a", "â", "a", "å", "a", "ó", "o", "ò", "o", "ô", "o", "ø", "o", "í", "i", "î", "i", "ú", "u", "ç", "c", "ñ", "n", "ł", "l", "ş", "s", "š", "s", "ž", "z", "č", "c", "ć", "c", "ı", "i", "ğ", "g")
+	var b strings.Builder
+	for i, w := range strings.Fields(fold.Replace(strings.ToLower(name))) {
+		if i > 0 {
+			b.WriteByte('.')
+		}
+		for _, r := range w {
+			if r < unicode.MaxASCII && (unicode.IsLetter(r) || unicode.IsDigit(r) || r == '-') {
+				b.WriteRune(r)
+			}
+		}
+	}
+	s := strings.Trim(b.String(), ".-")
+	if len(s) > 63 {
+		s = strings.Trim(s[:63], ".-")
+	}
+	return s
+}

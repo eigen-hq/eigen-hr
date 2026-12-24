@@ -106,8 +106,21 @@ func TestJobs(t *testing.T) {
 	if p.ID != f.Person.ID {
 		t.Error("there twice")
 	}
+	if !must(o.app().Due())(t).Empty() {
+		t.Error("too early to forget")
+	}
 	o.at = o.at.AddDate(0, 7, 0)
-	must(o.app().Round())(t)
+	g := must(o.app().Due())(t)
+	if len(g.Rows["applicants"]) == 0 || g.Refs[0] != "applicant/"+a.ID {
+		t.Errorf("%+v", g)
+	}
+	for table, ids := range g.Rows {
+		for _, id := range ids {
+			if err := o.app().exec(`DELETE FROM `+table+` WHERE rid = ?`, id); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
 	if l := must(o.as("rita").Applicants(j.ID))(t); len(l) != 0 {
 		t.Errorf("still there: %+v", l)
 	}
