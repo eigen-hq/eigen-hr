@@ -16,7 +16,7 @@
   import LeaveSheet from "../parts/LeaveSheet.svelte";
   import SickSheet from "../parts/SickSheet.svelte";
   import Waiting from "../parts/Waiting.svelte";
-  import { account, clock, days, dayName, hours, kind, longDay, span } from "../words.ts";
+  import { account, clock, days, dayName, holiday, hours, kind, longDay, span } from "../words.ts";
 
   let { me, today }: { me: Me; today: Data<Today> } = $props();
   const v = $derived(today.value);
@@ -87,7 +87,7 @@
               <p class="t-title">{kind(d.away)}</p>
               <p class="says">{v.next ? t(`Bis ${longDay(v.next.last || v.next.first)}. Genieß es, hier läuft alles weiter.`, `Until ${longDay(v.next.last || v.next.first)}. Enjoy it, everything goes on here.`) : t("Hier läuft alles weiter.", "Everything goes on here.")}</p>
             {:else if d.state === "free" && !d.work.length}
-              <p class="t-title">{d.holiday || t("Heute hast du frei", "You are off today")}</p>
+              <p class="t-title">{holiday(d.holiday) || t("Heute hast du frei", "You are off today")}</p>
               <p class="says">{t("Falls du trotzdem arbeitest, sag mir kurz Bescheid.", "Should you work anyway, just tell me.")}</p>
               <div class="acts"><button class="b l" disabled={doing.now} onclick={() => run(() => api.startWork({}))}>{t("Ich fange doch an", "I am starting anyway")}</button></div>
             {:else}
@@ -113,7 +113,7 @@
             <hr />
             <dl class="nums">
               <div><dt>{t("Dein Zeitkonto", "Your time account")}</dt><dd>{account(v.balance)}</dd></div>
-              <div><dt>{v.next ? t("Als Nächstes frei", "Off next") : t("Noch nichts geplant", "Nothing planned yet")}</dt><dd>{v.next ? span(v.next.first, v.next.last) : "–"}{#if v.next?.state === "asked"}<small> {t("angefragt", "asked for")}</small>{/if}</dd></div>
+              <div><dt>{v.next ? t("Als Nächstes frei", "Off next") : t("Noch nichts geplant", "Nothing planned yet")}</dt><dd>{v.next ? span(v.next.first, v.next.last) : "–"}{#if v.next?.state === "asked"}{" "}<small>{t("angefragt", "asked for")}</small>{/if}</dd></div>
             </dl>
           </section>
 

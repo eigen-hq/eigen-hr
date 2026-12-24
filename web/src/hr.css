@@ -71,3 +71,9 @@ a.chip:hover {
   display: grid;
   gap: var(--s2);
 }
+
+/* The page is a layer of its own below the one line, so what opens over the
+   page would lie under it too. While something is open the page comes up. */
+.shell > .sheet:has([aria-modal="true"]) {
+  z-index: 72;
+}

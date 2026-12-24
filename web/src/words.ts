@@ -18,7 +18,7 @@ export const count = (n: number, one: T, many: T) => `${num(n)} ${(n === 1 ? one
 /** 3. bis 7. Februar. */
 export function span(first: string, last?: string): string {
   if (!last || last === first) return day(first);
-  if (first.slice(0, 7) === last.slice(0, 7) && first.slice(0, 4) === iso(new Date()).slice(0, 4)) return lang === "de" ? `${+first.slice(8)}. bis ${full(last)}` : `${+first.slice(8)} to ${full(last)}`;
+  if (first.slice(0, 7) === last.slice(0, 7)) return lang === "de" ? `${+first.slice(8)}. bis ${full(last)}` : `${+first.slice(8)} to ${full(last)}`;
   return `${shortDay(first)} ${t("bis", "to")} ${full(last)}`;
 }
 const full = (d: string) => new Intl.DateTimeFormat(lang === "de" ? "de-DE" : "en-GB", { day: "numeric", month: "long", timeZone: "UTC", ...(d.slice(0, 4) === iso(new Date()).slice(0, 4) ? {} : { year: "numeric" }) }).format(new Date(d + "T12:00:00Z"));
@@ -84,6 +84,13 @@ export const steps: Record<string, T> = {
   "out/computer": { de: "Computer und Schlüssel zurücknehmen", en: "Take back computer and keys" },
   "out/payroll": { de: "Bei der Lohnabrechnung abmelden", en: "Sign off with the payroll" },
 };
+const holidays: Record<string, string> = {
+  Neujahr: "New Year's Day", "Heilige Drei Könige": "Epiphany", Frauentag: "Women's Day", Karfreitag: "Good Friday", Ostersonntag: "Easter Sunday", Ostermontag: "Easter Monday", "Tag der Arbeit": "Labour Day", "Christi Himmelfahrt": "Ascension Day", Pfingstsonntag: "Whit Sunday",
+  Pfingstmontag: "Whit Monday", Fronleichnam: "Corpus Christi", "Mariä Himmelfahrt": "Assumption Day", Weltkindertag: "Children's Day", "Tag der Deutschen Einheit": "German Unity Day", Reformationstag: "Reformation Day", Allerheiligen: "All Saints' Day", "Buß- und Bettag": "Day of Repentance and Prayer",
+  "Erster Weihnachtstag": "Christmas Day", "Zweiter Weihnachtstag": "Boxing Day",
+};
+/** A public holiday, or a day of the company's own under the name it gave it. */
+export const holiday = (name = "") => (lang === "en" ? (holidays[name] ?? name) : name);
 export const missing: Record<string, T> = {
   start: { de: "erster Tag", en: "first day" },
   terms: { de: "Stunden und Gehalt", en: "hours and pay" },

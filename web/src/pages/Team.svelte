@@ -9,7 +9,7 @@
   import { api, type Away, type Mate } from "../api.ts";
   import LeaveSheet from "../parts/LeaveSheet.svelte";
   import SickSheet from "../parts/SickSheet.svelte";
-  import { add, between, iso, kind, longDay, monday, monthName, span, weekday, weekLetters } from "../words.ts";
+  import { add, between, holiday, iso, kind, longDay, monday, monthName, span, weekday, weekLetters } from "../words.ts";
   let { me }: { me: Me } = $props();
   const LEN = 35;
   const today = iso(new Date());
@@ -19,7 +19,7 @@
   const now = data(() => api.listAway({ from: today, to: today }), ["absences"]);
   const staff = data(() => api.listStaff({}), ["people"]);
   const days = $derived(Array.from({ length: LEN }, (_, i) => add(from, i)));
-  const free = $derived(new Map(off.value?.holidays.map((h) => [h.day, h.name])));
+  const free = $derived(new Map(off.value?.holidays.map((h) => [h.day, holiday(h.name)])));
   const here = $derived((staff.value?.people ?? []).filter((p) => p.stage === "here" || (p.stage === "coming" && p.start! <= to)));
   const own = $derived(here.find((p) => p.id === me.more.id)?.team ?? "");
   const teams = $derived([...Map.groupBy(here, (p) => p.team || t("Ohne Team", "No team"))].sort(([a], [b]) => (a === own ? -1 : b === own ? 1 : a.localeCompare(b))));
@@ -79,7 +79,7 @@
         <span><i class="bar"></i>{me.more.hr || me.more.lead ? t("Urlaub und anderes", "Leave and other") : t("Nicht da", "Away")}</span>
         {#if me.more.hr || me.more.lead}<span><i class="bar sick"></i>{t("Krank", "Sick")}</span>{/if}
         <span><i class="bar asked"></i>{t("Angefragt", "Asked for")}</span>
-        {#each off.value.holidays as h (h.day)}<span class="mute">{longDay(h.day)}: {h.name}</span>{/each}
+        {#each off.value.holidays as h (h.day)}<span class="mute">{longDay(h.day)}: {holiday(h.name)}</span>{/each}
       </p>
     </section>
   {/if}

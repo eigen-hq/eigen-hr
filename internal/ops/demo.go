@@ -142,9 +142,9 @@ func (x *example) fill() error {
 	s.HR = []string{x.id["rita"]}
 	did[hr.Settings](x)(x.as("", back).KeepSettings(s))
 	x.projects(back)
+	x.comings(today)
 	x.absences(today)
 	x.days(today, back)
-	x.comings(today)
 	x.hiring()
 	if x.err == nil {
 		_, x.err = x.as("", 0).Round()
@@ -191,6 +191,7 @@ func (x *example) absences(today civil.Date) {
 	then := mon.Add(42)
 	free("ali", 12, "leave", then, then.Add(4), "")
 	free("mia", 9, "leave", then, then.Add(3), "")
+	free("oskar", 8, "leave", then, then.Add(4), "")
 	free("tom", 1, "leave", then, then.Add(4), "Mein Bruder heiratet am Wochenende davor in Porto.")
 	free("carla", 25, "leave", mon.Add(7), mon.Add(9), "")
 	free("yusuf", 8, "leave", mon.Add(16), mon.Add(18), "")

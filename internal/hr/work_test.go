@@ -184,6 +184,31 @@ func TestMonth(t *testing.T) {
 	must(hr.OfferReturnTalk(o.id["mia"]))(t)
 }
 
+func TestAWishThatWorksNow(t *testing.T) {
+	o := newOffice(t)
+	first, last := day("2027-03-08"), day("2027-03-12")
+	s := must(o.as("rita").Settings())(t)
+	s.Away = 34
+	must(o.as("rita").KeepSettings(s))(t)
+	a := must(o.as("tom").AskLeave(Ask{Kind: "leave", First: first, Last: last}))(t)
+	b := must(o.as("mia").AskLeave(Ask{Kind: "leave", First: first, Last: last}))(t)
+	if a.State != "yes" || b.State != "asked" {
+		t.Fatalf("%s, %s", a.State, b.State)
+	}
+	must(o.app().Round())(t)
+	if x := must(o.as("mia").absence(b.ID))(t); x.State != "asked" {
+		t.Fatal("agreed while tom is still away")
+	}
+	must(o.as("tom").CancelAbsence(a.ID))(t)
+	l := must(o.app().Round())(t)
+	if x := must(o.as("mia").absence(b.ID))(t); x.State != "yes" || x.DecidedBy != "rule" {
+		t.Errorf("%+v", x)
+	}
+	if len(l) != 1 || l[0].To.ID != o.id["mia"] {
+		t.Errorf("%+v", l)
+	}
+}
+
 func TestRound(t *testing.T) {
 	o := newOffice(t)
 	l := must(o.app().Round())(t)

@@ -5,7 +5,7 @@
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type LeaveLook } from "../api.ts";
-  import { add, days, iso, kinds, snag, span } from "../words.ts";
+  import { add, days, holiday, iso, kinds, snag, span } from "../words.ts";
   import Pick from "./Pick.svelte";
   let { person, me, name = "", from = "", to = "", kind: k = "leave", onclose, ondone }: { person?: string; /** Whose wish it is. */ me: string; name?: string; from?: string; to?: string; kind?: string; onclose: () => void; ondone?: () => void } = $props();
   // svelte-ignore state_referenced_locally
@@ -17,7 +17,7 @@
   const marks = $derived.by(() => {
     const out: Record<string, { free?: string; own?: boolean; who?: string[] }> = {};
     const at = (d: string) => (out[d] ??= {});
-    for (const h of off.value?.holidays ?? []) at(h.day).free = h.name;
+    for (const h of off.value?.holidays ?? []) at(h.day).free = holiday(h.name);
     const by = new Map(staff.value?.people.map((p) => [p.id, p]));
     for (const a of off.value?.away ?? []) {
       const p = by.get(a.person);

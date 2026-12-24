@@ -2,10 +2,10 @@
   // A year as its days: a line per month, a dot per day, time off as light.
   import { t } from "@cell/app";
   import type { Absence, FreeDay } from "../api.ts";
-  import { add, iso, kind, longDay, monthName, weekday } from "../words.ts";
+  import { add, holiday, iso, kind, longDay, monthName, weekday } from "../words.ts";
   let { year, absences, holidays, onpick }: { year: number; absences: Absence[]; holidays: FreeDay[]; onpick?: (d: string) => void } = $props();
   const today = iso(new Date());
-  const free = $derived(new Map(holidays.map((h) => [h.day, h.name])));
+  const free = $derived(new Map(holidays.map((h) => [h.day, holiday(h.name)])));
   const off = $derived.by(() => {
     const m = new Map<string, Absence>();
     for (const a of absences) if (a.state === "yes" || a.state === "asked") for (let d = a.first < `${year}-01-01` ? `${year}-01-01` : a.first, n = 0; d <= (a.last || (today > a.first ? today : a.first)) && d <= `${year}-12-31` && n < 366; d = add(d, 1), n++) m.set(d, a);

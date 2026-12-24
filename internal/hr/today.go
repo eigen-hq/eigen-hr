@@ -291,8 +291,10 @@ func (d *Do) adviseLeave(p Person, a Absence) (Wait, error) {
 	w.Do, w.Other = &yes, []Act{no}
 	if _, ok := has("soon"); ok {
 		w.Why = Text{"Das ist kurzfristig, aber die Tage sind da und das Team ist besetzt. Ich würde zusagen.", "It is short notice, but the days are there and enough of the team stays. I would say yes."}
-	} else {
+	} else if _, ok := has("ask"); ok {
 		w.Why = Text{"Das Team ist besetzt. Darüber entscheidet bei euch immer ein Mensch.", "Enough of the team stays. A person always decides on this here."}
+	} else {
+		w.Why = Text{"Jetzt spricht nichts mehr dagegen: Die Tage sind da, und das Team ist besetzt.", "Nothing speaks against it any more: the days are there and enough of the team stays."}
 	}
 	return w, nil
 }

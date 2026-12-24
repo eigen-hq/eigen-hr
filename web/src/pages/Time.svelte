@@ -9,7 +9,7 @@
   import DayBar, { axis } from "../parts/DayBar.svelte";
   import DaySheet from "../parts/DaySheet.svelte";
   import ProjectSheet from "../parts/ProjectSheet.svelte";
-  import { account, add, clock, dayName, finding, hours, iso, kind, longDay, monday } from "../words.ts";
+  import { account, add, clock, dayName, finding, holiday, hours, iso, kind, longDay, monday } from "../words.ts";
   let { me, person }: { me: Me; person?: string } = $props();
   const today = iso(new Date());
   const from = $derived(at.query.get("week") || monday(today));
@@ -92,7 +92,7 @@
             <button class="day" onclick={() => (picked = d)} aria-label={`${dayName(d.day)}, ${longDay(d.day)}`}>
               <span class="n"><b>{dayName(d.day, "short")}</b><small>{+d.day.slice(8)}.</small></span>
               <span class="pic">
-                {#if off}<span class="off">{d.holiday || (d.away ? kind(d.away) : d.day > today ? "" : t("frei", "off"))}</span>
+                {#if off}<span class="off">{holiday(d.holiday) || (d.away ? kind(d.away) : d.day > today ? "" : t("frei", "off"))}</span>
                 {:else}<DayBar work={w} idea={!d.work.length} running={d.running} now={d.day === today ? now : undefined} {range} ticks={d.day === v.days.findLast((x) => workOf(x).length)?.day} />{/if}
               </span>
               <span class="h">

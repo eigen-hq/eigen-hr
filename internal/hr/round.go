@@ -46,7 +46,7 @@ type Letter struct {
 // round can run again at any time. What has to go is in Due.
 func (d *Do) Round() ([]Letter, error) {
 	r := &round{Do: d, day: d.today()}
-	for _, f := range []func() error{r.leaveWord, r.waiting, r.openDays, r.jobSeeking, r.hello, r.steps} {
+	for _, f := range []func() error{r.leaveWord, r.cleared, r.waiting, r.openDays, r.jobSeeking, r.hello, r.steps} {
 		if err := f(); err != nil {
 			return r.out, err
 		}
@@ -142,6 +142,50 @@ func (r *round) leaveWord() error {
 			return err
 		}
 		if err := r.exec(`INSERT INTO told (person, year, at, days, words) VALUES (?, ?, ?, ?, ?) ON CONFLICT (person, year) DO UPDATE SET at = excluded.at, days = excluded.days, words = excluded.words`, p.ID, year, r.stamp(), open, de); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// cleared agrees on what waited for a reason that is gone: someone gave their
+// week back, or the team grew. It is the rule that would have said yes at
+// once, had it been like this when they asked.
+func (r *round) cleared() error {
+	l, err := list(r.Do, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE state = 'asked' AND first > ? ORDER BY asked`, r.day)
+	if err != nil {
+		return err
+	}
+	for _, a := range l {
+		if len(a.Waits) == 0 {
+			continue // nothing stood in the way, so a person wanted to decide
+		}
+		p, err := r.person(a.Person)
+		if err != nil {
+			return err
+		}
+		c, err := r.calendar(p)
+		if err != nil {
+			return err
+		}
+		x, err := r.look(p, c, Ask{Person: p.ID, Kind: a.Kind, First: a.First, Last: a.Last, Half: a.Half, again: a})
+		if err != nil || len(x.Snags) > 0 {
+			continue // still open, or they are off then anyway: a person looks at it
+		}
+		a.State, a.Decided, a.DecidedBy = "yes", r.stamp(), "rule"
+		if err := r.saveAbsence(a); err != nil {
+			return err
+		}
+		at := stretch(a.First, a.Last)
+		if err := r.once(Note{Key: "clear-" + a.ID, Person: p.ID, About: p.ID, Kind: "leave-clear", Words: Text{"Deinen Urlaub " + at.DE + " zugesagt, jetzt passt es", "Agreed on your leave " + at.EN + ", it works now"}},
+			&Letter{To: p, Subject: Text{"Ja, du hast " + at.DE + " frei", "Yes, you are off " + at.EN}, Page: "/leave", Button: Text{"Mein Urlaub", "My leave"},
+				Body: Text{fmt.Sprintf("Hallo %s,\n\ndein Wunsch hatte noch gewartet. Jetzt passt es: Du hast %s frei. Es steht schon im Kalender.", first(p.Name), at.DE), fmt.Sprintf("Hello %s,\n\nyour wish was still waiting. Now it works: you are off %s. It is in the calendar already.", first(p.Name), at.EN)}}); err != nil {
+			return err
+		}
+		if p.Lead == "" {
+			continue
+		}
+		if err := r.once(Note{Key: "clear-lead-" + a.ID, Person: p.Lead, About: p.ID, Kind: "leave-clear", Words: Text{first(p.Name) + " hat " + at.DE + " frei, es kommt niemandem mehr in die Quere", first(p.Name) + " is off " + at.EN + ", it is in nobody's way any more"}}, nil); err != nil {
 			return err
 		}
 	}
