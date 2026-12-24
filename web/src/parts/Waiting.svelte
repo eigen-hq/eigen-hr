@@ -6,14 +6,17 @@
   import { call, Doing, go, t, talk, tell } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
+  import { openAccount, type Handover } from "../account.ts";
   import type { Act, Paper, Wait } from "../api.ts";
   import { iso } from "../words.ts";
+  import AccountSheet from "./AccountSheet.svelte";
   let { waits, again }: { waits: Wait[]; again: () => void } = $props();
   let picked = $state<string>();
   const open = $derived(waits.some((w) => w.id === picked) ? picked : waits[0]?.id);
   const doing = new Doing();
   /** The step that still wants a word or a day from the person. */
   let asks = $state.raw<Act>(), word = $state(""), all = $state(false);
+  let given = $state.raw<Handover & { step: string }>();
   const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", doctor: "files", term: "calendar", letter: "mail", reference: "write", setup: "set" };
   const shown = $derived(all ? waits : waits.slice(0, 6));
 
@@ -23,12 +26,17 @@
     raiseToMinimumWage: () => t("Angehoben. In der Akte steht, ab wann.", "Raised. The file says from when."),
     tickStep: () => t("Abgehakt.", "Ticked off."),
     recovered: () => t("Schön, dass du wieder da bist.", "Good to have you back."),
-    openAccount: () => t("Das Konto kommt, die Einladung geht raus.", "The account is coming, the invitation goes out."),
     tellPayroll: () => t("Die Mail ans Lohnbüro ist unterwegs.", "The mail to the payroll office is on its way."),
     closeAccount: () => t("Das Konto schließt am letzten Tag von selbst.", "The account closes by itself on the last day."),
   };
-  async function press(a: Act, value?: string) {
+  async function press(a: Act, w: Wait, value?: string) {
     if (!a.op) return go(a.page ?? "/");
+    if (a.op === "openAccount" && w.person)
+      return doing.do(async () => {
+        const g = await openAccount(w.person!, w.name ?? "");
+        if (g) given = { ...g, step: w.id };
+        else again();
+      }, true);
     if (a.asks && value === undefined) return (asks = a), (word = a.asks === "doctorTo" ? iso(new Date()) : ""), undefined;
     const input = { ...a.in, ...(a.asks && value ? { [a.asks]: value } : {}) };
     await doing.do(async () => {
@@ -56,7 +64,7 @@
         <p class="says">{w.why}</p>
         {#if doing.fault}<Fault fault={doing.fault} small />{/if}
         {#if asks}
-          <form class="acts" onsubmit={(e) => (e.preventDefault(), press(asks!, word))}>
+          <form class="acts" onsubmit={(e) => (e.preventDefault(), press(asks!, w, word))}>
             {#if asks.asks === "doctorTo"}
               <label class="field"><span>{t("Krankgeschrieben bis", "Signed off until")}</span><input type="date" bind:value={word} required /></label>
             {:else}
@@ -68,8 +76,8 @@
           </form>
         {:else}
           <div class="acts">
-            {#if w.do}<button class="b p l" disabled={doing.now} onclick={() => press(w.do!)}>{w.do.label}</button>{/if}
-            {#each w.other ?? [] as o, i (i)}<button class="b l" disabled={doing.now} onclick={() => press(o)}>{o.label}</button>{/each}
+            {#if w.do}<button class="b p l" disabled={doing.now} onclick={() => press(w.do!, w)}>{w.do.label}</button>{/if}
+            {#each w.other ?? [] as o, i (i)}<button class="b l" disabled={doing.now} onclick={() => press(o, w)}>{o.label}</button>{/each}
             {#if w.page && w.page !== w.do?.page}<a class="b q l" href={w.page}>{t("Mehr dazu", "More about it")}</a>{/if}
             <button class="b q l round ask" aria-label={t("Dazu etwas fragen", "Ask about this")} title={t("Dazu etwas fragen", "Ask about this")} onclick={() => talk.begin({ ref: w.person ? `person/${w.person}` : w.kind, label: w.title })}><Icon name="ai" size={16} /></button>
           </div>
@@ -79,6 +87,7 @@
   {/each}
   {#if waits.length > shown.length}<button class="b" onclick={() => (all = true)}>{t(`${waits.length - shown.length} weitere zeigen`, `Show ${waits.length - shown.length} more`)}</button>{/if}
 </div>
+{#if given}<AccountSheet a={given} step={given.step} onclose={() => (given = undefined)} ondone={again} />{/if}
 
 <style>
   .w {

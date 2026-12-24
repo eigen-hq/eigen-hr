@@ -9,6 +9,7 @@ import (
 	"database/sql"
 	"errors"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -167,6 +168,7 @@ func (h *HR) Setup(k *app.Kit) error {
 	for s := range civil.States {
 		states = append(states, s)
 	}
+	slices.Sort(states)
 	op.Enum(r, states...)
 	h.people()
 	h.lists()

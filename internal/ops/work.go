@@ -483,67 +483,76 @@ func (h *HR) MayAct(ctx context.Context, e store.Entry) bool {
 }
 
 type account struct {
-	Person   string   `json:"person" jsonschema:"their id"`
-	Username string   `json:"username,omitempty" jsonschema:"left out: made from their name"`
-	Groups   []string `json:"groups,omitempty" jsonschema:"the platform's groups they start in, left out: none beside everyone"`
+	Person   string `json:"person" jsonschema:"their id"`
+	Username string `json:"username,omitempty" jsonschema:"left out: made from their name"`
 }
 
 type opened struct {
 	Username string `json:"username"`
 	Mailed   bool   `json:"mailed" jsonschema:"the invitation is on its way to their private address"`
-	Password string `json:"password,omitempty" jsonschema:"only on the page: to hand over in person when no mail could go out"`
-	Asked    bool   `json:"asked,omitempty" jsonschema:"the asker may not create accounts, so who runs the IT was asked by mail"`
+	Password string `json:"password,omitempty" jsonschema:"only on the page: good for one sign-in, to hand over in person because no mail could go out"`
+	Handover bool   `json:"handover,omitempty" jsonschema:"no mail could go out: someone who looks after people opens the file and hands the password over in person"`
+	Asked    bool   `json:"asked,omitempty" jsonschema:"the asker may not manage accounts, so who runs the IT was asked by mail"`
+	In       bool   `json:"in,omitempty" jsonschema:"they signed in before, so there was nothing to invite them to"`
 }
 
 // accounts opens and closes people's accounts on the platform, with the
-// rights of the person who asks.
+// rights of the person who asks. What the account opens beyond what everyone
+// has is the platform's to say, and so is what becomes of a mailbox.
 func (h *HR) accounts() {
 	k := h.k
 	op.Add(k.R, op.Op{Name: "openAccount", Kind: op.Reach, Title: t("Konto angelegt", "Created an account"), Lasting: "Das Konto lebt auf der Plattform weiter. The account lives on the platform.",
-		About: "Creates the account of someone who starts here on the platform and invites them at their private address, so every app is there on the first day."},
+		About: "Creates the account of someone who starts here on the platform and invites them at their private address, so every app is there on the first day. Calling it again sends a new invitation to someone who has not signed in yet."},
 		func(ctx context.Context, in account) (opened, error) {
 			f, err := Look(ctx, h, func(d *hr.Do) (hr.File, error) { return d.File(in.Person) })
 			if err != nil {
 				return opened{}, err
 			}
 			p := f.Person
-			if p.Sub != "" {
-				return opened{Username: p.Username}, h.tick(ctx, p, "in/account", p.Username)
-			}
-			name := cmp.Or(in.Username, p.Username, Username(p.Name))
-			body := map[string]any{"username": name, "name": p.Name, "groups": in.Groups}
-			if in.Groups == nil {
-				delete(body, "groups")
-			}
-			if to := cmp.Or(p.OwnMail, p.Mail); to != "" {
-				body["email"] = to
-			}
-			err = h.platform(ctx, http.MethodPost, "/v0/users", body, nil)
-			if s := fault.Of(err).Status; err != nil && (s == 403 || errors.Is(err, cell.ErrOff)) {
-				return opened{Asked: true}, h.askAccount(ctx, p, err)
-			}
-			if err != nil {
-				return opened{}, err
+			name := cmp.Or(p.Username, in.Username, Username(p.Name))
+			if p.Username == "" {
+				body := map[string]any{"username": name, "name": p.Name}
+				if to := cmp.Or(p.OwnMail, p.Mail); to != "" {
+					body["email"] = to
+				}
+				err = h.platform(ctx, http.MethodPost, "/v0/users", body, nil)
+				if h.notTheirs(err) {
+					return opened{Asked: true}, h.askAccount(ctx, p, err)
+				}
+				if err != nil {
+					return opened{}, err
+				}
+				if err := h.knows(ctx, p, name); err != nil {
+					return opened{}, err
+				}
 			}
 			var invite invited
-			if err := h.platform(ctx, http.MethodPost, "/v0/users/"+name+"/invite", nil, &invite); err != nil {
+			err = h.platform(ctx, http.MethodPost, "/v0/users/"+name+"/invite", nil, &invite)
+			switch {
+			case fault.Of(err).Code == "has-a-way-in":
+				return opened{Username: name, In: true}, h.tick(ctx, p, "in/account", name)
+			case h.notTheirs(err):
+				return opened{Asked: true}, h.askAccount(ctx, p, err)
+			case err != nil:
 				return opened{}, err
+			case invite.Mailed:
+				return opened{Username: name, Mailed: true}, h.tick(ctx, p, "in/account", name)
 			}
-			out := opened{Username: name, Mailed: invite.Mailed}
+			// The step stays open until the password is handed over.
+			out := opened{Username: name, Handover: true}
 			if who.From(ctx).Via == who.Page {
 				out.Password = invite.Password
 			}
-			return out, h.tick(ctx, p, "in/account", name)
+			return out, nil
 		}, op.Card(func(ctx context.Context, in account) (string, string) {
 			name, _ := Look(ctx, h, func(d *hr.Do) (string, error) { return d.Name(in.Person), nil })
 			return words1(who.From(ctx).Lang, "Konto für "+name+" anlegen", "Create an account for "+name), ref("person", in.Person)
 		}))
 	type shut struct {
 		Person string `json:"person" jsonschema:"their id"`
-		Reader string `json:"reader,omitempty" jsonschema:"username of who reads their mailbox on; left out: it stays closed with its mail"`
 	}
 	op.Add(k.R, op.Op{Name: "closeAccount", Kind: op.Reach, Title: t("Konto wird geschlossen", "Set the end of an account"), Lasting: "Der Termin steht auf der Plattform, dort lässt er sich verschieben. The date is on the platform, where it can be moved.",
-		About: "Tells the platform to close someone's account at the end of their last day: it locks access and their computer by itself then."},
+		About: "Tells the platform to close someone's account at the end of their last day: it locks access and their computer by itself then. Their mail is kept; who reads it on is said on the platform."},
 		func(ctx context.Context, in shut) (opened, error) {
 			f, err := Look(ctx, h, func(d *hr.Do) (hr.File, error) { return d.File(in.Person) })
 			if err != nil {
@@ -557,12 +566,8 @@ func (h *HR) accounts() {
 				return opened{}, h.tick(ctx, p, "out/account", "")
 			}
 			at := time.Date(p.End.Year(), p.End.Month(), p.End.Day(), 23, 59, 0, 0, k.Config.Zone)
-			body := map[string]any{"at": at.UTC().Format(time.RFC3339), "mailbox": "stays"}
-			if in.Reader != "" {
-				body["mailbox"], body["reader"] = "shared", in.Reader
-			}
-			err = h.platform(ctx, http.MethodPut, "/v0/users/"+p.Username+"/leave", body, nil)
-			if s := fault.Of(err).Status; err != nil && (s == 403 || errors.Is(err, cell.ErrOff)) {
+			err = h.platform(ctx, http.MethodPut, "/v0/users/"+p.Username+"/leave", map[string]any{"at": at.UTC().Format(time.RFC3339)}, nil)
+			if h.notTheirs(err) {
 				return opened{Asked: true}, h.askAccount(ctx, p, err)
 			}
 			if err != nil {
@@ -578,14 +583,25 @@ func (h *HR) accounts() {
 func (h *HR) tick(ctx context.Context, p hr.Person, step, said string) error {
 	_, err := Work(ctx, h, func(d *hr.Do) (struct{}, error) {
 		store.Note(d.Ctx, ref("person", p.ID), p.Name)
-		if said != "" && p.Username == "" {
-			if err := d.KeepUsername(p.ID, said); err != nil {
-				return struct{}{}, err
-			}
-		}
 		return struct{}{}, d.StepDone(p.ID, step, said)
 	})
 	return err
+}
+
+// knows keeps the username of an account made here, so that it is theirs when
+// the platform brings it, and a second try does not make another.
+func (h *HR) knows(ctx context.Context, p hr.Person, name string) error {
+	_, err := Work(ctx, h, func(d *hr.Do) (struct{}, error) {
+		store.Note(d.Ctx, ref("person", p.ID), p.Name)
+		return struct{}{}, d.KeepUsername(p.ID, name)
+	})
+	return err
+}
+
+// notTheirs tells whether the asker may not manage accounts, or this app
+// does not run on a platform: then who runs the IT is asked.
+func (h *HR) notTheirs(err error) bool {
+	return err != nil && (fault.Of(err).Status == http.StatusForbidden || errors.Is(err, cell.ErrOff))
 }
 
 func (h *HR) askAccount(ctx context.Context, p hr.Person, cause error) error {

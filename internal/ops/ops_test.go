@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -19,6 +20,7 @@ import (
 
 	"github.com/eigen-hq/eigen-hr/internal/hr"
 	"github.com/eigen-hq/eigen-kit/app"
+	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/scan"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/who"
@@ -373,5 +375,51 @@ func TestUsername(t *testing.T) {
 		if got := Username(in); got != want {
 			t.Errorf("%s: %s", in, got)
 		}
+	}
+}
+
+func TestAnAccountIsMadeOnceAndInvitedAgain(t *testing.T) {
+	s := open(t)
+	nele := s.id("Nele Friedrich")
+	var calls []string
+	mailed, over := false, error(nil)
+	s.h.platform = func(_ context.Context, method, path string, _, out any) error {
+		calls = append(calls, method+" "+path)
+		if x, ok := out.(*invited); ok {
+			if *x = (invited{Mailed: mailed}); !mailed {
+				x.Password = "once-only"
+			}
+		}
+		return over
+	}
+	step := func() (done string) {
+		var f struct {
+			Steps []struct{ Plan, Key, Done string }
+		}
+		s.as("rita.sommer", "getPerson", m{"person": nele}, &f)
+		for _, x := range f.Steps {
+			if x.Plan+"/"+x.Key == "in/account" {
+				done = x.Done
+			}
+		}
+		return done
+	}
+	// No mail goes out: the password is for whoever pressed, and the step waits until it is handed over.
+	var got opened
+	s.as("rita.sommer", "openAccount", m{"person": nele}, &got)
+	if got != (opened{Username: "nele.friedrich", Password: "once-only", Handover: true}) || step() != "" {
+		t.Fatalf("%+v, done %q", got, step())
+	}
+	// Again: the same account, a new invitation.
+	mailed, got = true, opened{}
+	s.as("rita.sommer", "openAccount", m{"person": nele}, &got)
+	want := []string{"POST /v0/users", "POST /v0/users/nele.friedrich/invite", "POST /v0/users/nele.friedrich/invite"}
+	if got != (opened{Username: "nele.friedrich", Mailed: true}) || step() == "" || !slices.Equal(calls, want) {
+		t.Fatalf("%+v, done %q, %v", got, step(), calls)
+	}
+	// They signed in meanwhile: nothing to do, and no failure.
+	over, got = fault.New(409, "has-a-way-in", "a | b | c", "a | b | c"), opened{}
+	if c, body := s.as("rita.sommer", "openAccount", m{"person": nele}, &got); c != 200 || !got.In {
+		t.Fatalf("%d %s", c, body)
 	}
 }

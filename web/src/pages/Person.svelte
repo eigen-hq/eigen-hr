@@ -7,7 +7,9 @@
   import Fault from "@cell/app/Fault.svelte";
   import Log from "@cell/app/Log.svelte";
   import Menu, { type Item } from "@cell/app/Menu.svelte";
+  import { openAccount, type Handover } from "../account.ts";
   import { api, type Paper, type Step } from "../api.ts";
+  import AccountSheet from "../parts/AccountSheet.svelte";
   import Beads from "../parts/Beads.svelte";
   import EditSheet from "../parts/EditSheet.svelte";
   import EndSheet from "../parts/EndSheet.svelte";
@@ -28,6 +30,7 @@
   const later = $derived(f?.terms.filter((x) => x !== now && daysTo(x.since) > 0) ?? []);
   const past = $derived(f?.terms.filter((x) => x !== now && daysTo(x.since) <= 0).reverse() ?? []);
   type What = "edit" | "left" | "facts" | "terms" | "end" | "leave" | "sick" | "paper";
+  let given = $state.raw<Handover>();
   // svelte-ignore state_referenced_locally
   let sheet = $state<What | undefined>(view === "pay" ? "facts" : view === "terms" && hr ? "terms" : undefined);
   const close = () => {
@@ -49,7 +52,7 @@
     const run: Run = (fn, says) => ({ label: says, press: () => doing.do(async () => (await fn(), file.again())) });
     const known: Record<string, () => { label: string; press: () => unknown }> = {
       "in/contract": () => run(async () => go("/papers/" + (await api.draftContract({ person: id })).id), t("Entwurf ansehen", "See the draft")),
-      "in/account": () => run(async () => (await api.openAccount({ person: id }), tell(t("Das Konto kommt, die Einladung geht raus.", "The account is coming, the invitation goes out."))), t("Konto anlegen", "Create it")),
+      "in/account": () => run(async () => (given = await openAccount(id, p!.name)), t("Konto anlegen", "Create it")),
       "out/account": () => run(async () => (await api.closeAccount({ person: id }), tell(t("Das Konto schließt am letzten Tag von selbst.", "The account closes by itself on the last day."))), t("Zum letzten Tag schließen", "Close on the last day")),
       "out/reference": () => run(async () => go("/papers/" + (await api.draftReference({ person: id })).id), t("Entwurf machen", "Draft it")),
       "in/payroll": () => payroll(run),
@@ -61,9 +64,11 @@
     const k = `${s.plan}/${s.key}`;
     return hr || s.who === "person" ? known[k]?.() : undefined;
   };
+  const account = $derived(f?.steps.find((s) => s.plan === "in" && s.key === "account"));
   const items = $derived<Item[]>([
     ...(hr || mine ? [{ label: t("Angaben ändern", "Change details"), press: () => (sheet = "edit") }] : []),
     ...(!mine ? [{ label: t("Freie Tage eintragen", "Enter time off"), press: () => (sheet = "leave") }, { label: t("Krank melden", "Report ill"), press: () => (sheet = "sick") }, { label: t("Arbeitszeit ansehen", "See working time"), press: () => go("/time?person=" + id) }] : []),
+    ...(hr && !p?.end && account?.done && daysTo(p?.start ?? "") > -60 ? [{ label: t("Noch einmal einladen", "Invite again"), press: () => doing.do(async () => (given = await openAccount(id, p!.name))), hint: t("Wenn die Einladung nicht ankam", "If the invitation did not arrive") }] : []),
     ...(hr && !p?.end ? (["-", { label: t("Verlässt uns", "Is leaving"), press: () => (sheet = "end"), hint: t("Letzten Tag ausrechnen und alles planen", "Work out the last day and plan everything") }] as Item[]) : []),
   ]);
   const stateOf = (x: Paper) => (x.state === "agreed" ? (x.kind === "contract" || x.kind === "change" ? t("gilt", "holds") : "") : x.state === "sent" ? t("unterwegs", "sent") : t("Entwurf", "draft"));
@@ -191,6 +196,7 @@
 </div>
 
 {#if f && p}
+  {#if given}<AccountSheet a={given} step={account?.done ? undefined : account?.id} onclose={() => (given = undefined)} ondone={file.again} />{/if}
   {#if sheet === "edit" || sheet === "facts"}<EditSheet file={f} {hr} {mine} pay={sheet === "facts"} people={staff.value?.people ?? []} onclose={close} ondone={file.again} />
   {:else if sheet === "terms"}<TermsSheet file={f} onclose={close} ondone={file.again} />
   {:else if sheet === "end"}<EndSheet {id} name={p.name} onclose={close} ondone={file.again} />

@@ -155,7 +155,7 @@ export interface paths {
         put?: never;
         /**
          * Set the end of an account
-         * @description Tells the platform to close someone's account at the end of their last day: it locks access and their computer by itself then.
+         * @description Tells the platform to close someone's account at the end of their last day: it locks access and their computer by itself then. Their mail is kept; who reads it on is said on the platform.
          */
         post: operations["closeAccount"];
         delete?: never;
@@ -1215,7 +1215,7 @@ export interface paths {
         put?: never;
         /**
          * Created an account
-         * @description Creates the account of someone who starts here on the platform and invites them at their private address, so every app is there on the first day.
+         * @description Creates the account of someone who starts here on the platform and invites them at their private address, so every app is there on the first day. Calling it again sends a new invitation to someone who has not signed in yet.
          */
         post: operations["openAccount"];
         delete?: never;
@@ -2034,7 +2034,7 @@ export interface operations {
                     team?: null | string;
                     lead?: null | string;
                     /** @enum {null|string} */
-                    region?: "" | "NI" | "RP" | "SL" | "SH" | "HB" | "HE" | "ST" | "BY" | "BB" | "TH" | "BE" | "HH" | "MV" | "NW" | "SN" | "BW" | null;
+                    region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH" | null;
                     /** @description a day, such as 2026-12-24; empty: none */
                     start?: null | string;
                     number?: null | string;
@@ -2068,7 +2068,7 @@ export interface operations {
                         team: string;
                         lead: string;
                         /** @enum {string} */
-                        region?: "" | "NI" | "RP" | "SL" | "SH" | "HB" | "HE" | "ST" | "BY" | "BB" | "TH" | "BE" | "HH" | "MV" | "NW" | "SN" | "BW";
+                        region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
                         /** @description a day, such as 2026-12-24; empty: none */
                         start?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
@@ -2104,8 +2104,6 @@ export interface operations {
                 "application/json": {
                     /** @description their id */
                     person: string;
-                    /** @description username of who reads their mailbox on; left out: it stays closed with its mail */
-                    reader?: string;
                 };
             };
         };
@@ -2120,10 +2118,14 @@ export interface operations {
                         username: string;
                         /** @description the invitation is on its way to their private address */
                         mailed: boolean;
-                        /** @description only on the page: to hand over in person when no mail could go out */
+                        /** @description only on the page: good for one sign-in, to hand over in person because no mail could go out */
                         password?: string;
-                        /** @description the asker may not create accounts, so who runs the IT was asked by mail */
+                        /** @description no mail could go out: someone who looks after people opens the file and hands the password over in person */
+                        handover?: boolean;
+                        /** @description the asker may not manage accounts, so who runs the IT was asked by mail */
                         asked?: boolean;
+                        /** @description they signed in before, so there was nothing to invite them to */
+                        in?: boolean;
                     };
                 };
             };
@@ -2674,7 +2676,7 @@ export interface operations {
                             team: string;
                             lead: string;
                             /** @enum {string} */
-                            region?: "" | "NI" | "RP" | "SL" | "SH" | "HB" | "HE" | "ST" | "BY" | "BB" | "TH" | "BE" | "HH" | "MV" | "NW" | "SN" | "BW";
+                            region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
                             /** @description a day, such as 2026-12-24; empty: none */
                             start?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -2899,7 +2901,7 @@ export interface operations {
                             team: string;
                             lead: string;
                             /** @enum {string} */
-                            region?: "" | "NI" | "RP" | "SL" | "SH" | "HB" | "HE" | "ST" | "BY" | "BB" | "TH" | "BE" | "HH" | "MV" | "NW" | "SN" | "BW";
+                            region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
                             /** @description a day, such as 2026-12-24; empty: none */
                             start?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -3565,7 +3567,7 @@ export interface operations {
                             team: string;
                             lead: string;
                             /** @enum {string} */
-                            region?: "" | "NI" | "RP" | "SL" | "SH" | "HB" | "HE" | "ST" | "BY" | "BB" | "TH" | "BE" | "HH" | "MV" | "NW" | "SN" | "BW";
+                            region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
                             /** @description a day, such as 2026-12-24; empty: none */
                             start?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -3789,7 +3791,7 @@ export interface operations {
                             street: string;
                             town: string;
                             /** @enum {string} */
-                            region: "" | "NI" | "RP" | "SL" | "SH" | "HB" | "HE" | "ST" | "BY" | "BB" | "TH" | "BE" | "HH" | "MV" | "NW" | "SN" | "BW";
+                            region: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
                             hr: string[];
                             leave: number;
                             weekly: number;
@@ -4312,7 +4314,7 @@ export interface operations {
                             team: string;
                             lead: string;
                             /** @enum {string} */
-                            region?: "" | "NI" | "RP" | "SL" | "SH" | "HB" | "HE" | "ST" | "BY" | "BB" | "TH" | "BE" | "HH" | "MV" | "NW" | "SN" | "BW";
+                            region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
                             /** @description a day, such as 2026-12-24; empty: none */
                             start?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -4520,7 +4522,7 @@ export interface operations {
                             team: string;
                             lead: string;
                             /** @enum {string} */
-                            region?: "" | "NI" | "RP" | "SL" | "SH" | "HB" | "HE" | "ST" | "BY" | "BB" | "TH" | "BE" | "HH" | "MV" | "NW" | "SN" | "BW";
+                            region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
                             /** @description a day, such as 2026-12-24; empty: none */
                             start?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -4774,7 +4776,7 @@ export interface operations {
                             street: string;
                             town: string;
                             /** @enum {string} */
-                            region: "" | "NI" | "RP" | "SL" | "SH" | "HB" | "HE" | "ST" | "BY" | "BB" | "TH" | "BE" | "HH" | "MV" | "NW" | "SN" | "BW";
+                            region: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
                             hr: string[];
                             leave: number;
                             weekly: number;
@@ -5035,7 +5037,7 @@ export interface operations {
                      * @description the German state whose public holidays count, such as BE or BY
                      * @enum {null|string}
                      */
-                    region?: "" | "NI" | "RP" | "SL" | "SH" | "HB" | "HE" | "ST" | "BY" | "BB" | "TH" | "BE" | "HH" | "MV" | "NW" | "SN" | "BW" | null;
+                    region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH" | null;
                     /** @description ids of the people who look after people and see every file; replaces the list */
                     hr?: string[];
                     /** @description usual days of leave a year in a week of five days */
@@ -5085,7 +5087,7 @@ export interface operations {
                             street: string;
                             town: string;
                             /** @enum {string} */
-                            region: "" | "NI" | "RP" | "SL" | "SH" | "HB" | "HE" | "ST" | "BY" | "BB" | "TH" | "BE" | "HH" | "MV" | "NW" | "SN" | "BW";
+                            region: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
                             hr: string[];
                             leave: number;
                             weekly: number;
@@ -6146,8 +6148,6 @@ export interface operations {
                     person: string;
                     /** @description left out: made from their name */
                     username?: string;
-                    /** @description the platform's groups they start in, left out: none beside everyone */
-                    groups?: string[];
                 };
             };
         };
@@ -6162,10 +6162,14 @@ export interface operations {
                         username: string;
                         /** @description the invitation is on its way to their private address */
                         mailed: boolean;
-                        /** @description only on the page: to hand over in person when no mail could go out */
+                        /** @description only on the page: good for one sign-in, to hand over in person because no mail could go out */
                         password?: string;
-                        /** @description the asker may not create accounts, so who runs the IT was asked by mail */
+                        /** @description no mail could go out: someone who looks after people opens the file and hands the password over in person */
+                        handover?: boolean;
+                        /** @description the asker may not manage accounts, so who runs the IT was asked by mail */
                         asked?: boolean;
+                        /** @description they signed in before, so there was nothing to invite them to */
+                        in?: boolean;
                     };
                 };
             };
@@ -6345,7 +6349,7 @@ export interface operations {
                             team: string;
                             lead: string;
                             /** @enum {string} */
-                            region?: "" | "NI" | "RP" | "SL" | "SH" | "HB" | "HE" | "ST" | "BY" | "BB" | "TH" | "BE" | "HH" | "MV" | "NW" | "SN" | "BW";
+                            region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
                             /** @description a day, such as 2026-12-24; empty: none */
                             start?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
