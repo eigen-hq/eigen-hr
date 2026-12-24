@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"io/fs"
 	"testing"
 	"time"
 
@@ -24,11 +25,19 @@ type office struct {
 }
 
 func tables(t *testing.T) string {
-	raw, err := Migrations.ReadFile("migrations/001_hr.sql")
+	files, err := fs.Glob(Migrations, "migrations/*.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
-	return string(raw)
+	all := ""
+	for _, f := range files {
+		raw, err := Migrations.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		all += string(raw)
+	}
+	return all
 }
 
 func day(s string) civil.Date { return civil.Must(s) }

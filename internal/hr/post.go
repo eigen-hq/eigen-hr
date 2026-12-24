@@ -167,7 +167,7 @@ func (d *Do) Wrote(id, words, address, letter string, files []Attached) (Applica
 	}
 	a.Wrote, a.Address, a.Letter = d.stamp(), address, letter
 	if len(files) > 0 {
-		a.Files, a.Read = append(a.Files, files...), []NeedMet{}
+		a.Files, a.Read, a.Unread = append(a.Files, files...), []NeedMet{}, ""
 	}
 	if err := d.saveApplicant(a); err != nil {
 		return a, err

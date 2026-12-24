@@ -1304,6 +1304,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/readApplicant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read an application again
+         * @description Reads an application once more for what it says to each need of the job, when that did not work (unread in getApplicant). The answer comes a little later, in read.
+         */
+        post: operations["readApplicant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/readStaffList": {
         parameters: {
             query?: never;
@@ -1761,6 +1781,8 @@ export interface operations {
                             quote?: string;
                             from?: string;
                         }[];
+                        /** @description why nothing was read out of it yet: no-words (a scan or a picture), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
+                        unread?: string;
                         stage: string;
                         came: string;
                         moved: string;
@@ -2076,6 +2098,8 @@ export interface operations {
                             quote?: string;
                             from?: string;
                         }[];
+                        /** @description why nothing was read out of it yet: no-words (a scan or a picture), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
+                        unread?: string;
                         stage: string;
                         came: string;
                         moved: string;
@@ -3116,6 +3140,8 @@ export interface operations {
                             quote?: string;
                             from?: string;
                         }[];
+                        /** @description why nothing was read out of it yet: no-words (a scan or a picture), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
+                        unread?: string;
                         stage: string;
                         came: string;
                         moved: string;
@@ -5271,6 +5297,8 @@ export interface operations {
                                 quote?: string;
                                 from?: string;
                             }[];
+                            /** @description why nothing was read out of it yet: no-words (a scan or a picture), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
+                            unread?: string;
                             stage: string;
                             came: string;
                             moved: string;
@@ -6109,6 +6137,8 @@ export interface operations {
                             quote?: string;
                             from?: string;
                         }[];
+                        /** @description why nothing was read out of it yet: no-words (a scan or a picture), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
+                        unread?: string;
                         stage: string;
                         came: string;
                         moved: string;
@@ -6464,6 +6494,85 @@ export interface operations {
                             timeBefore?: number;
                             active: boolean;
                         }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    readApplicant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        job: string;
+                        name: string;
+                        mail: string;
+                        phone?: string;
+                        words?: string;
+                        files: {
+                            /** @description the number of the uploaded file */
+                            id?: string;
+                            name: string;
+                            /** @description the words in it */
+                            text?: string;
+                        }[];
+                        read: {
+                            need: string;
+                            quote?: string;
+                            from?: string;
+                        }[];
+                        /** @description why nothing was read out of it yet: no-words (a scan or a picture), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
+                        unread?: string;
+                        stage: string;
+                        came: string;
+                        moved: string;
+                        by?: string;
+                        talkAt?: string;
+                        keep?: boolean;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        goneOn?: string;
+                        source?: string;
+                        person?: string;
+                        address?: string;
+                        wrote?: string;
+                        lost?: string;
+                        said?: {
+                            id: string;
+                            by: string;
+                            at: string;
+                            mail?: boolean;
+                            words: string;
+                        }[];
+                        fair?: {
+                            days: number;
+                        };
                     };
                 };
             };
@@ -7206,6 +7315,8 @@ export interface operations {
                             quote?: string;
                             from?: string;
                         }[];
+                        /** @description why nothing was read out of it yet: no-words (a scan or a picture), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
+                        unread?: string;
                         stage: string;
                         came: string;
                         moved: string;

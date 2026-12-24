@@ -157,12 +157,19 @@
       <div class="stack">
         <section class="card">
           <h2 class="ct"><Icon name="ai" />{t("Was die Stelle braucht", "What the job needs")}</h2>
-          <ul class="needs">
+          {#if a.read.length}<ul class="needs">
             {#each met as r (r.need)}<li><button onclick={() => show(r.quote!)}><b>{r.need}</b><span>„{r.quote}“</span></button></li>{/each}
             {#each open as r (r.need)}<li class="ask"><b>{r.need}</b><span>{t("Dazu steht nichts da. Eine gute Frage fürs Gespräch.", "Nothing is said about it. A good question for a talk.")}</span></li>{/each}
-          </ul>
-          {#if !a.read.length}<p class="mute first">{job && !job.needs.length ? t("Dafür habt ihr nichts festgelegt. Lest selbst, ob es passt.", "You have not said what it needs. Read for yourself whether it fits.") : !me.model ? t("Ich vergleiche beides, sobald ein KI-Modell verbunden ist.", "I compare the two once an AI model is connected.") : t("Ich lese die Bewerbung gerade.", "I am reading the application.")}</p>{:else}<p class="mute small">{t("Ich zitiere nur, was dasteht. Ob jemand passt, entscheidet ihr.", "I only quote what is there. Whether someone fits is yours to decide.")}</p>{/if}
-          <div class="acts"><button class="b" onclick={() => talk.begin({ ref: `applicant/${id}`, label: a!.name }, t("Welche Fragen passen ins Gespräch?", "What should we ask in the talk?"))}><Icon name="ai" size={13} />{t("Fragen fürs Gespräch", "Questions for the talk")}</button></div>
+          </ul>{/if}
+          {#if a.read.length}<p class="mute small">{t("Ich zitiere nur, was dasteht. Ob jemand passt, entscheidet ihr.", "I only quote what is there. Whether someone fits is yours to decide.")}</p>
+          {:else if job && !job.needs.length}<p class="mute first">{t("Dafür habt ihr nichts festgelegt. Lest selbst, ob es passt.", "You have not said what it needs. Read for yourself whether it fits.")}</p>
+          {:else if !me.model || a.unread === "no-model"}<p class="mute first">{t("Ich vergleiche beides, sobald ein KI-Modell verbunden ist.", "I compare the two once an AI model is connected.")}</p>
+          {:else if a.unread === "no-words"}<p class="mute first">{t("Hier steht kein Text, den ich lesen kann, vielleicht ist es ein Scan oder ein Foto. Schaut es euch bitte selbst an.", "There is no text here that I can read, it may be a scan or a photo. Please look at it yourselves.")}</p>
+          {:else if a.unread}
+            <p class="first">{a.unread === "later" ? t("Das KI-Modell antwortet gerade nicht. Von der Bewerbung fehlt nichts, ihr könnt sie schon lesen. Ich versuche es jede Stunde wieder.", "The AI model does not answer right now. Nothing of the application is missing, you can read it already. I try again every hour.") : t("Das KI-Modell kommt mit dieser Bewerbung nicht zurecht, deshalb steht hier nichts. Von ihr fehlt nichts, lest sie bitte selbst.", "The AI model cannot cope with this application, so there is nothing here. Nothing of it is missing, please read it yourselves.")}</p>
+            {#if a.unread === "refused"}<p class="mute small">{t("Ist das bei jeder so, braucht die App ein anderes KI-Modell. Das wählt, wer eure IT betreut.", "If it is the same with every one, the app needs another AI model. Whoever looks after your IT picks it.")}</p>{/if}
+          {:else}<p class="mute first">{t("Ich lese die Bewerbung gerade.", "I am reading the application.")}</p>{/if}
+          <div class="acts">{#if a.unread === "later" || a.unread === "refused"}<button class="b p" disabled={doing.now} onclick={() => doing.do(() => api.readApplicant({ id }))}>{t("Noch einmal lesen", "Read it again")}</button>{/if}<button class="b" onclick={() => talk.begin({ ref: `applicant/${id}`, label: a!.name }, t("Welche Fragen passen ins Gespräch?", "What should we ask in the talk?"))}><Icon name="ai" size={13} />{t("Fragen fürs Gespräch", "Questions for the talk")}</button></div>
         </section>
         <section class="card">
           <h2 class="ct"><Icon name="user" />{t("Erreichbar", "How to reach them")}</h2>

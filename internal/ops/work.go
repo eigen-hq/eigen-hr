@@ -113,6 +113,7 @@ func (h *HR) work() {
 	}
 	k.Jobs.Every("people", time.Minute, h.sync)
 	k.Jobs.Every("mailboxes", 2*time.Minute, h.collect)
+	k.Jobs.Every("unread", time.Hour, h.catchUp())
 	k.Jobs.Daily("round", 7, -1, h.round)
 	k.Jobs.Daily("forget", 3, -1, func(ctx context.Context) error {
 		g, err := Work(ctx, h, func(d *hr.Do) (hr.Gone, error) {

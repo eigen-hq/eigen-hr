@@ -14,6 +14,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -473,4 +474,92 @@ func TestAnAccountIsMadeOnceAndInvitedAgain(t *testing.T) {
 	if c, body := s.as("rita.sommer", "openAccount", m{"person": nele}, &got); c != 200 || !got.In {
 		t.Fatalf("%d %s", c, body)
 	}
+}
+
+// moody is a model that answers, or refuses with a status.
+type moody struct {
+	http.RoundTripper
+	status atomic.Int32
+}
+
+func (m *moody) RoundTrip(r *http.Request) (*http.Response, error) {
+	if n := int(m.status.Load()); n != 0 {
+		return &http.Response{StatusCode: n, Header: http.Header{"Retry-After": {"3600"}}, Body: io.NopCloser(strings.NewReader(`{"error":{"message":"not with this model"}}`)), Request: r}, nil
+	}
+	return m.RoundTripper.RoundTrip(r)
+}
+
+// An application the model does not read says so, instead of being read for
+// ever, and is read once the model can.
+func TestUnread(t *testing.T) {
+	s := open(t)
+	model := &moody{RoundTripper: s.k.AI.HTTP.Transport}
+	s.k.AI.HTTP = &http.Client{Transport: model}
+	var jobs struct{ Jobs []m }
+	s.as("rita.sommer", "listJobs", m{}, &jobs)
+	job := jobs.Jobs[slices.IndexFunc(jobs.Jobs, func(j m) bool { return j["slug"] == "baecker" })]
+	type applicant struct {
+		ID, Unread string
+		Read       []struct{ Need, Quote string }
+	}
+	wait := func(id, what string, ok func(applicant) bool) {
+		t.Helper()
+		var a applicant
+		for end := time.Now().Add(10 * time.Second); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+			a = applicant{}
+			if s.as("rita.sommer", "getApplicant", m{"id": id}, &a); ok(a) {
+				return
+			}
+		}
+		t.Fatalf("%s: %+v", what, a)
+	}
+	is := func(why string) func(applicant) bool { return func(a applicant) bool { return a.Unread == why } }
+	read := func(a applicant) bool { return a.Unread == "" && len(a.Read) > 0 }
+	add := func(name, words string) (a applicant) {
+		t.Helper()
+		s.as("rita.sommer", "addApplicant", m{"job": job["id"], "name": name, "words": words}, &a)
+		return a
+	}
+	const words = "Ich habe acht Jahre Erfahrung mit Sauerteig und fange gern früh an."
+	round := s.h.catchUp()
+
+	model.status.Store(429)
+	later := add("Ada", words)
+	wait(later.ID, "the model is used up", is("later"))
+	model.status.Store(400)
+	refused := add("Bo", words)
+	wait(refused.ID, "the model refuses", is("refused"))
+	wait(add("Cem", "Hallo").ID, "nothing to read", is("no-words"))
+
+	// The first round takes the refused one too, the next ones do not.
+	model.status.Store(0)
+	if err := round(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	wait(later.ID, "the model is back", read)
+	wait(refused.ID, "the first round after a start", read)
+	model.status.Store(400)
+	refused = add("Dana", words)
+	wait(refused.ID, "refused again", is("refused"))
+	if err := round(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := store.One[int](t.Context(), s.k.DB, `SELECT count(*) FROM kit_job WHERE kind = 'read-application' AND state = 'waiting' AND run_at > ?`, store.Time(time.Now().Add(50*time.Minute))); err != nil || n != 1 {
+		t.Errorf("a refused one is asked again right away: %d %v", n, err)
+	}
+	model.status.Store(0)
+	s.as("rita.sommer", "readApplicant", m{"id": refused.ID}, &m{})
+	wait(refused.ID, "asked for by hand", read)
+
+	// Other needs are answered anew.
+	job["needs"] = []string{"Fängt gern früh an"}
+	delete(job, "slug")
+	in := m{}
+	for _, k := range []string{"id", "title", "words", "needs", "place", "hours", "pay", "team", "lead"} {
+		if v, ok := job[k]; ok {
+			in[k] = v
+		}
+	}
+	s.as("rita.sommer", "keepJob", in, &m{})
+	wait(refused.ID, "other needs", func(a applicant) bool { return len(a.Read) == 1 && a.Read[0].Need == "Fängt gern früh an" })
 }

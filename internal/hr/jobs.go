@@ -121,12 +121,13 @@ func (d *Do) KeepJob(j Job) (Job, error) {
 	if j.Title == "" {
 		return j, bad("no-title", Text{"Wen sucht ihr?", "Who are you looking for?"}, Text{"Ohne einen Titel findet die Stelle niemand.", "Nobody finds a job without a title."}, Text{"Nenn die Stelle, zum Beispiel Bäcker (m/w/d).", "Name the job, for example Baker (m/f/d)."})
 	}
+	var asked []string
 	if j.ID != "" {
 		was, err := d.job1(j.ID)
 		if err != nil {
 			return j, err
 		}
-		j.Slug, j.State, j.Opened = was.Slug, was.State, was.Opened
+		j.Slug, j.State, j.Opened, asked = was.Slug, was.State, was.Opened, was.Needs
 	} else {
 		j.ID, j.State = newID("j"), "draft"
 		base := slug(strings.Split(j.Title, "(")[0])
@@ -148,6 +149,11 @@ func (d *Do) KeepJob(j Job) (Job, error) {
 		j.Needs = []string{}
 	}
 	j.Notes = CheckAd(j)
+	if !slices.Equal(asked, j.Needs) { // what was read answers other needs
+		if err := d.exec(`UPDATE applicants SET read = '', unread = '' WHERE job = ? AND stage NOT IN ('hired', 'no')`, j.ID); err != nil {
+			return j, err
+		}
+	}
 	return j, d.exec(`INSERT INTO jobs (`+jobCols+`, changed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (id) DO UPDATE SET title = excluded.title, words = excluded.words, needs = excluded.needs, place = excluded.place, hours = excluded.hours, pay = excluded.pay, team = excluded.team, lead = excluded.lead, state = excluded.state, opened = excluded.opened, changed = excluded.changed`,
 		j.ID, j.Slug, j.Title, j.Words, asJSON(j.Needs), j.Place, j.Hours, j.Pay, j.Team, j.Lead, j.State, j.Opened, d.stamp())
@@ -228,6 +234,7 @@ type Applicant struct {
 	Words  string     `json:"words,omitempty"`
 	Files  []Attached `json:"files"`
 	Read   []NeedMet  `json:"read"`
+	Unread string     `json:"unread,omitempty" jsonschema:"why nothing was read out of it yet: no-words (a scan or a picture), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it)"`
 	Stage  string     `json:"stage"`
 	Came   string     `json:"came"`
 	Moved  string     `json:"moved"`
@@ -278,11 +285,11 @@ type FairNotice struct {
 	Days int `json:"days"` // waiting for a word
 }
 
-const applicantCols = `id, job, name, mail, phone, words, files, read, stage, came, moved, moved_by, talk_at, keep, gone_on, source, person, address, letter, wrote`
+const applicantCols = `id, job, name, mail, phone, words, files, read, stage, came, moved, moved_by, talk_at, keep, gone_on, source, person, address, letter, wrote, unread`
 
 func scanApplicant(r scanner) (a Applicant, err error) {
 	a.Files, a.Read = []Attached{}, []NeedMet{}
-	return a, r.Scan(&a.ID, &a.Job, &a.Name, &a.Mail, &a.Phone, &a.Words, js[[]Attached]{&a.Files}, js[[]NeedMet]{&a.Read}, &a.Stage, &a.Came, &a.Moved, &a.By, &a.TalkAt, &a.Keep, &a.GoneOn, &a.Source, &a.Person, &a.Address, &a.Letter, &a.Wrote)
+	return a, r.Scan(&a.ID, &a.Job, &a.Name, &a.Mail, &a.Phone, &a.Words, js[[]Attached]{&a.Files}, js[[]NeedMet]{&a.Read}, &a.Stage, &a.Came, &a.Moved, &a.By, &a.TalkAt, &a.Keep, &a.GoneOn, &a.Source, &a.Person, &a.Address, &a.Letter, &a.Wrote, &a.Unread)
 }
 
 func (d *Do) saveApplicant(a Applicant) error {
@@ -290,9 +297,9 @@ func (d *Do) saveApplicant(a Applicant) error {
 	if len(a.Read) > 0 {
 		read = asJSON(a.Read)
 	}
-	return d.exec(`INSERT INTO applicants (`+applicantCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		ON CONFLICT (id) DO UPDATE SET job = excluded.job, name = excluded.name, mail = excluded.mail, phone = excluded.phone, words = excluded.words, files = excluded.files, read = excluded.read, stage = excluded.stage, moved = excluded.moved, moved_by = excluded.moved_by, talk_at = excluded.talk_at, keep = excluded.keep, gone_on = excluded.gone_on, person = excluded.person, address = excluded.address, letter = excluded.letter, wrote = excluded.wrote`,
-		a.ID, a.Job, a.Name, a.Mail, a.Phone, a.Words, asJSON(a.Files), read, a.Stage, a.Came, a.Moved, a.By, a.TalkAt, a.Keep, a.GoneOn, a.Source, a.Person, a.Address, a.Letter, a.Wrote)
+	return d.exec(`INSERT INTO applicants (`+applicantCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (id) DO UPDATE SET job = excluded.job, name = excluded.name, mail = excluded.mail, phone = excluded.phone, words = excluded.words, files = excluded.files, read = excluded.read, stage = excluded.stage, moved = excluded.moved, moved_by = excluded.moved_by, talk_at = excluded.talk_at, keep = excluded.keep, gone_on = excluded.gone_on, person = excluded.person, address = excluded.address, letter = excluded.letter, wrote = excluded.wrote, unread = excluded.unread`,
+		a.ID, a.Job, a.Name, a.Mail, a.Phone, a.Words, asJSON(a.Files), read, a.Stage, a.Came, a.Moved, a.By, a.TalkAt, a.Keep, a.GoneOn, a.Source, a.Person, a.Address, a.Letter, a.Wrote, a.Unread)
 }
 
 // Applicants of a job in the order they came: there is no ranking.
@@ -399,7 +406,7 @@ func (d *Do) Apply(x Application, page bool) (Applicant, error) {
 			a.Words = strings.TrimSpace(a.Words + "\n\n" + x.Words)
 		}
 		a.Files = append(a.Files, x.Files...)
-		a.Keep, a.Read = a.Keep || x.Keep, []NeedMet{}
+		a.Keep, a.Read, a.Unread = a.Keep || x.Keep, []NeedMet{}, ""
 		return a, d.saveApplicant(a)
 	}
 	a = Applicant{ID: newID("b"), Job: j.ID, Name: x.Name, Mail: x.Mail, Phone: strings.TrimSpace(x.Phone), Words: strings.TrimSpace(x.Words), Files: x.Files, Keep: x.Keep, Read: []NeedMet{}, Stage: "new", Came: d.stamp(), Moved: d.stamp(), Source: "page"}
@@ -433,7 +440,7 @@ func (d *Do) KeepReading(id string, read []NeedMet) (Applicant, error) {
 	}
 	sources := []Attached{{Name: "letter", Text: a.Words}}
 	sources = append(sources, a.Files...)
-	a.Read = make([]NeedMet, len(j.Needs))
+	a.Read, a.Unread = make([]NeedMet, len(j.Needs)), ""
 	for i, need := range j.Needs {
 		a.Read[i].Need = need
 		for _, r := range read {
@@ -448,6 +455,20 @@ func (d *Do) KeepReading(id string, read []NeedMet) (Applicant, error) {
 		}
 	}
 	return a, d.saveApplicant(a)
+}
+
+// KeepUnread notes why nothing could be read out of an application. One that
+// was read meanwhile stays read.
+func (d *Do) KeepUnread(id, why string) error {
+	return d.exec(`UPDATE applicants SET unread = ? WHERE id = ? AND read = '' AND unread <> ?`, why, id, why)
+}
+
+// Unread are the applications someone still decides on that nothing was read
+// out of, though their job says what it needs. One without words stays with
+// the people; one the model refused counts only with refused.
+func (d *Do) Unread(refused bool) ([]string, error) {
+	return list(d, text, `SELECT a.id FROM applicants a JOIN jobs j ON j.id = a.job
+		WHERE a.read = '' AND a.stage NOT IN ('hired', 'no') AND j.needs <> '[]' AND a.unread <> 'no-words' AND (? OR a.unread <> 'refused') ORDER BY a.came`, refused)
 }
 
 // Move brings an application to another stage. Only a person does that: an
@@ -480,7 +501,7 @@ func (d *Do) MoveApplicant(m Move) (Applicant, error) {
 		if !d.fills(j) {
 			return a, errNotYours
 		}
-		a.Job, a.Read = j.ID, []NeedMet{}
+		a.Job, a.Read, a.Unread = j.ID, []NeedMet{}, ""
 	}
 	if m.TalkAt != "" {
 		a.TalkAt = m.TalkAt

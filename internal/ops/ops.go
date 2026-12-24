@@ -20,6 +20,7 @@ import (
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/hr"
 	"github.com/eigen-hq/eigen-hr/internal/law"
+	"github.com/eigen-hq/eigen-kit/ai"
 	"github.com/eigen-hq/eigen-kit/app"
 	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/mail"
@@ -737,7 +738,21 @@ func (h *HR) jobs() {
 		func(d *hr.Do, in job) (hr.Job, error) {
 			j, err := d.KeepJob(hr.Job{ID: in.ID, Title: in.Title, Words: in.Words, Needs: in.Needs, Place: in.Place, Hours: in.Hours, Pay: in.Pay, Team: in.Team, Lead: in.Lead})
 			store.Note(d.Ctx, ref("job", j.ID), j.Title)
-			return j, err
+			if err != nil || in.ID == "" {
+				return j, err
+			}
+			// Other needs: what came in is read again by them.
+			l, err := d.Applicants(j.ID)
+			if err != nil {
+				return j, err
+			}
+			ids := []string{}
+			for _, a := range l {
+				if len(a.Read) == 0 && a.Stage != "hired" && a.Stage != "no" {
+					ids = append(ids, a.ID)
+				}
+			}
+			return j, h.lineUp(d.Ctx, ids)
 		})
 	add(h, op.Op{Name: "openJob", Kind: op.Reach, Title: t("Stelle veröffentlicht", "Published a job"), Counter: "closeJob",
 		About: "Puts a job on the company's page for jobs, where anyone can read it and apply."},
@@ -774,6 +789,22 @@ func (h *HR) jobs() {
 		})
 	add(h, op.Op{Name: "getApplicant", Kind: op.Read, Title: t("Bewerbung lesen", "Read an application"), About: "One application with its words, files, notes and what it says to each need."},
 		func(d *hr.Do, in byID) (hr.Applicant, error) { return d.Applicant(in.ID) })
+	add(h, op.Op{Name: "readApplicant", Kind: op.Write, Title: t("Bewerbung noch einmal gelesen", "Read an application again"),
+		About: "Reads an application once more for what it says to each need of the job, when that did not work (unread in getApplicant). The answer comes a little later, in read."},
+		func(d *hr.Do, in byID) (hr.Applicant, error) {
+			a, err := d.Applicant(in.ID)
+			if err != nil {
+				return a, err
+			}
+			if !h.k.AI.Ready() {
+				return a, ai.None()
+			}
+			if a.Unread = ""; len(a.Read) == 0 {
+				err = d.KeepUnread(a.ID, "")
+			}
+			store.Note(d.Ctx, ref("applicant", a.ID), a.Name)
+			return a, errors.Join(err, h.lineUp(d.Ctx, []string{a.ID}))
+		})
 	add(h, op.Op{Name: "addApplicant", Kind: op.Write, Title: t("Bewerbung aufgenommen", "Took an application in"),
 		About: "Takes in an application that came another way: by mail, on paper, through someone here."},
 		func(d *hr.Do, in hr.Application) (hr.Applicant, error) {
