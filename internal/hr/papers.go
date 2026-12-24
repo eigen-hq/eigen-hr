@@ -96,6 +96,11 @@ func (d *Do) KeepPaper(p Paper) (Paper, error) {
 	if p.File != "" {
 		p.State = "agreed" // it exists already, there is nothing to agree to
 	}
+	if p.File != "" && p.Kind == "notice" {
+		if err := d.stepDone(p.Person, "notice", d.By.ID, ""); err != nil {
+			return p, err
+		}
+	}
 	return p, d.savePaper(p)
 }
 

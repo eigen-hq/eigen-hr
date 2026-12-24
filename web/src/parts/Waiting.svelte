@@ -23,6 +23,7 @@
     tickStep: () => t("Abgehakt.", "Ticked off."),
     recovered: () => t("Schön, dass du wieder da bist.", "Good to have you back."),
     openAccount: () => t("Das Konto kommt, die Einladung geht raus.", "The account is coming, the invitation goes out."),
+    tellPayroll: () => t("Die Mail ans Lohnbüro ist unterwegs.", "The mail to the payroll office is on its way."),
     closeAccount: () => t("Das Konto schließt am letzten Tag von selbst.", "The account closes by itself on the last day."),
   };
   async function press(a: Act, value?: string) {

@@ -377,6 +377,12 @@ func (d *Do) waitSteps() ([]Wait, error) {
 		case "in/account":
 			w.Do = &Act{Op: "openAccount", Label: Text{"Konto anlegen und einladen", "Create the account and invite"}, In: map[string]any{"person": p.ID}}
 			w.Other = []Act{done}
+		case "in/payroll", "out/payroll":
+			w.Do = &Act{Op: "tellPayroll", Label: Text{"Dem Lohnbüro schicken", "Send to the payroll office"}, In: map[string]any{"person": p.ID}}
+			w.Other = []Act{done}
+		case "out/notice":
+			w.Do = &Act{Label: Text{"Zur Akte", "To the file"}, Page: w.Page}
+			w.Other = []Act{done}
 		case "out/account":
 			w.Do = &Act{Op: "closeAccount", Label: Text{"Zum letzten Tag schließen", "Close on the last day"}, In: map[string]any{"person": p.ID}}
 			w.Other = []Act{done}

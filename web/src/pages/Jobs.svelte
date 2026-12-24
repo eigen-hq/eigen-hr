@@ -18,7 +18,7 @@
 {#snippet tile(j: Job)}
   <a class="card job" href="/jobs/{j.id}">
     <div><p class="t-title">{j.title}</p><p class="t2 small">{[j.place, j.hours, j.pay].filter(Boolean).join(", ")}</p></div>
-    {#if j.state === "draft"}<p class="says small">{t("Noch nicht veröffentlicht.", "Not published yet.")}{#if j.notes?.length} {t("Ein Hinweis dazu wartet.", "There is a note on it.")}{/if}</p>
+    {#if j.state === "draft"}<p class="says small">{t("Noch nicht veröffentlicht.", "Not published yet.")}{#if j.notes?.length}{" "}{t("Ein Hinweis dazu wartet.", "There is a note on it.")}{/if}</p>
     {:else}
       <div class="st">{#each stages as [k, w] (k)}<span class:zero={!j.stages?.[k]}><b>{j.stages?.[k] ?? 0}</b><small>{w}</small></span>{/each}</div>
       {#if j.opened}<p class="mute small">{t(`Online seit ${day(j.opened)}`, `Online since ${day(j.opened)}`)}</p>{/if}

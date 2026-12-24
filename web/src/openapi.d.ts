@@ -1364,6 +1364,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tellPayroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Told the payroll office
+         * @description Mails who runs the payroll (the address in getRules) what they need to register someone who starts here, or to sign off someone who leaves, and ticks that step. What is still missing is named in the mail.
+         */
+        post: operations["tellPayroll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tickStep": {
         parameters: {
             query?: never;
@@ -1845,7 +1865,7 @@ export interface operations {
                     team?: null | string;
                     lead?: null | string;
                     /** @enum {null|string} */
-                    region?: "" | "BB" | "NI" | "RP" | "HB" | "HE" | "SN" | "BY" | "BE" | "HH" | "MV" | "NW" | "ST" | "BW" | "SL" | "SH" | "TH" | null;
+                    region?: "" | "MV" | "NW" | "RP" | "TH" | "BW" | "BB" | "SN" | "ST" | "SH" | "BE" | "HH" | "BY" | "HB" | "NI" | "SL" | "HE" | null;
                     /** @description a day, such as 2026-12-24; empty: none */
                     start?: null | string;
                     number?: null | string;
@@ -1880,7 +1900,7 @@ export interface operations {
                         team: string;
                         lead: string;
                         /** @enum {string} */
-                        region?: "" | "BB" | "NI" | "RP" | "HB" | "HE" | "SN" | "BY" | "BE" | "HH" | "MV" | "NW" | "ST" | "BW" | "SL" | "SH" | "TH";
+                        region?: "" | "MV" | "NW" | "RP" | "TH" | "BW" | "BB" | "SN" | "ST" | "SH" | "BE" | "HH" | "BY" | "HB" | "NI" | "SL" | "HE";
                         /** @description a day, such as 2026-12-24; empty: none */
                         start?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
@@ -2442,7 +2462,7 @@ export interface operations {
                             team: string;
                             lead: string;
                             /** @enum {string} */
-                            region?: "" | "BB" | "NI" | "RP" | "HB" | "HE" | "SN" | "BY" | "BE" | "HH" | "MV" | "NW" | "ST" | "BW" | "SL" | "SH" | "TH";
+                            region?: "" | "MV" | "NW" | "RP" | "TH" | "BW" | "BB" | "SN" | "ST" | "SH" | "BE" | "HH" | "BY" | "HB" | "NI" | "SL" | "HE";
                             /** @description a day, such as 2026-12-24; empty: none */
                             start?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -3144,7 +3164,7 @@ export interface operations {
                             team: string;
                             lead: string;
                             /** @enum {string} */
-                            region?: "" | "BB" | "NI" | "RP" | "HB" | "HE" | "SN" | "BY" | "BE" | "HH" | "MV" | "NW" | "ST" | "BW" | "SL" | "SH" | "TH";
+                            region?: "" | "MV" | "NW" | "RP" | "TH" | "BW" | "BB" | "SN" | "ST" | "SH" | "BE" | "HH" | "BY" | "HB" | "NI" | "SL" | "HE";
                             /** @description a day, such as 2026-12-24; empty: none */
                             start?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -3363,7 +3383,7 @@ export interface operations {
                             street: string;
                             town: string;
                             /** @enum {string} */
-                            region: "" | "BB" | "NI" | "RP" | "HB" | "HE" | "SN" | "BY" | "BE" | "HH" | "MV" | "NW" | "ST" | "BW" | "SL" | "SH" | "TH";
+                            region: "" | "MV" | "NW" | "RP" | "TH" | "BW" | "BB" | "SN" | "ST" | "SH" | "BE" | "HH" | "BY" | "HB" | "NI" | "SL" | "HE";
                             hr: string[];
                             leave: number;
                             weekly: number;
@@ -3885,7 +3905,7 @@ export interface operations {
                             team: string;
                             lead: string;
                             /** @enum {string} */
-                            region?: "" | "BB" | "NI" | "RP" | "HB" | "HE" | "SN" | "BY" | "BE" | "HH" | "MV" | "NW" | "ST" | "BW" | "SL" | "SH" | "TH";
+                            region?: "" | "MV" | "NW" | "RP" | "TH" | "BW" | "BB" | "SN" | "ST" | "SH" | "BE" | "HH" | "BY" | "HB" | "NI" | "SL" | "HE";
                             /** @description a day, such as 2026-12-24; empty: none */
                             start?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -4091,7 +4111,7 @@ export interface operations {
                             team: string;
                             lead: string;
                             /** @enum {string} */
-                            region?: "" | "BB" | "NI" | "RP" | "HB" | "HE" | "SN" | "BY" | "BE" | "HH" | "MV" | "NW" | "ST" | "BW" | "SL" | "SH" | "TH";
+                            region?: "" | "MV" | "NW" | "RP" | "TH" | "BW" | "BB" | "SN" | "ST" | "SH" | "BE" | "HH" | "BY" | "HB" | "NI" | "SL" | "HE";
                             /** @description a day, such as 2026-12-24; empty: none */
                             start?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -4303,7 +4323,7 @@ export interface operations {
                             street: string;
                             town: string;
                             /** @enum {string} */
-                            region: "" | "BB" | "NI" | "RP" | "HB" | "HE" | "SN" | "BY" | "BE" | "HH" | "MV" | "NW" | "ST" | "BW" | "SL" | "SH" | "TH";
+                            region: "" | "MV" | "NW" | "RP" | "TH" | "BW" | "BB" | "SN" | "ST" | "SH" | "BE" | "HH" | "BY" | "HB" | "NI" | "SL" | "HE";
                             hr: string[];
                             leave: number;
                             weekly: number;
@@ -4428,7 +4448,7 @@ export interface operations {
                     id?: string;
                     /** @description whose file, for a new one */
                     person?: string;
-                    /** @description contract, change, certificate, reference, letter or other */
+                    /** @description contract, change, certificate, reference, notice, letter or other */
                     kind?: string;
                     title?: string;
                     /** @description the text, Markdown */
@@ -4564,7 +4584,7 @@ export interface operations {
                      * @description the German state whose public holidays count, such as BE or BY
                      * @enum {null|string}
                      */
-                    region?: "" | "BB" | "NI" | "RP" | "HB" | "HE" | "SN" | "BY" | "BE" | "HH" | "MV" | "NW" | "ST" | "BW" | "SL" | "SH" | "TH" | null;
+                    region?: "" | "MV" | "NW" | "RP" | "TH" | "BW" | "BB" | "SN" | "ST" | "SH" | "BE" | "HH" | "BY" | "HB" | "NI" | "SL" | "HE" | null;
                     /** @description ids of the people who look after people and see every file; replaces the list */
                     hr?: string[];
                     /** @description usual days of leave a year in a week of five days */
@@ -4614,7 +4634,7 @@ export interface operations {
                             street: string;
                             town: string;
                             /** @enum {string} */
-                            region: "" | "BB" | "NI" | "RP" | "HB" | "HE" | "SN" | "BY" | "BE" | "HH" | "MV" | "NW" | "ST" | "BW" | "SL" | "SH" | "TH";
+                            region: "" | "MV" | "NW" | "RP" | "TH" | "BW" | "BB" | "SN" | "ST" | "SH" | "BE" | "HH" | "BY" | "HB" | "NI" | "SL" | "HE";
                             hr: string[];
                             leave: number;
                             weekly: number;
@@ -6542,6 +6562,48 @@ export interface operations {
                             usual: boolean;
                         };
                         state: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    tellPayroll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description who starts or leaves */
+                    person: string;
+                    /** @description a word to who runs the payroll */
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        to: string;
+                        /** @description what the payroll still lacks; the mail says so */
+                        missing?: string[];
                     };
                 };
             };

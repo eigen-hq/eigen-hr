@@ -323,6 +323,54 @@ func (h *HR) mailMonth(d *hr.Do, s hr.Settings, m hr.Month, note string) error {
 	return h.post(d, "month-"+at, out)
 }
 
+type told struct {
+	To      string   `json:"to"`
+	Missing []string `json:"missing,omitempty" jsonschema:"what the payroll still lacks; the mail says so"`
+}
+
+// tellPayroll writes to the payroll office about someone who comes or goes.
+func (h *HR) tellPayroll(d *hr.Do, id, note string) (told, error) {
+	s, err := d.Settings()
+	if err != nil {
+		return told{}, err
+	}
+	lines, lacks, err := d.PaySheet(id)
+	if err != nil {
+		return told{}, err
+	}
+	if s.Adviser == "" {
+		return told{}, fault.New(409, "no-adviser", "Ich weiß noch nicht, wer euren Lohn abrechnet. | Es ist keine Mailadresse dafür eingetragen. | Trag sie in den Einstellungen ein, dann schicke ich alles dorthin.",
+			"I do not know yet who runs your payroll. | There is no mail address for it. | Enter it in the settings and I send everything there.").Then("keepRules")
+	}
+	if err := h.canMail(d.Ctx); err != nil {
+		return told{}, err
+	}
+	p, _, err := d.Lead(id)
+	if err != nil {
+		return told{}, err
+	}
+	step, subject, text := "in/payroll", t("Anmeldung: ", "New: "), t("Guten Tag,\n\nbitte melden Sie "+p.Name+" an:\n", "Hello,\n\nplease register "+p.Name+":\n")
+	if !p.End.IsZero() {
+		step, subject, text = "out/payroll", t("Abmeldung: ", "Leaving: "), t("Guten Tag,\n\n"+p.Name+" verlässt uns. Bitte melden Sie ab:\n", "Hello,\n\n"+p.Name+" is leaving us. Please sign them off:\n")
+	}
+	var b strings.Builder
+	b.WriteString(text.In(s.Lang) + lines.In(s.Lang))
+	if len(lacks) > 0 {
+		b.WriteString(words1(s.Lang, "\n\nEinige Angaben fehlen noch, sie kommen nach.", "\n\nSome details are still missing and will follow."))
+	}
+	if note != "" {
+		b.WriteString("\n\n" + note)
+	}
+	b.WriteString(words1(s.Lang, "\n\nVielen Dank\n", "\n\nThank you\n") + d.By.Name)
+	if s.Company != "" {
+		b.WriteString("\n" + s.Company)
+	}
+	if err := h.post(d, "payroll-"+step+"-"+id, mailOut{To: s.Adviser, Subject: subject.In(s.Lang) + p.Name, Text: b.String()}); err != nil {
+		return told{}, err
+	}
+	return told{To: s.Adviser, Missing: lacks}, d.StepDone(id, step, "")
+}
+
 func words1(lang, de, en string) string { return t(de, en).In(lang) }
 
 func (h *HR) payrollText(d *hr.Do, s hr.Settings, m hr.Month, note string) string {

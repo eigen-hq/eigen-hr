@@ -45,7 +45,7 @@
     <header class="head headrow">
       <div>
         <p class="eyebrow"><a class="lk" href="/jobs">{t("Bewerbungen", "Hiring")}</a>, {j.team}</p>
-        <h1 class="headline long">{j.title}</h1>
+        <h1 class="headline">{j.title}</h1>
         <p class="lead">{[j.place, j.hours, j.pay].filter(Boolean).join(", ")}</p>
       </div>
       <div class="acts">

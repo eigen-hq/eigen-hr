@@ -116,6 +116,8 @@ func TestWhoSeesWhat(t *testing.T) {
 		{"lena.vogt", "getPerson", m{"person": mia}, 200},
 		{"lena.vogt", "getPerson", m{"person": s.id("Paul Winter")}, 403},
 		{"lena.vogt", "handOverMonth", m{"month": "2026-11"}, 403},
+		{"lena.vogt", "tellPayroll", m{"person": mia}, 403},
+		{"tom.brandt", "getMonthFiles", m{"month": "2026-11"}, 403},
 		{"rita.sommer", "getPerson", m{"person": mia}, 200},
 	} {
 		if got, body := s.as(c.user, c.op, c.in, nil); got != c.want {
@@ -322,6 +324,44 @@ func TestWelcome(t *testing.T) {
 	}
 	if c, _ := get(link); c != 410 {
 		t.Errorf("the link still opens: %d", c)
+	}
+}
+
+func TestThePayrollOfficeHearsOfPeople(t *testing.T) {
+	s := open(t)
+	nele := s.id("Nele Friedrich")
+	var out struct {
+		To      string
+		Missing []string
+	}
+	if got, body := s.as("rita.sommer", "tellPayroll", m{"person": nele}, &out); got != 200 || out.To != "lohn@steuerbuero.example" || len(out.Missing) == 0 {
+		t.Fatalf("%d %s", got, body)
+	}
+	var file hr.File
+	s.as("rita.sommer", "getPerson", m{"person": nele}, &file)
+	if file.Leave.Year != file.Person.Start.Year() {
+		t.Errorf("the leave shown is of %d", file.Leave.Year)
+	}
+	for _, x := range file.Steps {
+		if x.Key == "payroll" && x.Done == "" {
+			t.Error("the step still waits")
+		}
+	}
+	if err := Quiet(t.Context(), &HR{k: s.k, Clock: time.Now}, func(d *hr.Do) error {
+		text, _, err := d.PaySheet(nele)
+		for _, want := range []string{"Nele Friedrich", "38 Stunden die Woche", "2.890,00 Euro im Monat", "unbefristet", "Probeweg 4, 12047 Berlin", "09.05.1998"} {
+			if !strings.Contains(text.DE, want) {
+				t.Errorf("%q is not in %s", want, text.DE)
+			}
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	// Without an address it says where to enter one.
+	s.as("rita.sommer", "keepRules", m{"adviser": ""}, &m{})
+	if got, body := s.as("rita.sommer", "tellPayroll", m{"person": nele}, nil); got != 409 || !strings.Contains(body, "no-adviser") {
+		t.Errorf("%d %s", got, body)
 	}
 }
 

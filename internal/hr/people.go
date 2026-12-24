@@ -281,7 +281,8 @@ func (d *Do) File(id string) (File, error) {
 	if !p.End.IsZero() {
 		f.Ends = append(f.Ends, End{"job", p.End})
 	}
-	if f.Leave, err = d.LeaveOf(p.ID, d.today().Year()); err != nil {
+	// Who starts next year has no leave this year: theirs is the first one.
+	if f.Leave, err = d.LeaveOf(p.ID, max(d.today().Year(), p.Start.Year())); err != nil {
 		return f, err
 	}
 	if f.Absences, err = d.absencesOf(p); err != nil {

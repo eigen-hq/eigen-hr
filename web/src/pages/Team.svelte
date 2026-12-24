@@ -109,8 +109,13 @@
     padding-right: 0;
   }
   .scroll {
+    --under: var(--surface);
+    /* The names stay in place while the days pass under them, so they need the card's own color, solid. */
     overflow-x: auto;
     padding-right: var(--s5);
+  }
+  :global(:root[data-lv]) .scroll {
+    --under: linear-gradient(var(--shade), var(--shade)), var(--bg-page);
   }
   .g {
     display: grid;
@@ -170,7 +175,7 @@
     height: 32px;
     padding: 0 10px 0 0;
     border: 0;
-    background: var(--surface);
+    background: var(--under);
     font-size: var(--t-sm);
     text-align: left;
     opacity: 1;

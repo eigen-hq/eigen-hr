@@ -63,6 +63,7 @@ export const papers: Record<string, T> = {
   change: { de: "Änderung", en: "Change" },
   certificate: { de: "Nachweis", en: "Certificate" },
   reference: { de: "Zeugnis", en: "Reference" },
+  notice: { de: "Kündigung", en: "Notice" },
   letter: { de: "Brief", en: "Letter" },
   other: { de: "Sonstiges", en: "Other" },
 };

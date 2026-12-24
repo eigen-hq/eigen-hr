@@ -39,14 +39,22 @@
   const whose = (s: Step) => (s.who === "app" ? t("mache ich", "I do it") : s.who === "it" ? "IT" : s.who === "lead" ? (lead ? first(lead.name) : t("Leitung", "Lead")) : s.who === "person" ? (p ? first(p.name) : "") : t("Personal", "HR"));
   const plan = $derived(f?.steps.filter((s) => s.plan === (p?.end ? "out" : "in")) ?? []);
   const doneAll = $derived(plan.length > 0 && plan.every((s) => s.done));
+  type Run = (fn: () => Promise<unknown>, says: string) => { label: string; press: () => unknown };
+  const payroll = (run: Run) => run(async () => (await api.tellPayroll({ person: id }), tell(t("Die Mail ans Lohnbüro ist unterwegs.", "The mail to the payroll office is on its way."))), t("Dem Lohnbüro schicken", "Send to the payroll office"));
+  /** What the next file is, when a step asked for it. */
+  let as = "other", box = $state<HTMLInputElement>();
   const act = (s: Step) => {
     if (s.done || !p) return;
-    const run = (fn: () => Promise<unknown>, says: string) => ({ label: says, press: () => doing.do(async () => (await fn(), file.again())) });
+    const run: Run = (fn, says) => ({ label: says, press: () => doing.do(async () => (await fn(), file.again())) });
     const known: Record<string, () => { label: string; press: () => unknown }> = {
       "in/contract": () => run(async () => go("/papers/" + (await api.draftContract({ person: id })).id), t("Entwurf ansehen", "See the draft")),
       "in/account": () => run(async () => (await api.openAccount({ person: id }), tell(t("Das Konto kommt, die Einladung geht raus.", "The account is coming, the invitation goes out."))), t("Konto anlegen", "Create it")),
       "out/account": () => run(async () => (await api.closeAccount({ person: id }), tell(t("Das Konto schließt am letzten Tag von selbst.", "The account closes by itself on the last day."))), t("Zum letzten Tag schließen", "Close on the last day")),
       "out/reference": () => run(async () => go("/papers/" + (await api.draftReference({ person: id })).id), t("Entwurf machen", "Draft it")),
+      "in/payroll": () => payroll(run),
+      "out/payroll": () => payroll(run),
+      "out/notice": () => ({ label: t("Ablegen", "File it"), press: () => ((as = "notice"), box?.click()) }),
+      "out/leave": () => ({ label: t("Freie Tage eintragen", "Enter time off"), press: () => (sheet = "leave") }),
       "in/facts": () => ({ label: t("Eintragen", "Enter it"), press: () => (sheet = "facts") }),
     };
     const k = `${s.plan}/${s.key}`;
@@ -57,7 +65,7 @@
     ...(!mine ? [{ label: t("Freie Tage eintragen", "Enter time off"), press: () => (sheet = "leave") }, { label: t("Krank melden", "Report ill"), press: () => (sheet = "sick") }, { label: t("Arbeitszeit ansehen", "See working time"), press: () => go("/time?person=" + id) }] : []),
     ...(hr && !p?.end ? (["-", { label: t("Verlässt uns", "Is leaving"), press: () => (sheet = "end"), hint: t("Letzten Tag ausrechnen und alles planen", "Work out the last day and plan everything") }] as Item[]) : []),
   ]);
-  const stateOf = (x: Paper) => (x.state === "agreed" ? (x.kind === "contract" || x.kind === "change" ? t("gilt", "holds") : "") : x.state === "sent" ? t("unterwegs", "sent") : x.words ? t("Entwurf", "draft") : "");
+  const stateOf = (x: Paper) => (x.state === "agreed" ? (x.kind === "contract" || x.kind === "change" ? t("gilt", "holds") : "") : x.state === "sent" ? t("unterwegs", "sent") : t("Entwurf", "draft"));
   const since = $derived(p?.start ? (daysTo(p.start) > 0 ? t(`Fängt am ${longDay(p.start)} an`, `Starts on ${longDay(p.start)}`) : t(`Seit ${longDay(p.start)} hier`, `Here since ${longDay(p.start)}`)) : t("Noch ohne ersten Tag", "No first day yet"));
   const word = (k: string) => t(missing[k]?.de ?? k, missing[k]?.en ?? k);
   async function add(e: Event) {
@@ -65,7 +73,8 @@
     if (!x) return;
     await doing.do(async () => {
       const up = await upload(x);
-      await api.keepPaper({ person: id, title: x.name.replace(/\.\w+$/, ""), kind: "other", file: up.id });
+      await api.keepPaper({ person: id, title: x.name.replace(/\.\w+$/, ""), kind: as, file: up.id });
+      as = "other";
       tell(t("Abgelegt.", "Filed."), { undo: true });
       file.again();
     });
@@ -122,7 +131,7 @@
         <h2 class="ct"><Icon name="files" />{t("Das ist vereinbart", "What is agreed")}{#if hr}<button class="lk end" onclick={() => (sheet = "terms")}>{t("Ändern", "Change")}</button>{/if}</h2>
         {#if now}
           <p class="t-title">{contracts[now.kind] ? t(contracts[now.kind]!.de, contracts[now.kind]!.en) : ""}{now.until ? t(` bis ${longDay(now.until)}`, ` until ${longDay(now.until)}`) : ""}, {hours(now.week.reduce((a, x) => a + x, 0)).replace(":00", "")} {t("in der Woche", "a week")}</p>
-          <div class="wk" aria-hidden="true">{#each week as d, i (d)}<span><i style:height="{(now.week[d]! / Math.max(...now.week, 1)) * 100}%" style:--i={i}></i><small>{weekLetters[i]}</small></span>{/each}</div>
+          <div class="wk" aria-hidden="true">{#each week as d, i (d)}<span><i class:none={!now.week[d]} style:height="{(now.week[d]! / Math.max(...now.week, 1)) * 100}%" style:--i={i}></i><small>{weekLetters[i]}</small></span>{/each}</div>
           <dl class="kv">
             {#if now.pay}<dt>{now.payPer === "hour" ? t("Lohn je Stunde", "Pay an hour") : t("Gehalt im Monat", "Pay a month")}</dt><dd>{money(now.pay)}</dd>{/if}
             <dt>{t("Urlaub im Jahr", "Leave a year")}</dt><dd>{days(now.leave)}</dd>
@@ -143,12 +152,11 @@
       </section>
 
       <section class="card">
-        <h2 class="ct"><Icon name="bk" />{t("Dokumente", "Papers")}{#if hr}<span class="end pa"><label class="lk">{t("Ablegen", "File one")}<input type="file" class="vh" onchange={add} /></label><button class="lk" onclick={() => (sheet = "paper")}>{t("Schreiben", "Write one")}</button></span>{/if}</h2>
+        <h2 class="ct"><Icon name="bk" />{t("Dokumente", "Papers")}{#if hr}<span class="end pa"><label class="lk">{t("Ablegen", "File one")}<input type="file" class="vh" bind:this={box} onchange={add} /></label><button class="lk" onclick={() => (sheet = "paper")}>{t("Schreiben", "Write one")}</button></span>{/if}</h2>
         <div class="rows">
           {#each f.papers as x (x.id)}
-            {#if x.file && !x.words}<a class="row" href={fileURL(+x.file)} target="_blank" rel="noreferrer"><Icon name="files" size={16} /><span class="mid"><b class="cut">{x.title}</b><small>{t(papers[x.kind]?.de ?? "", papers[x.kind]?.en ?? "")}, {day(x.made)}</small></span><Icon name="open" size={14} /></a>
-            {:else if x.words}<a class="row" href="/papers/{x.id}"><Icon name={x.kind === "letter" ? "mail" : "files"} size={16} /><span class="mid"><b class="cut">{x.title}</b><small>{t(papers[x.kind]?.de ?? "", papers[x.kind]?.en ?? "")}, {day(x.agreed || x.sent || x.made)}</small></span>{#if stateOf(x)}<span class="tag">{stateOf(x)}</span>{/if}</a>
-            {:else}<div class="row"><Icon name="check" size={16} /><span class="mid"><b class="cut">{x.title}</b><small>{t(papers[x.kind]?.de ?? "", papers[x.kind]?.en ?? "")}, {day(x.made)}</small></span></div>{/if}
+            {#if x.file}<a class="row" href={fileURL(+x.file)} target="_blank" rel="noreferrer"><Icon name="files" size={16} /><span class="mid"><b class="cut">{x.title}</b><small>{t(papers[x.kind]?.de ?? "", papers[x.kind]?.en ?? "")}, {day(x.made)}</small></span><Icon name="open" size={14} /></a>
+            {:else}<a class="row" href="/papers/{x.id}"><Icon name={x.state === "draft" ? "write" : x.kind === "letter" ? "mail" : "files"} size={16} /><span class="mid"><b class="cut">{x.title}</b><small>{t(papers[x.kind]?.de ?? "", papers[x.kind]?.en ?? "")}, {day(x.agreed || x.sent || x.made)}</small></span>{#if stateOf(x)}<span class="tag">{stateOf(x)}</span>{/if}</a>{/if}
           {:else}<p class="mute pad">{t("Noch nichts abgelegt.", "Nothing filed yet.")}</p>{/each}
         </div>
       </section>
@@ -295,6 +303,9 @@
     transform-origin: bottom;
     animation: growy 0.6s var(--ease) both;
     animation-delay: calc(var(--i) * 50ms);
+  }
+  .wk .none {
+    background: var(--field);
   }
   .kv {
     display: grid;

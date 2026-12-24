@@ -75,7 +75,7 @@
       <Avatar name={a.name} size={76} />
       <div class="mid">
         <p class="eyebrow"><a class="lk" href="/jobs/{a.job}">{job?.title ?? t("Zur Stelle", "To the job")}</a></p>
-        <h1 class="headline long">{a.name}</h1>
+        <h1 class="headline">{a.name}</h1>
         <p class="lead">
           {#if a.stage === "talk" && a.talkAt}{t(`Gespräch ${when(a.talkAt)}.`, `Talk ${when(a.talkAt)}.`)}
           {:else if a.stage === "no"}{t(`Absage ${day(a.moved)}.`, `Turned down ${day(a.moved)}.`)}{#if a.goneOn}{" "}{t(`Alles darüber wird am ${longDay(a.goneOn)} gelöscht.`, `Everything about it is deleted on ${longDay(a.goneOn)}.`)}{/if}

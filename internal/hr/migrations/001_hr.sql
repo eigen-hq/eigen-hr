@@ -143,7 +143,7 @@ CREATE TABLE papers (
   rid       INTEGER PRIMARY KEY,
   id        TEXT NOT NULL UNIQUE,
   person    TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
-  kind      TEXT NOT NULL,             -- contract, change, certificate, reference, letter, other
+  kind      TEXT NOT NULL,             -- contract, change, certificate, reference, notice, letter, other
   title     TEXT NOT NULL,
   words     TEXT NOT NULL DEFAULT '',  -- Markdown, for one written here
   file      TEXT NOT NULL DEFAULT '',  -- a file's id, for one brought in

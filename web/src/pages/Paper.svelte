@@ -34,8 +34,8 @@
   {:else if !p}<div class="wait tall"></div>
   {:else}
     <header class="head">
-      <p class="eyebrow">{#if name}<a class="lk" href={mine && !hr ? "/me" : `/people/${p.person}`}>{mine ? t("Meine Akte", "My file") : name}</a>, {/if}{t(papers[p.kind]?.de ?? "", papers[p.kind]?.en ?? "")}</p>
-      <h1 class="headline long">{p.title}</h1>
+      <p class="eyebrow">{#if name}<a class="lk" href={mine && !hr ? "/me" : `/people/${p.person}`}>{mine ? t("Meine Akte", "My file") : name}</a>,{" "}{/if}{t(papers[p.kind]?.de ?? "", papers[p.kind]?.en ?? "")}</p>
+      <h1 class="headline">{p.title}</h1>
       <p class="lead">{says}</p>
     </header>
     <div class="cols">
@@ -110,7 +110,7 @@
     min-width: 0;
     padding: clamp(24px, 6cqi, 72px);
     border-radius: var(--r-card);
-    background: var(--surface);
+    background: light-dark(#fff, var(--surface));
     box-shadow: var(--shadow-lg);
     font-size: 15px;
     line-height: 1.65;

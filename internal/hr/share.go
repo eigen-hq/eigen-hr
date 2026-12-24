@@ -44,6 +44,58 @@ func (d *Do) StepDone(person, step, said string) error {
 	return d.exec(`UPDATE steps SET done = ?, done_by = ?, said = ? WHERE person = ? AND plan = ? AND key = ? AND done = ''`, d.stamp(), d.By.ID, said, person, plan, key)
 }
 
+// PaySheet is what the payroll office needs to register someone, or to sign
+// them off, as lines of a mail. The second value names what is not there yet.
+func (d *Do) PaySheet(id string) (Text, []string, error) {
+	if !d.By.HR {
+		return Text{}, nil, errNotYours
+	}
+	f, err := d.File(id)
+	if err != nil {
+		return Text{}, nil, err
+	}
+	p, facts := f.Person, *f.PayFacts // the asker looks after people, so they are there
+	day := func(x civil.Date) Text { return Text{german(x), x.Time().Format("2 January 2006")} }
+	var de, en strings.Builder
+	line := func(name, v Text) {
+		if v.DE != "" {
+			fmt.Fprintf(&de, "\n- %s: %s", name.DE, v.DE)
+			fmt.Fprintf(&en, "\n- %s: %s", name.EN, v.EN)
+		}
+	}
+	same := func(s string) Text { return Text{s, s} }
+	line(Text{"Name", "Name"}, same(p.Name))
+	line(Text{"Personalnummer", "Staff number"}, same(p.Number))
+	if !p.End.IsZero() {
+		line(Text{"Letzter Tag", "Last day"}, day(p.End))
+		line(Text{"Urlaub, der noch offen ist", "Leave still open"}, daysText(max(0, f.Leave.Left)))
+		return Text{de.String(), en.String()}, nil, nil
+	}
+	line(Text{"Erster Tag", "First day"}, day(p.Start))
+	line(Text{"Aufgabe", "Job title"}, same(p.Title))
+	if n := len(f.Terms); n > 0 {
+		t := f.Terms[n-1]
+		x := News{Weekly: t.Week.Weekly(), Pay: t.Pay, PayPer: t.PayPer, Term: t.Kind}.terms()
+		line(Text{"Vertrag", "Contract"}, Text{strings.TrimPrefix(x.DE, ", "), strings.TrimPrefix(x.EN, ", ")})
+		if !t.Until.IsZero() {
+			line(Text{"Befristet bis", "Ends on"}, day(t.Until))
+		}
+	}
+	if !p.Born.IsZero() {
+		line(Text{"Geboren", "Born"}, day(p.Born))
+	}
+	line(Text{"Anschrift", "Address"}, same(strings.Trim(p.Street+", "+p.Town, ", ")))
+	line(Text{"Steuer-Identifikationsnummer", "Tax number"}, same(facts.TaxID))
+	line(Text{"Sozialversicherungsnummer", "Social security number"}, same(facts.SocialNo))
+	insurer := same(facts.Insurer)
+	if facts.PrivateInsured && facts.Insurer != "" {
+		insurer = Text{facts.Insurer + ", privat", facts.Insurer + ", private"}
+	}
+	line(Text{"Krankenkasse", "Health insurance"}, insurer)
+	line(Text{"IBAN", "IBAN"}, same(facts.IBAN))
+	return Text{de.String(), en.String()}, f.Missing, nil
+}
+
 // Money is cents as people read them.
 func Money(cents int64) Text {
 	de := euro(cents)
@@ -57,6 +109,20 @@ var jobKinds = map[string]Text{
 
 // Line is a piece of news for the payroll in one line.
 func (n News) Line() Text {
+	terms, at := n.terms(), short(n.Day)
+	switch n.Kind {
+	case "came":
+		return Text{n.Name + " ist seit " + at.DE + " dabei" + terms.DE, n.Name + " joined on " + at.EN + terms.EN}
+	case "left":
+		return Text{n.Name + " hatte am " + at.DE + " den letzten Tag", "The last day of " + n.Name + " was " + at.EN}
+	case "terms":
+		return Text{n.Name + " arbeitet ab " + at.DE + " zu neuen Bedingungen" + terms.DE, n.Name + " works on new terms from " + at.EN + terms.EN}
+	}
+	return Text{n.Name + " hat neue Angaben für das Gehalt (Anschrift, Bank, Steuer oder Kasse)", n.Name + " has new details for the pay (address, bank, tax or insurance)"}
+}
+
+// terms is the hours, the pay and the kind of contract, each after a comma.
+func (n News) terms() Text {
 	per := Text{" im Monat", " a month"}
 	if n.PayPer == "hour" {
 		per = Text{" je Stunde", " an hour"}
@@ -73,16 +139,7 @@ func (n News) Line() Text {
 	if k, ok := jobKinds[n.Term]; ok {
 		terms = Text{terms.DE + ", " + k.DE, terms.EN + ", " + k.EN}
 	}
-	at := short(n.Day)
-	switch n.Kind {
-	case "came":
-		return Text{n.Name + " ist seit " + at.DE + " dabei" + terms.DE, n.Name + " joined on " + at.EN + terms.EN}
-	case "left":
-		return Text{n.Name + " hatte am " + at.DE + " den letzten Tag", "The last day of " + n.Name + " was " + at.EN}
-	case "terms":
-		return Text{n.Name + " arbeitet ab " + at.DE + " zu neuen Bedingungen" + terms.DE, n.Name + " works on new terms from " + at.EN + terms.EN}
-	}
-	return Text{n.Name + " hat neue Angaben für das Gehalt (Anschrift, Bank, Steuer oder Kasse)", n.Name + " has new details for the pay (address, bank, tax or insurance)"}
+	return terms
 }
 
 // Line is a one-off in one line.

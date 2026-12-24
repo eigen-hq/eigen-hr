@@ -630,7 +630,7 @@ func (h *HR) papers() {
 	type paper struct {
 		ID     string `json:"id,omitempty" jsonschema:"to change a draft"`
 		Person string `json:"person,omitempty" jsonschema:"whose file, for a new one"`
-		Kind   string `json:"kind,omitempty" jsonschema:"contract, change, certificate, reference, letter or other"`
+		Kind   string `json:"kind,omitempty" jsonschema:"contract, change, certificate, reference, notice, letter or other"`
 		Title  string `json:"title,omitempty"`
 		Words  string `json:"words,omitempty" jsonschema:"the text, Markdown"`
 		File   int64  `json:"file,omitempty" jsonschema:"an uploaded file instead of words"`
@@ -880,6 +880,19 @@ func (h *HR) month() {
 			return m, h.mailMonth(d, s, m, in.Note)
 		}, op.Card(func(ctx context.Context, in send) (string, string) {
 			return t("Lohnmonat "+in.Month+" übergeben", "Hand over the month "+in.Month).In(who.From(ctx).Lang), ref("month", in.Month)
+		}))
+	type tell struct {
+		Person string `json:"person" jsonschema:"who starts or leaves"`
+		Note   string `json:"note,omitempty" jsonschema:"a word to who runs the payroll"`
+	}
+	add(h, op.Op{Name: "tellPayroll", Kind: op.Reach, Title: t("Dem Lohnbüro Bescheid gesagt", "Told the payroll office"), Lasting: "Das Lohnbüro hat die Mail schon. The payroll office has the mail already.",
+		About: "Mails who runs the payroll (the address in getRules) what they need to register someone who starts here, or to sign off someone who leaves, and ticks that step. What is still missing is named in the mail."},
+		func(d *hr.Do, in tell) (told, error) {
+			h.about(d, in.Person)
+			return h.tellPayroll(d, in.Person, in.Note)
+		}, op.Card(func(ctx context.Context, in tell) (string, string) {
+			name, _ := Look(ctx, h, func(d *hr.Do) (string, error) { return d.Name(in.Person), nil })
+			return t("Dem Lohnbüro von "+name+" schreiben", "Write to the payroll office about "+name).In(who.From(ctx).Lang), ref("person", in.Person)
 		}))
 	add(h, op.Op{Name: "takeMonthBack", Kind: op.Write, Title: t("Monat wieder geöffnet", "Opened a month again"),
 		About: "Opens a month again that was handed over by mistake. Tell who runs the payroll: what they were sent, they have."},
