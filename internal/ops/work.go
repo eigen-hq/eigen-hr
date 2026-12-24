@@ -43,6 +43,14 @@ func (h *HR) post(d *hr.Do, key string, m mailOut) error {
 	return h.k.Jobs.Add(d.Ctx, "mail", key, m, time.Time{})
 }
 
+// canMail refuses a step whose whole point is a mail where none can go out.
+func (h *HR) canMail(ctx context.Context) error {
+	if h.k.Demo || h.k.Cell.Post != nil {
+		return nil
+	}
+	return h.k.Cell.Mail(ctx, mail.Out{})
+}
+
 // letter writes to someone who works here, in the company's language.
 func (h *HR) letter(d *hr.Do, key, lang string, l hr.Letter) error {
 	to := l.To.Mail
@@ -72,12 +80,11 @@ func (h *HR) work() {
 		for i := range m.Files {
 			m.Files[i].Data = m.Data[i]
 		}
-		err := k.Cell.Mail(ctx, mail.Out{To: []mail.Who{{Name: m.Name, Address: m.To}}, Subject: m.Subject, Text: m.Text, Files: m.Files, Auto: true})
-		if errors.Is(err, cell.ErrOff) {
-			k.Log.Info("no mail here, so this one was not sent", "subject", m.Subject)
+		if k.Cell.Post == nil {
+			k.Log.Info("there is no mail here, so this one stays unsent", "subject", m.Subject)
 			return nil
 		}
-		return err
+		return k.Cell.Mail(ctx, mail.Out{To: []mail.Who{{Name: m.Name, Address: m.To}}, Subject: m.Subject, Text: m.Text, Files: m.Files, Auto: true})
 	})
 	jobs.Handle(k.Jobs, "read-application", 1, 3, func(ctx context.Context, in byID) error { return h.read(ctx, in.ID) })
 	k.Jobs.Every("people", time.Minute, h.sync)
@@ -272,6 +279,11 @@ func (h *HR) tellPaper(d *hr.Do, x hr.Paper) error {
 	if err != nil {
 		return err
 	}
+	if p.Sub == "" {
+		if err := h.canMail(d.Ctx); err != nil {
+			return err
+		}
+	}
 	l := hr.Letter{To: p, Page: "/papers/" + x.ID, Button: hr.Text{DE: "Ansehen", EN: "Have a look"},
 		Subject: hr.Text{DE: "Für dich: " + x.Title, EN: "For you: " + x.Title},
 		Body:    hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\nda ist ein Dokument für dich: " + x.Title + ". Du kannst es hier lesen und behalten.", EN: "Hello " + hr.First(p.Name) + ",\n\nthere is a paper for you: " + x.Title + ". You can read and keep it here."}}
@@ -290,6 +302,9 @@ func (h *HR) tellPaper(d *hr.Do, x hr.Paper) error {
 func (h *HR) mailMonth(d *hr.Do, s hr.Settings, m hr.Month, note string) error {
 	if s.Adviser == "" {
 		return nil
+	}
+	if err := h.canMail(d.Ctx); err != nil {
+		return err
 	}
 	fs, lacks, err := d.PayrollFiles(m)
 	if err != nil {

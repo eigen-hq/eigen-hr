@@ -773,6 +773,9 @@ func (h *HR) jobs() {
 	add(h, op.Op{Name: "mailApplicant", Kind: op.Reach, Title: t("Bewerber geschrieben", "Wrote to an applicant"), Lasting: "Die Mail ist verschickt. The mail is out.",
 		About: "Mails an applicant: an invitation, a question, an offer or a no. A no is kind, thanks them and gives no reason that touches age, sex, origin, belief, disability or family."},
 		func(d *hr.Do, in letter) (hr.Remark, error) {
+			if err := h.canMail(d.Ctx); err != nil {
+				return hr.Remark{}, err
+			}
 			a, err := d.Applicant(in.ID)
 			if err != nil {
 				return hr.Remark{}, err

@@ -114,7 +114,7 @@ func (s *script) hear(q string) (string, map[string]any) {
 	}
 	today := s.clock()
 	switch {
-	case has("ich bin krank", "krankmelden", "bin krank", "am sick", "i'm sick"):
+	case has("bin ", "melde", " am ", "i'm ") && has("krank", "sick") && !has("wer ", "who "):
 		return "saySick", map[string]any{}
 	case has("wieder da", "wieder gesund", "am back"):
 		return "recovered", map[string]any{}

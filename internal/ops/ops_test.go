@@ -1,0 +1,334 @@
+package ops
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"mime/multipart"
+	"net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"strings"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"github.com/eigen-hq/eigen-hr/internal/hr"
+	"github.com/eigen-hq/eigen-kit/app"
+	"github.com/eigen-hq/eigen-kit/scan"
+	"github.com/eigen-hq/eigen-kit/store"
+	"github.com/eigen-hq/eigen-kit/who"
+)
+
+// The PDF reader is this program called with its own word.
+func TestMain(m *testing.M) {
+	if len(os.Args) > 1 && os.Args[1] == scan.Command {
+		if scan.Main(os.Stdin, os.Stdout) != nil {
+			os.Exit(1)
+		}
+		return
+	}
+	os.Exit(m.Run())
+}
+
+type shop struct {
+	*testing.T
+	k   *app.Kit
+	url string
+}
+
+func open(t *testing.T) *shop {
+	a := App(fstest.MapFS{"index.html": {Data: []byte("<html>")}}, "test")
+	ctx, cancel := context.WithCancel(context.Background())
+	k, err := app.New(ctx, a, slog.New(slog.DiscardHandler), true, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := a.Demo(who.With(ctx, who.App(who.Rule, "de")), k); err != nil {
+		t.Fatal(err)
+	}
+	go func() { _ = k.Jobs.Run(ctx) }()
+	s := httptest.NewServer(k.Handler())
+	t.Cleanup(func() { s.Close(); cancel(); _ = k.DB.Close() })
+	return &shop{t, k, s.URL}
+}
+
+// as calls an operation the way the page does, for one of the bakery.
+func (s *shop) as(user, op string, in any, out any) (status int, body string) {
+	s.Helper()
+	jar, _ := cookiejar.New(nil)
+	u, _ := url.Parse(s.url)
+	jar.SetCookies(u, []*http.Cookie{{Name: "as", Value: user, Path: "/"}})
+	raw, _ := json.Marshal(in)
+	r, _ := http.NewRequest("POST", s.url+"/api/"+op, bytes.NewReader(raw))
+	r.Header.Set("Content-Type", "application/json")
+	r.Header.Set("X-Lang", "de")
+	res, err := (&http.Client{Jar: jar}).Do(r)
+	if err != nil {
+		s.Fatal(err)
+	}
+	defer res.Body.Close()
+	b, _ := io.ReadAll(res.Body)
+	if out != nil {
+		if res.StatusCode != 200 {
+			s.Fatalf("%s %s: %d %s", user, op, res.StatusCode, b)
+		}
+		if err := json.Unmarshal(b, out); err != nil {
+			s.Fatalf("%s: %v in %s", op, err, b)
+		}
+	}
+	return res.StatusCode, string(b)
+}
+
+type m = map[string]any
+
+func (s *shop) id(name string) string {
+	var l struct{ People []struct{ ID, Name string } }
+	s.as("rita.sommer", "listStaff", m{}, &l)
+	for _, p := range l.People {
+		if p.Name == name {
+			return p.ID
+		}
+	}
+	s.Fatalf("nobody is called %s", name)
+	return ""
+}
+
+func TestWhoSeesWhat(t *testing.T) {
+	s := open(t)
+	tom, mia := s.id("Tom Brandt"), s.id("Mia Novak")
+	for _, c := range []struct {
+		user, op string
+		in       m
+		want     int
+	}{
+		{"tom.brandt", "getPerson", m{"person": mia}, 403},
+		{"tom.brandt", "getPerson", m{}, 200},
+		{"tom.brandt", "getDays", m{"person": mia}, 403},
+		{"tom.brandt", "getMonth", m{}, 403},
+		{"tom.brandt", "keepRules", m{"leave": 40}, 403},
+		{"tom.brandt", "setTerms", m{"person": tom, "pay": 900000}, 403},
+		{"tom.brandt", "openAccount", m{"person": mia}, 403},
+		{"lena.vogt", "getPerson", m{"person": mia}, 200},
+		{"lena.vogt", "getPerson", m{"person": s.id("Paul Winter")}, 403},
+		{"lena.vogt", "handOverMonth", m{"month": "2026-11"}, 403},
+		{"rita.sommer", "getPerson", m{"person": mia}, 200},
+	} {
+		if got, body := s.as(c.user, c.op, c.in, nil); got != c.want {
+			t.Errorf("%s %s: %d instead of %d: %.300s", c.user, c.op, got, c.want, body)
+		}
+	}
+	// Who leads someone sees no pay.
+	_, body := s.as("lena.vogt", "getPerson", m{"person": mia}, nil)
+	if strings.Contains(body, "268000") || strings.Contains(body, "DE02") {
+		t.Error("the lead sees pay")
+	}
+	if _, body = s.as("rita.sommer", "getPerson", m{"person": mia}, nil); !strings.Contains(body, "268000") {
+		t.Error("who looks after people does not see the pay")
+	}
+	// Someone sick is only away to colleagues.
+	if _, body = s.as("tom.brandt", "listAway", m{"from": "2026-01-01", "to": "2099-01-01"}, nil); strings.Contains(body, `"sick"`) {
+		t.Error("colleagues read who is sick")
+	}
+	// An open job is public, a draft and who applied are not.
+	if _, body = s.as("tom.brandt", "listJobs", m{}, nil); strings.Contains(body, "Paul zieht") || strings.Contains(body, "stages") {
+		t.Errorf("a colleague sees %s", body)
+	}
+	// The log is private too, and so is undoing.
+	s.as("rita.sommer", "setTerms", m{"person": mia, "pay": 299900}, &m{})
+	var log struct{ Acts []store.Entry }
+	s.as("rita.sommer", "listLog", m{}, &log)
+	if len(log.Acts) == 0 || log.Acts[0].Op != "setTerms" || log.Acts[0].Note != "Mia Novak" {
+		t.Fatalf("%+v", log.Acts)
+	}
+	act := log.Acts[0].ID
+	for _, op := range []string{"getAct", "undo"} {
+		if got, body := s.as("mia.novak", op, m{"act": act}, nil); got != 404 {
+			t.Errorf("%s: %d %s", op, got, body)
+		}
+	}
+	s.as("rita.sommer", "undo", m{"act": act}, &m{})
+	if _, body = s.as("rita.sommer", "getPerson", m{"person": mia}, nil); strings.Contains(body, "299900") {
+		t.Error("undo left the new pay")
+	}
+}
+
+func TestTalk(t *testing.T) {
+	s := open(t)
+	var talk struct {
+		Talk    struct{ ID int64 }
+		Running bool
+		Turns   []struct {
+			Role, Text string
+			Steps      []struct{ Op string }
+		}
+	}
+	s.as("tom.brandt", "say", m{"text": "Moin, ich bin leider krank"}, &talk)
+	for end := time.Now().Add(5 * time.Second); talk.Running && time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+		s.as("tom.brandt", "getTalk", m{"talk": talk.Talk.ID}, &talk)
+	}
+	last := talk.Turns[len(talk.Turns)-1]
+	if len(last.Steps) != 1 || last.Steps[0].Op != "saySick" || !strings.HasPrefix(last.Text, "Gute Besserung") {
+		t.Errorf("%+v", talk.Turns)
+	}
+	var today struct{ Sick *struct{ First string } }
+	s.as("tom.brandt", "getToday", m{}, &today)
+	if today.Sick == nil {
+		t.Error("he is not down as sick")
+	}
+}
+
+func TestStranger(t *testing.T) {
+	s := open(t)
+	get := func(path string) (int, string) {
+		res, err := http.Get(s.url + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		b, _ := io.ReadAll(res.Body)
+		return res.StatusCode, string(b)
+	}
+	if c, b := get("/join"); c != 200 || !strings.Contains(b, "/join/baecker") {
+		t.Fatalf("%d %s", c, b)
+	}
+	if c, b := get("/join/baecker"); c != 200 || !strings.Contains(b, "<h2>Das erwartet dich</h2>") || !strings.Contains(b, `"@type":"JobPosting"`) {
+		t.Fatalf("%d %s", c, b)
+	}
+	if c, _ := get("/join/verkaeufer"); c != 404 {
+		t.Error("a draft is public")
+	}
+	var form bytes.Buffer
+	w := multipart.NewWriter(&form)
+	for k, v := range map[string]string{"name": "Eva <b>Ernst</b>", "mail": "eva@post.example", "words": "Ich habe acht Jahre Erfahrung mit Sauerteig und fange gern früh an."} {
+		_ = w.WriteField(k, v)
+	}
+	f, _ := w.CreateFormFile("files", "lebenslauf.txt")
+	_, _ = f.Write([]byte("2015 bis 2018: Ausbildung zur Bäckerin in Potsdam"))
+	_ = w.Close()
+	res, err := http.Post(s.url+"/join/baecker", w.FormDataContentType(), &form)
+	if err != nil || res.StatusCode != 200 {
+		t.Fatal(res.StatusCode, err)
+	}
+	res.Body.Close()
+	var jobs struct{ Jobs []struct{ ID, Slug string } }
+	s.as("lena.vogt", "listJobs", m{}, &jobs)
+	type applicant struct {
+		ID, Name string
+		Files    []struct{ ID, Text string }
+		Read     []struct{ Need, Quote, From string }
+	}
+	var list struct{ Applicants []applicant }
+	find := func() applicant {
+		for _, j := range jobs.Jobs {
+			if j.Slug == "baecker" {
+				s.as("lena.vogt", "listApplicants", m{"job": j.ID}, &list)
+			}
+		}
+		for _, a := range list.Applicants {
+			if strings.HasPrefix(a.Name, "Eva") {
+				return a
+			}
+		}
+		t.Fatal("she is not there")
+		return applicant{}
+	}
+	a := find()
+	for end := time.Now().Add(20 * time.Second); len(a.Read) == 0 && time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
+		a = find()
+	}
+	if len(a.Read) != 3 || a.Read[1].Quote == "" || a.Read[1].From != "letter" {
+		t.Errorf("%+v", a.Read)
+	}
+	if c, b := s.as("tom.brandt", "getApplicant", m{"id": a.ID}, nil); c != 403 {
+		t.Error(c, b)
+	}
+	// Deleting her asks first in a talk, and leaves no word of her.
+	s.as("rita.sommer", "deleteApplicant", m{"id": a.ID}, &m{})
+	for _, q := range []string{`SELECT count(*) FROM kit_change WHERE before LIKE '%Ernst%' OR after LIKE '%Ernst%'`, `SELECT count(*) FROM kit_act WHERE note LIKE '%Ernst%'`, `SELECT count(*) FROM kit_file WHERE name = 'lebenslauf.txt'`} {
+		n, err := store.One[int](t.Context(), s.k.DB, q)
+		if err != nil || n != 0 {
+			t.Errorf("%d left, %v: %s", n, err, q)
+		}
+	}
+}
+
+func TestWelcome(t *testing.T) {
+	s := open(t)
+	nele := s.id("Nele Friedrich")
+	var paper struct {
+		ID    string
+		Lacks []string
+	}
+	s.as("rita.sommer", "draftContract", m{"person": nele}, &paper)
+	if len(paper.Lacks) != 0 {
+		t.Fatalf("%v", paper.Lacks)
+	}
+	s.as("rita.sommer", "sendPaper", m{"id": paper.ID}, &m{})
+	h := &HR{k: s.k, Clock: time.Now}
+	link := s.url + "/hello/" + h.key(nele)
+	get := func(u string) (int, string) {
+		res, err := http.Get(u)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		b, _ := io.ReadAll(res.Body)
+		return res.StatusCode, string(b)
+	}
+	if c, _ := get(link[:len(link)-1] + "x"); c != 404 {
+		t.Error("a guessed link opens")
+	}
+	c, b := get(link)
+	if c != 200 || !strings.Contains(b, "Willkommen, Nele") || !strings.Contains(b, "Ja, ich bin einverstanden") {
+		t.Fatalf("%d %s", c, b)
+	}
+	post := func(v url.Values) (int, string) {
+		res, err := http.PostForm(link, v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		b, _ := io.ReadAll(res.Body)
+		return res.StatusCode, string(b)
+	}
+	if c, b := post(url.Values{"facts": {"1"}, "iban": {"DE00 1234"}}); c != 200 || !strings.Contains(b, "Diese IBAN stimmt nicht.") {
+		t.Errorf("%d %s", c, b)
+	}
+	post(url.Values{"facts": {"1"}, "iban": {"DE02 1203 0000 0000 2020 51"}, "taxId": {"00000000000"}, "socialNo": {"00000000A000"}, "insurer": {"Beispielkasse"}})
+	if _, b := post(url.Values{"agree": {paper.ID}}); !strings.Contains(b, "Du hast zugesagt") || !strings.Contains(b, "Alles da, danke.") {
+		t.Errorf("%s", b)
+	}
+	var f struct {
+		Steps []struct{ Key, Done string }
+	}
+	s.as("rita.sommer", "getPerson", m{"person": nele}, &f)
+	for _, x := range f.Steps {
+		if (x.Key == "contract" || x.Key == "facts") && x.Done == "" {
+			t.Errorf("%s is still to do", x.Key)
+		}
+	}
+	// Once her account is there, the link closes.
+	s.as("rita.sommer", "openAccount", m{"person": nele}, &m{})
+	if err := Quiet(t.Context(), h, func(d *hr.Do) error {
+		_, err := d.KeepAccount(hr.Account{Sub: "s-nele", Username: "nele.friedrich", Name: "Nele Friedrich", Active: true})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if c, _ := get(link); c != 410 {
+		t.Errorf("the link still opens: %d", c)
+	}
+}
+
+func TestUsername(t *testing.T) {
+	for in, want := range map[string]string{"Lena Vögt": "lena.voegt", "José-Luis Çelik": "jose-luis.celik", "Ada": "ada", "Dr. Łukasz O'Neil": "dr.lukasz.oneil"} {
+		if got := Username(in); got != want {
+			t.Errorf("%s: %s", in, got)
+		}
+	}
+}

@@ -416,9 +416,15 @@ func (d *Do) ChangePerson(c Change) (Person, error) {
 	if c.PrivateInsured != nil {
 		f.PrivateInsured = *c.PrivateInsured
 	}
-	return p, d.exec(`INSERT INTO payfacts (person, iban, tax_id, social_no, insurer, private_insured, changed) VALUES (?, ?, ?, ?, ?, ?, ?)
+	if err := d.exec(`INSERT INTO payfacts (person, iban, tax_id, social_no, insurer, private_insured, changed) VALUES (?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (person) DO UPDATE SET iban = excluded.iban, tax_id = excluded.tax_id, social_no = excluded.social_no, insurer = excluded.insurer, private_insured = excluded.private_insured, changed = excluded.changed`,
-		p.ID, f.IBAN, f.TaxID, f.SocialNo, f.Insurer, f.PrivateInsured, d.stamp())
+		p.ID, f.IBAN, f.TaxID, f.SocialNo, f.Insurer, f.PrivateInsured, d.stamp()); err != nil {
+		return p, err
+	}
+	if f.IBAN == "" || f.TaxID == "" || f.SocialNo == "" || f.Insurer == "" {
+		return p, nil
+	}
+	return p, d.stepDone(p.ID, "facts", d.By.ID, "")
 }
 
 // moveStart moves the first day, and the first terms with it.
