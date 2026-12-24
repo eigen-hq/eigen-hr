@@ -27,6 +27,7 @@ import (
 type outbox struct {
 	got  chan mail.Mail
 	from string
+	in   *imapmemserver.User // the mail server's side of the mailboxes
 }
 
 func (o *outbox) NewSession(*smtp.Conn) (smtp.Session, error) { return &outbox{got: o.got}, nil }
@@ -69,7 +70,7 @@ func postOffice(s *shop) (put func(string), out *outbox) {
 	}, InsecureAuth: true, Caps: imap.CapSet{imap.CapIMAP4rev1: {}}})
 	il, _ := net.Listen("tcp", "127.0.0.1:0")
 	go func() { _ = is.Serve(il) }()
-	out = &outbox{got: make(chan mail.Mail, 20)}
+	out = &outbox{got: make(chan mail.Mail, 20), in: u}
 	ss := smtp.NewServer(out)
 	ss.Domain, ss.AllowInsecureAuth = "krume.example", true
 	sl, _ := net.Listen("tcp", "127.0.0.1:0")
@@ -313,7 +314,7 @@ func TestAnAnswerIsDrafted(t *testing.T) {
 
 func TestConnectingAMailbox(t *testing.T) {
 	s := open(t)
-	postOffice(s)
+	_, post := postOffice(s)
 	var asked []string
 	may, taken := true, ""
 	s.h.platform = func(_ context.Context, method, path string, in, _ any) error {
@@ -325,6 +326,8 @@ func TestConnectingAMailbox(t *testing.T) {
 			return fault.New(409, "taken", taken+" | x | y", taken+" | x | y")
 		case method == "PUT" && taken == "Eine Person":
 			return fault.New(404, "not-found", "Weg | x | y", "Gone | x | y")
+		case method == "PUT": // from now on the mail server shows it to the app
+			_ = post.in.Create("Shared Folders/bewerbung@krume.example/INBOX", nil)
 		}
 		return nil
 	}
