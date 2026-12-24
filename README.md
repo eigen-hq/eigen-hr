@@ -1,0 +1,91 @@
+# Eigen HR
+
+HR for companies that have nobody for it. Time off, sick notes, working time by project, contracts,
+applicants, coming and going. The app does the paperwork by itself and asks only where a person has
+to decide, with one recommendation and its reason.
+
+![Today: what waits for a person, and what is done already](docs/today.webp)
+
+The name is a working title. In the code it is only `hr`.
+
+## What it does
+
+- **The first day without typing.** Give it the list of your payroll office, an Excel table or a
+  photo, and every file is there. It asks only for what is missing.
+- **Leave settles itself.** A wish in nobody's way is agreed on at once and the lead is told. One in
+  the way comes with who is away then, and with days close by that work for everyone.
+- **Sick in two presses.** Leave days come back, the doctor's note is asked for on the right day, the
+  payroll office knows. Colleagues see that someone is away, never why.
+- **Working time without a clock.** It fills in the day the way it usually is; people say yes or
+  change it, and book on projects. It counts from their yes, and it says when a day breaks the law.
+- **Contracts and letters.** Drafted from the terms, agreed on with one press where the law allows
+  that, on paper where it does not.
+- **Applicants.** A page with your open jobs, and a mailbox such as jobs@ that it reads. It shows what
+  an application says to each thing the job needs, word for word. It gives no grades and no ranking
+  and turns nobody down: that is yours.
+- **Coming and going.** From the contract to the account, the first day, the reference and the last
+  payroll, each step on time.
+- **The law in time.** Who falls below the next minimum wage, whose leave is about to lapse, which
+  contract ends: it says so weeks before, and does it on a yes.
+- **The month for the payroll office.** Hours, leave and sick days, checked, as a table or as a file
+  for DATEV. It never works out pay itself.
+- **Forgets.** Applications, times and files go when the law says so ([docs/law.md](docs/law.md)).
+
+What a person can do on a page, their own assistant can do over MCP, and an app over HTTP
+(`POST /api/<operation>`, described at `/api/openapi.json`): there is one list of operations behind all
+three. Everyone sees what is theirs; who leads a team sees no pay; an admin of the server is not HR.
+
+It knows German employment law and speaks German and English.
+
+## Try it
+
+```
+docker run --rm -p 8080:8080 ghcr.io/eigen-hq/eigen-hr demo
+```
+
+Then open http://localhost:8080: a made-up bakery with fourteen people and a year behind it. The
+picture at the top right changes who you are. Nothing is sent. `demo -empty` starts with the people
+and nothing else, as on the first day. With a model of your own it also talks, reads and drafts:
+
+```
+docker run --rm -p 8080:8080 -e MODEL_URL=https://…/v1 -e MODEL_KEY=… -e MODEL_DEFAULT=… \
+  ghcr.io/eigen-hq/eigen-hr demo
+```
+
+Without a model everything runs that a rule can do, which is most of it.
+
+## Run it
+
+It is made for a cell of [eigen-platform](https://github.com/eigen-hq/eigen-platform), which brings
+sign-in, people, accounts and computers, the model, mailboxes, backups and updates;
+[`cell.yaml`](cell.yaml) says how. Nothing of that is built in here a second time. Anywhere else it
+needs an OpenID Connect provider; the variables are the ones in `cell.yaml`.
+
+One program with the page inside, about 45 MB of memory at rest, one SQLite file and the papers in
+`/data`.
+
+## Work on it
+
+```
+make setup     # once
+make demo      # http://localhost:8080, the made-up bakery
+make dev       # the same, the page rebuilt as you type: http://localhost:5230
+make check     # everything but the browser, half a minute
+make e2e       # the ways people take, and every page in both tones, in a browser
+```
+
+| Folder | What is in it |
+|---|---|
+| `internal/law` | Employment law as rules: leave, working time, sickness, notice, how long to keep what |
+| `internal/hr` | People, time off, times, papers, applicants, and what waits for whom |
+| `internal/ops` | The operations, the agent, mail, the public pages for applicants, the example |
+| `internal/roster`, `dayplan`, `payroll`, `civil` | Reading a list of staff; what a day probably was; the files for the payroll; days without a clock |
+| `web` | Its pages, in Svelte 5 with the building blocks of [eigen-ui](https://github.com/eigen-hq/eigen-ui) |
+| `kit` | What every app of this kind needs, a copy from [eigen-crm](https://github.com/eigen-hq/eigen-crm); never changed here |
+
+To release, raise `version` in `package.json` and `cell.yaml` and merge to `main`: the workflow puts
+out the image for amd64 and arm64.
+
+## License
+
+[AGPL-3.0](LICENSE). The licenses of everything inside the image are in its `/notices`.

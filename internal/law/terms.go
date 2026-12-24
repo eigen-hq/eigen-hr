@@ -5,7 +5,7 @@
 //
 // Checked against the law as of December 2026. The reform of the working time
 // act, sick notes from day one and fixed terms in text form are only plans
-// (docs/recht.md says what to change once they pass).
+// (docs/law.md says what to change once they pass).
 package law
 
 import (
