@@ -1,0 +1,69 @@
+/* What only this app's pages share. */
+:root {
+  /* A picture's light: from the look's first color into its second, plain when the look is calm. */
+  --light: var(--viz);
+}
+:root[data-lv] {
+  --light: linear-gradient(90deg in oklch, var(--g1), var(--g2));
+}
+/* What waits beside how things are. */
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: var(--s3);
+  align-items: start;
+}
+@media (max-width: 1080px) {
+  .cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+}
+.says {
+  color: var(--t2);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.headrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+.empty {
+  color: var(--mute);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--h-m);
+  padding: 4px 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--field);
+  font-size: var(--t-sm);
+  font-weight: 500;
+  transition: background var(--d1) var(--ease);
+}
+button.chip:hover,
+a.chip:hover {
+  background: var(--tint2);
+}
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.45;
+}
+.check input {
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--ink);
+}

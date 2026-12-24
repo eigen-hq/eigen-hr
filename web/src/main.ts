@@ -4,6 +4,7 @@ import "@cell/ui/tokens.css";
 import "@cell/ui/base.css";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@cell/app/app.css";
+import "./hr.css";
 import { mount } from "svelte";
 import App from "./App.svelte";
 

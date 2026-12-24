@@ -1,0 +1,171 @@
+<script lang="ts">
+  // A paper as a paper: to read, to change while it is a draft, to hand
+  // over, and to say yes to.
+  import Icon from "@cell/ui/Icon.svelte";
+  import { data, day, Doing, fileURL, first, go, list, t, talk, tell, type Me } from "@cell/app";
+  import Fault from "@cell/app/Fault.svelte";
+  import Prose from "@cell/app/Prose.svelte";
+  import { api, type Paper } from "../api.ts";
+  import { missing, papers } from "../words.ts";
+  let { me, id }: { me: Me; id: string } = $props();
+  const paper = data(() => api.getPaper({ id }), ["papers"]);
+  const staff = data(() => api.listStaff({}), ["people"]);
+  const p = $derived(paper.value);
+  const who = $derived(staff.value?.people.find((x) => x.id === p?.person));
+  const mine = $derived(p?.person === me.more.id), hr = $derived(!!me.more.hr);
+  const name = $derived(who?.name ?? ""), contract = $derived(p?.kind === "contract" || p?.kind === "change");
+  let lacks = $state.raw<string[]>([]);
+  // A draft knows what it still lacks only when it is drawn up; ask once.
+  $effect(() => {
+    if (hr && p?.state === "draft" && p.kind === "contract") void api.getPerson({ person: p.person }).then((f) => (lacks = f.missing.filter((m) => ["address", "title", "pay", "terms", "start", "born"].includes(m)))).catch(() => {});
+  });
+  let editing = $state(false), words = $state(""), title = $state("");
+  const doing = new Doing();
+  const save = () => doing.do(async () => (paper.set(await api.keepPaper({ id, title, words })), (editing = false), tell(t("Gespeichert.", "Saved."), { undo: true })), true);
+  const run = (f: () => Promise<Paper>, says: string) => doing.do(async () => (await f(), tell(says), paper.again()), true);
+  const again = () => doing.do(async () => go("/papers/" + (await api.draftContract({ person: p!.person })).id, true), true);
+  const says = $derived(
+    !p ? "" : p.state === "draft" ? (p.words ? t("Entwurf", "Draft") : "") : p.state === "sent" ? t(`Geschickt ${day(p.sent!)}`, `Sent ${day(p.sent!)}`) : contract ? t(`Gilt seit ${day(p.agreed || p.made)}`, `Holds since ${day(p.agreed || p.made)}`) : t(`Vom ${day(p.sent || p.made)}`, `From ${day(p.sent || p.made)}`),
+  );
+</script>
+
+<div class="page">
+  {#if paper.fault}<Fault fault={paper.fault} again={paper.again} />
+  {:else if !p}<div class="wait tall"></div>
+  {:else}
+    <header class="head">
+      <p class="eyebrow">{#if name}<a class="lk" href={mine && !hr ? "/me" : `/people/${p.person}`}>{mine ? t("Meine Akte", "My file") : name}</a>, {/if}{t(papers[p.kind]?.de ?? "", papers[p.kind]?.en ?? "")}</p>
+      <h1 class="headline long">{p.title}</h1>
+      <p class="lead">{says}</p>
+    </header>
+    <div class="cols">
+      <article class="sheetp">
+        {#if editing}
+          <div class="stack">
+            <label class="field"><span>{t("Titel", "Title")}</span><input bind:value={title} /></label>
+            <label class="field"><span>{t("Text", "Text")}</span><textarea class="long" bind:value={words}></textarea></label>
+          </div>
+        {:else if p.words}<Prose text={p.words} />
+        {:else if p.file}<p class="mute">{t("Diese Datei wurde abgelegt.", "This file was put here.")}</p>{/if}
+      </article>
+      <div class="stack side">
+        {#if doing.fault}<section class="card"><Fault fault={doing.fault} small /></section>{/if}
+        {#if editing}
+          <section class="card need"><div class="acts"><button class="b p l" disabled={doing.now} onclick={save}>{t("Speichern", "Save")}</button><button class="b q l" onclick={() => (editing = false)}>{t("Abbrechen", "Cancel")}</button></div></section>
+        {:else if p.state === "draft" && hr}
+          <section class="card need">
+            {#if lacks.length}
+              <p class="t-title">{t("Etwas fehlt noch", "Something is still missing")}</p>
+              <p class="says">{t(`Im Vertrag ist Platz gelassen für: ${list(lacks.map((k) => missing[k]?.de ?? k))}. Trag es in der Akte ein, dann fülle ich ihn neu aus.`, `The contract leaves room for: ${list(lacks.map((k) => missing[k]?.en ?? k))}. Enter it in the file and I fill it in again.`)}</p>
+              <div class="acts"><a class="b p l" href="/people/{p.person}">{t("Zur Akte", "To the file")}</a><button class="b l" disabled={doing.now} onclick={again}>{t("Neu ausfüllen", "Fill in again")}</button></div>
+            {:else}
+              <p class="t-title">{p.onPaper ? t("Diesen Vertrag unterschreibt ihr von Hand", "This contract you both sign by hand") : contract ? t("Bereit zum Schicken", "Ready to send") : t("Soll es raus?", "Shall it go out?")}</p>
+              <p class="says">
+                {#if p.onPaper}{t("Er ist befristet. Das gilt nur, wenn beide ihn vor dem ersten Tag auf Papier unterschreiben. Druck ihn zweimal aus.", "It has an end. That only holds when both sign it on paper before the first day. Print it twice.")}
+                {:else if contract}{t(`${first(name)} liest ihn hier und stimmt mit einem Klick zu. Für einen Vertrag ohne Ende genügt das.`, `${first(name)} reads it here and agrees with one press. For a contract without an end that is enough.`)}
+                {:else if p.kind === "reference"}{t(`Lies es in Ruhe durch. Ein Zeugnis gehört am Ende auf euer Briefpapier, mit Unterschrift.`, `Read it through calmly. In the end a reference belongs on your letterhead, signed.`)}
+                {:else}{t(`${first(name)} bekommt eine Mail und liest es hier.`, `${first(name)} gets a mail and reads it here.`)}{/if}
+              </p>
+              <div class="acts">
+                {#if p.onPaper || p.kind === "reference"}<button class="b p l" onclick={() => print()}>{t("Drucken", "Print")}</button>
+                  <button class="b l" disabled={doing.now} onclick={() => run(() => api.sendPaper({ id }), t("Ist unterwegs.", "On its way."))}>{t(`Vorab an ${first(name)}`, `To ${first(name)} ahead`)}</button>
+                {:else}<button class="b p l" disabled={doing.now} onclick={() => run(() => api.sendPaper({ id }), t("Ist unterwegs.", "On its way."))}><Icon name="mail" size={14} />{t(`An ${first(name)} schicken`, `Send to ${first(name)}`)}</button>{/if}
+              </div>
+            {/if}
+          </section>
+          <section class="card"><div class="acts">
+            <button class="b l" onclick={() => ((words = p!.words ?? ""), (title = p!.title), (editing = true))}><Icon name="write" size={14} />{t("Selbst ändern", "Change it yourself")}</button>
+            <button class="b l" onclick={() => talk.begin({ ref: `paper/${id}`, label: p!.title })}><Icon name="ai" size={14} />{t("Ändern lassen", "Have it changed")}</button>
+          </div></section>
+        {:else if p.state === "sent" && mine && contract && !p.onPaper}
+          <section class="card need">
+            <p class="t-title">{t("Passt das für dich?", "Is that right for you?")}</p>
+            <p class="says">{t("Lies in Ruhe. Mit deinem Ja gilt der Vertrag, für beide Seiten. Wenn etwas nicht stimmt, sag vorher Bescheid.", "Take your time to read. With your yes the contract holds, for both sides. If something is wrong, say so first.")}</p>
+            <div class="acts"><button class="b p l" disabled={doing.now} onclick={() => run(() => api.agreePaper({ id }), t("Danke. Schön, dass du dabei bist!", "Thank you. Good to have you with us!"))}>{t("Ich stimme zu", "I agree")}</button></div>
+          </section>
+        {:else if p.state === "sent" && hr && contract}
+          <section class="card" class:need={p.onPaper}>
+            <p class="t-title">{p.onPaper ? t("Haben beide unterschrieben?", "Have both signed?") : t(`Wartet auf ${first(name)}`, `Waiting for ${first(name)}`)}</p>
+            <p class="says">{p.onPaper ? t("Beide Unterschriften auf demselben Papier, vor dem ersten Tag. Heb das Original auf.", "Both signatures on the same paper, before the first day. Keep the original.") : t("Sobald die Zustimmung da ist, sage ich dir Bescheid.", "I will tell you as soon as the yes is there.")}</p>
+            {#if p.onPaper}<div class="acts"><button class="b p l" disabled={doing.now} onclick={() => run(() => api.agreePaper({ id }), t("Abgelegt.", "Filed."))}>{t("Ja, von beiden", "Yes, by both")}</button></div>{/if}
+          </section>
+        {:else if contract && p.state === "agreed"}
+          <section class="card"><p class="done"><Icon name="check" size={16} />{t("Alle sind sich einig. Der Vertrag gilt.", "Everyone agrees. The contract holds.")}</p></section>
+        {/if}
+        <section class="card"><div class="acts">
+          <button class="b l" onclick={() => print()}>{t("Drucken oder als PDF sichern", "Print, or save as PDF")}</button>
+          {#if p.file}<a class="b l" href={fileURL(+p.file)} target="_blank" rel="noreferrer"><Icon name="open" size={14} />{t("Datei öffnen", "Open the file")}</a>{/if}
+        </div>
+        {#if hr && !p.seen}<p class="says small gap">{t(`${first(name)} sieht dieses Dokument nicht.`, `${first(name)} does not see this paper.`)}</p>{/if}</section>
+      </div>
+    </div>
+  {/if}
+</div>
+
+<style>
+  .tall {
+    height: 620px;
+  }
+  .sheetp {
+    min-width: 0;
+    padding: clamp(24px, 6cqi, 72px);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    box-shadow: var(--shadow-lg);
+    font-size: 15px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+  .sheetp :global(p + p) {
+    margin-top: 0.9em;
+  }
+  .sheetp :global(:is(ul, ol)) {
+    margin: 0.7em 0;
+    padding-left: 1.3em;
+    list-style: disc;
+  }
+  .long {
+    min-height: 60vh;
+    font-size: var(--t-body);
+  }
+  .side {
+    position: sticky;
+    top: 76px;
+  }
+  .side .says {
+    margin: 8px 0 16px;
+  }
+  .side .gap {
+    margin: 14px 0 0;
+  }
+  .done {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 500;
+  }
+  .done :global(svg) {
+    color: var(--ok);
+  }
+  @media (max-width: 1080px) {
+    .side {
+      position: static;
+      order: -1;
+    }
+  }
+  @media print {
+    .side,
+    .head {
+      display: none;
+    }
+    .sheetp {
+      padding: 0;
+      box-shadow: none;
+      background: none;
+      color: #000;
+    }
+    .cols {
+      display: block;
+    }
+  }
+</style>

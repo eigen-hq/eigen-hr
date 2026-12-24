@@ -1,0 +1,216 @@
+<script lang="ts">
+  // The day at a glance: what waits for this person, their own day, their
+  // leave, and who is not here.
+  import Icon from "@cell/ui/Icon.svelte";
+  import { data, day, daysTo, Doing, first, t, tell, type Data, type Me } from "@cell/app";
+  import Avatar from "@cell/app/Avatar.svelte";
+  import Empty from "@cell/app/Empty.svelte";
+  import Fault from "@cell/app/Fault.svelte";
+  import Proposal from "@cell/app/Proposal.svelte";
+  import type { Proposal as P } from "@cell/app";
+  import { call } from "@cell/app";
+  import { api, type Today } from "../api.ts";
+  import Beads from "../parts/Beads.svelte";
+  import DayBar, { axis } from "../parts/DayBar.svelte";
+  import DaySheet from "../parts/DaySheet.svelte";
+  import LeaveSheet from "../parts/LeaveSheet.svelte";
+  import SickSheet from "../parts/SickSheet.svelte";
+  import Waiting from "../parts/Waiting.svelte";
+  import { account, clock, days, dayName, hours, kind, longDay, span } from "../words.ts";
+
+  let { me, today }: { me: Me; today: Data<Today> } = $props();
+  const v = $derived(today.value);
+  const made = data(async () => (await call<{ proposals: P[] }>("listProposals", { state: "open" })).proposals.filter((p) => !p.talk), ["proposal"]);
+  let sheet = $state<"sick" | "leave" | "day">();
+  const doing = new Doing();
+
+  let tick = $state(new Date());
+  $effect(() => {
+    const i = setInterval(() => (tick = new Date()), 30e3);
+    return () => clearInterval(i);
+  });
+  const now = $derived(tick.getHours() * 60 + tick.getMinutes());
+  const hello = $derived(now < 5 * 60 ? t("Hallo", "Hello") : now < 11 * 60 ? t("Guten Morgen", "Good morning") : now < 18 * 60 ? t("Hallo", "Hello") : t("Guten Abend", "Good evening"));
+  const n = $derived((v?.waits.length ?? 0) + (made.value?.length ?? 0));
+  const words = [t("Nichts", "Nothing"), t("Eine Sache", "One thing"), t("Zwei Dinge", "Two things"), t("Drei Dinge", "Three things"), t("Vier Dinge", "Four things"), t("Fünf Dinge", "Five things"), t("Sechs Dinge", "Six things")];
+  const says = $derived(
+    v?.sick ? t("Gute Besserung.", "Get well soon.") : !n ? t("Hier wartet nichts auf dich.", "Nothing is waiting for you.") : `${words[n] ?? t(`${n} Dinge`, `${n} things`)} ${n === 1 ? t("wartet auf dich.", "is waiting for you.") : t("warten auf dich.", "are waiting for you.")}`,
+  );
+
+  const d = $derived(v?.day);
+  const work = $derived(d?.work.length ? d.work : (d?.proposed?.work ?? []));
+  const running = $derived(!!d?.running);
+  const shown = $derived(running && work.length ? [...work.slice(0, -1), { from: work.at(-1)!.from, to: Math.max(now, work.at(-1)!.from) }] : work);
+  const sofar = $derived(shown.reduce((a, s) => a + s.to - s.from, 0) - (d?.break ?? 0));
+  const over = $derived(!!d?.proposed?.work.length && now >= d.proposed.work.at(-1)!.to - 15);
+  const run = (f: () => Promise<unknown>, says?: string) => doing.do(async () => (await f(), says && tell(says, { undo: true }), today.again()));
+  const right = () => run(() => api.tellDay({ day: d!.day, work: d!.proposed!.work, break: d!.proposed!.break, lines: d!.proposed!.lines.map((l) => ({ project: l.project, minutes: l.minutes, note: l.note || undefined })) }), t("Danke, der Tag zählt.", "Thank you, the day counts."));
+</script>
+
+<div class="page">
+  <header class="head">
+    <p class="eyebrow">{new Intl.DateTimeFormat(t("de-DE", "en-GB"), { weekday: "long", day: "numeric", month: "long" }).format(tick)}</p>
+    <h1 class="headline">{hello}, {first(me.person.name)}. {v ? says : ""}</h1>
+  </header>
+
+  {#if today.fault}<Fault fault={today.fault} again={today.again} />
+  {:else if !v}<div class="cols"><div class="wait tall"></div><div class="wait tall"></div></div>
+  {:else}
+    <div class="cols">
+      <div class="stack">
+        {#each made.value ?? [] as p (p.id)}<section class="card ready"><Proposal {p} again={() => (made.again(), today.again())} /></section>{/each}
+        {#if v.waits.length}<Waiting waits={v.waits} again={today.again} />{/if}
+        {#if !n && !v.sick}
+          <section class="card"><Empty mood="happy" title={t("Alles erledigt", "All done")} text={t("Wenn etwas eine Entscheidung braucht, steht es hier, mit einer Empfehlung dazu.", "When something needs a decision, it stands here with a recommendation.")} /></section>
+        {/if}
+        {#if v.did.length}
+          <section class="card">
+            <h2 class="ct"><Icon name="ai" />{t("Schon für dich erledigt", "Already done for you")}</h2>
+            <ul class="did">{#each v.did.slice(0, 5) as x, i (i)}<li><Icon name="check" size={14} /><span>{x.words}</span><small>{day(x.at)}</small></li>{/each}</ul>
+          </section>
+        {/if}
+      </div>
+
+      <div class="stack">
+        {#if d}
+          <section class="card">
+            <h2 class="ct"><Icon name="clock" />{t("Dein Tag", "Your day")}<a class="lk end" href="/time">{t("Zur Woche", "To the week")}</a></h2>
+            {#if v.sick}
+              <p class="t-title">{t("Du bist krank gemeldet", "You are reported ill")}</p>
+              <p class="says">
+                {t(`Seit ${day(v.sick.first)}.`, `Since ${day(v.sick.first)}.`)}
+                {#if v.sick.doctorTo}{t(`Krankgeschrieben bis ${longDay(v.sick.doctorTo)}.`, `Signed off until ${longDay(v.sick.doctorTo)}.`)}
+                {:else if v.sick.doctorBy}{t(`Eine Krankschreibung brauchst du erst ab ${longDay(v.sick.doctorBy)}.`, `You need a doctor's note only from ${longDay(v.sick.doctorBy)}.`)}{/if}
+              </p>
+              <div class="acts"><button class="b p l" disabled={doing.now} onclick={() => run(() => api.recovered({}), t("Schön, dass du wieder da bist.", "Good to have you back."))}>{t("Ich bin wieder da", "I am back")}</button></div>
+            {:else if d.away}
+              <p class="t-title">{kind(d.away)}</p>
+              <p class="says">{v.next ? t(`Bis ${longDay(v.next.last || v.next.first)}. Genieß es, hier läuft alles weiter.`, `Until ${longDay(v.next.last || v.next.first)}. Enjoy it, everything goes on here.`) : t("Hier läuft alles weiter.", "Everything goes on here.")}</p>
+            {:else if d.state === "free" && !d.work.length}
+              <p class="t-title">{d.holiday || t("Heute hast du frei", "You are off today")}</p>
+              <p class="says">{t("Falls du trotzdem arbeitest, sag mir kurz Bescheid.", "Should you work anyway, just tell me.")}</p>
+              <div class="acts"><button class="b l" disabled={doing.now} onclick={() => run(() => api.startWork({}))}>{t("Ich fange doch an", "I am starting anyway")}</button></div>
+            {:else}
+              <p class="t-num">{d.work.length ? hours(running ? sofar : d.minutes) : over ? hours(shown.reduce((a, s) => a + s.to - s.from, 0)) : `${clock(work[0]?.from ?? 540)} ${t("Uhr", "")}`}</p>
+              <p class="says sub">
+                {#if running}{t(`Du arbeitest seit ${clock(work.at(-1)!.from)} Uhr.`, `Working since ${clock(work.at(-1)!.from)}.`)}
+                {:else if d.work.length}{d.confirmed ? t("Steht so im Buch.", "It is on the books.") : t("Heute gearbeitet.", "Worked today.")}
+                {:else if over}{t("So sieht dein Tag sonst aus. Stimmt das für heute?", "That is how your day usually looks. Is that right for today?")}
+                {:else}{t("So fängst du sonst an.", "That is when you usually start.")}{/if}
+              </p>
+              <DayBar work={shown} idea={!d.work.length} {running} {now} range={axis([...shown, { from: Math.min(now, 1200), to: Math.min(now, 1380) }])} ticks height={18} />
+              <div class="acts">
+                {#if running}
+                  <button class="b p l" disabled={doing.now} onclick={() => run(() => api.stopWork({}), t("Schönen Feierabend!", "Enjoy your evening!"))}><Icon name="stop" size={14} />{t("Feierabend", "Done for today")}</button>
+                {:else if !d.work.length && over}
+                  <button class="b p l" disabled={doing.now} onclick={right}><Icon name="check" size={14} />{t("Stimmt so", "That is right")}</button>
+                {:else if !d.confirmed}
+                  <button class="b p l" disabled={doing.now} onclick={() => run(() => api.startWork({}))}>{d.work.length ? t("Weiter geht es", "Back to work") : t("Ich fange an", "I am starting")}</button>
+                {/if}
+                <button class="b l" onclick={() => (sheet = "day")}>{d.work.length ? t("Ändern", "Change") : t("War anders", "It was different")}</button>
+              </div>
+            {/if}
+            <hr />
+            <dl class="nums">
+              <div><dt>{t("Dein Zeitkonto", "Your time account")}</dt><dd>{account(v.balance)}</dd></div>
+              <div><dt>{v.next ? t("Als Nächstes frei", "Off next") : t("Noch nichts geplant", "Nothing planned yet")}</dt><dd>{v.next ? span(v.next.first, v.next.last) : "–"}{#if v.next?.state === "asked"}<small> {t("angefragt", "asked for")}</small>{/if}</dd></div>
+            </dl>
+          </section>
+
+          <section class="card">
+            <h2 class="ct"><Icon name="sun" />{t(`Dein Urlaub ${v.leave.year}`, `Your leave in ${v.leave.year}`)}<span class="end">{days(Math.max(0, v.leave.left))} {t("übrig", "left")}</span></h2>
+            <Beads y={v.leave} />
+            <div class="acts gap">
+              <button class="b l" onclick={() => (sheet = "leave")}>{t("Frei nehmen", "Take time off")}</button>
+              {#if !v.sick}<button class="b l" onclick={() => (sheet = "sick")}>{t("Ich bin krank", "I am ill")}</button>{/if}
+            </div>
+          </section>
+        {:else if v.new}
+          <section class="card"><p class="t-title">{t("Willkommen!", "Welcome!")}</p><p class="says">{t("Dein erster Tag und deine Stunden sind noch nicht eingetragen. Sobald das jemand erledigt hat, siehst du hier deinen Urlaub und deine Zeiten.", "Your first day and hours are not entered yet. Once someone has done that, you see your leave and your times here.")}</p></section>
+        {/if}
+
+        {#if v.away.length || v.coming.length || v.years.length}
+          <section class="card">
+            <h2 class="ct"><Icon name="team" />{t("Im Haus", "Around here")}<a class="lk end" href="/team">{t("Wer ist da", "Who is here")}</a></h2>
+            <ul class="folk">
+              {#each v.years as p (p.id)}<li><Avatar name={p.name} /><span><b>{p.name}</b><small>{t(`Heute ${p.years} ${p.years === 1 ? "Jahr" : "Jahre"} dabei`, `${p.years} ${p.years === 1 ? "year" : "years"} here today`)}</small></span></li>{/each}
+              {#each v.coming as p (p.id)}<li><Avatar name={p.name} /><span><b>{p.name}</b><small>{t(`Fängt ${daysTo(p.day!) < 7 && daysTo(p.day!) > 1 ? "am " + dayName(p.day!) : daysTo(p.day!) > 1 ? "am " + longDay(p.day!) : day(p.day!)} an`, `Starts ${daysTo(p.day!) > 1 ? "on " : ""}${day(p.day!)}`)}</small></span></li>{/each}
+              {#each v.away.slice(0, 6) as p (p.id)}<li><Avatar name={p.name} /><span><b>{p.name}</b><small>{daysTo(p.day!) === 0 ? t("Heute nicht da", "Not here today") : t(`Nicht da bis ${longDay(p.day!)}`, `Away until ${longDay(p.day!)}`)}</small></span></li>{/each}
+            </ul>
+          </section>
+        {/if}
+      </div>
+    </div>
+  {/if}
+</div>
+
+{#if sheet === "sick"}<SickSheet onclose={() => (sheet = undefined)} ondone={today.again} />
+{:else if sheet === "leave"}<LeaveSheet me={me.more.id} onclose={() => (sheet = undefined)} ondone={today.again} />
+{:else if sheet === "day" && d}<DaySheet day={d} onclose={() => (sheet = undefined)} ondone={today.again} />{/if}
+
+<style>
+  .tall {
+    height: 320px;
+  }
+  .did {
+    display: grid;
+    gap: 10px;
+  }
+  .did li {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .did :global(svg) {
+    align-self: center;
+    color: var(--ok);
+  }
+  .did span {
+    flex: 1;
+    min-width: 0;
+  }
+  small {
+    color: var(--mute);
+    font-size: var(--t-cap);
+  }
+  .sub {
+    margin: 6px 0 18px;
+  }
+  .says + .acts,
+  .gap {
+    margin-top: 16px;
+  }
+  hr {
+    margin: 20px 0 16px;
+    border: 0;
+    border-top: 1px solid var(--field);
+  }
+  .nums {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  dt {
+    color: var(--t2);
+    font-size: var(--t-sm);
+  }
+  dd {
+    margin-top: 2px;
+    font-size: var(--t-lead);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .folk {
+    display: grid;
+    gap: 14px;
+  }
+  .folk li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .folk span {
+    display: grid;
+    min-width: 0;
+  }
+</style>

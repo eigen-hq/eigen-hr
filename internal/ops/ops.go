@@ -833,6 +833,20 @@ func (h *HR) month() {
 	add(h, op.Op{Name: "getMonth", Kind: op.Read, Title: t("Lohnmonat ansehen", "See a payroll month"),
 		About: "What a month means for the payroll: per person hours, leave, sickness with and without pay, night, Sunday and holiday hours; news (who came, left, has other terms or another bank account); what is still open; one-off payments; and who changed after it was handed over (late)."},
 		func(d *hr.Do, in month) (hr.Month, error) { return d.Month(first(in.Month)) })
+	type monthFiles struct {
+		Files []hr.PayrollFile `json:"files" jsonschema:"data is base64"`
+		Lacks []string         `json:"lacks" jsonschema:"what the DATEV file still needs: adviser, client, hours"`
+	}
+	add(h, op.Op{Name: "getMonthFiles", Kind: op.Read, Title: t("Dateien für den Lohn", "Files for the payroll"), Closed: "Die Dateien lädt ein Mensch herunter. A person downloads the files.",
+		About: "The files of a month as they go to who runs the payroll."},
+		func(d *hr.Do, in month) (out monthFiles, err error) {
+			m, err := d.Month(first(in.Month))
+			if err != nil {
+				return out, err
+			}
+			out.Files, out.Lacks, err = d.PayrollFiles(m)
+			return out, err
+		})
 	type extra struct {
 		ID      string `json:"id,omitempty"`
 		Person  string `json:"person"`

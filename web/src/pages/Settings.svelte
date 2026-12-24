@@ -1,0 +1,175 @@
+<script lang="ts">
+  // The company's own rules. Every one works without anyone choosing it, so
+  // each says what it does and can be left alone.
+  import Icon from "@cell/ui/Icon.svelte";
+  import { data, Doing, t, tell, type Me } from "@cell/app";
+  import Avatar from "@cell/app/Avatar.svelte";
+  import Fault from "@cell/app/Fault.svelte";
+  import Log from "@cell/app/Log.svelte";
+  import Look from "@cell/app/Look.svelte";
+  import { api, type Rules } from "../api.ts";
+  import { dayName, longDay, regions } from "../words.ts";
+  let { me }: { me: Me } = $props();
+  const may = $derived(!!me.more.hr || me.person.admin);
+  const rules = data(async () => (may ? api.getRules({}) : undefined), ["settings", "freedays"]);
+  const staff = data(() => api.listStaff({}), ["people"]);
+  const s = $derived(rules.value?.settings);
+  const here = $derived(staff.value?.people.filter((p) => p.stage === "here" && p.mail) ?? []);
+  const doing = new Doing();
+  type Change = Parameters<typeof api.keepRules>[0];
+  const keep = (c: Change) => doing.do(async () => (rules.set(await api.keepRules(c)), tell(t("Gilt ab jetzt.", "Holds from now on."), { undo: true })));
+  const set = (k: keyof Rules["settings"]) => (e: Event) => {
+    const v = (e.currentTarget as HTMLInputElement).value.trim();
+    if (v !== String(s?.[k] ?? "")) void keep({ [k]: v } as Change);
+  };
+  const datev = (k: keyof Rules["settings"]["datev"]) => (e: Event) => {
+    const v = (e.currentTarget as HTMLInputElement).value.trim();
+    if (v !== s?.datev[k]) void keep({ datev: { ...s!.datev, [k]: v } });
+  };
+  let free = $state(""), what = $state("");
+  const add = () => doing.do(async () => (rules.set(await api.keepFreeDay({ day: free, name: what.trim() || undefined, share: 1 })), (free = what = "")));
+  const own = $derived(rules.value?.free ?? []);
+  // The place one came for, once it is there.
+  $effect(() => {
+    if (s && location.hash) document.querySelector(location.hash)?.scrollIntoView({ block: "start" });
+  });
+  const types: [keyof Rules["settings"]["datev"], string][] = [["hours", t("Lohnart Stunden", "Wage type hours")], ["extra", t("Lohnart Mehrarbeit", "Wage type overtime")], ["night", t("Lohnart Nacht", "Wage type night")], ["sunday", t("Lohnart Sonntag", "Wage type Sunday")], ["holiday", t("Lohnart Feiertag", "Wage type holiday")]];
+</script>
+
+<div class="page">
+  <header class="head"><h1 class="headline">{may ? t("So arbeitet ihr.", "How you work.") : t("Einstellungen", "Settings")}</h1>{#if may}<p class="lead">{t("Alles hier funktioniert auch, ohne dass du etwas änderst. Was du änderst, gilt sofort.", "Everything here works without you changing anything. What you change holds at once.")}</p>{/if}</header>
+  {#if rules.fault}<Fault fault={rules.fault} again={rules.again} />{/if}
+  <div class="grid2">
+    {#if may && s}
+      <section class="card" id="company">
+        <h2 class="ct"><Icon name="home" />{t("Eure Firma", "Your company")}</h2>
+        <div class="stack">
+          <label class="field"><span>{t("Name, wie er im Vertrag steht", "Name as it stands in a contract")}</span><input value={s.company} onchange={set("company")} /></label>
+          <div class="pair">
+            <label class="field"><span>{t("Straße und Hausnummer", "Street and number")}</span><input value={s.street} onchange={set("street")} /></label>
+            <label class="field"><span>{t("Postleitzahl und Ort", "Postcode and town")}</span><input value={s.town} onchange={set("town")} /></label>
+          </div>
+          <label class="field"><span>{t("Bundesland, für die Feiertage", "State, for the public holidays")}</span><select value={s.region} onchange={set("region")}>{#each regions as [k, n] (k)}<option value={k}>{n}</option>{/each}</select></label>
+        </div>
+      </section>
+      <section class="card" id="who">
+        <h2 class="ct"><Icon name="team" />{t("Wer kümmert sich um das Personal?", "Who looks after people?")}</h2>
+        <p class="says small">{t("Diese Menschen sehen alle Akten, auch Gehälter. Solange hier niemand steht, sind es die Admins der Plattform.", "They see every file, pay included. While nobody stands here, the platform's admins do it.")}</p>
+        <ul class="hr">
+          {#each s.hr as id (id)}{@const p = staff.value?.people.find((x) => x.id === id)}<li><Avatar name={p?.name ?? "?"} size={30} /><span>{p?.name ?? ""}</span><button class="b" disabled={doing.now} onclick={() => keep({ hr: s!.hr.filter((x) => x !== id) })}>{t("Nicht mehr", "No longer")}</button></li>{/each}
+        </ul>
+        <select class="in" value="" disabled={doing.now} aria-label={t("Jemanden dazunehmen", "Add someone")} onchange={(e) => (e.currentTarget.value && void keep({ hr: [...s!.hr, e.currentTarget.value] }), (e.currentTarget.value = ""))}><option value="">{t("Jemanden dazunehmen", "Add someone")}</option>{#each here.filter((p) => !s!.hr.includes(p.id)) as p (p.id)}<option value={p.id}>{p.name}</option>{/each}</select>
+      </section>
+      <section class="card">
+        <h2 class="ct"><Icon name="sun" />{t("Urlaub und Krankheit", "Leave and sickness")}</h2>
+        <div class="stack">
+          <div class="sw-row"><div><b>{t("Über jeden Urlaub entscheidet ein Mensch", "A person decides on every leave")}</b><small>{t("Aus: Was niemandem in die Quere kommt, steht sofort fest, und die Leitung erfährt es.", "Off: what gets in nobody's way is settled at once, and the lead hears of it.")}</small></div><button class="sw" role="switch" aria-checked={s.leaveAsk} aria-label={t("Über jeden Urlaub entscheidet ein Mensch", "A person decides on every leave")} disabled={doing.now} onclick={() => keep({ leaveAsk: !s!.leaveAsk })}></button></div>
+          <label class="field"><span>{t(`Höchstens so viel vom Team darf zugleich weg sein: ${s.away} Prozent`, `At most this much of a team may be away at once: ${s.away} percent`)}</span><input type="range" min="10" max="100" step="10" value={s.away} onchange={(e) => keep({ away: +e.currentTarget.value })} /></label>
+          <div class="pair">
+            <label class="field"><span>{t("Urlaubstage im Jahr", "Days of leave a year")}</span><input type="number" min="20" max="60" value={s.leave} onchange={(e) => keep({ leave: +e.currentTarget.value })} /></label>
+            <label class="field"><span>{t("Resturlaub verfällt am", "Left-over leave lapses on")}</span><select value={s.lapse} onchange={set("lapse")}><option value="03-31">{t("31. März", "31 March")}</option><option value="06-30">{t("30. Juni", "30 June")}</option><option value="12-31">{t("31. Dezember", "31 December")}</option></select></label>
+            <label class="field"><span>{t("Krankschreibung ab dem", "Doctor's note from the")}</span><select value={s.doctorOn} onchange={(e) => keep({ doctorOn: +e.currentTarget.value })}>{#each [1, 2, 3, 4] as n (n)}<option value={n}>{t(`${n}. Tag`, ["first", "second", "third", "fourth"][n - 1] + " day")}</option>{/each}</select></label>
+            <label class="field"><span>{t("Volle Woche in Stunden", "Full week in hours")}</span><input type="number" min="1" max="48" step="0.5" value={s.weekly / 60} onchange={(e) => keep({ weekly: Math.round(+e.currentTarget.value * 60) })} /></label>
+          </div>
+        </div>
+      </section>
+      <section class="card">
+        <h2 class="ct"><Icon name="calendar" />{t("Eigene freie Tage", "Days off of your own")}</h2>
+        <p class="says small">{t("Die gesetzlichen Feiertage kenne ich. Hier kommen Tage dazu, an denen bei euch alle frei haben, zum Beispiel Heiligabend.", "I know the public holidays. Add days here when everyone of you is off, such as Christmas Eve.")}</p>
+        <ul class="hr">{#each own as d (d.day)}<li><span><b>{d.name}</b> <span class="t2">{dayName(d.day, "short")}, {longDay(d.day)}{d.share < 1 ? t(", halber Tag", ", half a day") : ""}</span></span><button class="b q round" aria-label={t(`${d.name} weg`, `Remove ${d.name}`)} disabled={doing.now} onclick={() => doing.do(async () => rules.set(await api.keepFreeDay({ day: d.day, share: 0 })))}><Icon name="x" size={12} /></button></li>{/each}</ul>
+        <form class="add" onsubmit={(e) => (e.preventDefault(), add())}><input class="in" type="date" bind:value={free} required aria-label={t("Tag", "Day")} /><input class="in" bind:value={what} placeholder={t("Wie heißt er?", "What is it called?")} aria-label={t("Name", "Name")} /><button class="b" disabled={!free || doing.now}>{t("Dazu", "Add")}</button></form>
+      </section>
+      <section class="card" id="payroll">
+        <h2 class="ct"><Icon name="card" />{t("Wer rechnet den Lohn ab?", "Who runs the payroll?")}</h2>
+        <div class="stack">
+          <label class="field"><span>{t("Mailadresse des Lohn- oder Steuerbüros", "Mail address of the payroll or tax office")}</span><input type="email" value={s.adviser} onchange={set("adviser")} placeholder="lohn@…" /></label>
+          <div class="field"><span>{t("Was bekommen sie?", "What do they get?")}</span><div class="seg" role="radiogroup" aria-label={t("Was bekommen sie?", "What do they get?")}>{#each [["table", t("Tabelle", "Table")], ["lodas", "DATEV LODAS"], ["lug", "DATEV Lohn und Gehalt"]] as [k, w] (k)}<button role="radio" aria-checked={s.payroll === k} disabled={doing.now} onclick={() => keep({ payroll: k })}>{w}</button>{/each}</div></div>
+          {#if s.payroll !== "table"}
+            <p class="says small">{t("Diese Nummern kennt euer Lohnbüro. Frag einmal danach, dann passt jede Datei von selbst.", "Your payroll office knows these numbers. Ask once, then every file fits by itself.")}</p>
+            <div class="pair">
+              <label class="field"><span>{t("Beraternummer", "Adviser number")}</span><input inputmode="numeric" value={s.datev.adviser} onchange={datev("adviser")} /></label>
+              <label class="field"><span>{t("Mandantennummer", "Client number")}</span><input inputmode="numeric" value={s.datev.client} onchange={datev("client")} /></label>
+              {#each types as [k, w] (k)}<label class="field"><span>{w}</span><input inputmode="numeric" value={s.datev[k]} onchange={datev(k)} /></label>{/each}
+            </div>
+          {/if}
+          <label class="field"><span>{t("Sprache der Mails an alle", "Language of mails to everyone")}</span><select value={s.lang} onchange={set("lang")}><option value="de">Deutsch</option><option value="en">English</option></select></label>
+        </div>
+      </section>
+    {/if}
+    <section class="card">
+      <h2 class="ct"><Icon name="palette" />{t("Wie es für dich aussieht", "How it looks to you")}</h2>
+      <Look />
+      <hr />
+      <div class="meline"><Avatar name={me.person.name} size={36} /><div><b>{me.person.name}</b><small>{me.person.email}</small></div>{#if !me.demo}<a class="b" href="/auth/logout">{t("Abmelden", "Sign out")}</a>{/if}</div>
+    </section>
+  </div>
+  <section class="card">
+    <h2 class="ct"><Icon name="log" />{me.more.hr ? t("Was hier passiert ist", "What happened here") : t("Was du hier gemacht hast", "What you did here")}</h2>
+    <Log limit={20} />
+  </section>
+</div>
+
+<style>
+  small {
+    display: block;
+    color: var(--t2);
+    font-size: var(--t-sm);
+    font-weight: 400;
+    line-height: 1.45;
+  }
+  .hr {
+    display: grid;
+    gap: 10px;
+    margin: 14px 0;
+  }
+  .hr li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .hr li > span {
+    flex: 1;
+  }
+  .sw-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .add {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .add .b {
+    height: 40px;
+  }
+  input[type="range"] {
+    min-height: 0 !important;
+    padding: 0 !important;
+    background: none !important;
+    accent-color: var(--ink);
+  }
+  hr {
+    margin: 20px 0;
+    border: 0;
+    border-top: 1px solid var(--field);
+  }
+  .meline {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .meline > div {
+    flex: 1;
+  }
+  @media (max-width: 720px) {
+    .add {
+      grid-template-columns: 1fr auto;
+    }
+    .add input:last-of-type {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+  }
+</style>

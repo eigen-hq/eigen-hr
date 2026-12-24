@@ -1,0 +1,88 @@
+<script lang="ts">
+  // Someone new: name, first day, hours and pay. The rest follows from the
+  // company's rules, and the steps until the first day plan themselves.
+  import Icon from "@cell/ui/Icon.svelte";
+  import { data, Doing, first, go, t, talk, tell } from "@cell/app";
+  import Fault from "@cell/app/Fault.svelte";
+  import Sheet from "@cell/app/Sheet.svelte";
+  import { api, type Applicant, type Mate } from "../api.ts";
+  import { add, contracts, iso, week, weekLetters } from "../words.ts";
+  import { cents } from "./number.ts";
+  let { whom, applicant, title: role = "", team: of = "", lead: by = "", people, onclose }: { /** Has an account but no file yet. */ whom?: Mate; applicant?: Applicant; title?: string; team?: string; lead?: string; people: Mate[]; onclose: () => void } = $props();
+  const rules = data(() => api.getRules({}), ["settings"]);
+  const next = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1);
+  // svelte-ignore state_referenced_locally
+  let name = $state(whom?.name ?? applicant?.name ?? ""), start = $state(whom ? "" : iso(next)), title = $state(whom?.title || role), team = $state(whom?.team || of), lead = $state(whom?.lead || by), kind = $state("open"), until = $state(""), hours = $state(""), days = $state([1, 2, 3, 4, 5]), pay = $state(""), per = $state("month"), leave = $state(""), mail = $state(applicant?.mail ?? "");
+  const teams = $derived([...new Set(people.map((p) => p.team).filter(Boolean))]);
+  const doing = new Doing();
+  const save = () =>
+    doing.do(async () => {
+      const h = Number((hours || "").replace(",", ".")) || undefined, w = h ?? (rules.value?.settings.weekly ?? 2400) / 60;
+      const each = Math.round((w * 60) / days.length);
+      const body = { name: name.trim(), start, title: title.trim(), team: team.trim(), lead, kind, until: kind === "fixed" ? until || undefined : undefined, week: [0, 1, 2, 3, 4, 5, 6].map((d) => (days.includes(d) ? each : 0)), pay: cents(pay), payPer: per, leave: Number(leave.replace(",", ".")) || undefined, ownMail: mail.trim() || undefined };
+      const f = whom ? await api.hirePerson({ ...body, person: whom.id }) : applicant ? await api.hireApplicant({ ...body, id: applicant.id }) : await api.hirePerson(body);
+      tell(whom ? t(`Die Akte von ${first(f.person.name)} steht.`, `${first(f.person.name)}'s file is set.`) : t(`${first(f.person.name)} ist dabei. Was bis zum ersten Tag zu tun ist, steht in der Akte.`, `${first(f.person.name)} is in. What to do until the first day stands in the file.`), { undo: true });
+      onclose();
+      void go("/people/" + f.person.id);
+    }, true);
+  const say = () => {
+    onclose();
+    talk.begin(whom ? { ref: `person/${whom.id}`, label: whom.name } : undefined, whom ? t(`${whom.name} arbeitet seit `, `${whom.name} has worked here since `) : t("Stell ein: ", "Hire "));
+  };
+</script>
+
+<Sheet title={whom ? t(`Seit wann ist ${first(whom.name)} dabei?`, `Since when is ${first(whom.name)} here?`) : applicant ? t(`${first(applicant.name)} einstellen`, `Hire ${first(applicant.name)}`) : t("Wer fängt an?", "Who is starting?")} {onclose}>
+  <form class="stack" id="hire" onsubmit={(e) => (e.preventDefault(), save())}>
+    {#if !applicant}<button type="button" class="chip fit" onclick={say}><Icon name="ai" size={14} />{t("Oder sag es mir in einem Satz", "Or tell me in one sentence")}</button>{/if}
+    {#if !whom}<label class="field"><span>{t("Name", "Name")}</span><input bind:value={name} required data-first /></label>{/if}
+    <div class="pair">
+      <label class="field"><span>{t("Erster Tag", "First day")}</span><input type="date" bind:value={start} required min={whom ? undefined : add(iso(new Date()), -365)} /></label>
+      <label class="field"><span>{t("Aufgabe", "Job title")}</span><input bind:value={title} /></label>
+      <label class="field"><span>{t("Team", "Team")}</span><input bind:value={team} list="teams" /></label>
+      <label class="field"><span>{t("Leitung", "Lead")}</span><select bind:value={lead}><option value="">{t("Niemand", "Nobody")}</option>{#each people as p (p.id)}<option value={p.id}>{p.name}</option>{/each}</select></label>
+      <label class="field"><span>{t("Vertrag", "Contract")}</span><select bind:value={kind}>{#each Object.entries(contracts) as [k, w] (k)}<option value={k}>{t(w.de, w.en)}</option>{/each}</select></label>
+      {#if kind === "fixed"}<label class="field"><span>{t("Befristet bis", "Until")}</span><input type="date" bind:value={until} min={start} required /></label>{/if}
+    </div>
+    <datalist id="teams">{#each teams as x (x)}<option value={x}></option>{/each}</datalist>
+    <div class="field"><span>{t("Arbeitstage", "Working days")}</span>
+      <div class="days">{#each week as d, i (d)}<button type="button" class="d" aria-pressed={days.includes(d)} onclick={() => (days = days.includes(d) ? days.filter((x) => x !== d) : [...days, d])}>{weekLetters[i]}</button>{/each}</div>
+    </div>
+    <div class="pair">
+      <label class="field"><span>{t("Stunden in der Woche", "Hours a week")}</span><input inputmode="decimal" bind:value={hours} placeholder={String((rules.value?.settings.weekly ?? 2400) / 60)} /></label>
+      <label class="field"><span>{t("Urlaubstage im Jahr", "Days of leave a year")}</span><input inputmode="decimal" bind:value={leave} placeholder={t("wie bei allen", "as for everyone")} /></label>
+      <label class="field"><span>{per === "hour" ? t("Lohn je Stunde", "Pay an hour") : t("Gehalt im Monat", "Pay a month")}</span><input inputmode="decimal" bind:value={pay} placeholder="€" /></label>
+      <div class="field"><span>{t("Bezahlt wird", "Paid")}</span><div class="seg" role="radiogroup" aria-label={t("Bezahlt wird", "Paid")}><button type="button" role="radio" aria-checked={per === "month"} onclick={() => (per = "month")}>{t("im Monat", "monthly")}</button><button type="button" role="radio" aria-checked={per === "hour"} onclick={() => (per = "hour")}>{t("je Stunde", "hourly")}</button></div></div>
+    </div>
+    {#if !whom}<label class="field"><span>{t("Private Mailadresse, für alles vor dem ersten Tag", "Private mail address, for everything before the first day")}</span><input type="email" bind:value={mail} /></label>{/if}
+    {#if doing.fault}<Fault fault={doing.fault} small />{/if}
+  </form>
+  {#snippet foot()}
+    <button class="b p l" form="hire" disabled={doing.now || !start || !days.length}>{whom ? t("Eintragen", "Enter it") : t("Einstellen", "Hire")}</button>
+    <button class="b q l" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>
+  {/snippet}
+</Sheet>
+
+<style>
+  .fit {
+    justify-self: start;
+  }
+  .days {
+    display: flex;
+    gap: 6px;
+  }
+  .d {
+    flex: 1;
+    max-width: 52px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 99px;
+    background: var(--field);
+    font-size: var(--t-sm);
+    font-weight: 500;
+  }
+  .d[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--bg-page);
+  }
+</style>

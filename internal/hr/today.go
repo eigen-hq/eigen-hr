@@ -117,7 +117,12 @@ func (d *Do) Today() (Today, error) {
 			if err != nil {
 				return out, err
 			}
+			c, err := d.calendar(p)
+			if err != nil {
+				return out, err
+			}
 			for _, a := range abs {
+				a.Days = c.days(a, a.span(today))
 				if a.Kind == "sick" && !a.First.After(today) {
 					st, err := d.sickState(p, a, false)
 					if err != nil {
@@ -161,7 +166,7 @@ func (d *Do) Today() (Today, error) {
 // Waits is what needs the asker, the most pressing first.
 func (d *Do) Waits() ([]Wait, error) {
 	out := []Wait{}
-	for _, f := range []func() ([]Wait, error){d.waitSick, d.waitLeave, d.waitPapers, d.waitSteps, d.waitApplicants, d.waitDays, d.waitPeople} {
+	for _, f := range []func() ([]Wait, error){d.waitSetup, d.waitSick, d.waitLeave, d.waitPapers, d.waitSteps, d.waitApplicants, d.waitDays, d.waitPeople} {
 		w, err := f()
 		if err != nil {
 			return out, err
@@ -441,10 +446,12 @@ func (d *Do) waitDays() ([]Wait, error) {
 		return nil, err
 	}
 	t := Text{fmt.Sprintf("%d Tage sind noch offen", s.Open), fmt.Sprintf("%d days are still open", s.Open)}
+	why := Text{"Ich habe sie so ausgefüllt, wie deine Tage sonst sind. Schau kurz drüber, dann zählen sie.", "I filled them in the way your days usually are. Have a quick look, then they count."}
 	if s.Open == 1 {
 		t = Text{"Ein Tag ist noch offen", "One day is still open"}
+		why = Text{"Ich habe ihn so ausgefüllt, wie deine Tage sonst sind. Schau kurz drüber, dann zählt er.", "I filled it in the way your days usually are. Have a quick look, then it counts."}
 	}
-	return []Wait{{ID: "days", Kind: "days", Person: p.ID, Title: t, Why: Text{"Ich habe sie so ausgefüllt, wie deine Tage sonst sind. Schau kurz drüber, dann zählen sie.", "I filled them in the way your days usually are. Have a quick look, then they count."},
+	return []Wait{{ID: "days", Kind: "days", Person: p.ID, Title: t, Why: why,
 		Do: &Act{Label: Text{"Ansehen", "Have a look"}, Page: "/time"}, Other: []Act{{Op: "confirmDays", Label: Text{"Stimmt so", "That is right"}}}, Page: "/time"}}, nil
 }
 
@@ -577,4 +584,38 @@ func (d *Do) Reference(person string) (Paper, error) {
 	}
 	c.OnPaper = true // the law still wants ink on it, unless the person agrees to a signed file
 	return c, d.savePaper(c)
+}
+
+// waitSetup asks for what the app cannot work out by itself: who the company
+// is, and since when people with an account work here.
+func (d *Do) waitSetup() ([]Wait, error) {
+	if !d.By.HR || d.By.App {
+		return nil, nil
+	}
+	s, err := d.Settings()
+	if err != nil {
+		return nil, err
+	}
+	out := []Wait{}
+	if s.Company == "" || s.Street == "" || s.Town == "" {
+		out = append(out, Wait{ID: "setup-company", Kind: "setup", Title: Text{"Wie heißt eure Firma, und wo sitzt sie?", "What is your company called, and where is it?"},
+			Why: Text{"Name und Anschrift stehen in jedem Vertrag, und das Bundesland entscheidet über die Feiertage.", "Name and address stand in every contract, and the state decides on the public holidays."},
+			Do:  &Act{Label: Text{"Eintragen", "Enter it"}, Page: "/settings#company"}})
+	}
+	l, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE start = '' AND active = 1 ORDER BY name`)
+	if err != nil || len(l) == 0 {
+		return out, err
+	}
+	names := make([]string, 0, 3)
+	for _, p := range l[:min(3, len(l))] {
+		names = append(names, p.Name)
+	}
+	w := Wait{ID: "setup-people", Kind: "setup", Title: Text{fmt.Sprintf("Seit wann arbeiten diese %d hier?", len(l)), fmt.Sprintf("Since when do these %d work here?", len(l))},
+		Why: Text{join(names) + ". Sie haben ein Konto, aber noch keine Akte. Mit erstem Tag und Stunden rechne ich Urlaub und Arbeitszeit von selbst.", join(names) + ". They have an account but no file yet. With a first day and hours I work out leave and working time by myself."},
+		Do:  &Act{Label: Text{"Der Reihe nach eintragen", "Enter one by one"}, Page: "/people?new=1"}}
+	if len(l) == 1 {
+		w.Title = Text{"Seit wann arbeitet " + l[0].Name + " hier?", "Since when does " + l[0].Name + " work here?"}
+		w.Why = Text{"Es gibt ein Konto, aber noch keine Akte. Mit erstem Tag und Stunden rechne ich Urlaub und Arbeitszeit von selbst.", "There is an account but no file yet. With a first day and hours I work out leave and working time by myself."}
+	}
+	return append(out, w), nil
 }

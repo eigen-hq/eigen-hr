@@ -1,0 +1,257 @@
+<script lang="ts">
+  // One application. What the job needs stands beside the applicant's own
+  // words, and pressing a point shows where they said it. A person decides.
+  import Icon from "@cell/ui/Icon.svelte";
+  import { ago, data, day, Doing, fileURL, first, go, t, talk, tell, when, type Me } from "@cell/app";
+  import Avatar from "@cell/app/Avatar.svelte";
+  import Fault from "@cell/app/Fault.svelte";
+  import Menu from "@cell/app/Menu.svelte";
+  import Sheet from "@cell/app/Sheet.svelte";
+  import { api } from "../api.ts";
+  import HireSheet from "../parts/HireSheet.svelte";
+  import { add, iso, longDay } from "../words.ts";
+  let { me, id }: { me: Me; id: string } = $props();
+  const one = data(() => api.getApplicant({ id }), ["applicants", "remarks"]);
+  const jobs = data(() => api.listJobs({}), ["jobs"]);
+  const staff = data(() => api.listStaff({}), ["people"]);
+  const a = $derived(one.value), job = $derived(jobs.value?.jobs.find((j) => j.id === a?.job));
+  const texts = $derived([{ from: "letter", name: t("Das Anschreiben", "The letter"), text: a?.words ?? "", id: "" }, ...(a?.files ?? []).map((f) => ({ from: f.name, name: f.name, text: f.text ?? "", id: f.id ?? "" }))].filter((x) => x.text || x.id));
+  let lit = $state("");
+  const met = $derived(a?.read.filter((r) => r.quote) ?? []), open = $derived(a?.read.filter((r) => !r.quote) ?? []);
+  /** The text cut at every quote, so each can be lit where it stands. */
+  function cut(text: string) {
+    const at = met.map((r) => ({ q: r.quote!, i: text.indexOf(r.quote!) })).filter((x) => x.i >= 0).sort((x, y) => x.i - y.i);
+    const out: { s: string; q?: string }[] = [];
+    let n = 0;
+    for (const x of at) if (x.i >= n) out.push({ s: text.slice(n, x.i) }, { s: x.q, q: x.q }), (n = x.i + x.q.length);
+    return [...out, { s: text.slice(n) }];
+  }
+  function show(q: string) {
+    lit = q;
+    document.querySelector(`[data-q="${CSS.escape(q)}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+  type What = "talk" | "no" | "offer" | "hire" | "mail" | "delete";
+  let what = $state<What>(), subject = $state(""), words = $state(""), at = $state(""), note = $state(""), why = $state(""), send = $state(true);
+  const doing = new Doing();
+  const title = $derived((job?.title ?? "").split("(")[0]!.trim());
+  function begin(w: What) {
+    if (!a) return;
+    doing.fault = undefined;
+    what = w;
+    send = !!a.mail;
+    const hi = t(`Hallo ${a.name},`, `Hello ${a.name},`), bye = t(`Viele Grüße\n${me.person.name}`, `Best regards\n${me.person.name}`);
+    if (w === "talk") {
+      at = `${add(iso(new Date()), 5)}T10:00`;
+      subject = t(`Lernen wir uns kennen? ${title}`, `Shall we meet? ${title}`);
+      words = `${hi}\n\n${t(`danke für deine Bewerbung als ${title}. Wir haben sie gern gelesen und möchten dich kennenlernen.\n\nPasst dir der {tag}? Wenn nicht, schreib einfach, wann es dir besser passt.`, `thank you for applying as ${title}. We enjoyed reading it and would like to meet you.\n\nDoes {tag} suit you? If not, just write when would be better.`)}\n\n${bye}`;
+    } else if (w === "no") {
+      subject = t(`Deine Bewerbung als ${title}`, `Your application as ${title}`);
+      words = `${hi}\n\n${t(`danke für deine Bewerbung und die Zeit, die du dir dafür genommen hast. Wir haben uns für jemand anderen entschieden.\n\nWir wünschen dir, dass du bald etwas findest, das gut zu dir passt.`, `thank you for applying and for the time you took. We have decided on someone else.\n\nWe hope you soon find something that suits you well.`)}\n\n${bye}`;
+    } else if (w === "offer") {
+      subject = t(`Wir möchten mit dir arbeiten`, `We would like to work with you`);
+      words = `${hi}\n\n${t(`das Gespräch mit dir war schön, und wir möchten dir die Stelle als ${title} anbieten.\n\nHast du noch Fragen? Sonst sag uns einfach Bescheid, dann schicken wir dir den Vertrag.`, `it was good to talk to you, and we would like to offer you the job as ${title}.\n\nDo you have questions? Otherwise just tell us and we send you the contract.`)}\n\n${bye}`;
+    } else (subject = t(`Deine Bewerbung als ${title}`, `Your application as ${title}`)), (words = `${hi}\n\n\n\n${bye}`);
+  }
+  const ready = $derived(words.replaceAll("{tag}", at ? (t("de", "en") === "de" ? new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(at)).replace(/ um /, " um ") + " Uhr" : new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(at))) : ""));
+  const finish = () =>
+    doing.do(async () => {
+      if (send) await api.mailApplicant({ id, subject, words: ready });
+      if (what !== "mail") await api.moveApplicant({ id, stage: what!, talkAt: what === "talk" && at ? new Date(at).toISOString().replace(/\.\d+Z/, "Z") : undefined, why: why.trim() || undefined });
+      tell(send ? t("Die Mail ist unterwegs.", "The mail is on its way.") : t("Eingetragen.", "Entered."));
+      what = undefined;
+      why = "";
+      one.again();
+    }, true);
+  const keep = () => doing.do(async () => (await api.noteApplicant({ id, words: note.trim() }), (note = ""), one.again()));
+  const next = $derived(a?.stage === "new" ? (["talk", t("Kennenlernen", "Meet them")] as const) : a?.stage === "talk" ? (["offer", t("Stelle anbieten", "Offer the job")] as const) : a?.stage === "offer" ? (["hire", t("Einstellen", "Hire")] as const) : undefined);
+  const drop = () => doing.do(async () => (await api.deleteApplicant({ id }), tell(t("Alles darüber ist gelöscht.", "Everything about it is deleted.")), go("/jobs/" + a!.job)));
+</script>
+
+<div class="page">
+  {#if one.fault}<Fault fault={one.fault} again={one.again} />
+  {:else if !a}<div class="wait tall"></div>
+  {:else}
+    <header class="head me">
+      <Avatar name={a.name} size={76} />
+      <div class="mid">
+        <p class="eyebrow"><a class="lk" href="/jobs/{a.job}">{job?.title ?? t("Zur Stelle", "To the job")}</a></p>
+        <h1 class="headline long">{a.name}</h1>
+        <p class="lead">
+          {#if a.stage === "talk" && a.talkAt}{t(`Gespräch ${when(a.talkAt)}.`, `Talk ${when(a.talkAt)}.`)}
+          {:else if a.stage === "no"}{t(`Absage ${day(a.moved)}.`, `Turned down ${day(a.moved)}.`)}{#if a.goneOn}{" "}{t(`Alles darüber wird am ${longDay(a.goneOn)} gelöscht.`, `Everything about it is deleted on ${longDay(a.goneOn)}.`)}{/if}
+          {:else if a.stage === "hired"}{t("Gehört jetzt zum Team.", "Is one of the team now.")}
+          {:else}{t(`Beworben ${ago(a.came)}.`, `Applied ${ago(a.came)}.`)}{/if}
+        </p>
+      </div>
+      <div class="acts">
+        {#if a.stage === "hired" && a.person}<a class="b p l" href="/people/{a.person}">{t("Akte öffnen", "Open the file")}</a>
+        {:else if next}
+          <button class="b p l" onclick={() => begin(next[0])}>{next[1]}</button>
+          <button class="b l" onclick={() => begin("no")}>{t("Absagen", "Turn down")}</button>
+        {/if}
+        <Menu label={t("Mehr", "More")} class="b l round" items={[
+          ...(a.mail ? [{ label: t("Etwas schreiben", "Write something"), press: () => begin("mail") }] : []),
+          ...(a.stage !== "new" && a.stage !== "hired" ? [{ label: t("Zurück zu neu", "Back to new"), press: () => void doing.do(async () => (await api.moveApplicant({ id, stage: "new" }), one.again())) }] : []),
+          { label: t("Einstellen", "Hire"), press: () => begin("hire") },
+          "-" as const,
+          { label: t("Auf Wunsch löschen", "Delete on request"), bad: true, hint: t("Sofort und für immer", "At once and for good"), press: () => (what = "delete") },
+        ]}><Icon name="dots" size={16} /></Menu>
+      </div>
+    </header>
+
+    <div class="cols">
+      <div class="stack">
+        {#each texts as x (x.from)}
+          <section class="card">
+            <h2 class="ct"><Icon name={x.from === "letter" ? "mail" : "clip"} />{x.name}{#if x.id}<a class="lk end" href={fileURL(+x.id)} target="_blank" rel="noreferrer">{t("Original", "Original")}</a>{/if}</h2>
+            {#if x.text}<p class="letter">{#each cut(x.text) as s, i (i)}{#if s.q}<mark data-q={s.q} class:lit={lit === s.q}>{s.s}</mark>{:else}{s.s}{/if}{/each}</p>
+            {:else}<p class="mute">{t("Diese Datei konnte ich nicht lesen. Öffne das Original.", "I could not read this file. Open the original.")}</p>{/if}
+          </section>
+        {/each}
+        {#if a.said?.length}
+          <section class="card">
+            <h2 class="ct"><Icon name="chat" />{t("Notizen und Mails", "Notes and mails")}</h2>
+            <ul class="said">{#each a.said as s (s.id)}<li><Icon name={s.mail ? "mail" : "write"} size={14} /><div><p class="pre">{s.words}</p><small>{staff.value?.people.find((p) => p.id === s.by)?.name ?? ""}, {when(s.at)}</small></div></li>{/each}</ul>
+          </section>
+        {/if}
+      </div>
+      <div class="stack">
+        <section class="card">
+          <h2 class="ct"><Icon name="ai" />{t("Was die Stelle braucht", "What the job needs")}</h2>
+          <ul class="needs">
+            {#each met as r (r.need)}<li><button onclick={() => show(r.quote!)}><b>{r.need}</b><span>„{r.quote}“</span></button></li>{/each}
+            {#each open as r (r.need)}<li class="ask"><b>{r.need}</b><span>{t("Dazu steht nichts da. Eine gute Frage fürs Gespräch.", "Nothing is said about it. A good question for a talk.")}</span></li>{/each}
+          </ul>
+          {#if !a.read.length}<p class="mute">{t("Ich lese die Bewerbung gerade.", "I am reading the application.")}</p>{:else}<p class="mute small">{t("Ich zitiere nur, was dasteht. Ob jemand passt, entscheidet ihr.", "I only quote what is there. Whether someone fits is yours to decide.")}</p>{/if}
+          <div class="acts"><button class="b" onclick={() => talk.begin({ ref: `applicant/${id}`, label: a!.name }, t("Welche Fragen passen ins Gespräch?", "What should we ask in the talk?"))}><Icon name="ai" size={13} />{t("Fragen fürs Gespräch", "Questions for the talk")}</button></div>
+        </section>
+        <section class="card">
+          <h2 class="ct"><Icon name="user" />{t("Erreichbar", "How to reach them")}</h2>
+          {#if a.mail}<p><a class="lk" href="mailto:{a.mail}">{a.mail}</a></p>{/if}
+          {#if a.phone}<p><a class="lk" href="tel:{a.phone}">{a.phone}</a></p>{/if}
+          <form class="note" onsubmit={(e) => (e.preventDefault(), keep())}><input class="in" bind:value={note} placeholder={t("Notiz dazu", "A note on it")} aria-label={t("Notiz dazu", "A note on it")} /><button class="b" disabled={!note.trim() || doing.now}>{t("Merken", "Keep")}</button></form>
+          <p class="mute small">{t("Wer sich bewirbt, darf lesen, was hier steht.", "Whoever applies may read what stands here.")}</p>
+        </section>
+      </div>
+    </div>
+  {/if}
+</div>
+
+{#if what === "hire" && a}<HireSheet applicant={a} {title} team={job?.team} lead={job?.lead} people={staff.value?.people.filter((p) => p.stage === "here") ?? []} onclose={() => (what = undefined)} />
+{:else if what === "delete" && a}
+  <Sheet title={t("Alles darüber löschen?", "Delete everything about it?")} onclose={() => (what = undefined)}>
+    <p class="says">{t(`Bewerbung, Dateien und Notizen zu ${a.name} verschwinden sofort und für immer. Das ist richtig, wenn ${a.name} darum bittet. Sonst geschieht es sechs Monate nach einer Absage von selbst.`, `The application, files and notes on ${a.name} go at once and for good. That is right when ${a.name} asks for it. Otherwise it happens by itself six months after a no.`)}</p>
+    {#snippet foot()}<button class="b p l" disabled={doing.now} onclick={drop}>{t("Für immer löschen", "Delete for good")}</button><button class="b q l" onclick={() => (what = undefined)}>{t("Behalten", "Keep it")}</button>{/snippet}
+  </Sheet>
+{:else if what && a}
+  <Sheet title={what === "talk" ? t(`${first(a.name)} kennenlernen`, `Meet ${first(a.name)}`) : what === "no" ? t(`${first(a.name)} absagen`, `Turn ${first(a.name)} down`) : what === "offer" ? t(`${first(a.name)} die Stelle anbieten`, `Offer ${first(a.name)} the job`) : t(`An ${first(a.name)}`, `To ${first(a.name)}`)} onclose={() => (what = undefined)}>
+    <div class="stack">
+      {#if what === "talk"}<label class="field"><span>{t("Wann?", "When?")}</span><input type="datetime-local" bind:value={at} /></label>{/if}
+      {#if send}
+        <label class="field"><span>{t("Betreff", "Subject")}</span><input bind:value={subject} /></label>
+        <label class="field"><span>{t("Mail", "Mail")}</span><textarea class="long" value={ready} oninput={(e) => (words = e.currentTarget.value)}></textarea></label>
+      {/if}
+      {#if what !== "mail" && a.mail}<label class="check"><input type="checkbox" bind:checked={send} /><span>{t("Diese Mail schicken", "Send this mail")}</span></label>{/if}
+      {#if what === "no"}<label class="field"><span>{t("Grund, nur für euch: sachlich und auf die Stelle bezogen", "Reason, for you only: factual and about the job")}</span><input bind:value={why} /></label>{/if}
+      {#if doing.fault}<Fault fault={doing.fault} small />{/if}
+    </div>
+    {#snippet foot()}<button class="b p l" disabled={doing.now} onclick={finish}>{send ? t("Senden", "Send") : t("Eintragen", "Enter it")}</button><button class="b q l" onclick={() => (what = undefined)}>{t("Abbrechen", "Cancel")}</button>{/snippet}
+  </Sheet>
+{/if}
+
+<style>
+  .tall {
+    height: 520px;
+  }
+  .me {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px 28px;
+  }
+  .me .mid {
+    display: grid;
+    flex: 1 1 320px;
+    gap: 6px;
+  }
+  .letter,
+  .pre {
+    white-space: pre-line;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+  .letter {
+    max-width: 68ch;
+    font-size: 15px;
+  }
+  mark {
+    padding: 1px 0;
+    background: linear-gradient(transparent 62%, color-mix(in oklch, var(--g1) 45%, transparent) 62%);
+    color: inherit;
+    transition: background var(--d2) var(--ease);
+  }
+  mark.lit {
+    background: color-mix(in oklch, var(--g1) 45%, transparent);
+    border-radius: 4px;
+  }
+  .needs {
+    display: grid;
+    gap: 6px;
+    margin: 0 -12px 14px;
+  }
+  .needs button,
+  .ask {
+    display: grid;
+    gap: 3px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: var(--r-md);
+    background: none;
+    text-align: left;
+  }
+  .needs button:hover {
+    background: var(--tint-ink);
+  }
+  .needs b {
+    font-weight: 500;
+  }
+  .needs span {
+    color: var(--t2);
+    font-size: var(--t-sm);
+    line-height: 1.45;
+  }
+  .ask {
+    box-shadow: inset 0 0 0 1px var(--field);
+  }
+  .small + .acts {
+    margin-top: 14px;
+  }
+  .note {
+    display: flex;
+    gap: 8px;
+    margin: 16px 0 10px;
+  }
+  .note .b {
+    height: 40px;
+  }
+  .said {
+    display: grid;
+    gap: 16px;
+  }
+  .said li {
+    display: flex;
+    gap: 12px;
+  }
+  .said :global(svg) {
+    margin-top: 5px;
+    color: var(--mute);
+  }
+  small {
+    color: var(--mute);
+    font-size: var(--t-cap);
+  }
+  .long {
+    min-height: 220px !important;
+  }
+</style>

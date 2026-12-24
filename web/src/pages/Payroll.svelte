@@ -1,0 +1,260 @@
+<script lang="ts">
+  // A month for the payroll: worked out by itself, what is open named, and
+  // one press to hand it over. The payroll itself is someone else's work.
+  import Icon from "@cell/ui/Icon.svelte";
+  import { data, day, Doing, money, month as monthYear, num, t, tell, type Me } from "@cell/app";
+  import Avatar from "@cell/app/Avatar.svelte";
+  import Fault from "@cell/app/Fault.svelte";
+  import Sheet from "@cell/app/Sheet.svelte";
+  import { api, type Month } from "../api.ts";
+  import { contracts, days, hours, longDay, missing, monthName } from "../words.ts";
+  import { cents } from "../parts/number.ts";
+  let { me, month }: { me: Me; month?: string } = $props();
+  const one = data(() => api.getMonth({ month }), ["days", "absences", "months", "extras", "terms", "payfacts", "people"]);
+  const rules = data(() => api.getRules({}), ["settings"]);
+  const m = $derived(one.value);
+  const key = $derived(m?.first.slice(0, 7) ?? "");
+  const files = data(async () => (key ? api.getMonthFiles({ month: key }) : undefined), ["days", "absences", "months", "extras", "settings"]);
+  const step = (n: number) => {
+    const d = new Date(m!.first + "T12:00:00Z");
+    d.setUTCMonth(d.getUTCMonth() + n);
+    return d.toISOString().slice(0, 7);
+  };
+  const running = $derived(key >= new Date().toISOString().slice(0, 7));
+  type Row = Month["rows"][number];
+  const cols: [keyof Row, string, (v: number) => string][] = [
+    ["worked", t("Gearbeitet", "Worked"), hours], ["due", t("Vereinbart", "Agreed"), hours], ["extra", t("Mehrarbeit", "Overtime"), hours], ["leave", t("Urlaub", "Leave"), num], ["sick", t("Krank", "Sick"), num], ["sickNo", t("Krank, Kasse zahlt", "Sick, insurer pays"), num], ["child", t("Kind krank", "Sick child"), num],
+    ["unpaid", t("Unbezahlt", "Unpaid"), num], ["night", t("Nacht", "Night"), hours], ["sunday", t("Sonntag", "Sunday"), hours], ["holiday", t("Feiertag", "Holiday"), hours],
+  ];
+  const shown = $derived(cols.filter(([k], i) => i < 2 || m?.rows.some((r) => r[k])));
+  const news = (n: Month["news"][number]) =>
+    n.kind === "came" ? t(`fängt am ${longDay(n.day!)} an`, `starts on ${longDay(n.day!)}`) : n.kind === "left" ? t(`letzter Tag ${longDay(n.day!)}`, `last day ${longDay(n.day!)}`) : n.kind === "facts" ? t("hat neue Angaben für den Lohn", "has new details for the payroll") : t(`ab ${longDay(n.day!)}: ${hours(n.weekly ?? 0).replace(":00", "")} in der Woche, ${money(n.pay ?? 0)} ${n.payPer === "hour" ? "je Stunde" : "im Monat"}${n.term && contracts[n.term] ? `, ${contracts[n.term]!.de.toLowerCase()}` : ""}`, `from ${longDay(n.day!)}: ${hours(n.weekly ?? 0).replace(":00", "")} a week, ${money(n.pay ?? 0)} ${n.payPer === "hour" ? "an hour" : "a month"}`);
+  const gap = (g: Month["open"][number]) => (g.kind === "days" ? (g.count === 1 ? t("Ein Tag ist noch nicht bestätigt", "One day is not confirmed yet") : t(`${g.count} Tage sind noch nicht bestätigt`, `${g.count} days are not confirmed yet`)) : g.kind === "asked" ? t("Ein Urlaubswunsch ist noch offen", "A wish for leave is still open") : t(`Es fehlt: ${missing[g.what ?? ""]?.de ?? g.what}`, `Missing: ${missing[g.what ?? ""]?.en ?? g.what}`));
+  const gaps = $derived([...Map.groupBy(m?.open ?? [], (g) => g.person)]);
+  const doing = new Doing();
+  let handing = $state(false), note = $state(""), extra = $state(false), who = $state(""), title = $state(""), amount = $state(""), what = $state("money");
+  const hand = () => doing.do(async () => (one.set(await api.handOverMonth({ month: key, note: note.trim() || undefined })), (handing = false), tell(to ? t("Ist unterwegs. Der Monat ist jetzt zu.", "On its way. The month is closed now.") : t("Der Monat ist zu.", "The month is closed."))), true);
+  const back = () => doing.do(async () => (one.set(await api.takeMonthBack({ month: key })), tell(t("Der Monat ist wieder offen. Sag dem Lohnbüro Bescheid.", "The month is open again. Tell who runs the payroll."), { undo: true })));
+  const put = () =>
+    doing.do(async () => {
+      await api.keepExtra({ person: who, month: key, title: title.trim(), ...(what === "money" ? { cents: cents(amount) } : { minutes: Math.round((Number(amount.replace(",", ".")) || 0) * 60) }) });
+      extra = false;
+      title = amount = "";
+      one.again();
+    }, true);
+  const drop = (x: Month["extras"][number]) => doing.do(async () => (await api.keepExtra({ id: x.id, person: x.person, month: key, title: x.title }), tell(t("Weg.", "Gone."), { undo: true }), one.again()));
+  const to = $derived(rules.value?.settings.adviser ?? "");
+  function load(f: { name: string; type: string; data: unknown }) {
+    const raw = Uint8Array.from(atob(String(f.data)), (c) => c.charCodeAt(0)), a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([raw], { type: f.type }));
+    a.download = f.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  const lack: Record<string, string> = { adviser: t("Beraternummer", "adviser number"), client: t("Mandantennummer", "client number"), hours: t("Lohnart für Stunden", "wage type for hours") };
+  const totals = $derived(m ? { hours: m.rows.reduce((a, r) => a + r.worked, 0), sick: m.rows.reduce((a, r) => a + r.sick + r.sickNo, 0), leave: m.rows.reduce((a, r) => a + r.leave, 0) } : undefined);
+</script>
+
+<div class="page">
+  {#if one.fault}<Fault fault={one.fault} again={one.again} />
+  {:else if !m}<div class="wait tall"></div>
+  {:else}
+    <header class="head headrow">
+      <div>
+        <p class="eyebrow">{t("Lohn", "Payroll")}, {monthYear(m.first)}</p>
+        <h1 class="headline">{m.sent ? (m.late?.length ? t(`Nach der Übergabe hat sich etwas geändert.`, `Something changed after the hand-over.`) : t(`${monthName(m.first)} ist übergeben.`, `${monthName(m.first)} is handed over.`)) : running ? t(`${monthName(m.first)} läuft noch.`, `${monthName(m.first)} is still running.`) : m.open.length ? (gaps.length === 1 ? t(`Bei ${gaps[0]![1][0]!.name} fehlt noch etwas.`, `Something is missing for ${gaps[0]![1][0]!.name}.`) : t(`Bei ${gaps.length} Menschen fehlt noch etwas.`, `Something is missing for ${gaps.length} people.`)) : t(`${monthName(m.first)} ist fertig.`, `${monthName(m.first)} is ready.`)}</h1>
+        <p class="lead">{m.sent ? t(`Übergeben ${day(m.sent)}${m.sentTo ? ` an ${m.sentTo}` : ""}.`, `Handed over ${day(m.sent)}${m.sentTo ? ` to ${m.sentTo}` : ""}.`) : t("Stunden, Urlaub, Krankheit und Zuschläge sind zusammengerechnet. Die Abrechnung selbst macht euer Lohnbüro.", "Hours, leave, sickness and extra pay are added up. Your payroll office does the payroll itself.")}</p>
+      </div>
+      <div class="acts">
+        <a class="b round" href="/payroll/{step(-1)}" aria-label={t("Monat davor", "Month before")}><Icon name="back" size={14} /></a>
+        <a class="b round" href="/payroll/{step(1)}" aria-label={t("Monat danach", "Month after")}><Icon name="arrow" size={14} /></a>
+        {#if m.sent}<button class="b l" disabled={doing.now} onclick={back}>{t("Wieder öffnen", "Open again")}</button>
+        {:else}<button class="b l" class:p={!running} disabled={running && !m.rows.length} onclick={() => (handing = true)}><Icon name="mail" size={14} />{t("Übergeben", "Hand over")}</button>{/if}
+      </div>
+    </header>
+
+    {#if m.late?.length}
+      <section class="card need"><p class="t-title">{t("Das weiß das Lohnbüro noch nicht", "The payroll office does not know this yet")}</p><p class="says gap">{t(`Bei ${m.late.join(", ")} stehen jetzt andere Zahlen als bei der Übergabe. Öffne den Monat und übergib ihn noch einmal, oder nimm es in den nächsten.`, `The numbers for ${m.late.join(", ")} differ from what was handed over. Open the month and hand it over again, or take it into the next one.`)}</p></section>
+    {/if}
+
+    {#if (gaps.length || m.news.length) && !m.sent}
+      <div class="grid2">
+        {#if gaps.length}
+          <section class="card" class:need={!running}>
+            <h2 class="ct"><Icon name="todo" />{t("Noch offen", "Still open")}</h2>
+            <ul class="gaps">{#each gaps as [p, gs] (p)}<li><Avatar name={gs[0]!.name} size={32} /><div><b>{gs[0]!.name}</b>{#each gs as g, i (i)}<small>{gap(g)}</small>{/each}</div><a class="b" href={gs.some((g) => g.kind === "days") ? `/time?person=${p}` : `/people/${p}`}>{t("Klären", "Clear it up")}</a></li>{/each}</ul>
+            <p class="mute small">{t("Nichts davon hält die Übergabe auf. Ich habe alle schon erinnert.", "None of it stops the hand-over. I have reminded everyone already.")}</p>
+          </section>
+        {/if}
+        {#if m.news.length}
+          <section class="card">
+            <h2 class="ct"><Icon name="info" />{t("Neu in diesem Monat", "New this month")}</h2>
+            <ul class="gaps">{#each m.news as n, i (i)}<li><Avatar name={n.name} size={32} /><div><b>{n.name}</b><small>{news(n)}</small></div></li>{/each}</ul>
+          </section>
+        {/if}
+      </div>
+    {/if}
+
+    {#if totals}
+      <div class="tot">
+        <section class="card"><small>{t("Gearbeitet", "Worked")}</small><p class="t-num">{hours(totals.hours)}</p></section>
+        <section class="card"><small>{t("Urlaub", "Leave")}</small><p class="t-num">{days(totals.leave)}</p></section>
+        <section class="card"><small>{t("Krank", "Sick")}</small><p class="t-num">{days(totals.sick)}</p></section>
+      </div>
+    {/if}
+
+    <section class="card">
+      <h2 class="ct"><Icon name="team" />{t("Alle im Überblick", "Everyone at a glance")}</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>{t("Wer", "Who")}</th>{#each shown as [k, w] (k)}<th>{w}</th>{/each}</tr></thead>
+          <tbody>{#each m.rows as r (r.person)}<tr><th scope="row"><a href="/people/{r.person}"><Avatar name={r.name} size={24} />{r.name}</a></th>{#each shown as [k, , f] (k)}<td class:zero={!r[k]}>{r[k] ? f(r[k] as number) : "–"}</td>{/each}</tr>{/each}</tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="grid2">
+      <section class="card">
+        <h2 class="ct"><Icon name="plus" />{t("Einmal dazu", "One-offs")}{#if !m.sent}<button class="lk end" onclick={() => ((who = m!.rows[0]?.person ?? ""), (extra = true))}>{t("Eintragen", "Enter one")}</button>{/if}</h2>
+        {#each m.extras as x (x.id)}<div class="ex"><span>{m.rows.find((r) => r.person === x.person)?.name ?? ""}</span><span class="t2">{x.title}</span><b>{x.cents ? money(x.cents) : hours(x.minutes)}</b>{#if !m.sent}<button class="b q round" aria-label={t("Weg damit", "Remove")} onclick={() => drop(x)}><Icon name="x" size={12} /></button>{/if}</div>
+        {:else}<p class="mute">{t("Keine Prämien und keine ausgezahlten Überstunden.", "No bonuses and no overtime paid out.")}</p>{/each}
+      </section>
+      <section class="card">
+        <h2 class="ct"><Icon name="files" />{t("Dateien für das Lohnbüro", "Files for the payroll office")}</h2>
+        <div class="acts">{#each files.value?.files ?? [] as f (f.name)}<button class="b l" onclick={() => load(f)}><Icon name="backup" size={14} />{f.name}</button>{/each}</div>
+        {#if files.value?.lacks.length}<p class="says small gap">{t(`Für die Datei mit den DATEV-Lohnarten fehlt noch: ${files.value.lacks.map((x) => lack[x] ?? x).join(", ")}. Dein Lohnbüro kennt die Nummern.`, `The DATEV file still needs: ${files.value.lacks.map((x) => lack[x] ?? x).join(", ")}. Your payroll office knows the numbers.`)} <a class="lk" href="/settings#payroll">{t("Eintragen", "Enter them")}</a></p>{/if}
+      </section>
+    </div>
+  {/if}
+</div>
+
+{#if handing && m}
+  <Sheet title={t(`${monthName(m.first)} übergeben`, `Hand over ${monthName(m.first)}`)} onclose={() => (handing = false)}>
+    <div class="stack">
+      {#if to}
+        <p class="says">{t(`Alle Zahlen und Änderungen gehen mit den Dateien an ${to}. Danach ist der Monat zu: Wer noch etwas ändern will, muss dich fragen.`, `All numbers and changes go to ${to} with the files. The month is closed after that: whoever wants to change something has to ask you.`)}</p>
+        <label class="field"><span>{t("Ein Satz dazu?", "A sentence with it?")}</span><textarea bind:value={note} rows="3"></textarea></label>
+      {:else}
+        <p class="says">{t("Es ist noch keine Adresse für das Lohnbüro eingetragen. Du kannst den Monat trotzdem schließen und die Dateien selbst weitergeben.", "There is no address for the payroll office yet. You can close the month anyway and pass on the files yourself.")}</p>
+        <p><a class="lk" href="/settings#payroll">{t("Adresse eintragen", "Enter the address")}</a></p>
+      {/if}
+      {#if m.open.length}<p class="says">{t(`Offen ist noch etwas bei ${gaps.map(([, g]) => g[0]!.name).join(", ")}. Das steht dabei.`, `Something is still open for ${gaps.map(([, g]) => g[0]!.name).join(", ")}. It says so in the mail.`)}</p>{/if}
+      {#if running}<p class="says">{t("Der Monat ist noch nicht vorbei. Übergib ihn am besten erst danach.", "The month is not over yet. Best hand it over after it is.")}</p>{/if}
+      {#if doing.fault}<Fault fault={doing.fault} small />{/if}
+    </div>
+    {#snippet foot()}<button class="b p l" disabled={doing.now} onclick={hand}>{to ? t("Schicken und schließen", "Send and close") : t("Monat schließen", "Close the month")}</button><button class="b q l" onclick={() => (handing = false)}>{t("Abbrechen", "Cancel")}</button>{/snippet}
+  </Sheet>
+{/if}
+{#if extra && m}
+  <Sheet title={t("Einmal dazu", "A one-off")} onclose={() => (extra = false)}>
+    <div class="stack">
+      <label class="field"><span>{t("Für wen?", "For whom?")}</span><select bind:value={who}>{#each m.rows as r (r.person)}<option value={r.person}>{r.name}</option>{/each}</select></label>
+      <div class="seg" role="radiogroup" aria-label={t("Was?", "What?")}><button role="radio" aria-checked={what === "money"} onclick={() => (what = "money")}>{t("Prämie", "Bonus")}</button><button role="radio" aria-checked={what === "time"} onclick={() => (what = "time")}>{t("Überstunden auszahlen", "Pay out overtime")}</button></div>
+      <div class="pair">
+        <label class="field"><span>{what === "money" ? t("Betrag, brutto", "Amount, gross") : t("Stunden", "Hours")}</span><input inputmode="decimal" bind:value={amount} /></label>
+        <label class="field"><span>{t("Wofür?", "What for?")}</span><input bind:value={title} /></label>
+      </div>
+      {#if doing.fault}<Fault fault={doing.fault} small />{/if}
+    </div>
+    {#snippet foot()}<button class="b p l" disabled={doing.now || !title.trim() || !amount} onclick={put}>{t("Eintragen", "Enter it")}</button><button class="b q l" onclick={() => (extra = false)}>{t("Abbrechen", "Cancel")}</button>{/snippet}
+  </Sheet>
+{/if}
+
+<style>
+  .tall {
+    height: 520px;
+  }
+  .gap {
+    margin-top: 10px;
+  }
+  .gaps {
+    display: grid;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .gaps li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .gaps div {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+  small {
+    color: var(--t2);
+    font-size: var(--t-sm);
+  }
+  .tot {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s3);
+  }
+  .scroll {
+    overflow-x: auto;
+    margin: 0 calc(-1 * var(--s5));
+    padding: 0 var(--s5);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--t-sm);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  thead th {
+    padding: 0 0 10px 20px;
+    color: var(--t2);
+    font-weight: 500;
+    text-align: right;
+  }
+  thead th:first-child,
+  tbody th {
+    padding-left: 0;
+    text-align: left;
+  }
+  tbody :is(td, th) {
+    height: 42px;
+    border-top: 1px solid var(--field);
+    font-weight: 400;
+  }
+  td {
+    padding-left: 20px;
+    text-align: right;
+  }
+  tbody a {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 500;
+  }
+  .zero {
+    color: var(--mute);
+  }
+  .ex {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr auto 32px;
+    align-items: center;
+    gap: 12px;
+    min-height: 40px;
+  }
+  .ct button {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  @media (max-width: 720px) {
+    .tot {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .tot .card {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .tot .t-num {
+      font-size: var(--t-title);
+    }
+  }
+</style>

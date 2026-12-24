@@ -1,0 +1,111 @@
+<script lang="ts">
+  // Asking for time off: pick the days and see at once what comes of it, who
+  // is away then, and which days close by would be easier.
+  import { data, Doing, first as firstName, t, tell } from "@cell/app";
+  import Fault from "@cell/app/Fault.svelte";
+  import Sheet from "@cell/app/Sheet.svelte";
+  import { api, type LeaveLook } from "../api.ts";
+  import { add, days, iso, kinds, snag, span } from "../words.ts";
+  import Pick from "./Pick.svelte";
+  let { person, me, name = "", from = "", to = "", kind: k = "leave", onclose, ondone }: { person?: string; /** Whose wish it is. */ me: string; name?: string; from?: string; to?: string; kind?: string; onclose: () => void; ondone?: () => void } = $props();
+  // svelte-ignore state_referenced_locally
+  let kind = $state(k), first = $state(from), last = $state(to), half = $state(false), note = $state("");
+  let range = $state.raw<[string, string]>();
+  const off = data(async () => (range ? api.listAway({ from: range[0], to: range[1] }) : undefined), ["absences"]);
+  const staff = data(() => api.listStaff({}), ["people"]);
+  const team = $derived(staff.value?.people.find((p) => p.id === me)?.team);
+  const marks = $derived.by(() => {
+    const out: Record<string, { free?: string; own?: boolean; who?: string[] }> = {};
+    const at = (d: string) => (out[d] ??= {});
+    for (const h of off.value?.holidays ?? []) at(h.day).free = h.name;
+    const by = new Map(staff.value?.people.map((p) => [p.id, p]));
+    for (const a of off.value?.away ?? []) {
+      const p = by.get(a.person);
+      if (a.person !== me && (!p || !team || p.team !== team)) continue;
+      for (let d = a.first < range![0] ? range![0] : a.first; d <= a.last && d <= range![1]; d = add(d, 1)) a.person === me ? (at(d).own = true) : (at(d).who ??= []).push(firstName(p!.name));
+    }
+    return out;
+  });
+  const end = $derived(last || first);
+  let seen = $state.raw<LeaveLook>(), n = 0;
+  const looking = new Doing(), doing = new Doing();
+  $effect(() => {
+    const ask = { person, kind, first, last: end, half: half && first === end };
+    if (!first) return void (seen = undefined);
+    const mine = ++n;
+    const wait = setTimeout(async () => {
+      looking.fault = undefined;
+      try {
+        const v = await api.lookAtLeave(ask);
+        if (mine === n) (seen = v), (looking.fault = undefined);
+      } catch (e) {
+        if (mine === n) (seen = undefined), (looking.fault = e as typeof looking.fault);
+      }
+    }, 120);
+    return () => clearTimeout(wait);
+  });
+  const clear = $derived(!!seen && !seen.snags.length);
+  const save = () =>
+    doing.do(async () => {
+      const a = await api.askLeave({ person, kind, first, last: end, half: half && first === end, note: note.trim() || undefined });
+      tell(a.state === "yes" ? t("Steht. Schöne freie Tage!", "Done. Enjoy the time off!") : t("Gefragt. Ich melde mich, sobald es eine Antwort gibt.", "Asked. I will tell you as soon as there is an answer."), { undo: true });
+      ondone?.();
+      onclose();
+    }, true);
+  const others = Object.entries(kinds).filter(([x]) => x !== "leave" && x !== "sick");
+</script>
+
+<Sheet title={person ? t(`Freie Tage für ${firstName(name)}`, `Time off for ${firstName(name)}`) : t("Wann möchtest du frei haben?", "When would you like time off?")} {onclose}>
+  <div class="stack">
+    <div class="top">
+      <div class="seg" role="radiogroup" aria-label={t("Art", "Kind")}>
+        <button type="button" role="radio" aria-checked={kind === "leave"} onclick={() => (kind = "leave")}>{t("Urlaub", "Leave")}</button>
+        <button type="button" role="radio" aria-checked={kind === "comp"} onclick={() => (kind = "comp")}>{t("Überstunden", "Time in lieu")}</button>
+        <button type="button" role="radio" aria-checked={kind !== "leave" && kind !== "comp"} onclick={() => (kind = "special")}>{t("Anderes", "Other")}</button>
+      </div>
+      {#if kind !== "leave" && kind !== "comp"}
+        <select class="in" bind:value={kind} aria-label={t("Was ist der Anlass?", "What is it for?")}>{#each others.filter(([x]) => x !== "comp") as [x, w] (x)}<option value={x}>{t(w.de, w.en)}</option>{/each}</select>
+      {/if}
+    </div>
+    <Pick bind:first bind:last min={person ? "" : iso(new Date())} {marks} onmonth={(a, b) => (range = [a, b])} />
+    <div class="out" aria-live="polite">
+      {#if looking.fault}<Fault fault={looking.fault} small />
+      {:else if !first}<p class="mute">{t("Tipp den ersten und den letzten Tag an. Punkte zeigen, wer aus dem Team weg ist.", "Press the first and the last day. Dots show who of the team is away.")}</p>
+      {:else if seen}
+        <p class="t-title">{seen.days ? days(seen.days) : t("Kostet nichts", "Costs nothing")}{#if kind === "leave" && seen.days}<span class="t2">, {seen.left >= 0 ? t(`danach bleiben ${days(seen.left)}`, `${days(seen.left)} left after`) : t("mehr, als übrig ist", "more than is left")}</span>{/if}</p>
+        {#if clear}<p class="says">{t("Passt für alle. Sobald du ja sagst, steht es fest.", "Fine for everyone. Once you say yes, it is settled.")}</p>
+        {:else}<p class="says">{seen.snags.map(snag).join(" ")} {t("Dann entscheidet ein Mensch.", "A person decides then.")}</p>{/if}
+        {#if seen.better?.length}
+          <div class="acts"><span class="small t2">{t("Ginge sofort:", "Possible right away:")}</span>{#each seen.better as b (b.from)}<button type="button" class="chip" onclick={() => ((first = b.from), (last = b.to))}>{span(b.from, b.to)}</button>{/each}</div>
+        {/if}
+        {#if first === end}<label class="check"><input type="checkbox" bind:checked={half} /><span>{t("Nur den halben Tag", "Only half the day")}</span></label>{/if}
+        {#if !clear}<input class="in" bind:value={note} placeholder={t("Warum gerade dann? Hilft bei der Entscheidung.", "Why just then? It helps with the decision.")} aria-label={t("Warum gerade dann?", "Why just then?")} />{/if}
+      {/if}
+      {#if doing.fault}<Fault fault={doing.fault} small />{/if}
+    </div>
+  </div>
+  {#snippet foot()}
+    <button class="b p l" disabled={!seen || doing.now} onclick={save}>{clear || !seen ? (kind === "leave" ? t("Urlaub nehmen", "Take the leave") : t("Eintragen", "Enter it")) : t("Trotzdem fragen", "Ask anyway")}</button>
+    <button class="b q l" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>
+  {/snippet}
+</Sheet>
+
+<style>
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .top select {
+    flex: 1 1 160px;
+    width: auto;
+    min-height: 36px;
+    padding: 6px 12px;
+  }
+  .out {
+    display: grid;
+    gap: 10px;
+    min-height: 88px;
+    align-content: start;
+  }
+</style>

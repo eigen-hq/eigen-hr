@@ -1,0 +1,152 @@
+<script lang="ts">
+  // One day: from when to when, the break, and which projects it went into.
+  // What the working time act says about it stands there while one types.
+  import Icon from "@cell/ui/Icon.svelte";
+  import { data, Doing, t, tell } from "@cell/app";
+  import Fault from "@cell/app/Fault.svelte";
+  import Sheet from "@cell/app/Sheet.svelte";
+  import { api, type Day } from "../api.ts";
+  import { clock, dayName, field, finding, hours, longDay, minutes } from "../words.ts";
+  import DayBar, { axis } from "./DayBar.svelte";
+  let { day, person, onclose, ondone }: { day: Day; person?: string; onclose: () => void; ondone?: () => void } = $props();
+  // svelte-ignore state_referenced_locally
+  const from = day.work.length ? { work: day.work, break: day.break, lines: day.lines.map((l) => ({ project: l.project, activity: l.activity ?? "", minutes: l.minutes, note: l.note ?? "", billed: !!l.invoice })) } : { work: day.proposed?.work ?? [{ from: 540, to: 720 }, { from: 750, to: 1050 }], break: day.proposed?.break ?? 0, lines: (day.proposed?.lines ?? []).map((l) => ({ project: l.project, activity: "", minutes: l.minutes, note: l.note ?? "", billed: false })) };
+  let work = $state(from.work.map((s) => ({ a: field(s.from), b: field(s.to) }))), pause = $state(from.break);
+  let lines = $state(from.lines.map((l) => ({ ...l, time: field(l.minutes) })));
+  // svelte-ignore state_referenced_locally
+  let note = $state(day.note ?? "");
+  const projects = data(() => api.listProjects({}), ["projects"]);
+  const times = $derived(work.map((s) => ({ from: minutes(s.a), to: minutes(s.b) || (s.b === "00:00" ? 1440 : NaN) })).filter((s) => s.to > s.from).sort((a, b) => a.from - b.from));
+  const all = $derived(times.reduce((a, s) => a + s.to - s.from, 0) - (pause || 0));
+  const gaps = $derived(times.slice(1).reduce((a, s, i) => a + Math.max(0, s.from - times[i]!.to), 0) + (pause || 0));
+  const must = $derived(all > 540 ? 45 : all > 360 ? 30 : 0);
+  const booked = $derived(lines.reduce((a, l) => a + (minutes(l.time) || 0), 0));
+  const doing = new Doing();
+  const save = () =>
+    doing.do(async () => {
+      await api.tellDay({ person, day: day.day, work: times, break: pause || undefined, note: note.trim() || undefined, lines: lines.filter((l) => l.project && minutes(l.time)).map((l) => ({ project: l.project, activity: l.activity || undefined, minutes: minutes(l.time), note: l.note || undefined })) });
+      tell(t("Der Tag zählt.", "The day counts."), { undo: true });
+      ondone?.();
+      onclose();
+    }, true);
+  const none = () => ((work = []), (lines = []));
+</script>
+
+<Sheet title={`${dayName(day.day)}, ${longDay(day.day)}`} {onclose}>
+  <div class="stack">
+    <div class="sum"><span class="t-num">{hours(Math.max(0, all))}</span>{#if day.due}<span class="t2">{t(`von ${hours(day.due)}`, `of ${hours(day.due)}`)}</span>{/if}</div>
+    <DayBar work={times} range={axis(times)} ticks />
+    {#each work as s, i (i)}
+      <div class="line">
+        <label class="field"><span class:vh={i > 0}>{t("Von", "From")}</span><input type="time" bind:value={s.a} /></label>
+        <label class="field"><span class:vh={i > 0}>{t("Bis", "To")}</span><input type="time" bind:value={s.b} /></label>
+        <button type="button" class="b q round" aria-label={t("Diese Zeit weg", "Remove this time")} onclick={() => (work = work.filter((x) => x !== s))}><Icon name="x" size={13} /></button>
+      </div>
+    {/each}
+    <div class="acts">
+      <button type="button" class="b" onclick={() => (work = [...work, { a: work.at(-1)?.b ?? "13:00", b: field(Math.min(1439, (minutes(work.at(-1)?.b ?? "13:00") || 780) + 120)) }])}><Icon name="plus" size={13} />{t("Noch eine Zeit", "Another time")}</button>
+      {#if work.length}<button type="button" class="b q" onclick={none}>{t("Gar nicht gearbeitet", "Did not work at all")}</button>{/if}
+      {#if work.length === 1}<label class="pause"><span>{t("Pause", "Break")}</span><input class="in" type="number" min="0" max="240" step="5" bind:value={pause} /><span>{t("Minuten", "minutes")}</span></label>{/if}
+    </div>
+    {#if must && gaps < must}<p class="hint"><Icon name="info" size={15} />{t(`Bei dieser Länge gehören ${must} Minuten Pause dazu, hier sind es ${gaps}.`, `A day this long needs ${must} minutes of break, here it is ${gaps}.`)}</p>{/if}
+    {#if all > 600}<p class="hint"><Icon name="info" size={15} />{t("Mehr als zehn Stunden am Tag sind nicht erlaubt. Trag trotzdem ein, was war.", "More than ten hours a day are not allowed. Enter what it was anyway.")}</p>{/if}
+    {#each day.findings.filter((f) => f.code === "rest-short") as f (f.code)}<p class="hint"><Icon name="info" size={15} />{finding(f)}</p>{/each}
+
+    {#if projects.value?.projects.length}
+      <h3>{t("Wofür?", "What for?")}{#if booked}<small>{t(`${hours(booked)} auf Projekten`, `${hours(booked)} on projects`)}</small>{/if}</h3>
+      {#each lines as l, i (i)}
+        {@const p = projects.value.projects.find((x) => x.id === l.project)}
+        <div class="book">
+          <select class="in" bind:value={l.project} disabled={l.billed} aria-label={t("Projekt", "Project")}>
+            {#each projects.value.projects as x (x.id)}<option value={x.id}>{x.name}{x.customer ? `, ${x.customer}` : ""}</option>{/each}
+          </select>
+          <input class="in" type="time" bind:value={l.time} disabled={l.billed} aria-label={t("Wie lange", "How long")} />
+          <button type="button" class="b q round" disabled={l.billed} aria-label={t("Zeile weg", "Remove the line")} onclick={() => (lines = lines.filter((x) => x !== l))}><Icon name="x" size={13} /></button>
+          {#if p?.activities.length}
+            <select class="in act" bind:value={l.activity} disabled={l.billed} aria-label={t("Tätigkeit", "Activity")}><option value="">{t("Tätigkeit offen", "No activity")}</option>{#each p.activities as a (a.id)}<option value={a.id}>{a.name}</option>{/each}</select>
+          {/if}
+          <input class="in what" bind:value={l.note} disabled={l.billed} placeholder={t("Was genau?", "What exactly?")} aria-label={t("Was genau?", "What exactly?")} />
+          {#if l.billed}<small class="full">{t("Steht schon auf einer Rechnung und bleibt deshalb so.", "Already on an invoice, so it stays.")}</small>{/if}
+        </div>
+      {/each}
+      <button type="button" class="b fit" onclick={() => (lines = [...lines, { project: projects.value!.projects[0]!.id, activity: "", minutes: 0, note: "", billed: false, time: field(Math.max(0, all - booked) || 60) }])}><Icon name="plus" size={13} />{t("Zeit auf ein Projekt buchen", "Book time on a project")}</button>
+    {/if}
+    {#if booked > Math.max(0, all)}<p class="hint"><Icon name="info" size={15} />{t(`Auf Projekten steht mehr als der Tag hatte (${clock(Math.max(0, all))}).`, `There is more on projects than the day had (${clock(Math.max(0, all))}).`)}</p>{/if}
+    <label class="field"><span>{t("Notiz", "Note")}</span><input bind:value={note} /></label>
+    {#if doing.fault}<Fault fault={doing.fault} small />{/if}
+  </div>
+  {#snippet foot()}
+    <button class="b p l" disabled={doing.now} onclick={save}>{t("So war es", "That is how it was")}</button>
+    <button class="b q l" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>
+  {/snippet}
+</Sheet>
+
+<style>
+  .sum {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .line {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 8px;
+    align-items: end;
+  }
+  .line .b {
+    height: 40px;
+  }
+  .pause {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    color: var(--t2);
+    font-size: var(--t-sm);
+  }
+  .pause input {
+    width: 76px;
+    min-height: 32px;
+    padding: 4px 10px;
+  }
+  .hint {
+    display: flex;
+    gap: 10px;
+    color: var(--t2);
+    font-size: var(--t-sm);
+    line-height: 1.5;
+  }
+  .hint :global(svg) {
+    margin-top: 2px;
+  }
+  h3 {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-top: 8px;
+    font-size: var(--t-lead);
+    font-weight: 600;
+  }
+  small {
+    color: var(--mute);
+    font-size: var(--t-cap);
+    font-weight: 400;
+  }
+  .book {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 104px 32px;
+    gap: 6px 8px;
+    align-items: center;
+  }
+  .act,
+  .what,
+  .full {
+    grid-column: 1 / -1;
+  }
+  .act + .what {
+    margin-top: 0;
+  }
+  .fit {
+    justify-self: start;
+  }
+</style>

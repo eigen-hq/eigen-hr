@@ -1,0 +1,151 @@
+<script lang="ts">
+  // What needs this person, one after the other: the first stands open with
+  // its reason and the one step that is best, the others wait as a line.
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
+  import { call, Doing, go, t, talk, tell } from "@cell/app";
+  import Avatar from "@cell/app/Avatar.svelte";
+  import Fault from "@cell/app/Fault.svelte";
+  import type { Act, Paper, Wait } from "../api.ts";
+  import { iso } from "../words.ts";
+  let { waits, again }: { waits: Wait[]; again: () => void } = $props();
+  let picked = $state<string>();
+  const open = $derived(waits.some((w) => w.id === picked) ? picked : waits[0]?.id);
+  const doing = new Doing();
+  /** The step that still wants a word or a day from the person. */
+  let asks = $state.raw<Act>(), word = $state(""), all = $state(false);
+  const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", doctor: "files", term: "calendar", letter: "mail", reference: "write", setup: "set" };
+  const shown = $derived(all ? waits : waits.slice(0, 6));
+
+  const did: Record<string, () => string> = {
+    decideLeave: () => t("Gesagt. Die Antwort ist unterwegs.", "Said. The answer is on its way."),
+    confirmDays: () => t("Danke, die Tage zählen.", "Thank you, the days count."),
+    tickStep: () => t("Abgehakt.", "Ticked off."),
+    recovered: () => t("Schön, dass du wieder da bist.", "Good to have you back."),
+    openAccount: () => t("Das Konto kommt, die Einladung geht raus.", "The account is coming, the invitation goes out."),
+    closeAccount: () => t("Das Konto schließt am letzten Tag von selbst.", "The account closes by itself on the last day."),
+  };
+  async function press(a: Act, value?: string) {
+    if (!a.op) return go(a.page ?? "/");
+    if (a.asks && value === undefined) return (asks = a), (word = a.asks === "doctorTo" ? iso(new Date()) : ""), undefined;
+    const input = { ...a.in, ...(a.asks && value ? { [a.asks]: value } : {}) };
+    await doing.do(async () => {
+      const out = await call<Paper>(a.op, input);
+      asks = undefined;
+      picked = undefined;
+      if (/^draft|^offerReturnTalk/.test(a.op)) return go("/papers/" + out.id);
+      tell(did[a.op]?.() ?? t("Erledigt.", "Done."), { undo: true });
+      again();
+    }, true);
+  }
+  const pick = (id: string) => ((picked = id), (asks = undefined), (doing.fault = undefined));
+</script>
+
+<div class="w">
+  {#each shown as w (w.id)}
+    {@const on = w.id === open}
+    <article class="card" class:need={on}>
+      <button class="h" aria-expanded={on} onclick={() => pick(w.id)}>
+        {#if w.name}<Avatar name={w.name} size={on ? 40 : 32} />{:else}<span class="ic" class:on><Icon name={icons[w.kind] ?? "todo"} size={on ? 18 : 15} /></span>{/if}
+        <span class="t" class:t-title={on}>{w.title}</span>
+        {#if !on}<Icon name="caret" size={14} />{/if}
+      </button>
+      {#if on}
+        <p class="says">{w.why}</p>
+        {#if doing.fault}<Fault fault={doing.fault} small />{/if}
+        {#if asks}
+          <form class="acts" onsubmit={(e) => (e.preventDefault(), press(asks!, word))}>
+            {#if asks.asks === "doctorTo"}
+              <label class="field"><span>{t("Krankgeschrieben bis", "Signed off until")}</span><input type="date" bind:value={word} required /></label>
+            {:else}
+              <!-- svelte-ignore a11y_autofocus -->
+              <input class="in" bind:value={word} autofocus placeholder={t("Ein Satz dazu, wenn du magst", "A sentence with it, if you like")} aria-label={t("Ein Satz dazu", "A sentence with it")} />
+            {/if}
+            <button class="b p l" disabled={doing.now}>{asks.label}</button>
+            <button type="button" class="b q l" onclick={() => (asks = undefined)}>{t("Zurück", "Back")}</button>
+          </form>
+        {:else}
+          <div class="acts">
+            {#if w.do}<button class="b p l" disabled={doing.now} onclick={() => press(w.do!)}>{w.do.label}</button>{/if}
+            {#each w.other ?? [] as o, i (i)}<button class="b l" disabled={doing.now} onclick={() => press(o)}>{o.label}</button>{/each}
+            {#if w.page && w.page !== w.do?.page}<a class="b q l" href={w.page}>{t("Mehr dazu", "More about it")}</a>{/if}
+            <button class="b q l round ask" aria-label={t("Dazu etwas fragen", "Ask about this")} title={t("Dazu etwas fragen", "Ask about this")} onclick={() => talk.begin({ ref: w.person ? `person/${w.person}` : w.kind, label: w.title })}><Icon name="ai" size={16} /></button>
+          </div>
+        {/if}
+      {/if}
+    </article>
+  {/each}
+  {#if waits.length > shown.length}<button class="b" onclick={() => (all = true)}>{t(`${waits.length - shown.length} weitere zeigen`, `Show ${waits.length - shown.length} more`)}</button>{/if}
+</div>
+
+<style>
+  .w {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    justify-items: stretch;
+  }
+  .card {
+    display: grid;
+    gap: 14px;
+    padding: 0;
+  }
+  .card.need {
+    padding: var(--s5);
+  }
+  .h {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 12px var(--s5);
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    text-align: left;
+    font-weight: 500;
+  }
+  .need .h {
+    padding: 0;
+    cursor: default;
+  }
+  .t {
+    flex: 1;
+    min-width: 0;
+    text-wrap: balance;
+  }
+  .h > :global(svg:last-child) {
+    color: var(--mute);
+    rotate: -90deg;
+  }
+  .ic {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--field);
+  }
+  .ic.on {
+    width: 40px;
+    height: 40px;
+  }
+  form .in {
+    flex: 1 1 240px;
+  }
+  .ask {
+    margin-left: auto;
+    width: var(--h-l);
+  }
+  .w > .b {
+    justify-self: start;
+  }
+  @media (max-width: 720px) {
+    .card.need {
+      padding: var(--s4);
+    }
+    .h {
+      padding: 12px var(--s4);
+    }
+  }
+</style>
