@@ -1,0 +1,546 @@
+package hr
+
+import (
+	"slices"
+	"strings"
+
+	"github.com/eigen-hq/eigen-hr/internal/civil"
+	"github.com/eigen-hq/eigen-hr/internal/law"
+)
+
+// Person is someone who works here, will, or did.
+type Person struct {
+	ID          string      `json:"id"`
+	Sub         string      `json:"-"`
+	Username    string      `json:"username"`
+	Name        string      `json:"name"`
+	Mail        string      `json:"mail"`
+	OwnMail     string      `json:"ownMail,omitempty"`
+	Phone       string      `json:"phone,omitempty"`
+	Born        civil.Date  `json:"born,omitzero"`
+	Street      string      `json:"street,omitempty"`
+	Town        string      `json:"town,omitempty"`
+	Title       string      `json:"title"`
+	Team        string      `json:"team"`
+	Lead        string      `json:"lead"`
+	Region      civil.State `json:"region,omitempty"`
+	Start       civil.Date  `json:"start,omitzero"`
+	End         civil.Date  `json:"end,omitzero"`
+	Number      string      `json:"number,omitempty"`
+	TimeFrom    civil.Date  `json:"timeFrom,omitzero"`
+	Carried     float64     `json:"carried,omitempty"`
+	CarriedYear int         `json:"carriedYear,omitempty"`
+	Active      bool        `json:"active"`
+}
+
+const personCols = `id, sub, username, name, mail, own_mail, phone, born, street, town, title, team, lead, region, start, end, number, time_from, carried, carried_year, active`
+
+func scanPerson(r scanner) (p Person, err error) {
+	return p, r.Scan(&p.ID, &p.Sub, &p.Username, &p.Name, &p.Mail, &p.OwnMail, &p.Phone, &p.Born, &p.Street, &p.Town, &p.Title, &p.Team, &p.Lead, &p.Region, &p.Start, &p.End, &p.Number, &p.TimeFrom, &p.Carried, &p.CarriedYear, &p.Active)
+}
+
+// Stage says where someone is on their way: coming, here, or left. Someone
+// with an account and nothing else is new: nobody has said yet since when and
+// on what terms they work here.
+func (p Person) Stage(today civil.Date) string {
+	switch {
+	case p.Start.IsZero():
+		return "new"
+	case p.Start.After(today):
+		return "coming"
+	case !p.End.IsZero() && p.End.Before(today):
+		return "left"
+	}
+	return "here"
+}
+
+func (d *Do) person(id string) (Person, error) {
+	p, ok, err := one(d, scanPerson, `SELECT `+personCols+` FROM people WHERE id = ?`, id)
+	if err == nil && !ok {
+		err = notFound("Diesen Menschen", "This person")
+	}
+	return p, err
+}
+
+// leads says whether the asker leads p, directly or as the lead of their lead.
+func (d *Do) leads(p Person) (bool, error) {
+	if d.By.ID == "" {
+		return false, nil
+	}
+	at, seen := p.Lead, []string{}
+	for at != "" && !slices.Contains(seen, at) {
+		if at == d.By.ID {
+			return true, nil
+		}
+		seen = append(seen, at)
+		next, _, err := one(d, text, `SELECT lead FROM people WHERE id = ?`, at)
+		if err != nil {
+			return false, err
+		}
+		at = next
+	}
+	return false, nil
+}
+
+// may reads someone the asker may act for: themself, who they lead, or
+// everyone for who looks after people.
+func (d *Do) may(id string) (Person, error) {
+	if id == "" || id == "me" {
+		id = d.By.ID
+		if id == "" {
+			return Person{}, fault(409, "no-entry", Text{"Dich gibt es hier noch nicht.", "You are not in here yet."},
+				Text{"Dein Konto ist neu, es kommt gewöhnlich binnen einer Minute an.", "Your account is new, it usually arrives within a minute."}, Text{"Lade die Seite gleich noch einmal.", "Load the page again in a moment."}, "")
+		}
+	}
+	p, err := d.person(id)
+	if err != nil || d.By.HR || p.ID == d.By.ID {
+		return p, err
+	}
+	ok, err := d.leads(p)
+	if err == nil && !ok {
+		err = errNotYours
+	}
+	return p, err
+}
+
+// Card is what everyone may know about a colleague.
+type Card struct {
+	ID    string     `json:"id"`
+	Name  string     `json:"name"`
+	Title string     `json:"title"`
+	Team  string     `json:"team"`
+	Lead  string     `json:"lead"`
+	Mail  string     `json:"mail"`
+	Stage string     `json:"stage"`
+	Start civil.Date `json:"start,omitzero"`
+	// Away until this day, for whatever reason: the reason is theirs.
+	Away civil.Date `json:"away,omitzero"`
+	// Mine: the asker may open the file.
+	Mine bool `json:"mine"`
+}
+
+// People is everyone who works here or soon will, as colleagues see them.
+// Who left shows only to those who look after people.
+func (d *Do) People() ([]Card, error) {
+	all, err := list(d, scanPerson, `SELECT `+personCols+` FROM people ORDER BY name COLLATE NOCASE`)
+	if err != nil {
+		return nil, err
+	}
+	today, out := d.today(), []Card{}
+	away, err := list(d, func(r scanner) (a struct {
+		who  string
+		last civil.Date
+	}, err error) {
+		return a, r.Scan(&a.who, &a.last)
+	}, `SELECT person, last FROM absences WHERE state = 'yes' AND first <= ? AND (last = '' OR last >= ?)`, today, today)
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range all {
+		stage := p.Stage(today)
+		mine := d.By.HR || p.ID == d.By.ID
+		if !mine {
+			if mine, err = d.leads(p); err != nil {
+				return nil, err
+			}
+		}
+		if stage == "left" && !d.By.HR || !p.Active && stage == "new" || stage == "coming" && !mine && p.Start.Sub(today) > 14 {
+			continue
+		}
+		c := Card{ID: p.ID, Name: p.Name, Title: p.Title, Team: p.Team, Lead: p.Lead, Mail: p.Mail, Stage: stage, Mine: mine}
+		if stage != "here" || mine {
+			c.Start = p.Start
+		}
+		for _, a := range away {
+			if a.who == p.ID {
+				if c.Away = a.last; c.Away.IsZero() {
+					c.Away = today
+				}
+			}
+		}
+		out = append(out, c)
+	}
+	return out, nil
+}
+
+// Terms are what holds from a day on.
+type Terms struct {
+	ID         string      `json:"id"`
+	Person     string      `json:"person"`
+	Since      civil.Date  `json:"since"`
+	Kind       string      `json:"kind"`
+	Until      civil.Date  `json:"until,omitzero"`
+	TrialTo    civil.Date  `json:"trialTo,omitzero"`
+	Week       law.Pattern `json:"week"`
+	Leave      float64     `json:"leave"`
+	Pay        int64       `json:"pay"`
+	PayPer     string      `json:"payPer"`
+	Notice     int         `json:"notice"`
+	NoticeSame bool        `json:"noticeSame"`
+	Why        string      `json:"why,omitempty"`
+}
+
+const termsCols = `id, person, since, kind, until, trial_to, week, leave, pay, pay_per, notice, notice_same, why`
+
+func scanTerms(r scanner) (t Terms, err error) {
+	return t, r.Scan(&t.ID, &t.Person, &t.Since, &t.Kind, &t.Until, &t.TrialTo, js[law.Pattern]{&t.Week}, &t.Leave, &t.Pay, &t.PayPer, &t.Notice, &t.NoticeSame, &t.Why)
+}
+
+func (d *Do) terms(person string) ([]Terms, error) {
+	return list(d, scanTerms, `SELECT `+termsCols+` FROM terms WHERE person = ? ORDER BY since`, person)
+}
+
+// job is the person's employment in the words of the law.
+func (d *Do) job(p Person) (law.Job, []Terms, error) {
+	t, err := d.terms(p.ID)
+	j := law.Job{Start: p.Start, End: p.End, Birth: p.Born}
+	for _, x := range t {
+		j.Terms = append(j.Terms, law.Terms{From: x.Since, Pattern: x.Week, LeaveDays: x.Leave})
+	}
+	return j, t, err
+}
+
+// state is where the person works, for the public holidays.
+func (p Person) state(s Settings) civil.State {
+	if p.Region != "" {
+		return p.Region
+	}
+	return s.Region
+}
+
+// PayFacts are what only the payroll needs.
+type PayFacts struct {
+	IBAN           string `json:"iban"`
+	TaxID          string `json:"taxId"`
+	SocialNo       string `json:"socialNo"`
+	Insurer        string `json:"insurer"`
+	PrivateInsured bool   `json:"privateInsured"`
+}
+
+func (d *Do) payFacts(id string) (f PayFacts, err error) {
+	f, _, err = one(d, func(r scanner) (f PayFacts, err error) {
+		return f, r.Scan(&f.IBAN, &f.TaxID, &f.SocialNo, &f.Insurer, &f.PrivateInsured)
+	}, `SELECT iban, tax_id, social_no, insurer, private_insured FROM payfacts WHERE person = ?`, id)
+	return f, err
+}
+
+// File is everything about one person, for those who may read it.
+type File struct {
+	Person   Person    `json:"person"`
+	Stage    string    `json:"stage"`
+	Terms    []Terms   `json:"terms"`
+	PayFacts *PayFacts `json:"payFacts,omitempty"`
+	Leave    LeaveYear `json:"leave"`
+	Absences []Absence `json:"absences"`
+	Papers   []Paper   `json:"papers"`
+	Steps    []Step    `json:"steps"`
+	Missing  []string  `json:"missing"` // what the payroll or a contract still lacks
+	// Ends are the days something about the job ends by itself.
+	Ends []End `json:"ends"`
+}
+
+// End is a day something runs out: a trial period, a fixed term, the job.
+type End struct {
+	Kind string     `json:"kind"`
+	Day  civil.Date `json:"day"`
+}
+
+// File opens someone's file. Who leads them sees neither pay nor what the
+// payroll needs; that is between the person and who looks after people.
+func (d *Do) File(id string) (File, error) {
+	p, err := d.may(id)
+	if err != nil {
+		return File{}, err
+	}
+	full := d.By.HR || p.ID == d.By.ID
+	f := File{Person: p, Stage: p.Stage(d.today()), Missing: []string{}, Ends: []End{}}
+	if f.Terms, err = d.terms(p.ID); err != nil {
+		return f, err
+	}
+	facts, err := d.payFacts(p.ID)
+	if err != nil {
+		return f, err
+	}
+	if full {
+		f.PayFacts = &facts
+		f.Missing = missing(p, f.Terms, facts)
+	} else {
+		for i := range f.Terms {
+			f.Terms[i].Pay, f.Terms[i].Why = 0, ""
+		}
+		f.Person.OwnMail, f.Person.Street, f.Person.Town, f.Person.Number = "", "", "", ""
+	}
+	for _, t := range f.Terms {
+		if !t.TrialTo.IsZero() && !t.TrialTo.Before(d.today()) {
+			f.Ends = append(f.Ends, End{"trial", t.TrialTo})
+		}
+	}
+	if n := len(f.Terms); n > 0 && !f.Terms[n-1].Until.IsZero() {
+		f.Ends = append(f.Ends, End{"term", f.Terms[n-1].Until})
+	}
+	if !p.End.IsZero() {
+		f.Ends = append(f.Ends, End{"job", p.End})
+	}
+	if f.Leave, err = d.LeaveOf(p.ID, d.today().Year()); err != nil {
+		return f, err
+	}
+	if f.Absences, err = d.absencesOf(p); err != nil {
+		return f, err
+	}
+	if f.Papers, err = d.papersOf(p, full); err != nil {
+		return f, err
+	}
+	f.Steps, err = d.stepsOf(p.ID)
+	return f, err
+}
+
+// missing names what a contract and the payroll cannot do without.
+func missing(p Person, t []Terms, f PayFacts) []string {
+	out := []string{}
+	add := func(empty bool, what string) {
+		if empty {
+			out = append(out, what)
+		}
+	}
+	add(p.Start.IsZero(), "start")
+	add(len(t) == 0, "terms")
+	add(p.Title == "", "title")
+	add(p.Street == "" || p.Town == "", "address")
+	add(p.Born.IsZero(), "born")
+	add(len(t) > 0 && t[len(t)-1].Pay == 0, "pay")
+	add(f.IBAN == "", "iban")
+	add(f.TaxID == "", "taxId")
+	add(f.SocialNo == "", "socialNo")
+	add(f.Insurer == "", "insurer")
+	return out
+}
+
+// Change of a person: only what is given changes.
+type Change struct {
+	ID             string       `json:"id"`
+	Name           *string      `json:"name,omitempty"`
+	OwnMail        *string      `json:"ownMail,omitempty"`
+	Phone          *string      `json:"phone,omitempty"`
+	Born           *civil.Date  `json:"born,omitempty"`
+	Street         *string      `json:"street,omitempty"`
+	Town           *string      `json:"town,omitempty"`
+	Title          *string      `json:"title,omitempty"`
+	Team           *string      `json:"team,omitempty"`
+	Lead           *string      `json:"lead,omitempty"`
+	Region         *civil.State `json:"region,omitempty"`
+	Start          *civil.Date  `json:"start,omitempty"`
+	Number         *string      `json:"number,omitempty"`
+	Carried        *float64     `json:"carried,omitempty"`
+	IBAN           *string      `json:"iban,omitempty"`
+	TaxID          *string      `json:"taxId,omitempty"`
+	SocialNo       *string      `json:"socialNo,omitempty"`
+	Insurer        *string      `json:"insurer,omitempty"`
+	PrivateInsured *bool        `json:"privateInsured,omitempty"`
+}
+
+// ChangePerson corrects someone's file. Everyone keeps their own address,
+// phone, bank account and numbers up to date; the rest is for who looks after
+// people.
+func (d *Do) ChangePerson(c Change) (Person, error) {
+	p, err := d.may(c.ID)
+	if err != nil {
+		return p, err
+	}
+	own := p.ID == d.By.ID
+	if !own && !d.By.HR {
+		return p, errNotYours
+	}
+	company := c.Name != nil || c.Title != nil || c.Team != nil || c.Lead != nil || c.Region != nil || c.Start != nil || c.Number != nil || c.Carried != nil
+	if company && !d.By.HR {
+		return p, fault(403, "people-only", Text{"Das ändert, wer sich um Personal kümmert.", "Who looks after people changes this."},
+			Text{"Deine Anschrift, Telefonnummer, Bankverbindung und Nummern kannst du selbst ändern, Stelle, Team und Beginn nicht.", "You can change your address, phone, bank account and numbers yourself, not your job, team or start."},
+			Text{"Sag der Personalstelle, was nicht stimmt.", "Tell who looks after people what is wrong."}, "")
+	}
+	if c.Lead != nil && *c.Lead != "" {
+		if err := d.checkLead(p.ID, *c.Lead); err != nil {
+			return p, err
+		}
+	}
+	if c.IBAN != nil && *c.IBAN != "" {
+		v, ok := IBAN(*c.IBAN)
+		if !ok {
+			return p, bad("iban", Text{"Diese IBAN stimmt nicht.", "This IBAN is not right."}, Text{"Die Prüfziffer passt nicht zum Rest, meist ist es ein Zahlendreher.", "Its check digits do not fit the rest, usually two digits are swapped."}, Text{"Schau noch einmal auf die Karte oder ins Bankkonto.", "Look at the card or the bank account again."})
+		}
+		c.IBAN = &v
+	}
+	set := func(dst *string, v *string) {
+		if v != nil {
+			*dst = strings.TrimSpace(*v)
+		}
+	}
+	set(&p.Name, c.Name)
+	set(&p.OwnMail, c.OwnMail)
+	set(&p.Phone, c.Phone)
+	set(&p.Street, c.Street)
+	set(&p.Town, c.Town)
+	set(&p.Title, c.Title)
+	set(&p.Team, c.Team)
+	set(&p.Lead, c.Lead)
+	set(&p.Number, c.Number)
+	if c.Born != nil {
+		p.Born = *c.Born
+	}
+	if c.Region != nil {
+		p.Region = *c.Region
+	}
+	if c.Carried != nil {
+		p.Carried, p.CarriedYear = *c.Carried, d.today().Year()
+	}
+	if c.Start != nil && *c.Start != p.Start {
+		if err := d.moveStart(&p, *c.Start); err != nil {
+			return p, err
+		}
+	}
+	if p.Name == "" {
+		return p, bad("no-name", Text{"Ohne Namen geht es nicht.", "It needs a name."}, Text{"Jeder Mensch hat hier einen.", "Everyone has one here."}, Text{"Trag den Namen ein.", "Enter the name."})
+	}
+	if err := d.savePerson(p); err != nil {
+		return p, err
+	}
+	if c.IBAN == nil && c.TaxID == nil && c.SocialNo == nil && c.Insurer == nil && c.PrivateInsured == nil {
+		return p, nil
+	}
+	f, err := d.payFacts(p.ID)
+	if err != nil {
+		return p, err
+	}
+	set(&f.IBAN, c.IBAN)
+	set(&f.TaxID, c.TaxID)
+	set(&f.SocialNo, c.SocialNo)
+	set(&f.Insurer, c.Insurer)
+	if c.PrivateInsured != nil {
+		f.PrivateInsured = *c.PrivateInsured
+	}
+	return p, d.exec(`INSERT INTO payfacts (person, iban, tax_id, social_no, insurer, private_insured, changed) VALUES (?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (person) DO UPDATE SET iban = excluded.iban, tax_id = excluded.tax_id, social_no = excluded.social_no, insurer = excluded.insurer, private_insured = excluded.private_insured, changed = excluded.changed`,
+		p.ID, f.IBAN, f.TaxID, f.SocialNo, f.Insurer, f.PrivateInsured, d.stamp())
+}
+
+// moveStart moves the first day, and the first terms with it.
+func (d *Do) moveStart(p *Person, start civil.Date) error {
+	t, err := d.terms(p.ID)
+	if err != nil {
+		return err
+	}
+	if len(t) > 1 && !start.Before(t[1].Since) {
+		return bad("start-late", Text{"So spät geht der Beginn nicht.", "The start cannot be that late."}, Text{"Danach gilt schon ein geänderter Vertrag.", "Changed terms hold from an earlier day."}, Text{"Wähle einen früheren Tag.", "Pick an earlier day."})
+	}
+	if len(t) > 0 {
+		if err := d.exec(`UPDATE terms SET since = ? WHERE id = ?`, start, t[0].ID); err != nil {
+			return err
+		}
+	}
+	if p.TimeFrom.IsZero() || p.TimeFrom == p.Start {
+		p.TimeFrom = civil.Max(start, d.today())
+	}
+	p.Start = start
+	return nil
+}
+
+func (d *Do) checkLead(id, lead string) error {
+	l, err := d.person(lead)
+	if err != nil {
+		return err
+	}
+	for i := 0; i < 20; i++ {
+		if l.ID == id {
+			return bad("circle", Text{"Das ergäbe einen Kreis.", "That would be a circle."}, Text{"Am Ende würde sich jemand selbst leiten.", "In the end someone would lead themself."}, Text{"Wähle jemand anderen.", "Pick someone else."})
+		}
+		if l.Lead == "" {
+			return nil
+		}
+		if l, err = d.person(l.Lead); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (d *Do) savePerson(p Person) error {
+	return d.exec(`INSERT INTO people (id, sub, username, name, mail, own_mail, phone, born, street, town, title, team, lead, region, start, end, number, time_from, carried, carried_year, active, changed)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (id) DO UPDATE SET sub = excluded.sub, username = excluded.username, name = excluded.name, mail = excluded.mail, own_mail = excluded.own_mail, phone = excluded.phone, born = excluded.born,
+		street = excluded.street, town = excluded.town, title = excluded.title, team = excluded.team, lead = excluded.lead, region = excluded.region, start = excluded.start, end = excluded.end, number = excluded.number,
+		time_from = excluded.time_from, carried = excluded.carried, carried_year = excluded.carried_year, active = excluded.active, changed = excluded.changed`,
+		p.ID, p.Sub, p.Username, p.Name, p.Mail, p.OwnMail, p.Phone, p.Born, p.Street, p.Town, p.Title, p.Team, p.Lead, string(p.Region), p.Start, p.End, p.Number, p.TimeFrom, p.Carried, p.CarriedYear, p.Active, d.stamp())
+}
+
+// Account is someone as the platform keeps them.
+type Account struct {
+	Sub, Username, Name, Mail string
+	Active                    bool
+}
+
+// KeepAccount takes over someone the platform knows. Whoever was hired here
+// before their account came is found by address or name, so nobody is there
+// twice.
+func (d *Do) KeepAccount(a Account) (Person, error) {
+	p, ok, err := one(d, scanPerson, `SELECT `+personCols+` FROM people WHERE sub = ?`, a.Sub)
+	if err != nil {
+		return p, err
+	}
+	if !ok {
+		p, ok, err = one(d, scanPerson, `SELECT `+personCols+` FROM people WHERE sub = '' AND (username <> '' AND username = ? OR mail <> '' AND mail = ? COLLATE NOCASE OR own_mail <> '' AND own_mail = ? COLLATE NOCASE OR name = ? COLLATE NOCASE)
+			ORDER BY username = ? DESC LIMIT 1`, a.Username, a.Mail, a.Mail, a.Name, a.Username)
+		if err != nil {
+			return p, err
+		}
+	}
+	if !ok {
+		p = Person{ID: newID("p"), Name: a.Name}
+	}
+	was := p
+	p.Sub, p.Active = a.Sub, a.Active
+	if a.Username != "" {
+		p.Username = a.Username
+	}
+	if a.Mail != "" {
+		p.Mail = a.Mail
+	}
+	if p.Name == "" {
+		p.Name = max(a.Name, a.Username)
+	}
+	if ok && p == was {
+		return p, nil
+	}
+	return p, d.savePerson(p)
+}
+
+// DropAccount forgets the account of someone whose entry the identity no
+// longer has. Their file stays as long as the law wants it; one that holds
+// nothing goes.
+func (d *Do) DropAccount(sub string) error {
+	p, ok, err := one(d, scanPerson, `SELECT `+personCols+` FROM people WHERE sub = ?`, sub)
+	if err != nil || !ok {
+		return err
+	}
+	if p.Start.IsZero() {
+		return d.exec(`DELETE FROM people WHERE id = ?`, p.ID)
+	}
+	return d.exec(`UPDATE people SET sub = '', active = 0, changed = ? WHERE id = ?`, d.stamp(), p.ID)
+}
+
+// IBAN checks an account number by its check digits and takes out the blanks.
+func IBAN(s string) (string, bool) {
+	s = strings.ToUpper(strings.Join(strings.Fields(s), ""))
+	if len(s) < 15 || len(s) > 34 || strings.HasPrefix(s, "DE") && len(s) != 22 {
+		return s, false
+	}
+	n := 0
+	for _, r := range s[4:] + s[:4] {
+		switch {
+		case r >= '0' && r <= '9':
+			n = (n*10 + int(r-'0')) % 97
+		case r >= 'A' && r <= 'Z':
+			n = (n*100 + int(r-'A') + 10) % 97
+		default:
+			return s, false
+		}
+	}
+	return s, n == 1
+}

@@ -1,0 +1,342 @@
+package hr
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/eigen-hq/eigen-hr/internal/civil"
+	"github.com/eigen-hq/eigen-hr/internal/law"
+)
+
+// Paper is a document in someone's file: written here, or brought in.
+type Paper struct {
+	ID      string `json:"id"`
+	Person  string `json:"person"`
+	Kind    string `json:"kind"` // contract, change, certificate, reference, letter, other
+	Title   string `json:"title"`
+	Words   string `json:"words,omitempty"`
+	File    string `json:"file,omitempty"`
+	State   string `json:"state"` // draft, sent, agreed
+	Terms   string `json:"terms,omitempty"`
+	OnPaper bool   `json:"onPaper,omitempty"` // both have to sign it by hand
+	Made    string `json:"made"`
+	Sent    string `json:"sent,omitempty"`
+	Agreed  string `json:"agreed,omitempty"`
+	Seen    bool   `json:"seen"` // the person may read it
+}
+
+const paperCols = `id, person, kind, title, words, file, state, terms, on_paper, made, sent, agreed, seen`
+
+func scanPaper(r scanner) (p Paper, err error) {
+	return p, r.Scan(&p.ID, &p.Person, &p.Kind, &p.Title, &p.Words, &p.File, &p.State, &p.Terms, &p.OnPaper, &p.Made, &p.Sent, &p.Agreed, &p.Seen)
+}
+
+func (d *Do) papersOf(p Person, full bool) ([]Paper, error) {
+	if !full {
+		return []Paper{}, nil // who leads someone does not read their papers
+	}
+	l, err := list(d, scanPaper, `SELECT `+paperCols+` FROM papers WHERE person = ? AND (? OR seen = 1 AND state <> 'draft') ORDER BY made DESC`, p.ID, d.By.HR)
+	for i := range l {
+		l[i].Words = ""
+	}
+	return l, err
+}
+
+// Paper opens one, for the person it is about once it was sent, and for who
+// looks after people.
+func (d *Do) Paper(id string) (Paper, error) {
+	p, ok, err := one(d, scanPaper, `SELECT `+paperCols+` FROM papers WHERE id = ?`, id)
+	if err != nil {
+		return p, err
+	}
+	if !ok || !d.By.HR && (p.Person != d.By.ID || p.State == "draft" || !p.Seen) {
+		return Paper{}, notFound("Dieses Dokument", "This document")
+	}
+	return p, nil
+}
+
+func (d *Do) savePaper(p Paper) error {
+	return d.exec(`INSERT INTO papers (`+paperCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (id) DO UPDATE SET kind = excluded.kind, title = excluded.title, words = excluded.words, file = excluded.file, state = excluded.state, terms = excluded.terms, on_paper = excluded.on_paper, sent = excluded.sent, agreed = excluded.agreed, seen = excluded.seen`,
+		p.ID, p.Person, p.Kind, p.Title, p.Words, p.File, p.State, p.Terms, p.OnPaper, p.Made, p.Sent, p.Agreed, p.Seen)
+}
+
+// KeepPaper adds a paper to a file or changes a draft. What was sent stays as
+// it was: a correction is a new paper.
+func (d *Do) KeepPaper(p Paper) (Paper, error) {
+	if !d.By.HR {
+		return p, errNotYours
+	}
+	if p.ID != "" {
+		was, err := d.Paper(p.ID)
+		if err != nil {
+			return p, err
+		}
+		if was.State != "draft" {
+			return was, fault(409, "sent", Text{"Das Dokument ist schon raus.", "The document has gone out."}, Text{"Was jemand bekommen hat, ändert sich nicht mehr nachträglich.", "What someone received does not change afterwards."}, Text{"Schreib ein neues, das dieses ersetzt.", "Write a new one that replaces it."}, "")
+		}
+		if p.Title != "" {
+			was.Title = p.Title
+		}
+		if p.Words != "" {
+			was.Words = p.Words
+		}
+		return was, d.savePaper(was)
+	}
+	if _, err := d.person(p.Person); err != nil {
+		return p, err
+	}
+	if p.Title == "" {
+		return p, bad("no-title", Text{"Wie heißt das Dokument?", "What is the document called?"}, Text{"Unter dem Namen findet man es wieder.", "It is found by its name."}, Text{"Gib ihm einen Titel.", "Give it a title."})
+	}
+	if p.Kind == "" {
+		p.Kind = "other"
+	}
+	p.ID, p.Made, p.State = newID("d"), d.stamp(), "draft"
+	if p.File != "" {
+		p.State = "agreed" // it exists already, there is nothing to agree to
+	}
+	return p, d.savePaper(p)
+}
+
+// Contract drafts the contract for someone's latest terms: the law's list of
+// what has to be in it (section 2 NachwG), filled in from their file.
+func (d *Do) Contract(person string) (Paper, []string, error) {
+	if !d.By.HR {
+		return Paper{}, nil, errNotYours
+	}
+	p, err := d.person(person)
+	if err != nil {
+		return Paper{}, nil, err
+	}
+	t, err := d.terms(p.ID)
+	if err != nil {
+		return Paper{}, nil, err
+	}
+	if len(t) == 0 {
+		return Paper{}, nil, fault(409, "no-terms", Text{"Worauf habt ihr euch geeinigt?", "What did you agree on?"}, Text{"Ohne Stunden, Gehalt und Urlaub gibt es keinen Vertrag.", "There is no contract without hours, pay and leave."}, Text{"Trag die Bedingungen ein.", "Enter the terms."}, "setTerms")
+	}
+	s, err := d.Settings()
+	if err != nil {
+		return Paper{}, nil, err
+	}
+	now := t[len(t)-1]
+	lacks := []string{}
+	need := func(v, what string) {
+		if v == "" {
+			lacks = append(lacks, what)
+		}
+	}
+	need(s.Company, "company")
+	need(s.Street+s.Town, "companyAddress")
+	need(p.Street+p.Town, "address")
+	need(p.Title, "title")
+	if now.Pay == 0 {
+		lacks = append(lacks, "pay")
+	}
+	c := Paper{ID: newID("d"), Person: p.ID, Kind: "contract", Title: "Arbeitsvertrag", State: "draft", Terms: now.ID, Made: d.stamp(), Seen: true, OnPaper: !now.Until.IsZero()}
+	if len(t) > 1 {
+		c.Kind, c.Title = "change", "Änderung des Arbeitsvertrags ab "+german(now.Since)
+	}
+	c.Words = contract(s, p, now, len(t) > 1)
+	// One draft per kind: the new one takes the old one's place.
+	if old, ok, err := one(d, scanPaper, `SELECT `+paperCols+` FROM papers WHERE person = ? AND kind = ? AND state = 'draft'`, p.ID, c.Kind); err != nil {
+		return c, lacks, err
+	} else if ok {
+		c.ID, c.Made = old.ID, old.Made
+	}
+	return c, lacks, d.savePaper(c)
+}
+
+func german(d civil.Date) string { return d.Time().Format("02.01.2006") }
+
+func euro(cents int64) string {
+	s := fmt.Sprintf("%d,%02d", cents/100, cents%100)
+	for i := len(s) - 6; i > 0; i -= 3 {
+		s = s[:i] + "." + s[i:]
+	}
+	return s + " Euro"
+}
+
+func decimal(v float64) string {
+	return strings.Replace(strings.TrimSuffix(strings.TrimSuffix(fmt.Sprintf("%.2f", v), "0"), ".0"), ".", ",", 1)
+}
+
+var kindNames = map[string]string{"mini": "geringfügige Beschäftigung (Minijob)", "student": "Beschäftigung als Werkstudent", "trainee": "Ausbildung", "intern": "Praktikum"}
+
+func contract(s Settings, p Person, t Terms, change bool) string {
+	var b strings.Builder
+	n := 0
+	sec := func(title string, lines ...string) {
+		n++
+		fmt.Fprintf(&b, "\n## § %d %s\n\n", n, title)
+		for _, l := range lines {
+			if l != "" {
+				b.WriteString(l + "\n\n")
+			}
+		}
+	}
+	blank := func(v string) string {
+		if v == "" {
+			return "________________"
+		}
+		return v
+	}
+	if change {
+		fmt.Fprintf(&b, "# Änderung des Arbeitsvertrags\n\nzwischen **%s**, %s, %s (Arbeitgeber) und **%s**, %s, %s\n\nAb dem %s gilt für das Arbeitsverhältnis, das am %s begonnen hat, Folgendes. Alles andere bleibt, wie es vereinbart ist.\n",
+			blank(s.Company), blank(s.Street), blank(s.Town), p.Name, blank(p.Street), blank(p.Town), german(t.Since), german(p.Start))
+	} else {
+		fmt.Fprintf(&b, "# Arbeitsvertrag\n\nzwischen **%s**, %s, %s (Arbeitgeber) und **%s**, %s, %s (im Folgenden „du“)\n",
+			blank(s.Company), blank(s.Street), blank(s.Town), p.Name, blank(p.Street), blank(p.Town))
+		if k := kindNames[t.Kind]; k != "" {
+			fmt.Fprintf(&b, "\nEs handelt sich um eine %s.\n", k)
+		}
+		sec("Beginn, Tätigkeit und Arbeitsort",
+			fmt.Sprintf("(1) Das Arbeitsverhältnis beginnt am %s.", german(p.Start)),
+			fmt.Sprintf("(2) Du arbeitest als %s.", blank(p.Title)),
+			fmt.Sprintf("(3) Arbeitsort ist %s.", blank(s.Town)))
+	}
+	if !t.Until.IsZero() {
+		sec("Befristung", fmt.Sprintf("Das Arbeitsverhältnis ist befristet und endet am %s, ohne dass es gekündigt werden muss. Vorher kann es nach § %d gekündigt werden.", german(t.Until), 9))
+	}
+	if !t.TrialTo.IsZero() && !change {
+		sec("Probezeit", fmt.Sprintf("Bis zum %s gilt eine Probezeit. In dieser Zeit können beide Seiten mit einer Frist von zwei Wochen kündigen.", german(t.TrialTo)))
+	}
+	days := t.Week.Days()
+	sec("Arbeitszeit",
+		fmt.Sprintf("(1) Die Arbeitszeit beträgt %s Stunden in der Woche, verteilt auf %d Tage: %s.", decimal(float64(t.Week.Weekly())/60), days, weekWords(t.Week)),
+		"(2) Pausen und Ruhezeiten richten sich nach dem Gesetz: bei mehr als sechs Stunden Arbeit mindestens 30 Minuten Pause, bei mehr als neun Stunden 45 Minuten, und zwischen zwei Arbeitstagen mindestens elf Stunden Ruhe.",
+		"(3) Beginn, Ende und Dauer der Arbeitszeit werden erfasst.",
+		"(4) Wenn es betrieblich nötig ist, können Überstunden angeordnet werden, soweit das Gesetz es erlaubt und sie dir zumutbar sind. Sie werden durch freie Zeit ausgeglichen oder bezahlt.")
+	per := "im Monat"
+	due := "Das Gehalt wird am Ende des Monats auf dein Konto überwiesen."
+	if t.PayPer == "hour" {
+		per, due = "je Stunde", "Der Lohn wird monatlich abgerechnet und spätestens am 15. des folgenden Monats auf dein Konto überwiesen."
+	}
+	pay := "________________"
+	if t.Pay > 0 {
+		pay = euro(t.Pay)
+	}
+	sec("Vergütung", fmt.Sprintf("(1) Du bekommst %s brutto %s.", pay, per), "(2) "+due)
+	least := 4 * days
+	extra := ""
+	if t.Leave > float64(least) {
+		extra = fmt.Sprintf("(2) Davon sind %d Tage der gesetzliche Mindesturlaub. Für die übrigen Tage gilt: Im Jahr des Beginns und des Endes gibt es sie anteilig, und sie verfallen am 31. März des folgenden Jahres, auch wenn du sie wegen Krankheit nicht nehmen konntest.", least)
+	}
+	sec("Urlaub", fmt.Sprintf("(1) Du hast %s Arbeitstage Urlaub im Kalenderjahr.", decimal(t.Leave)), extra)
+	if change {
+		sec("Schluss", "Mündliche Absprachen daneben gibt es nicht.")
+		return b.String() + signatures(!t.Until.IsZero())
+	}
+	sec("Krankheit",
+		"(1) Wenn du nicht arbeiten kannst, sag am selben Tag Bescheid, möglichst vor Arbeitsbeginn, und wie lange es voraussichtlich dauert.",
+		doctorWords(s.DoctorOn),
+		"(3) Bei Krankheit wird die Vergütung nach dem Gesetz bis zu sechs Wochen weitergezahlt.")
+	sec("Verschwiegenheit", "Über vertrauliche Angelegenheiten der Firma und ihrer Kunden bewahrst du Stillschweigen, auch nach dem Ende des Arbeitsverhältnisses. Über deine eigenen Arbeitsbedingungen darfst du sprechen.")
+	notice := "Es gelten die gesetzlichen Kündigungsfristen, zurzeit vier Wochen zum 15. oder zum Ende eines Monats."
+	if t.Notice > 0 {
+		notice = fmt.Sprintf("Nach der Probezeit beträgt die Kündigungsfrist %d %s zum Ende eines Monats.", t.Notice, map[bool]string{true: "Monat", false: "Monate"}[t.Notice == 1])
+	}
+	sec("Ende des Arbeitsverhältnisses",
+		"(1) Eine Kündigung muss schriftlich auf Papier und mit eigenhändiger Unterschrift erfolgen.",
+		"(2) "+notice+" Verlängert sich die Frist für den Arbeitgeber nach dem Gesetz, gilt sie auch für dich.",
+		"(3) Wer sich gegen eine Kündigung wehren will, muss innerhalb von drei Wochen, nachdem sie zugegangen ist, Klage beim Arbeitsgericht erheben. Das gilt auch, wenn der Arbeitgeber diesen Hinweis vergessen hätte.",
+		"(4) Das Arbeitsverhältnis endet spätestens mit dem Ende des Monats, in dem du die Regelaltersgrenze erreichst.")
+	sec("Weitere Angaben",
+		"(1) Einen Anspruch auf eine vom Arbeitgeber bezahlte Fortbildung gibt es nur, wenn sie eigens vereinbart ist.",
+		"(2) Eine betriebliche Altersversorgung ist nicht vereinbart. Du kannst verlangen, dass ein Teil deines Entgelts dafür verwendet wird.",
+		"(3) Auf das Arbeitsverhältnis sind keine Tarifverträge und keine Betriebsvereinbarungen anzuwenden.")
+	sec("Schluss", "Mündliche Absprachen daneben gibt es nicht. Ist ein Teil dieses Vertrags unwirksam, bleibt der Rest gültig.")
+	return b.String() + signatures(!t.Until.IsZero())
+}
+
+func doctorWords(on int) string {
+	if on == 4 {
+		return "(2) Dauert die Krankheit länger als drei Kalendertage, lässt du sie ärztlich feststellen, spätestens am darauffolgenden Arbeitstag. Bist du gesetzlich versichert, ruft der Arbeitgeber die Bescheinigung bei der Krankenkasse ab, sonst legst du sie vor."
+	}
+	return fmt.Sprintf("(2) Vom %d. Kalendertag an lässt du die Krankheit ärztlich feststellen. Bist du gesetzlich versichert, ruft der Arbeitgeber die Bescheinigung bei der Krankenkasse ab, sonst legst du sie vor.", on)
+}
+
+func signatures(paper bool) string {
+	if paper {
+		return "\n---\n\n*Weil der Vertrag befristet ist, müssen beide ihn vor dem ersten Arbeitstag von Hand auf Papier unterschreiben. Sonst gilt er als unbefristet.*\n\nOrt, Datum: ________________\n\nFür den Arbeitgeber: ________________\n\nMitarbeiterin oder Mitarbeiter: ________________\n"
+	}
+	return ""
+}
+
+func weekWords(w law.Pattern) string {
+	names := [7]string{"Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"}
+	var parts []string
+	for i := 1; i <= 7; {
+		m := w[i%7]
+		j := i
+		for j+1 <= 7 && w[(j+1)%7] == m {
+			j++
+		}
+		if m > 0 {
+			days := names[i%7]
+			if j > i {
+				days += " bis " + names[j%7]
+			}
+			parts = append(parts, days+" je "+decimal(float64(m)/60)+" Stunden")
+		}
+		i = j + 1
+	}
+	out := strings.Join(parts, ", ")
+	if !strings.Contains(out, " bis ") {
+		return strings.ReplaceAll(out, " je ", " ")
+	}
+	return out
+}
+
+// SendPaper hands a draft to the person. One that needs signatures by hand is
+// there to read and print; agreeing to it here would not count.
+func (d *Do) SendPaper(id string) (Paper, error) {
+	p, err := d.Paper(id)
+	if err != nil {
+		return p, err
+	}
+	if !d.By.HR {
+		return p, errNotYours
+	}
+	if strings.Contains(p.Words, "________________, ") || p.Kind == "contract" && strings.Contains(strings.SplitN(p.Words, "\n---\n", 2)[0], "________________") {
+		return p, fault(409, "gaps", Text{"In dem Vertrag sind noch Lücken.", "The contract has gaps."}, Text{"Wo Striche stehen, fehlt eine Angabe.", "Where there are lines, something is missing."}, Text{"Ergänze, was fehlt. Der Entwurf füllt sich dann von selbst.", "Add what is missing. The draft fills in by itself."}, "draftContract")
+	}
+	if p.State == "draft" {
+		p.State, p.Sent, p.Seen = "sent", d.stamp(), true
+	}
+	if err := d.savePaper(p); err != nil {
+		return p, err
+	}
+	return p, nil
+}
+
+// AgreePaper is the person's yes to a paper, or, for one that both signed by
+// hand, the word of who looks after people that it is signed. For a contract
+// it is the receipt the law asks for as well.
+func (d *Do) AgreePaper(id string) (Paper, error) {
+	p, err := d.Paper(id)
+	if err != nil {
+		return p, err
+	}
+	if p.State == "agreed" {
+		return p, nil
+	}
+	if p.State == "draft" {
+		return p, fault(409, "draft", Text{"Das ist erst ein Entwurf.", "This is only a draft."}, Text{"Zustimmen kann man erst, wenn er verschickt ist.", "It can be agreed to once it was sent."}, Text{"Schick ihn zuerst.", "Send it first."}, "sendPaper")
+	}
+	if p.OnPaper && !d.By.HR {
+		return p, fault(409, "by-hand", Text{"Dieser Vertrag braucht deine Unterschrift auf Papier.", "This contract needs your signature on paper."}, Text{"Ein befristeter Vertrag gilt nur, wenn beide ihn von Hand unterschreiben, bevor die Arbeit beginnt.", "A fixed term only holds when both sign it by hand before work begins."}, Text{"Druck ihn aus, unterschreib und gib ihn ab.", "Print it, sign it and hand it in."}, "")
+	}
+	if !p.OnPaper && p.Person != d.By.ID {
+		return p, fault(403, "theirs", Text{"Das kann nur der Mensch selbst.", "Only the person can do this."}, Text{"Mit dem Ja bestätigt er, dass er das Dokument bekommen hat und einverstanden ist.", "The yes confirms that they have the document and agree."}, Text{"Bitte ihn, es sich anzusehen.", "Ask them to look at it."}, "")
+	}
+	p.State, p.Agreed = "agreed", d.stamp()
+	if err := d.savePaper(p); err != nil {
+		return p, err
+	}
+	if p.Kind == "contract" {
+		return p, d.stepDone(p.Person, "contract", d.By.ID, "")
+	}
+	return p, nil
+}

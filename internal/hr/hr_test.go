@@ -1,0 +1,296 @@
+package hr
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"testing"
+	"time"
+
+	_ "modernc.org/sqlite"
+
+	"github.com/eigen-hq/eigen-hr/internal/civil"
+	"github.com/eigen-hq/eigen-hr/internal/law"
+)
+
+// office is a small company on a Wednesday in January: Rita looks after
+// people, Lena leads the bakery with Tom, Ali and Mia in it.
+type office struct {
+	t  *testing.T
+	db *sql.DB
+	at time.Time
+	id map[string]string
+}
+
+func day(s string) civil.Date { return civil.Must(s) }
+
+func newOffice(t *testing.T) *office {
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.SetMaxOpenConns(1)
+	t.Cleanup(func() { db.Close() })
+	if _, err := db.Exec("PRAGMA foreign_keys = ON;" + Schema); err != nil {
+		t.Fatal(err)
+	}
+	o := &office{t: t, db: db, at: time.Date(2027, 1, 13, 10, 0, 0, 0, time.UTC), id: map[string]string{}}
+	hr := o.as("rita")
+	s, _ := hr.Settings()
+	s.Company, s.Region, s.HR = "Bäckerei Krume", "BE", []string{"rita"}
+	must(hr.KeepSettings(s))(t)
+	for _, p := range []struct{ user, team, lead, start string }{
+		{"rita", "Büro", "", "2020-01-01"}, {"lena", "Backstube", "rita", "2021-03-01"},
+		{"tom", "Backstube", "lena", "2022-01-01"}, {"ali", "Backstube", "lena", "2023-01-01"}, {"mia", "Backstube", "lena", "2024-01-01"},
+	} {
+		a := must(hr.KeepAccount(Account{Sub: "s-" + p.user, Username: p.user, Name: p.user, Mail: p.user + "@krume.test", Active: true}))(t)
+		o.id[p.user] = a.ID
+		must(hr.Hire(Hire{NewTerms: NewTerms{Person: a.ID, Hours: 40, Days: 5, Leave: ptr(30.0), Pay: ptr(int64(320000))}, Name: p.user, Team: p.team, Lead: o.id[p.lead], Start: day(p.start)}))(t)
+	}
+	return o
+}
+
+func ptr[T any](v T) *T { return &v }
+
+func must[T any](v T, err error) func(*testing.T) T {
+	return func(t *testing.T) T {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+}
+
+func (o *office) as(user string) *Do {
+	return &Do{Ctx: context.Background(), DB: o.db, Now: o.at, By: Actor{ID: o.id[user], Username: user, Name: user, HR: user == "rita"}}
+}
+
+func code(err error) string {
+	var f *Fault
+	if errors.As(err, &f) {
+		return f.Code
+	}
+	if err != nil {
+		return err.Error()
+	}
+	return ""
+}
+
+func snags(a Absence) (out string) {
+	for _, s := range a.Waits {
+		out += s.Code + " "
+	}
+	return out
+}
+
+func TestLeave(t *testing.T) {
+	o := newOffice(t)
+	tom, ali, mia, lena := o.as("tom"), o.as("ali"), o.as("mia"), o.as("lena")
+
+	a := must(tom.AskLeave(Ask{Kind: "leave", First: day("2027-03-22"), Last: day("2027-04-02")}))(t)
+	if a.State != "yes" || a.DecidedBy != "rule" || a.Days != 8 {
+		t.Errorf("a clear wish over Easter: %s, %v days", a.State, a.Days)
+	}
+	must(ali.AskLeave(Ask{Kind: "leave", First: day("2027-03-30"), Last: day("2027-04-01")}))(t)
+	l := must(mia.LookAtLeave(Ask{Kind: "leave", First: day("2027-03-31"), Last: day("2027-04-01")}))(t)
+	if len(l.Snags) != 1 || l.Snags[0].Code != "team" || len(l.Snags[0].Who) != 2 || len(l.Better) != 2 || l.Better[0].From != day("2027-04-07") {
+		t.Errorf("two of four are away: %+v", l)
+	}
+	b := must(mia.AskLeave(Ask{Kind: "leave", First: day("2027-03-31"), Last: day("2027-04-01")}))(t)
+	if b.State != "asked" {
+		t.Errorf("waits for Lena: %s", b.State)
+	}
+	if _, err := mia.DecideLeave(b.ID, true, ""); code(err) != "not-yours" {
+		t.Errorf("nobody decides on their own: %v", err)
+	}
+	if _, err := ali.DecideLeave(b.ID, true, ""); code(err) != "not-yours" {
+		t.Errorf("a colleague does not decide: %v", err)
+	}
+	if _, err := lena.DecideLeave(b.ID, false, ""); code(err) != "why" {
+		t.Errorf("a no needs a reason: %v", err)
+	}
+	must(lena.DecideLeave(b.ID, true, ""))(t)
+	if _, err := lena.CancelAbsence(b.ID); code(err) != "binding" {
+		t.Errorf("a yes binds: %v", err)
+	}
+	if a := must(tom.AskLeave(Ask{Kind: "leave", First: day("2027-01-14")}))(t); snags(a) != "soon " {
+		t.Errorf("tomorrow: %s", snags(a))
+	}
+	if a := must(tom.AskLeave(Ask{Kind: "leave", First: day("2027-08-02"), Last: day("2027-09-10")}))(t); snags(a) != "few-days " || a.Waits[0].Left != 21 {
+		t.Errorf("30 days with 21 left: %+v", a.Waits)
+	}
+	if _, err := tom.AskLeave(Ask{Kind: "leave", First: day("2027-03-25")}); code(err) != "overlap" {
+		t.Errorf("twice the same day: %v", err)
+	}
+	if _, err := tom.AskLeave(Ask{Kind: "leave", First: day("2027-01-16")}); code(err) != "free-anyway" {
+		t.Errorf("a Saturday: %v", err)
+	}
+	y := must(tom.LeaveOf("me", 2027))(t)
+	if y.Days != 30 || y.Planned != 8 || y.Asked != 31 || y.Left != 22 {
+		t.Errorf("account: %+v", y)
+	}
+	if _, err := ali.LeaveOf(o.id["tom"], 2027); code(err) != "not-yours" {
+		t.Errorf("someone else's account: %v", err)
+	}
+	// Colleagues see that someone is away, not why, and no open wishes.
+	for _, b := range must(ali.Calendar(civil.Span{From: day("2027-01-01"), To: day("2027-12-31")}))(t) {
+		if b.Person == o.id["tom"] && (b.Kind != "" || b.State != "yes") {
+			t.Errorf("Ali sees %+v", b)
+		}
+	}
+}
+
+func TestCarriedLeave(t *testing.T) {
+	o := newOffice(t)
+	hr := o.as("rita")
+	must(hr.ChangePerson(Change{ID: o.id["tom"], Carried: ptr(6.0)}))(t)
+	y := must(hr.LeaveOf(o.id["tom"], 2027))(t)
+	if y.Carried != 6 || !y.Lapses.IsZero() || y.Why != law.KeepNotTold || y.Left != 36 {
+		t.Errorf("nobody told Tom, so it stays: %+v", y)
+	}
+	// Told in 2027: what is left of it lapses in March 2028.
+	hr.exec(`INSERT INTO told VALUES (?, 2027, '2027-10-01T08:00:00Z', 36, '')`, o.id["tom"])
+	o.at = time.Date(2028, 2, 1, 9, 0, 0, 0, time.UTC)
+	y = must(o.as("rita").LeaveOf(o.id["tom"], 2028))(t)
+	if y.Carried != 36 || y.Lapses != day("2028-03-31") || y.Left != 66 {
+		t.Errorf("in February: %+v", y)
+	}
+	o.at = time.Date(2028, 4, 1, 9, 0, 0, 0, time.UTC)
+	if y = must(o.as("rita").LeaveOf(o.id["tom"], 2028))(t); y.Lapsed != 36 || y.Left != 30 {
+		t.Errorf("in April: %+v", y)
+	}
+}
+
+func TestSick(t *testing.T) {
+	o := newOffice(t)
+	tom := o.as("tom")
+	must(tom.AskLeave(Ask{Kind: "leave", First: day("2027-02-01"), Last: day("2027-02-12")}))(t)
+	o.at = time.Date(2027, 2, 3, 8, 0, 0, 0, time.UTC)
+	tom = o.as("tom")
+	s := must(tom.SaySick(Sick{}))(t)
+	if !s.NeedsWord || s.Back != nil || s.DoctorBy != day("2027-02-06") {
+		t.Errorf("sick on leave without a doctor's word: %+v", s)
+	}
+	s = must(tom.SaySick(Sick{Last: day("2027-02-05"), DoctorTo: day("2027-02-05")}))(t)
+	if s.BackDays != 3 || !s.DoctorBy.IsZero() {
+		t.Errorf("with one, three days come back: %+v", s)
+	}
+	if y := must(tom.LeaveOf("me", 2027))(t); y.Taken+y.Planned != 7 {
+		t.Errorf("seven days of leave are left of ten: %+v", y)
+	}
+	// It goes on: the same sickness, not a new one.
+	o.at = time.Date(2027, 2, 6, 8, 0, 0, 0, time.UTC)
+	s = must(o.as("tom").SaySick(Sick{First: day("2027-02-06"), Last: day("2027-02-09"), DoctorTo: day("2027-02-09")}))(t)
+	if s.First != day("2027-02-03") || s.Days != 5 {
+		t.Errorf("one sickness: %+v", s.Absence)
+	}
+	if y := must(o.as("tom").LeaveOf("me", 2027))(t); y.Taken+y.Planned != 5 {
+		t.Errorf("two more days come back: %+v", y)
+	}
+	if _, err := o.as("ali").SaySick(Sick{Person: o.id["tom"]}); code(err) != "not-yours" {
+		t.Errorf("a colleague reports someone sick: %v", err)
+	}
+	o.at = time.Date(2027, 2, 8, 8, 0, 0, 0, time.UTC)
+	if s = must(o.as("tom").Recovered("", civil.Date{}))(t); s.Last != day("2027-02-07") {
+		t.Errorf("back earlier: %+v", s.Absence)
+	}
+}
+
+func TestTime(t *testing.T) {
+	o := newOffice(t)
+	hr, tom := o.as("rita"), o.as("tom")
+	p := must(hr.KeepProject(Project{Source: "erp", External: "14", Number: "P-14", Name: "Hochzeitstorten", Customer: "Müller", Billable: true, Open: true, Managers: []string{"lena"}, Activities: []Activity{{Name: "Backen"}}}))(t)
+	again := must(hr.KeepProject(Project{Source: "erp", External: "14", Number: "P-14", Name: "Torten", Customer: "Müller", Billable: true, Open: true, Activities: []Activity{{Name: "Backen"}}}))(t)
+	if again.ID != p.ID || again.Activities[0].ID != p.Activities[0].ID || again.Managers[0] != "lena" {
+		t.Errorf("the same project again: %+v", again)
+	}
+	// From the day they came in here on, today is open and has a proposal.
+	s := must(tom.Days("me", civil.Span{From: day("2027-01-11"), To: day("2027-01-17")}, nil))(t)
+	if len(s.Days) != 7 || s.Days[0].Proposed != nil || s.Days[2].State != "open" || s.Days[2].Proposed == nil || s.Days[3].State != "ahead" || s.Days[5].State != "free" {
+		t.Errorf("the week: %+v", s.Days)
+	}
+	work := []law.Stretch{{From: 360, To: 600}, {From: 630, To: 900}}
+	x := must(tom.TellDay(Tell{Day: day("2027-01-13"), Work: work, Lines: []TellLine{{Project: p.ID, Activity: p.Activities[0].ID, Minutes: 300}}}))(t)
+	if x.State != "done" || x.Minutes != 510 || len(x.Findings) != 0 || len(x.Lines) != 1 {
+		t.Errorf("told: %+v", x)
+	}
+	if _, err := tom.TellDay(Tell{Day: day("2027-01-13"), Work: work, Lines: []TellLine{{Project: p.ID, Minutes: 600}}}); code(err) != "more-than-worked" {
+		t.Errorf("more on projects than worked: %v", err)
+	}
+	if _, err := tom.TellDay(Tell{Day: day("2027-01-14"), Work: work}); code(err) != "ahead" {
+		t.Errorf("tomorrow: %v", err)
+	}
+	if _, err := o.as("ali").ProjectTime(AskTime{Source: "erp", External: "14"}); code(err) != "not-yours" {
+		t.Errorf("Ali reads a project he does not run: %v", err)
+	}
+	l := must(o.as("lena").ProjectTime(AskTime{Source: "erp", External: "14", Unbilled: true, Told: true}))(t)
+	if len(l) != 1 || l[0].Minutes != 300 || l[0].Username != "tom" || !l[0].Confirmed {
+		t.Fatalf("Lena bills: %+v", l)
+	}
+	for range 2 {
+		if n := must(o.as("lena").MarkBilled(Billed{IDs: []string{l[0].ID}, Invoice: "RE-1"}))(t); n != 1 {
+			t.Errorf("billed %d", n)
+		}
+	}
+	if _, err := tom.TellDay(Tell{Day: day("2027-01-13"), Work: work, Lines: []TellLine{}}); code(err) != "billed" {
+		t.Errorf("changed after the invoice: %v", err)
+	}
+	must(o.as("lena").MarkBilled(Billed{IDs: []string{l[0].ID}, Invoice: "RE-1", Release: true}))(t)
+	must(tom.TellDay(Tell{Day: day("2027-01-13"), Work: work, Lines: []TellLine{}}))(t)
+
+	// The clock, and the account: half an hour more than due.
+	o.at = time.Date(2027, 1, 14, 7, 0, 0, 0, time.UTC)
+	must(o.as("tom").StartWork())(t)
+	if _, err := o.as("tom").StartWork(); code(err) != "running" {
+		t.Errorf("started twice: %v", err)
+	}
+	o.at = o.at.Add(4 * time.Hour)
+	x = must(o.as("tom").StopWork())(t)
+	if x.Minutes != 240 || x.State != "open" {
+		t.Errorf("stopped: %+v", x)
+	}
+	s = must(o.as("tom").Days("", civil.Span{From: day("2027-01-14"), To: day("2027-01-14")}, nil))(t)
+	if s.Balance != 30 {
+		t.Errorf("balance %d, want 30", s.Balance)
+	}
+}
+
+func TestHireAndLeave(t *testing.T) {
+	o := newOffice(t)
+	hr := o.as("rita")
+	f := must(hr.Hire(Hire{NewTerms: NewTerms{Hours: 30, Days: 4, Pay: ptr(int64(240000))}, Name: "Zoe Bär", OwnMail: "zoe@post.test", Title: "Konditorin", Team: "Backstube", Start: day("2027-02-01")}))(t)
+	if f.Stage != "coming" || f.Person.Lead != o.id["lena"] || f.Terms[0].Leave != 22.5 || f.Terms[0].TrialTo != day("2027-07-31") || f.Person.Number != "106" {
+		t.Errorf("hired: %+v %+v", f.Person, f.Terms)
+	}
+	// Her account comes later and finds her entry by her address.
+	a := must(hr.KeepAccount(Account{Sub: "s-zoe", Username: "zoe", Name: "Zoe Bär", Mail: "zoe@krume.test", Active: true}))(t)
+	if a.ID != f.Person.ID || a.Mail != "zoe@krume.test" {
+		t.Errorf("found again: %+v", a)
+	}
+	if _, err := o.as("lena").Hire(Hire{Name: "x", Start: day("2027-02-01")}); code(err) != "not-yours" {
+		t.Errorf("a lead does not hire: %v", err)
+	}
+	// Lena leads Tom: his file, but not his pay.
+	lf := must(o.as("lena").File(o.id["tom"]))(t)
+	if lf.Terms[0].Pay != 0 || lf.PayFacts != nil {
+		t.Errorf("Lena sees pay: %+v", lf)
+	}
+	x := must(hr.LookAtLeaving(Leaving{Person: o.id["lena"], By: law.Company}))(t)
+	if x.Last != day("2027-03-31") || x.Court != day("2027-02-03") || x.Leave != 8 {
+		t.Errorf("after five years two months: %+v", x)
+	}
+	if _, err := hr.End(Leaving{Person: o.id["tom"], By: law.Person, Last: day("2027-01-20")}); code(err) != "too-soon" {
+		t.Errorf("next week: %v", err)
+	}
+	must(hr.End(Leaving{Person: o.id["tom"], Last: day("2027-01-20")}))(t) // both agreed
+	if _, ok := IBAN("DE89 3704 0044 0532 0130 00"); !ok {
+		t.Error("a good IBAN")
+	}
+	if _, err := o.as("ali").ChangePerson(Change{ID: "me", IBAN: ptr("DE88 3704 0044 0532 0130 00")}); code(err) != "iban" {
+		t.Errorf("a bad IBAN: %v", err)
+	}
+	if _, err := o.as("ali").ChangePerson(Change{ID: "me", Title: ptr("Chef")}); code(err) != "people-only" {
+		t.Errorf("promotes himself: %v", err)
+	}
+}
