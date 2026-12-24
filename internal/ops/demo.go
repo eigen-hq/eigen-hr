@@ -131,6 +131,10 @@ func (x *example) fill() error {
 	born := []string{"1979-04-12", "1985-11-02", "1991-07-23", "1983-01-30", "1990-05-17", "1994-09-08", "1997-02-26", "1976-12-05", "1982-08-19", "1999-03-14", "2001-10-27", "1980-06-06", "1996-04-21", "2003-07-11"}
 	for i, c := range crew {
 		start := civil.Must(c.start)
+		if c.kind == "mini" { // enough today, too little once the minimum wage rises
+			wage, _ := law.MinWage(today)
+			c.pay = wage + 30
+		}
 		lead := x.id[c.lead]
 		name := ""
 		for _, p := range bakery {

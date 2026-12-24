@@ -235,6 +235,18 @@ func (h *HR) people() {
 			h.about(d, x.Person)
 			return x, err
 		})
+	type raised struct {
+		People []hr.Person `json:"people" jsonschema:"whose pay went up"`
+	}
+	add(h, op.Op{Name: "raiseToMinimumWage", Kind: op.Write, Title: t("Auf den Mindestlohn angehoben", "Raised to the minimum wage"),
+		About: "Gives everyone who earns less than the minimum wage, now or from the day it next rises, what the law asks for from that day on. getToday says who that is. For any other pay use setTerms."},
+		func(d *hr.Do, _ none) (raised, error) {
+			l, err := d.RaiseToMinimum()
+			for _, p := range l {
+				h.about(d, p.ID)
+			}
+			return raised{l}, err
+		})
 	add(h, op.Op{Name: "lookAtLeaving", Kind: op.Read, Title: t("Letzten Tag ausrechnen", "Work out the last day"),
 		About: "Answers when someone's last day would be and what leave is left, without ending anything: by the law and the contract. A notice itself only holds on paper with a signature by hand."},
 		func(d *hr.Do, in hr.Leaving) (hr.LastDays, error) { return d.LookAtLeaving(in) })

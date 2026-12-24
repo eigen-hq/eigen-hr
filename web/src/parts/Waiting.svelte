@@ -20,6 +20,7 @@
   const did: Record<string, () => string> = {
     decideLeave: () => t("Gesagt. Die Antwort ist unterwegs.", "Said. The answer is on its way."),
     confirmDays: () => t("Danke, die Tage zählen.", "Thank you, the days count."),
+    raiseToMinimumWage: () => t("Angehoben. In der Akte steht, ab wann.", "Raised. The file says from when."),
     tickStep: () => t("Abgehakt.", "Ticked off."),
     recovered: () => t("Schön, dass du wieder da bist.", "Good to have you back."),
     openAccount: () => t("Das Konto kommt, die Einladung geht raus.", "The account is coming, the invitation goes out."),

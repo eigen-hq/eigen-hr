@@ -297,3 +297,39 @@ func refused(t *testing.T, err error, want string) {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
+
+func TestTheMinimumWageRises(t *testing.T) {
+	o := newOffice(t)
+	o.at = time.Date(2026, 11, 20, 9, 0, 0, 0, time.UTC)
+	hr := o.as("rita")
+	must(hr.SetTerms(NewTerms{Person: o.id["mia"], Pay: ptr(int64(1420)), PayPer: "hour", Hours: 10, Days: 2}))(t)
+	must(hr.SetTerms(NewTerms{Person: o.id["ali"], Pay: ptr(int64(250000)), PayPer: "month"}))(t) // 40 hours: 2,530.67 from January
+	card := func(who string) *Wait {
+		for _, w := range must(o.as(who).Today())(t).Waits {
+			if strings.HasPrefix(w.ID, "wage-") {
+				return &w
+			}
+		}
+		return nil
+	}
+	w := card("rita")
+	if w == nil || w.Title.DE != "Ab 1.1. bekommen 2 Menschen zu wenig" || !strings.Contains(w.Why.DE, "14,60 Euro") || !strings.Contains(w.Why.DE, "ali, mia") {
+		t.Fatalf("%+v", w)
+	}
+	if card("lena") != nil {
+		t.Error("a lead reads who earns too little")
+	}
+	if l := must(hr.RaiseToMinimum())(t); len(l) != 2 {
+		t.Errorf("%+v", l)
+	}
+	f := must(hr.File(o.id["ali"]))(t)
+	if x := f.Terms[len(f.Terms)-1]; x.Since != day("2027-01-01") || x.Pay != 253067 || f.Terms[len(f.Terms)-2].Pay != 250000 {
+		t.Errorf("%+v", f.Terms)
+	}
+	if w := card("rita"); w != nil {
+		t.Errorf("still there: %+v", w)
+	}
+	if _, err := o.as("lena").RaiseToMinimum(); err == nil {
+		t.Error("a lead raised pay")
+	}
+}

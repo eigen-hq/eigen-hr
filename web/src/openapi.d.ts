@@ -1264,6 +1264,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/raiseToMinimumWage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Raised to the minimum wage
+         * @description Gives everyone who earns less than the minimum wage, now or from the day it next rises, what the law asks for from that day on. getToday says who that is. For any other pay use setTerms.
+         */
+        post: operations["raiseToMinimumWage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/readStaffList": {
         parameters: {
             query?: never;
@@ -2014,7 +2034,7 @@ export interface operations {
                     team?: null | string;
                     lead?: null | string;
                     /** @enum {null|string} */
-                    region?: "" | "BY" | "BB" | "HH" | "HE" | "SN" | "BW" | "BE" | "RP" | "HB" | "NI" | "SL" | "MV" | "NW" | "ST" | "SH" | "TH" | null;
+                    region?: "" | "NI" | "RP" | "SL" | "SH" | "HB" | "HE" | "ST" | "BY" | "BB" | "TH" | "BE" | "HH" | "MV" | "NW" | "SN" | "BW" | null;
                     /** @description a day, such as 2026-12-24; empty: none */
                     start?: null | string;
                     number?: null | string;
@@ -2048,7 +2068,7 @@ export interface operations {
                         team: string;
                         lead: string;
                         /** @enum {string} */
-                        region?: "" | "BY" | "BB" | "HH" | "HE" | "SN" | "BW" | "BE" | "RP" | "HB" | "NI" | "SL" | "MV" | "NW" | "ST" | "SH" | "TH";
+                        region?: "" | "NI" | "RP" | "SL" | "SH" | "HB" | "HE" | "ST" | "BY" | "BB" | "TH" | "BE" | "HH" | "MV" | "NW" | "SN" | "BW";
                         /** @description a day, such as 2026-12-24; empty: none */
                         start?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
@@ -2654,7 +2674,7 @@ export interface operations {
                             team: string;
                             lead: string;
                             /** @enum {string} */
-                            region?: "" | "BY" | "BB" | "HH" | "HE" | "SN" | "BW" | "BE" | "RP" | "HB" | "NI" | "SL" | "MV" | "NW" | "ST" | "SH" | "TH";
+                            region?: "" | "NI" | "RP" | "SL" | "SH" | "HB" | "HE" | "ST" | "BY" | "BB" | "TH" | "BE" | "HH" | "MV" | "NW" | "SN" | "BW";
                             /** @description a day, such as 2026-12-24; empty: none */
                             start?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -2879,7 +2899,7 @@ export interface operations {
                             team: string;
                             lead: string;
                             /** @enum {string} */
-                            region?: "" | "BY" | "BB" | "HH" | "HE" | "SN" | "BW" | "BE" | "RP" | "HB" | "NI" | "SL" | "MV" | "NW" | "ST" | "SH" | "TH";
+                            region?: "" | "NI" | "RP" | "SL" | "SH" | "HB" | "HE" | "ST" | "BY" | "BB" | "TH" | "BE" | "HH" | "MV" | "NW" | "SN" | "BW";
                             /** @description a day, such as 2026-12-24; empty: none */
                             start?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -3287,6 +3307,15 @@ export interface operations {
                         demo: boolean;
                         /** @description a model is connected, so the agent works */
                         model: boolean;
+                        /** @description why the agent does nothing right now; missing while it works */
+                        still?: {
+                            error: string;
+                            code: string;
+                            detail?: string;
+                            next?: string;
+                            operation?: string;
+                            raw?: string;
+                        };
                         /** @description spoken words can be written down */
                         speech: boolean;
                         /** @description other apps of the cell can be used from here */
@@ -3536,7 +3565,7 @@ export interface operations {
                             team: string;
                             lead: string;
                             /** @enum {string} */
-                            region?: "" | "BY" | "BB" | "HH" | "HE" | "SN" | "BW" | "BE" | "RP" | "HB" | "NI" | "SL" | "MV" | "NW" | "ST" | "SH" | "TH";
+                            region?: "" | "NI" | "RP" | "SL" | "SH" | "HB" | "HE" | "ST" | "BY" | "BB" | "TH" | "BE" | "HH" | "MV" | "NW" | "SN" | "BW";
                             /** @description a day, such as 2026-12-24; empty: none */
                             start?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -3760,7 +3789,7 @@ export interface operations {
                             street: string;
                             town: string;
                             /** @enum {string} */
-                            region: "" | "BY" | "BB" | "HH" | "HE" | "SN" | "BW" | "BE" | "RP" | "HB" | "NI" | "SL" | "MV" | "NW" | "ST" | "SH" | "TH";
+                            region: "" | "NI" | "RP" | "SL" | "SH" | "HB" | "HE" | "ST" | "BY" | "BB" | "TH" | "BE" | "HH" | "MV" | "NW" | "SN" | "BW";
                             hr: string[];
                             leave: number;
                             weekly: number;
@@ -4283,7 +4312,7 @@ export interface operations {
                             team: string;
                             lead: string;
                             /** @enum {string} */
-                            region?: "" | "BY" | "BB" | "HH" | "HE" | "SN" | "BW" | "BE" | "RP" | "HB" | "NI" | "SL" | "MV" | "NW" | "ST" | "SH" | "TH";
+                            region?: "" | "NI" | "RP" | "SL" | "SH" | "HB" | "HE" | "ST" | "BY" | "BB" | "TH" | "BE" | "HH" | "MV" | "NW" | "SN" | "BW";
                             /** @description a day, such as 2026-12-24; empty: none */
                             start?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -4491,7 +4520,7 @@ export interface operations {
                             team: string;
                             lead: string;
                             /** @enum {string} */
-                            region?: "" | "BY" | "BB" | "HH" | "HE" | "SN" | "BW" | "BE" | "RP" | "HB" | "NI" | "SL" | "MV" | "NW" | "ST" | "SH" | "TH";
+                            region?: "" | "NI" | "RP" | "SL" | "SH" | "HB" | "HE" | "ST" | "BY" | "BB" | "TH" | "BE" | "HH" | "MV" | "NW" | "SN" | "BW";
                             /** @description a day, such as 2026-12-24; empty: none */
                             start?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -4745,7 +4774,7 @@ export interface operations {
                             street: string;
                             town: string;
                             /** @enum {string} */
-                            region: "" | "BY" | "BB" | "HH" | "HE" | "SN" | "BW" | "BE" | "RP" | "HB" | "NI" | "SL" | "MV" | "NW" | "ST" | "SH" | "TH";
+                            region: "" | "NI" | "RP" | "SL" | "SH" | "HB" | "HE" | "ST" | "BY" | "BB" | "TH" | "BE" | "HH" | "MV" | "NW" | "SN" | "BW";
                             hr: string[];
                             leave: number;
                             weekly: number;
@@ -5006,7 +5035,7 @@ export interface operations {
                      * @description the German state whose public holidays count, such as BE or BY
                      * @enum {null|string}
                      */
-                    region?: "" | "BY" | "BB" | "HH" | "HE" | "SN" | "BW" | "BE" | "RP" | "HB" | "NI" | "SL" | "MV" | "NW" | "ST" | "SH" | "TH" | null;
+                    region?: "" | "NI" | "RP" | "SL" | "SH" | "HB" | "HE" | "ST" | "BY" | "BB" | "TH" | "BE" | "HH" | "MV" | "NW" | "SN" | "BW" | null;
                     /** @description ids of the people who look after people and see every file; replaces the list */
                     hr?: string[];
                     /** @description usual days of leave a year in a week of five days */
@@ -5056,7 +5085,7 @@ export interface operations {
                             street: string;
                             town: string;
                             /** @enum {string} */
-                            region: "" | "BY" | "BB" | "HH" | "HE" | "SN" | "BW" | "BE" | "RP" | "HB" | "NI" | "SL" | "MV" | "NW" | "ST" | "SH" | "TH";
+                            region: "" | "NI" | "RP" | "SL" | "SH" | "HB" | "HE" | "ST" | "BY" | "BB" | "TH" | "BE" | "HH" | "MV" | "NW" | "SN" | "BW";
                             hr: string[];
                             leave: number;
                             weekly: number;
@@ -6266,6 +6295,67 @@ export interface operations {
                         at: string;
                         decidedBy?: string;
                         decidedAt?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    raiseToMinimumWage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description whose pay went up */
+                        people: {
+                            id: string;
+                            username: string;
+                            name: string;
+                            mail: string;
+                            ownMail?: string;
+                            phone?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            born?: string;
+                            street?: string;
+                            town?: string;
+                            title: string;
+                            team: string;
+                            lead: string;
+                            /** @enum {string} */
+                            region?: "" | "NI" | "RP" | "SL" | "SH" | "HB" | "HE" | "ST" | "BY" | "BB" | "TH" | "BE" | "HH" | "MV" | "NW" | "SN" | "BW";
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            start?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            end?: string;
+                            number?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            timeFrom?: string;
+                            timeBefore?: number;
+                            active: boolean;
+                        }[];
                     };
                 };
             };
