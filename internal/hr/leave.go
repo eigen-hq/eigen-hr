@@ -252,6 +252,8 @@ type Ask struct {
 	Last   civil.Date `json:"last"`
 	Half   bool       `json:"half"`
 	Note   string     `json:"note"`
+
+	again Absence // looks at this request once more, as if it were not there
 }
 
 // Look says what would become of a wish without asking for it: what it
@@ -291,7 +293,7 @@ func (d *Do) check(k Ask) (p Person, c calendar, err error) {
 		return
 	}
 	for _, a := range over {
-		if a.Kind != "sick" && !(a.Half && k.Half && a.First == k.First) {
+		if a.ID != k.again.ID && a.Kind != "sick" && !(a.Half && k.Half && a.First == k.First) {
 			return p, c, fault(409, "overlap", Text{"Da bist du schon weg.", "You are away then already."}, Text{"Für einen Teil dieser Tage steht hier schon etwas.", "Some of these days are taken already."}, Text{"Nimm den anderen Eintrag zurück oder wähle andere Tage.", "Take the other entry back or pick other days."}, "cancelAbsence")
 		}
 	}
@@ -346,6 +348,9 @@ func (d *Do) look(p Person, c calendar, k Ask) (Look, error) {
 			acc, err := d.leaveOf(p, y)
 			if err != nil {
 				return out, err
+			}
+			if in, ok := k.again.span(d.today()).Cut(civil.Span{From: civil.YearStart(y), To: civil.YearEnd(y)}); ok && k.again.ID != "" && k.again.Kind == "leave" {
+				acc.Asked -= c.days(k.again, in)
 			}
 			out.Left = acc.Left - acc.Asked - c.days(Absence{Half: k.Half}, cut)
 			if out.Left < 0 {

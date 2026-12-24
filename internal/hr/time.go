@@ -177,7 +177,7 @@ func (d *Do) Days(person string, span civil.Span, events map[civil.Date][]daypla
 			x.State = "running"
 		case x.Confirmed != "":
 			x.State = "done"
-		case x.Due == 0 && x.Away != "":
+		case x.Away != "" && len(x.Work) == 0 && (x.Due == 0 || !x.HalfAway):
 			x.State = "away"
 		case x.Due == 0 && len(x.Work) == 0:
 			x.State = "free"
@@ -217,6 +217,39 @@ func (d *Do) Days(person string, span civil.Span, events map[civil.Date][]daypla
 		out.Days = append(out.Days, x)
 	}
 	return out, nil
+}
+
+// ConfirmDays takes the proposals of a stretch of days as they are: every day
+// behind the person that nobody told yet.
+func (d *Do) ConfirmDays(person string, span civil.Span, events map[civil.Date][]dayplan.Event) (Sheet, error) {
+	if today := d.today(); span.To.IsZero() || !span.To.Before(today) {
+		span.To = today.Add(-1) // today is not over
+	}
+	if span.From.IsZero() {
+		span.From = span.To.Add(-60)
+	}
+	if span.To.Before(span.From) {
+		return d.Days(person, civil.Span{From: span.To, To: span.To}, nil)
+	}
+	s, err := d.Days(person, span, events)
+	if err != nil {
+		return s, err
+	}
+	for _, x := range s.Days {
+		if x.Proposed == nil {
+			continue
+		}
+		t := Tell{Person: x.Person, Day: x.Day, Work: x.Proposed.Work, Break: x.Proposed.Break, Note: x.Note, Lines: []TellLine{}}
+		for _, l := range x.Proposed.Lines {
+			if l.Project != "" {
+				t.Lines = append(t.Lines, TellLine{Project: l.Project, Minutes: l.Minutes, Note: l.Note})
+			}
+		}
+		if _, err := d.TellDay(t); err != nil {
+			return s, err
+		}
+	}
+	return d.Days(person, span, nil)
 }
 
 func mustFree(d *Do) []FreeDay { _, l, _ := d.freeDays(); return l }

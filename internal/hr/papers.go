@@ -240,7 +240,7 @@ func contract(s Settings, p Person, t Terms, change bool) string {
 	sec("Ende des Arbeitsverhältnisses",
 		"(1) Eine Kündigung muss schriftlich auf Papier und mit eigenhändiger Unterschrift erfolgen.",
 		"(2) "+notice+" Verlängert sich die Frist für den Arbeitgeber nach dem Gesetz, gilt sie auch für dich.",
-		"(3) Wer sich gegen eine Kündigung wehren will, muss innerhalb von drei Wochen, nachdem sie zugegangen ist, Klage beim Arbeitsgericht erheben. Das gilt auch, wenn der Arbeitgeber diesen Hinweis vergessen hätte.",
+		"(3) Wer sich gegen eine Kündigung wehren will, muss innerhalb von drei Wochen, nachdem sie zugegangen ist, Klage beim Arbeitsgericht erheben.",
 		"(4) Das Arbeitsverhältnis endet spätestens mit dem Ende des Monats, in dem du die Regelaltersgrenze erreichst.")
 	sec("Weitere Angaben",
 		"(1) Einen Anspruch auf eine vom Arbeitgeber bezahlte Fortbildung gibt es nur, wenn sie eigens vereinbart ist.",

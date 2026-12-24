@@ -13,29 +13,30 @@ import (
 
 // Row is one person's month.
 type Row struct {
-	Number  string // the personnel number in the payroll
-	Name    string
-	Hourly  bool // paid by the hour, so the hours are what counts
-	Due     int  // minutes expected
-	Worked  int
-	Extra   int // minutes of overtime to be paid out, not taken as time off
-	Leave   float64
-	Sick    float64 // working days with pay
-	SickNo  float64 // working days the health insurance pays
-	Child   float64 // working days at home with a sick child
-	Unpaid  float64
-	Sunday  int // minutes worked on Sundays
-	Holiday int
-	Night   int // minutes between eight in the evening and six
-	Away    []Away
+	Person  string  `json:"person"`
+	Number  string  `json:"number"` // the personnel number in the payroll
+	Name    string  `json:"name"`
+	Hourly  bool    `json:"hourly"` // paid by the hour, so the hours are what counts
+	Due     int     `json:"due"`    // minutes expected
+	Worked  int     `json:"worked"`
+	Extra   int     `json:"extra"` // minutes of overtime to be paid out, not taken as time off
+	Leave   float64 `json:"leave"`
+	Sick    float64 `json:"sick"`   // working days with pay
+	SickNo  float64 `json:"sickNo"` // working days the health insurance pays
+	Child   float64 `json:"child"`  // working days at home with a sick child
+	Unpaid  float64 `json:"unpaid"`
+	Sunday  int     `json:"sunday"` // minutes worked on Sundays
+	Holiday int     `json:"holiday"`
+	Night   int     `json:"night"` // minutes between eight in the evening and six
+	Away    []Away  `json:"away,omitempty"`
 }
 
 // Away is one absence as the payroll wants it, day by day.
 type Away struct {
-	Kind string // leave, sick, sick-unpaid, child, unpaid, parental, maternity
-	From civil.Date
-	To   civil.Date
-	Half bool
+	Kind string     `json:"kind"` // leave, sick, sick-unpaid, child, unpaid, parental, maternity
+	From civil.Date `json:"from"`
+	To   civil.Date `json:"to"`
+	Half bool       `json:"half,omitempty"`
 }
 
 // Month is what goes to the payroll.

@@ -1,0 +1,580 @@
+package hr
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/eigen-hq/eigen-hr/internal/civil"
+)
+
+// Today is where someone starts: what the day is like, what waits for them,
+// and what was done without them.
+type Today struct {
+	Day    Day        `json:"day"`
+	Leave  LeaveYear  `json:"leave"`
+	Open   int        `json:"open"`    // days nobody has told
+	Bal    int        `json:"balance"` // the hours account in minutes
+	Sick   *SickState `json:"sick,omitempty"`
+	Next   *Absence   `json:"next,omitempty"` // their next time off
+	Waits  []Wait     `json:"waits"`
+	Did    []Note     `json:"did"`
+	Away   []Mate     `json:"away"`
+	Coming []Mate     `json:"coming"`
+	Years  []Mate     `json:"years"` // whole years here, today
+	New    bool       `json:"new,omitempty"`
+}
+
+// Mate is a colleague in a list.
+type Mate struct {
+	ID    string     `json:"id"`
+	Name  string     `json:"name"`
+	Title string     `json:"title,omitempty"`
+	Day   civil.Date `json:"day,omitzero"`
+	Years int        `json:"years,omitempty"`
+}
+
+// Wait is something that needs this person: what it is, what is best and
+// why, and the call that does it.
+type Wait struct {
+	ID     string `json:"id"`
+	Kind   string `json:"kind"` // leave, paper, step, applicants, days, return, month, doctor, term
+	Person string `json:"person,omitempty"`
+	Name   string `json:"name,omitempty"`
+	Title  Text   `json:"title"`
+	Why    Text   `json:"why"`
+	Do     *Act   `json:"do,omitempty"`    // the one recommended
+	Other  []Act  `json:"other,omitempty"` // at most two more
+	Page   string `json:"page,omitempty"`  // where to read more
+}
+
+// Act is a call that is ready to go.
+type Act struct {
+	Op    string         `json:"op"`
+	Label Text           `json:"label"`
+	In    map[string]any `json:"in,omitempty"`
+	// Asks names the input the person still gives, such as a word why.
+	Asks string `json:"asks,omitempty"`
+	Page string `json:"page,omitempty"` // opens a page instead of a call
+}
+
+func short(d civil.Date) Text {
+	return Text{d.Time().Format("2.1."), d.Time().Format("2 Jan")}
+}
+
+func stretch(a, b civil.Date) Text {
+	if a == b || b.IsZero() {
+		return Text{"am " + short(a).DE, "on " + short(a).EN}
+	}
+	return Text{"vom " + short(a).DE + " bis " + short(b).DE, "from " + short(a).EN + " to " + short(b).EN}
+}
+
+func daysText(n float64) Text {
+	de, en := decimal(n)+" Tage", strings.Replace(decimal(n), ",", ".", 1)+" days"
+	if n == 1 {
+		de, en = "einen Tag", "a day"
+	}
+	if n == .5 {
+		de, en = "einen halben Tag", "half a day"
+	}
+	return Text{de, en}
+}
+
+var kindText = map[string]Text{
+	"leave": {"Urlaub", "leave"}, "special": {"Sonderurlaub", "special leave"}, "unpaid": {"unbezahlt frei", "unpaid time off"}, "comp": {"Überstunden abbauen", "time in lieu"},
+	"training": {"Fortbildung", "training"}, "parental": {"Elternzeit", "parental leave"}, "child": {"Kind krank", "a sick child"}, "maternity": {"Mutterschutz", "maternity leave"}, "sick": {"krank", "sick"},
+}
+
+// first is the name people call someone by.
+func first(name string) string {
+	if f := strings.Fields(name); len(f) > 0 {
+		return f[0]
+	}
+	return name
+}
+
+// Today puts the start page together for who asks.
+func (d *Do) Today() (Today, error) {
+	out := Today{Waits: []Wait{}, Did: []Note{}, Away: []Mate{}, Coming: []Mate{}, Years: []Mate{}}
+	today := d.today()
+	if d.By.ID != "" {
+		p, err := d.person(d.By.ID)
+		if err != nil {
+			return out, err
+		}
+		if p.Start.IsZero() {
+			out.New = true
+		} else {
+			s, err := d.Days(p.ID, civil.Span{From: today, To: today}, nil)
+			if err != nil {
+				return out, err
+			}
+			out.Day, out.Open, out.Bal = s.Days[0], s.Open, s.Balance
+			if out.Leave, err = d.leaveOf(p, today.Year()); err != nil {
+				return out, err
+			}
+			abs, err := list(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND state IN ('yes', 'asked') AND (last = '' OR last >= ?) ORDER BY first`, p.ID, today)
+			if err != nil {
+				return out, err
+			}
+			for _, a := range abs {
+				if a.Kind == "sick" && !a.First.After(today) {
+					st, err := d.sickState(p, a, false)
+					if err != nil {
+						return out, err
+					}
+					out.Sick = &st
+				} else if out.Next == nil && a.Kind != "sick" {
+					out.Next = &a
+				}
+			}
+		}
+	}
+	cards, err := d.People()
+	if err != nil {
+		return out, err
+	}
+	for _, c := range cards {
+		switch {
+		case c.Stage == "here" && !c.Away.IsZero():
+			out.Away = append(out.Away, Mate{ID: c.ID, Name: c.Name, Title: c.Title, Day: c.Away})
+		case c.Stage == "coming":
+			out.Coming = append(out.Coming, Mate{ID: c.ID, Name: c.Name, Title: c.Title, Day: c.Start})
+		}
+	}
+	years, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE active = 1 AND start <> '' AND substr(start, 6) = ? AND start < ?`, today.String()[5:], today)
+	if err != nil {
+		return out, err
+	}
+	for _, p := range years {
+		if p.Stage(today) == "here" {
+			out.Years = append(out.Years, Mate{ID: p.ID, Name: p.Name, Years: today.Year() - p.Start.Year()})
+		}
+	}
+	if out.Waits, err = d.Waits(); err != nil {
+		return out, err
+	}
+	out.Did, err = d.Notes(today.Add(-7), 12)
+	return out, err
+}
+
+// Waits is what needs the asker, the most pressing first.
+func (d *Do) Waits() ([]Wait, error) {
+	out := []Wait{}
+	for _, f := range []func() ([]Wait, error){d.waitSick, d.waitLeave, d.waitPapers, d.waitSteps, d.waitApplicants, d.waitDays, d.waitPeople} {
+		w, err := f()
+		if err != nil {
+			return out, err
+		}
+		out = append(out, w...)
+	}
+	return out, nil
+}
+
+func (d *Do) waitSick() ([]Wait, error) {
+	a, ok, err := one(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND kind = 'sick' AND state = 'yes' AND (last = '' OR last >= ?) ORDER BY first DESC LIMIT 1`, d.By.ID, d.today())
+	if err != nil || !ok {
+		return nil, err
+	}
+	p, err := d.person(d.By.ID)
+	if err != nil {
+		return nil, err
+	}
+	s, err := d.sickState(p, a, false)
+	if err != nil || s.DoctorBy.IsZero() || s.DoctorBy.After(d.today().Add(1)) {
+		return nil, err
+	}
+	f, err := d.payFacts(p.ID)
+	if err != nil {
+		return nil, err
+	}
+	why := Text{"Geh zur Ärztin oder zum Arzt und sag mir, bis wann du krankgeschrieben bist. Die Bescheinigung selbst holt die Firma bei deiner Krankenkasse.", "See a doctor and tell me until when you are signed off. The company gets the note itself from your health insurance."}
+	if f.PrivateInsured {
+		why = Text{"Geh zur Ärztin oder zum Arzt und gib die Bescheinigung ab. Bei privat Versicherten kann die Firma sie nicht selbst abrufen.", "See a doctor and hand in the note. For people with private insurance the company cannot get it itself."}
+	}
+	return []Wait{{ID: "doctor-" + a.ID, Kind: "doctor", Person: p.ID, Name: p.Name,
+		Title: Text{"Ab " + short(s.DoctorBy).DE + " brauchst du eine Krankschreibung", "From " + short(s.DoctorBy).EN + " you need a doctor's note"}, Why: why,
+		Do:    &Act{Op: "saySick", Label: Text{"Ich bin krankgeschrieben", "I have a doctor's note"}, In: map[string]any{"first": a.First}, Asks: "doctorTo"},
+		Other: []Act{{Op: "recovered", Label: Text{"Ich bin wieder da", "I am back"}}}}}, nil
+}
+
+func (d *Do) waitLeave() ([]Wait, error) {
+	asked, err := list(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE state = 'asked' ORDER BY first`)
+	if err != nil {
+		return nil, err
+	}
+	out := []Wait{}
+	for _, a := range asked {
+		p, err := d.person(a.Person)
+		if err != nil {
+			return nil, err
+		}
+		ok, err := d.decider(p)
+		if err != nil {
+			return nil, err
+		}
+		// Who looks after people steps in only where the lead does not answer.
+		if !ok || p.Lead != "" && p.Lead != d.By.ID && a.First.Sub(d.today()) > 7 && a.Asked >= d.Now.AddDate(0, 0, -5).UTC().Format("2006-01-02") {
+			continue
+		}
+		w, err := d.adviseLeave(p, a)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, w)
+	}
+	return out, nil
+}
+
+// adviseLeave recommends an answer to a leave the rule left open.
+func (d *Do) adviseLeave(p Person, a Absence) (Wait, error) {
+	c, err := d.calendar(p)
+	if err != nil {
+		return Wait{}, err
+	}
+	a.Days = c.days(a, a.span(d.today()))
+	n, at, kind := daysText(a.Days), stretch(a.First, a.Last), kindText[a.Kind]
+	w := Wait{ID: a.ID, Kind: "leave", Person: p.ID, Name: p.Name, Page: "/people/" + p.ID}
+	w.Title = Text{fmt.Sprintf("%s möchte %s %s (%s)", first(p.Name), at.DE, "Urlaub", n.DE), fmt.Sprintf("%s would like leave %s (%s)", first(p.Name), at.EN, n.EN)}
+	if a.Kind != "leave" {
+		w.Title = Text{fmt.Sprintf("%s möchte %s frei: %s", first(p.Name), at.DE, kind.DE), fmt.Sprintf("%s would like time off %s: %s", first(p.Name), at.EN, kind.EN)}
+	}
+	yes := Act{Op: "decideLeave", Label: Text{"Zusagen", "Say yes"}, In: map[string]any{"id": a.ID, "yes": true}}
+	no := Act{Op: "decideLeave", Label: Text{"Absagen", "Say no"}, In: map[string]any{"id": a.ID, "yes": false}, Asks: "answer"}
+	// Look again: what stood in the way when it was asked may be gone.
+	look, lookErr := d.LookAtLeave(Ask{Person: p.ID, Kind: a.Kind, First: a.First, Last: a.Last, Half: a.Half, again: a})
+	if lookErr != nil {
+		look = Look{Snags: a.Waits}
+	}
+	has := func(code string) (Snag, bool) {
+		i := slices.IndexFunc(look.Snags, func(s Snag) bool { return s.Code == code })
+		if i < 0 {
+			return Snag{}, false
+		}
+		return look.Snags[i], true
+	}
+	if t, ok := has("team"); ok {
+		who := join(t.Who)
+		w.Why = Text{"Am " + short(t.Day).DE + " sind schon " + who + " weg. Dann wäre zu wenig vom Team da.", who + " is away on " + short(t.Day).EN + " already. Too few of the team would be there."}
+		if len(t.Who) == 1 {
+			w.Why.DE = "Am " + short(t.Day).DE + " ist schon " + who + " weg. Dann wäre zu wenig vom Team da."
+		}
+		if len(look.Better) > 0 {
+			b := stretch(look.Better[0].From, look.Better[0].To)
+			w.Why.DE += " " + strings.ToUpper(b.DE[:1]) + b.DE[1:] + " ginge es."
+			w.Why.EN += " " + strings.ToUpper(b.EN[:1]) + b.EN[1:] + " would work."
+			w.Do = &Act{Op: "decideLeave", Label: Text{"Andere Tage vorschlagen", "Suggest other days"}, In: map[string]any{"id": a.ID, "yes": false,
+				"answer": "In der Zeit sind schon andere aus dem Team weg. " + strings.ToUpper(b.DE[:1]) + b.DE[1:] + " würde es gehen, magst du das nehmen?"}}
+			yes.Label = Text{"Trotzdem zusagen", "Say yes anyway"}
+			w.Other = []Act{yes, no}
+			return w, nil
+		}
+		w.Why.DE += " Sprecht am besten kurz miteinander."
+		w.Why.EN += " Best have a short word with each other."
+		w.Do, w.Other = &yes, []Act{no}
+		return w, nil
+	}
+	if f, ok := has("few-days"); ok {
+		left := daysText(max(0, f.Left))
+		w.Why = Text{fmt.Sprintf("Für %d sind nur noch %s übrig. Den Rest gibt es höchstens unbezahlt.", f.Day.Year(), left.DE), fmt.Sprintf("Only %s are left for %d. The rest could only be unpaid.", left.EN, f.Day.Year())}
+		w.Do = &Act{Op: "decideLeave", Label: Text{"Nein, mit Erklärung", "No, with the reason"}, In: map[string]any{"id": a.ID, "yes": false,
+			"answer": fmt.Sprintf("Für %d hast du nur noch %s Urlaub. Magst du es kürzer planen, oder brauchst du den Rest unbezahlt?", f.Day.Year(), left.DE)}}
+		yes.Label = Text{"Trotzdem zusagen", "Say yes anyway"}
+		w.Other = []Act{yes}
+		return w, nil
+	}
+	w.Do, w.Other = &yes, []Act{no}
+	if _, ok := has("soon"); ok {
+		w.Why = Text{"Das ist kurzfristig, aber die Tage sind da und das Team ist besetzt. Ich würde zusagen.", "It is short notice, but the days are there and enough of the team stays. I would say yes."}
+	} else {
+		w.Why = Text{"Das Team ist besetzt. Darüber entscheidet bei euch immer ein Mensch.", "Enough of the team stays. A person always decides on this here."}
+	}
+	return w, nil
+}
+
+func (d *Do) waitPapers() ([]Wait, error) {
+	out := []Wait{}
+	mine, err := list(d, scanPaper, `SELECT `+paperCols+` FROM papers WHERE state = 'sent' AND (person = ? OR on_paper = 1) ORDER BY sent`, d.By.ID)
+	if err != nil {
+		return nil, err
+	}
+	for _, x := range mine {
+		page := "/papers/" + x.ID
+		switch {
+		case x.Person == d.By.ID && !x.OnPaper:
+			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Title: Text{x.Title + " liegt für dich bereit", x.Title + " is ready for you"},
+				Why: Text{"Lies ihn in Ruhe. Mit deinem Ja gilt er, und du findest ihn immer in deiner Akte.", "Take your time to read it. Your yes makes it hold, and it stays in your file."}, Do: &Act{Label: Text{"Lesen", "Read it"}, Page: page}, Page: page})
+		case x.Person == d.By.ID:
+			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Title: Text{x.Title + " braucht deine Unterschrift auf Papier", x.Title + " needs your signature on paper"},
+				Why: Text{"Ein befristeter Vertrag gilt nur, wenn beide ihn vor dem ersten Arbeitstag von Hand unterschreiben.", "A fixed term only holds when both sign it by hand before the first day."}, Do: &Act{Label: Text{"Lesen und drucken", "Read and print"}, Page: page}, Page: page})
+		case d.By.HR && x.OnPaper:
+			p, err := d.person(x.Person)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Name: p.Name, Title: Text{"Ist der Vertrag mit " + p.Name + " unterschrieben?", "Is the contract with " + p.Name + " signed?"},
+				Why: Text{"Er ist befristet. Ohne beide Unterschriften auf Papier vor dem ersten Tag gilt er als unbefristet.", "It is for a fixed term. Without both signatures on paper before the first day it counts as open ended."},
+				Do:  &Act{Op: "agreePaper", Label: Text{"Ja, von beiden", "Yes, by both"}, In: map[string]any{"id": x.ID}}, Page: page})
+		}
+	}
+	return out, nil
+}
+
+// StepText is what a step says, by its key.
+var StepText = map[string]struct{ Title, Why Text }{
+	"in/contract":   {Text{"Vertrag schicken", "Send the contract"}, Text{"Der Entwurf ist fertig ausgefüllt. Name, Gehalt und Arbeitszeit müssen am ersten Tag schriftlich vorliegen.", "The draft is filled in. Name, pay and hours have to be there in writing on the first day."}},
+	"in/facts":      {Text{"Angaben für das Gehalt eintragen", "Enter what the pay needs"}, Text{"Bankverbindung, Steuernummer, Sozialversicherungsnummer und Krankenkasse. Ohne sie gibt es kein pünktliches Gehalt.", "Bank account, tax number, social security number and health insurance. Without them the pay is late."}},
+	"in/payroll":    {Text{"Bei der Lohnabrechnung anmelden", "Register with the payroll"}, Text{"Das Steuerbüro meldet neue Leute bei der Sozialversicherung an. In Gastronomie, Bau und einigen anderen Branchen muss das vor der ersten Stunde sein.", "The tax adviser registers new people with social security. In catering, construction and some other trades that has to be before the first hour."}},
+	"in/account":    {Text{"Konto anlegen", "Create the account"}, Text{"Damit am ersten Tag alle Apps da sind. Die Einladung geht an die private Adresse.", "So every app is there on the first day. The invitation goes to the private address."}},
+	"in/computer":   {Text{"Computer vorbereiten", "Prepare a computer"}, Text{"Beim ersten Anmelden richtet er sich selbst ein.", "It sets itself up at the first sign-in."}},
+	"in/firstday":   {Text{"Den ersten Tag planen", "Plan the first day"}, Text{"Wer holt ab, wer zeigt alles, was gibt es zu tun? Eine Stunde Vorbereitung entscheidet, wie jemand ankommt.", "Who picks them up, who shows them around, what is there to do? An hour of preparation decides how someone arrives."}},
+	"in/hello":      {Text{"Das Team begrüßt", "The team says hello"}, Text{"Ich sage am Tag vorher allen im Team Bescheid.", "I tell everyone in the team the day before."}},
+	"in/trial":      {Text{"Bleibt es dabei?", "Is it a keeper?"}, Text{"Die Probezeit endet in einem Monat. Danach gelten längere Fristen, also sprecht vorher miteinander.", "The trial period ends in a month. Longer notice holds after it, so talk before."}},
+	"out/notice":    {Text{"Kündigung oder Vereinbarung ablegen", "File the notice or agreement"}, Text{"Sie gilt nur auf Papier mit Unterschrift. Heb das Original auf.", "It only holds on paper with a signature. Keep the original."}},
+	"out/leave":     {Text{"Resturlaub planen", "Plan the leave that is left"}, Text{"Was bis zum letzten Tag nicht genommen wird, muss ausgezahlt werden.", "What is not taken by the last day has to be paid out."}},
+	"out/account":   {Text{"Konto zum letzten Tag schließen", "Close the account on the last day"}, Text{"Die Plattform sperrt es dann von selbst, übergibt Dateien und sperrt den Computer.", "The platform then locks it by itself, hands over files and locks the computer."}},
+	"out/handover":  {Text{"Aufgaben übergeben", "Hand over the work"}, Text{"Wer übernimmt was? Am besten, solange man noch fragen kann.", "Who takes over what? Best while one can still ask."}},
+	"out/reference": {Text{"Zeugnis schreiben", "Write the reference"}, Text{"Darauf gibt es einen Anspruch. Ich kann einen Entwurf machen.", "They have a right to it. I can draft one."}},
+	"out/computer":  {Text{"Computer und Schlüssel zurücknehmen", "Take back computer and keys"}, Text{"Am letzten Tag, damit nichts hinterhergeschickt werden muss.", "On the last day, so nothing has to be sent after."}},
+	"out/payroll":   {Text{"Bei der Lohnabrechnung abmelden", "Sign off with the payroll"}, Text{"Das Steuerbüro braucht den letzten Tag und den Resturlaub.", "The tax adviser needs the last day and the leave that is left."}},
+}
+
+func (d *Do) waitSteps() ([]Wait, error) {
+	steps, err := list(d, scanStep, `SELECT `+stepCols+` FROM steps WHERE done = '' AND who <> 'app' AND (due = '' OR due <= ?) ORDER BY due, pos`, d.today().Add(2))
+	if err != nil {
+		return nil, err
+	}
+	out := []Wait{}
+	for _, s := range steps {
+		p, err := d.person(s.Person)
+		if err != nil {
+			return nil, err
+		}
+		if !d.mine(s, p) || s.Key == "account" && s.Plan == "in" && p.Sub != "" {
+			continue
+		}
+		w := Wait{ID: s.ID, Kind: "step", Person: p.ID, Name: p.Name, Page: "/people/" + p.ID}
+		done := Act{Op: "tickStep", Label: Text{"Erledigt", "Done"}, In: map[string]any{"id": s.ID}}
+		if t, ok := StepText[s.Plan+"/"+s.Key]; ok {
+			w.Title, w.Why = t.Title, t.Why
+		} else {
+			w.Title = Text{s.Title, s.Title}
+		}
+		if s.Who != "person" {
+			w.Title = Text{p.Name + ": " + w.Title.DE, p.Name + ": " + w.Title.EN}
+		}
+		switch s.Plan + "/" + s.Key {
+		case "in/contract":
+			w.Do = &Act{Op: "draftContract", Label: Text{"Entwurf ansehen", "See the draft"}, In: map[string]any{"person": p.ID}}
+			w.Other = []Act{done}
+		case "in/facts":
+			w.Do, w.Page = &Act{Label: Text{"Eintragen", "Enter them"}, Page: "/people/me/pay"}, "/people/me/pay"
+		case "in/account":
+			w.Do = &Act{Op: "openAccount", Label: Text{"Konto anlegen und einladen", "Create the account and invite"}, In: map[string]any{"person": p.ID}}
+			w.Other = []Act{done}
+		case "out/account":
+			w.Do = &Act{Op: "closeAccount", Label: Text{"Zum letzten Tag schließen", "Close on the last day"}, In: map[string]any{"person": p.ID}}
+			w.Other = []Act{done}
+		case "out/reference":
+			w.Do = &Act{Op: "draftReference", Label: Text{"Entwurf machen", "Draft it"}, In: map[string]any{"person": p.ID}}
+			w.Other = []Act{done}
+		default:
+			w.Do = &done
+		}
+		out = append(out, w)
+	}
+	return out, nil
+}
+
+func (d *Do) waitApplicants() ([]Wait, error) {
+	jobs, err := d.Jobs()
+	if err != nil {
+		return nil, err
+	}
+	out := []Wait{}
+	for _, j := range jobs {
+		if !d.fills(j) {
+			continue
+		}
+		l, err := d.Applicants(j.ID)
+		if err != nil {
+			return nil, err
+		}
+		fresh, long := 0, 0
+		for _, a := range l {
+			if a.Stage == "new" {
+				fresh++
+			} else if a.Fair != nil {
+				long++
+			}
+		}
+		title, page := strings.TrimSpace(strings.Split(j.Title, "(")[0]), "/jobs/"+j.ID
+		open := &Act{Label: Text{"Ansehen", "Look at them"}, Page: page}
+		if fresh > 0 {
+			t := Text{fmt.Sprintf("%d neue Bewerbungen für %s", fresh, title), fmt.Sprintf("%d new applications for %s", fresh, title)}
+			if fresh == 1 {
+				t = Text{"Eine neue Bewerbung für " + title, "A new application for " + title}
+			}
+			out = append(out, Wait{ID: "new-" + j.ID, Kind: "applicants", Title: t, Why: Text{"Zu jeder steht dabei, was sie zu euren Anforderungen sagt. Gute Leute sagen schnell woanders zu.", "Each shows what it says about what you ask for. Good people soon say yes elsewhere."}, Do: open, Page: page})
+		}
+		if long > 0 {
+			t := Text{fmt.Sprintf("%d Menschen warten seit über einer Woche auf eine Antwort (%s)", long, title), fmt.Sprintf("%d people have been waiting for an answer for over a week (%s)", long, title)}
+			if long == 1 {
+				t = Text{"Jemand wartet seit über einer Woche auf eine Antwort (" + title + ")", "Someone has been waiting for an answer for over a week (" + title + ")"}
+			}
+			out = append(out, Wait{ID: "long-" + j.ID, Kind: "applicants", Title: t, Why: Text{"Ein kurzer Zwischenstand reicht oft schon.", "A short word on where things stand is often enough."}, Do: open, Page: page})
+		}
+	}
+	return out, nil
+}
+
+func (d *Do) waitDays() ([]Wait, error) {
+	if d.By.ID == "" {
+		return nil, nil
+	}
+	p, err := d.person(d.By.ID)
+	if err != nil || p.Start.IsZero() || p.Stage(d.today()) != "here" {
+		return nil, err
+	}
+	s, err := d.Days(p.ID, civil.Span{From: d.today().Add(-60), To: d.today().Add(-1)}, nil)
+	if err != nil || s.Open == 0 {
+		return nil, err
+	}
+	t := Text{fmt.Sprintf("%d Tage sind noch offen", s.Open), fmt.Sprintf("%d days are still open", s.Open)}
+	if s.Open == 1 {
+		t = Text{"Ein Tag ist noch offen", "One day is still open"}
+	}
+	return []Wait{{ID: "days", Kind: "days", Person: p.ID, Title: t, Why: Text{"Ich habe sie so ausgefüllt, wie deine Tage sonst sind. Schau kurz drüber, dann zählen sie.", "I filled them in the way your days usually are. Have a quick look, then they count."},
+		Do: &Act{Label: Text{"Ansehen", "Have a look"}, Page: "/time"}, Other: []Act{{Op: "confirmDays", Label: Text{"Stimmt so", "That is right"}}}, Page: "/time"}}, nil
+}
+
+// waitPeople is what only concerns who looks after people.
+func (d *Do) waitPeople() ([]Wait, error) {
+	out := []Wait{}
+	if !d.By.HR {
+		return out, nil
+	}
+	today := d.today()
+	// A month to hand over: the one behind, or this one in its last days.
+	month := today.MonthStart().AddMonths(-1)
+	if today.MonthEnd().Sub(today) <= 4 {
+		month = today.MonthStart()
+	}
+	began, _, err := one(d, text, `SELECT coalesce(min(time_from), '') FROM people WHERE time_from <> ''`)
+	if err != nil {
+		return nil, err
+	}
+	_, sent, err := one(d, text, `SELECT month FROM months WHERE month = ?`, month)
+	if err != nil {
+		return nil, err
+	}
+	if !sent && began != "" && began <= month.MonthEnd().String() {
+		m, err := d.Month(month)
+		if err != nil {
+			return nil, err
+		}
+		name := monthName(month)
+		why := Text{"Stunden, Urlaub und Krankheit sind zusammengerechnet, es ist nichts mehr offen.", "Hours, leave and sickness are added up, nothing is open."}
+		if n := len(m.Open); n > 0 {
+			why = Text{fmt.Sprintf("Stunden, Urlaub und Krankheit sind zusammengerechnet. %d Punkte fehlen noch, sie stehen dabei.", n), fmt.Sprintf("Hours, leave and sickness are added up. %d things are missing, they are listed.", n)}
+			if n == 1 {
+				why = Text{"Stunden, Urlaub und Krankheit sind zusammengerechnet. Ein Punkt fehlt noch, er steht dabei.", "Hours, leave and sickness are added up. One thing is missing, it is listed."}
+			}
+		}
+		page := "/payroll/" + month.String()[:7]
+		out = append(out, Wait{ID: "month-" + month.String()[:7], Kind: "month", Title: Text{name.DE + " an die Lohnabrechnung geben", "Hand " + name.EN + " to the payroll"}, Why: why, Do: &Act{Label: Text{"Prüfen und übergeben", "Check and hand over"}, Page: page}, Page: page})
+	}
+	back, err := d.ReturnTalks()
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range back {
+		if _, offered, err := one(d, text, `SELECT key FROM notes WHERE key = ?`, "bem-"+r.Person+"-"+r.Since.String()[:7]); err != nil {
+			return nil, err
+		} else if offered {
+			continue
+		}
+		out = append(out, Wait{ID: "bem-" + r.Person, Kind: "return", Person: r.Person, Name: r.Name, Page: "/people/" + r.Person,
+			Title: Text{r.Name + " Hilfe bei der Rückkehr anbieten", "Offer " + r.Name + " help with coming back"},
+			Why:   Text{"Wer in zwölf Monaten länger als sechs Wochen krank war, dem muss die Firma ein Gespräch anbieten. Annehmen ist freiwillig. Den Brief habe ich entworfen.", "Whoever was sick for more than six weeks in twelve months has to be offered a talk. Taking it is up to them. I drafted the letter."},
+			Do:    &Act{Op: "offerReturnTalk", Label: Text{"Brief ansehen", "See the letter"}, In: map[string]any{"person": r.Person}}})
+	}
+	ends, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE end >= ? AND end <= ? AND id IN (SELECT person FROM terms t WHERE until = people.end) AND id NOT IN (SELECT person FROM steps WHERE plan = 'out')`, today, today.Add(95))
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range ends {
+		out = append(out, Wait{ID: "term-" + p.ID, Kind: "term", Person: p.ID, Name: p.Name, Page: "/people/" + p.ID,
+			Title: Text{"Der Vertrag mit " + p.Name + " endet am " + german(p.End), "The contract with " + p.Name + " ends on " + short(p.End).EN},
+			Why:   Text{"Soll " + first(p.Name) + " bleiben, braucht es vorher einen neuen Vertrag auf Papier. Wer danach einfach weiterarbeitet, ist unbefristet angestellt.", "If " + first(p.Name) + " is to stay, there has to be a new contract on paper before. Whoever just keeps working is employed for good."},
+			Do:    &Act{Label: Text{"Verlängern oder unbefristet anstellen", "Extend, or make it permanent"}, Page: "/people/" + p.ID + "/terms"},
+			Other: []Act{{Op: "endJob", Label: Text{"Er läuft aus", "Let it end"}, In: map[string]any{"person": p.ID, "last": p.End}}}})
+	}
+	return out, nil
+}
+
+var monthsDE = [...]string{"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"}
+
+func monthName(d civil.Date) Text { return Text{monthsDE[d.Month()-1], d.Month().String()} }
+
+// OfferReturnTalk writes the letter the law asks for and notes that it was
+// offered (section 167 (2) SGB IX).
+func (d *Do) OfferReturnTalk(person string) (Paper, error) {
+	if !d.By.HR {
+		return Paper{}, errNotYours
+	}
+	p, err := d.person(person)
+	if err != nil {
+		return Paper{}, err
+	}
+	s, err := d.Settings()
+	if err != nil {
+		return Paper{}, err
+	}
+	l, err := d.ReturnTalks()
+	if err != nil {
+		return Paper{}, err
+	}
+	i := slices.IndexFunc(l, func(r ReturnTalk) bool { return r.Person == person })
+	if i < 0 {
+		return Paper{}, fault(409, "not-needed", Text{"Das ist gerade nicht nötig.", "There is no need right now."}, Text{p.Name + " war in den letzten zwölf Monaten nicht länger als sechs Wochen krank.", p.Name + " was not sick for more than six weeks in the last twelve months."}, Text{"Ein Gespräch könnt ihr trotzdem jederzeit führen.", "You can still talk any time."}, "")
+	}
+	words := "# Einladung zu einem Gespräch\n\nHallo " + first(p.Name) + ",\n\ndu warst in den letzten zwölf Monaten länger als sechs Wochen krank. Wir möchten mit dir überlegen, wie wir dir helfen können, gesund zu bleiben und gut zu arbeiten. Das Gesetz nennt das betriebliches Eingliederungsmanagement.\n\n**Das Gespräch ist freiwillig.** Wenn du es nicht möchtest, entstehen dir daraus keine Nachteile. Du kannst jederzeit wieder absagen.\n\n**Worum es geht:** ob etwas an der Arbeit zur Krankheit beigetragen hat, und was helfen könnte, zum Beispiel andere Aufgaben, andere Zeiten, ein anderer Arbeitsplatz oder Unterstützung der Krankenkasse oder Rentenversicherung.\n\n**Wer dabei ist:** du und wer sich bei uns um Personal kümmert. Du darfst eine Person deines Vertrauens mitbringen, und wenn du möchtest, holen wir eine Betriebsärztin oder einen Betriebsarzt dazu.\n\n**Deine Daten:** Wir halten nur fest, dass wir das Gespräch angeboten haben, wie du geantwortet hast und welche Schritte wir vereinbaren. Welche Krankheit du hast, musst du nicht sagen. Alles liegt getrennt von deiner Personalakte und wird drei Jahre nach dem Ende gelöscht.\n\nSag uns bitte in den nächsten zwei Wochen, ob du das Gespräch möchtest.\n\n" + s.Company + "\n"
+	c, err := d.KeepPaper(Paper{Person: p.ID, Kind: "letter", Title: "Einladung zum Rückkehrgespräch", Words: words, Seen: true})
+	if err != nil {
+		return c, err
+	}
+	return c, d.note(Note{Key: "bem-" + p.ID + "-" + l[i].Since.String()[:7], Kind: "return", About: p.ID, Words: Text{"Rückkehrgespräch für " + p.Name + " vorbereitet", "Prepared the talk with " + p.Name}})
+}
+
+// Reference drafts a simple reference, the facts only: what someone did and
+// since when. How they did it is a person's word.
+func (d *Do) Reference(person string) (Paper, error) {
+	if !d.By.HR {
+		return Paper{}, errNotYours
+	}
+	p, err := d.person(person)
+	if err != nil {
+		return Paper{}, err
+	}
+	s, err := d.Settings()
+	if err != nil {
+		return Paper{}, err
+	}
+	to := "ist seit dem " + german(p.Start)
+	kind := "Zwischenzeugnis"
+	if !p.End.IsZero() {
+		to, kind = "war vom "+german(p.Start)+" bis zum "+german(p.End), "Arbeitszeugnis"
+	}
+	born := ""
+	if !p.Born.IsZero() {
+		born = ", geboren am " + german(p.Born) + ","
+	}
+	words := "# " + kind + "\n\n" + p.Name + born + " " + to + " bei " + s.Company + " als " + max(p.Title, "Mitarbeiter") + " beschäftigt.\n\n## Aufgaben\n\n(Hier stehen die Aufgaben.)\n\n## Leistung und Verhalten\n\n(Hier steht dein Urteil. Es muss wahr und wohlwollend sein.)\n\n" + s.Town + ", " + german(civil.Max(p.End, d.today())) + "\n"
+	c, err := d.KeepPaper(Paper{Person: p.ID, Kind: "reference", Title: kind, Words: words})
+	if err != nil {
+		return c, err
+	}
+	c.OnPaper = true // the law still wants ink on it, unless the person agrees to a signed file
+	return c, d.savePaper(c)
+}

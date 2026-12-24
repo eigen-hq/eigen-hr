@@ -11,6 +11,7 @@ import (
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/law"
+	kf "github.com/eigen-hq/eigen-kit/fault"
 )
 
 // office is a small company on a Wednesday in January: Rita looks after
@@ -22,6 +23,14 @@ type office struct {
 	id map[string]string
 }
 
+func tables(t *testing.T) string {
+	raw, err := Migrations.ReadFile("migrations/001_hr.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(raw)
+}
+
 func day(s string) civil.Date { return civil.Must(s) }
 
 func newOffice(t *testing.T) *office {
@@ -31,7 +40,7 @@ func newOffice(t *testing.T) *office {
 	}
 	db.SetMaxOpenConns(1)
 	t.Cleanup(func() { db.Close() })
-	if _, err := db.Exec("PRAGMA foreign_keys = ON;" + Schema); err != nil {
+	if _, err := db.Exec("PRAGMA foreign_keys = ON;" + tables(t)); err != nil {
 		t.Fatal(err)
 	}
 	o := &office{t: t, db: db, at: time.Date(2027, 1, 13, 10, 0, 0, 0, time.UTC), id: map[string]string{}}
@@ -67,7 +76,7 @@ func (o *office) as(user string) *Do {
 }
 
 func code(err error) string {
-	var f *Fault
+	var f *kf.Fault
 	if errors.As(err, &f) {
 		return f.Code
 	}
@@ -150,7 +159,7 @@ func TestCarriedLeave(t *testing.T) {
 		t.Errorf("nobody told Tom, so it stays: %+v", y)
 	}
 	// Told in 2027: what is left of it lapses in March 2028.
-	hr.exec(`INSERT INTO told VALUES (?, 2027, '2027-10-01T08:00:00Z', 36, '')`, o.id["tom"])
+	hr.exec(`INSERT INTO told (person, year, at, days, words) VALUES (?, 2027, '2027-10-01T08:00:00Z', 36, '')`, o.id["tom"])
 	o.at = time.Date(2028, 2, 1, 9, 0, 0, 0, time.UTC)
 	y = must(o.as("rita").LeaveOf(o.id["tom"], 2028))(t)
 	if y.Carried != 36 || y.Lapses != day("2028-03-31") || y.Left != 66 {

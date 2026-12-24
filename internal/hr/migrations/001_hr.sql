@@ -1,8 +1,10 @@
 -- Eigen HR. Days are text (2026-12-24), times are UTC (RFC 3339), money is
 -- whole cents, lengths of time are whole minutes, leave is counted in days.
+-- rid is the row's number for the log and its undo; id is what the app says.
 
 CREATE TABLE people (
-  id        TEXT PRIMARY KEY,
+  rid       INTEGER PRIMARY KEY,
+  id        TEXT NOT NULL UNIQUE,
   sub       TEXT NOT NULL DEFAULT '',  -- the account's id in the identity, empty before there is one
   username  TEXT NOT NULL DEFAULT '',
   name      TEXT NOT NULL,
@@ -29,7 +31,8 @@ CREATE UNIQUE INDEX people_sub ON people(sub) WHERE sub <> '';
 
 -- What only the payroll needs. Apart, so nothing else reads it by accident.
 CREATE TABLE payfacts (
-  person    TEXT PRIMARY KEY REFERENCES people(id) ON DELETE CASCADE,
+  rid       INTEGER PRIMARY KEY,
+  person    TEXT NOT NULL UNIQUE REFERENCES people(id) ON DELETE CASCADE,
   iban      TEXT NOT NULL DEFAULT '',
   tax_id    TEXT NOT NULL DEFAULT '',
   social_no TEXT NOT NULL DEFAULT '',
@@ -40,7 +43,8 @@ CREATE TABLE payfacts (
 
 -- What holds from a day on. A raise or new hours are a new row.
 CREATE TABLE terms (
-  id        TEXT PRIMARY KEY,
+  rid       INTEGER PRIMARY KEY,
+  id        TEXT NOT NULL UNIQUE,
   person    TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
   since     TEXT NOT NULL,
   kind      TEXT NOT NULL,             -- open, fixed, mini, student, trainee, intern
@@ -57,7 +61,8 @@ CREATE TABLE terms (
 );
 
 CREATE TABLE absences (
-  id        TEXT PRIMARY KEY,
+  rid       INTEGER PRIMARY KEY,
+  id        TEXT NOT NULL UNIQUE,
   person    TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
   kind      TEXT NOT NULL,             -- leave, sick, child, special, unpaid, comp, parental, maternity, training
   first     TEXT NOT NULL,
@@ -77,6 +82,7 @@ CREATE INDEX absences_person ON absences(person, first);
 CREATE INDEX absences_days ON absences(first, last);
 
 CREATE TABLE days (
+  rid       INTEGER PRIMARY KEY,
   person    TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
   day       TEXT NOT NULL,
   work      TEXT NOT NULL,             -- a JSON list of {from, to} in minutes
@@ -86,11 +92,12 @@ CREATE TABLE days (
   confirmed TEXT NOT NULL DEFAULT '',
   confirmed_by TEXT NOT NULL DEFAULT '',
   changed   TEXT NOT NULL,
-  PRIMARY KEY (person, day)
+  UNIQUE (person, day)
 );
 
 CREATE TABLE projects (
-  id        TEXT PRIMARY KEY,
+  rid       INTEGER PRIMARY KEY,
+  id        TEXT NOT NULL UNIQUE,
   source    TEXT NOT NULL DEFAULT '',  -- the app that keeps it, empty: here
   external  TEXT NOT NULL DEFAULT '',
   number    TEXT NOT NULL DEFAULT '',
@@ -106,7 +113,8 @@ CREATE TABLE projects (
 CREATE UNIQUE INDEX projects_external ON projects(source, external) WHERE source <> '';
 
 CREATE TABLE bookings (
-  id        TEXT PRIMARY KEY,
+  rid       INTEGER PRIMARY KEY,
+  id        TEXT NOT NULL UNIQUE,
   person    TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
   day       TEXT NOT NULL,
   project   TEXT NOT NULL REFERENCES projects(id),
@@ -122,16 +130,18 @@ CREATE INDEX bookings_person ON bookings(person, day);
 
 -- The yearly word about leave that lapses. Without it nothing lapses.
 CREATE TABLE told (
+  rid       INTEGER PRIMARY KEY,
   person    TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
   year      INTEGER NOT NULL,
   at        TEXT NOT NULL,
   days      REAL NOT NULL,
   words     TEXT NOT NULL,
-  PRIMARY KEY (person, year)
+  UNIQUE (person, year)
 );
 
 CREATE TABLE papers (
-  id        TEXT PRIMARY KEY,
+  rid       INTEGER PRIMARY KEY,
+  id        TEXT NOT NULL UNIQUE,
   person    TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
   kind      TEXT NOT NULL,             -- contract, change, certificate, reference, letter, other
   title     TEXT NOT NULL,
@@ -148,7 +158,8 @@ CREATE TABLE papers (
 CREATE INDEX papers_person ON papers(person);
 
 CREATE TABLE jobs (
-  id        TEXT PRIMARY KEY,
+  rid       INTEGER PRIMARY KEY,
+  id        TEXT NOT NULL UNIQUE,
   slug      TEXT NOT NULL UNIQUE,
   title     TEXT NOT NULL,
   words     TEXT NOT NULL DEFAULT '',  -- the ad, Markdown
@@ -164,7 +175,8 @@ CREATE TABLE jobs (
 );
 
 CREATE TABLE applicants (
-  id        TEXT PRIMARY KEY,
+  rid       INTEGER PRIMARY KEY,
+  id        TEXT NOT NULL UNIQUE,
   job       TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
   name      TEXT NOT NULL,
   mail      TEXT NOT NULL DEFAULT '',
@@ -179,12 +191,14 @@ CREATE TABLE applicants (
   talk_at   TEXT NOT NULL DEFAULT '',
   keep      INTEGER NOT NULL DEFAULT 0, -- they agreed to be kept for later jobs
   gone_on   TEXT NOT NULL DEFAULT '',  -- deleted on this day
+  source    TEXT NOT NULL DEFAULT '',  -- page, or who brought it in
   person    TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX applicants_job ON applicants(job, stage);
 
 CREATE TABLE remarks (
-  id        TEXT PRIMARY KEY,
+  rid       INTEGER PRIMARY KEY,
+  id        TEXT NOT NULL UNIQUE,
   applicant TEXT NOT NULL REFERENCES applicants(id) ON DELETE CASCADE,
   by        TEXT NOT NULL,             -- a person's id, applicant, or agent
   at        TEXT NOT NULL,
@@ -194,7 +208,8 @@ CREATE TABLE remarks (
 
 -- What happens when someone comes or goes.
 CREATE TABLE steps (
-  id        TEXT PRIMARY KEY,
+  rid       INTEGER PRIMARY KEY,
+  id        TEXT NOT NULL UNIQUE,
   person    TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
   plan      TEXT NOT NULL,             -- in, out
   key       TEXT NOT NULL DEFAULT '',  -- a step the app knows, empty: one a person added
@@ -209,7 +224,8 @@ CREATE TABLE steps (
 CREATE INDEX steps_person ON steps(person, plan, pos);
 
 CREATE TABLE months (
-  month     TEXT PRIMARY KEY,          -- the first of the month
+  rid       INTEGER PRIMARY KEY,
+  month     TEXT NOT NULL UNIQUE,          -- the first of the month
   sent      TEXT NOT NULL,
   sent_by   TEXT NOT NULL,
   sent_to   TEXT NOT NULL DEFAULT '',
@@ -217,7 +233,8 @@ CREATE TABLE months (
 );
 
 CREATE TABLE extras (
-  id        TEXT PRIMARY KEY,
+  rid       INTEGER PRIMARY KEY,
+  id        TEXT NOT NULL UNIQUE,
   person    TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
   month     TEXT NOT NULL,
   title     TEXT NOT NULL,
@@ -226,13 +243,27 @@ CREATE TABLE extras (
   by        TEXT NOT NULL
 );
 
+-- What the app told someone or did by rule, each once. The key says what.
+CREATE TABLE notes (
+  rid       INTEGER PRIMARY KEY,
+  key       TEXT NOT NULL UNIQUE,
+  person    TEXT NOT NULL DEFAULT '',  -- who it is for, empty: who looks after people
+  about     TEXT NOT NULL DEFAULT '',  -- whom it is about
+  kind      TEXT NOT NULL,
+  at        TEXT NOT NULL,
+  words     TEXT NOT NULL DEFAULT '{}' -- what the kind's sentence needs, JSON
+);
+CREATE INDEX notes_at ON notes(at);
+
 CREATE TABLE freedays (
-  day       TEXT PRIMARY KEY,
+  rid       INTEGER PRIMARY KEY,
+  day       TEXT NOT NULL UNIQUE,
   name      TEXT NOT NULL,
   share     REAL NOT NULL DEFAULT 1    -- 1 the whole day, 0.5 half of it
 );
 
 CREATE TABLE settings (
-  key       TEXT PRIMARY KEY,
+  rid       INTEGER PRIMARY KEY,
+  key       TEXT NOT NULL UNIQUE,
   value     TEXT NOT NULL
 );

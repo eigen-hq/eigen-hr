@@ -8,7 +8,7 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
-	_ "embed"
+	"embed"
 	"encoding/base32"
 	"encoding/json"
 	"errors"
@@ -17,10 +17,13 @@ import (
 	"time"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
+	kf "github.com/eigen-hq/eigen-kit/fault"
 )
 
-//go:embed schema.sql
-var Schema string
+// Migrations are the tables, in the order they were added.
+//
+//go:embed migrations/*.sql
+var Migrations embed.FS
 
 // DB is a database or a transaction in it.
 type DB interface {
@@ -58,24 +61,47 @@ func (d *Do) today() civil.Date {
 
 func (d *Do) stamp() string { return d.Now.UTC().Format(time.RFC3339) }
 
-// Fault is a no, in the three answers a person needs: what happened, why, and
-// what to do. Op names the operation that does it.
-type Fault struct {
-	Status int
-	Code   string
-	What   Text
-	Why    Text
-	Next   Text
-	Op     string
-}
-
-// Text is a sentence in the languages the app speaks.
+// Text is a sentence in the languages the app speaks. In an answer it is one
+// string, in the language of who asks (see Speak).
 type Text struct{ DE, EN string }
 
-func (f *Fault) Error() string { return f.What.EN + " " + f.Why.EN }
+type both struct {
+	DE string `json:"de"`
+	EN string `json:"en"`
+}
 
+// spoken stands in EN once the language is chosen and DE holds the words.
+const spoken = "\x00"
+
+// In is the text in a language, de or en.
+func (t Text) In(lang string) string {
+	if lang == "de" || t.EN == spoken {
+		return t.DE
+	}
+	return t.EN
+}
+
+// Speak chooses the language an answer goes out in.
+func (t *Text) Speak(lang string) { t.DE, t.EN = t.In(lang), spoken }
+
+func (t Text) MarshalJSON() ([]byte, error) {
+	if t.EN == spoken {
+		return json.Marshal(t.DE)
+	}
+	return json.Marshal(both(t))
+}
+
+func (t *Text) UnmarshalJSON(b []byte) error {
+	var x both
+	err := json.Unmarshal(b, &x)
+	*t = Text(x)
+	return err
+}
+
+// fault is a no in the three answers a person needs: what happened, why, and
+// what to do. op names the operation that does it.
 func fault(status int, code string, what, why, next Text, op string) error {
-	return &Fault{status, code, what, why, next, op}
+	return kf.New(status, code, what.DE+" | "+why.DE+" | "+next.DE, what.EN+" | "+why.EN+" | "+next.EN).Then(op)
 }
 
 var errNotYours = fault(403, "not-yours",
@@ -174,6 +200,7 @@ type Settings struct {
 	Away     int         `json:"away"`     // how much of a team may be away at once, in percent
 	Lapse    string      `json:"lapse"`    // month and day carried leave lapses, 03-31
 	DoctorOn int         `json:"doctorOn"` // the calendar day a doctor's word is asked for
+	Lang     string      `json:"lang"`     // the language of mails: de, en
 	Adviser  string      `json:"adviser"`  // mail address of who runs the payroll
 	Payroll  string      `json:"payroll"`  // table, lodas, lug
 	DATEV    struct {
@@ -188,7 +215,7 @@ type Settings struct {
 }
 
 func defaults() Settings {
-	return Settings{Region: "BE", Leave: 28, Weekly: 2400, Away: 50, Lapse: "03-31", DoctorOn: 4, Payroll: "table"}
+	return Settings{Region: "BE", Leave: 28, Weekly: 2400, Away: 50, Lapse: "03-31", DoctorOn: 4, Lang: "de", Payroll: "table"}
 }
 
 // Settings reads the company's rules.

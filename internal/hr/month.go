@@ -1,0 +1,353 @@
+package hr
+
+import (
+	"slices"
+
+	"github.com/eigen-hq/eigen-hr/internal/civil"
+	"github.com/eigen-hq/eigen-hr/internal/law"
+	"github.com/eigen-hq/eigen-hr/internal/payroll"
+)
+
+// Month is what the payroll gets for a month, and what is still open.
+type Month struct {
+	First  civil.Date    `json:"first"`
+	Rows   []payroll.Row `json:"rows"`
+	News   []News        `json:"news"`
+	Open   []Gap         `json:"open"`
+	Extras []Extra       `json:"extras"`
+	Sent   string        `json:"sent,omitempty"`
+	SentTo string        `json:"sentTo,omitempty"`
+	SentBy string        `json:"sentBy,omitempty"`
+	// Late names who has different numbers now than were handed over.
+	Late []string `json:"late,omitempty"`
+}
+
+// News is something about a person the payroll has to know: they came, left,
+// have other hours or pay, or another bank account.
+type News struct {
+	Person string     `json:"person"`
+	Name   string     `json:"name"`
+	Kind   string     `json:"kind"` // came, left, terms, facts
+	Day    civil.Date `json:"day,omitzero"`
+	Pay    int64      `json:"pay,omitempty"`
+	PayPer string     `json:"payPer,omitempty"`
+	Weekly int        `json:"weekly,omitempty"`
+	Term   string     `json:"term,omitempty"`
+}
+
+// Gap is something to clear before a month goes out. None of them stops it.
+type Gap struct {
+	Person string `json:"person"`
+	Name   string `json:"name"`
+	Kind   string `json:"kind"` // days, asked, facts
+	Count  int    `json:"count,omitempty"`
+	What   string `json:"what,omitempty"`
+}
+
+// Extra is a one-off for a month: a bonus, or overtime paid out.
+type Extra struct {
+	ID      string     `json:"id"`
+	Person  string     `json:"person"`
+	Month   civil.Date `json:"month"`
+	Title   string     `json:"title"`
+	Cents   int64      `json:"cents"`
+	Minutes int        `json:"minutes"`
+	By      string     `json:"by"`
+}
+
+const extraCols = `id, person, month, title, cents, minutes, by`
+
+func scanExtra(r scanner) (e Extra, err error) {
+	return e, r.Scan(&e.ID, &e.Person, &e.Month, &e.Title, &e.Cents, &e.Minutes, &e.By)
+}
+
+// KeepExtra adds a one-off to a month; one without money and time is taken
+// back.
+func (d *Do) KeepExtra(e Extra) (Extra, error) {
+	if !d.By.HR {
+		return e, errNotYours
+	}
+	e.Month = e.Month.MonthStart()
+	if err := d.unsent(e.Month); err != nil {
+		return e, err
+	}
+	if e.ID != "" && e.Cents == 0 && e.Minutes == 0 {
+		return e, d.exec(`DELETE FROM extras WHERE id = ?`, e.ID)
+	}
+	if _, err := d.person(e.Person); err != nil {
+		return e, err
+	}
+	if e.Cents == 0 && e.Minutes <= 0 {
+		return e, bad("nothing", Text{"Wie viel soll es sein?", "How much is it?"}, Text{"Ohne Betrag oder Stunden gibt es nichts zu übergeben.", "Without an amount or hours there is nothing to hand over."}, Text{"Nenn einen Betrag oder Überstunden.", "Name an amount or overtime."})
+	}
+	if e.ID == "" {
+		e.ID = newID("x")
+	}
+	e.By = d.By.ID
+	return e, d.exec(`INSERT INTO extras (`+extraCols+`) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET title = excluded.title, cents = excluded.cents, minutes = excluded.minutes, by = excluded.by`, e.ID, e.Person, e.Month, e.Title, e.Cents, e.Minutes, e.By)
+}
+
+func (d *Do) unsent(month civil.Date) error {
+	_, sent, err := one(d, text, `SELECT month FROM months WHERE month = ?`, month)
+	if err == nil && sent {
+		return fault(409, "handed-over", Text{"Dieser Monat ist schon übergeben.", "This month has been handed over."}, Text{"Die Lohnabrechnung rechnet damit.", "The payroll works with it."}, Text{"Nimm den nächsten Monat, dort wird es nachgetragen.", "Use the next month, it is made up for there."}, "")
+	}
+	return err
+}
+
+// Month puts a month together for the payroll.
+func (d *Do) Month(first civil.Date) (Month, error) {
+	if !d.By.HR {
+		return Month{}, errNotYours
+	}
+	if first.IsZero() {
+		if first = d.today().MonthStart(); d.today().Day() < 15 {
+			first = first.AddMonths(-1)
+		}
+	}
+	first = first.MonthStart()
+	m := Month{First: first, Rows: []payroll.Row{}, News: []News{}, Open: []Gap{}}
+	in := civil.Span{From: first, To: first.MonthEnd()}
+	people, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE start <> '' AND start <= ? AND (end = '' OR end >= ?) ORDER BY name COLLATE NOCASE`, in.To, in.From)
+	if err != nil {
+		return m, err
+	}
+	if m.Extras, err = list(d, scanExtra, `SELECT `+extraCols+` FROM extras WHERE month = ? ORDER BY title`, first); err != nil {
+		return m, err
+	}
+	for _, p := range people {
+		row, open, asked, err := d.monthOf(p, in)
+		if err != nil {
+			return m, err
+		}
+		for _, e := range m.Extras {
+			if e.Person == p.ID {
+				row.Extra += e.Minutes
+			}
+		}
+		m.Rows = append(m.Rows, row)
+		if open > 0 {
+			m.Open = append(m.Open, Gap{Person: p.ID, Name: p.Name, Kind: "days", Count: open})
+		}
+		if asked > 0 {
+			m.Open = append(m.Open, Gap{Person: p.ID, Name: p.Name, Kind: "asked", Count: asked})
+		}
+		t, err := d.terms(p.ID)
+		if err != nil {
+			return m, err
+		}
+		facts, err := d.payFacts(p.ID)
+		if err != nil {
+			return m, err
+		}
+		for _, w := range missing(p, t, facts) {
+			if w != "title" && w != "address" {
+				m.Open = append(m.Open, Gap{Person: p.ID, Name: p.Name, Kind: "facts", What: w})
+			}
+		}
+		if in.Has(p.Start) {
+			m.News = append(m.News, News{Person: p.ID, Name: p.Name, Kind: "came", Day: p.Start})
+		}
+		if !p.End.IsZero() && in.Has(p.End) {
+			m.News = append(m.News, News{Person: p.ID, Name: p.Name, Kind: "left", Day: p.End})
+		}
+		for _, x := range t {
+			if in.Has(x.Since) {
+				m.News = append(m.News, News{Person: p.ID, Name: p.Name, Kind: "terms", Day: x.Since, Pay: x.Pay, PayPer: x.PayPer, Weekly: x.Week.Weekly(), Term: x.Kind})
+			}
+		}
+		at, ok, err := one(d, text, `SELECT changed FROM payfacts WHERE person = ? AND changed >= ? AND changed < ?`, p.ID, in.From, in.To.Add(1))
+		if err != nil {
+			return m, err
+		}
+		if ok && !in.Has(p.Start) {
+			day, _ := civil.Parse(at[:10])
+			m.News = append(m.News, News{Person: p.ID, Name: p.Name, Kind: "facts", Day: day})
+		}
+	}
+	var was []payroll.Row
+	_, sent, err := one(d, func(r scanner) (struct{}, error) {
+		return struct{}{}, r.Scan(&m.Sent, &m.SentBy, &m.SentTo, js[[]payroll.Row]{&was})
+	}, `SELECT sent, sent_by, sent_to, rows FROM months WHERE month = ?`, first)
+	if err != nil {
+		return m, err
+	}
+	if sent {
+		for _, r := range m.Rows {
+			i := slices.IndexFunc(was, func(w payroll.Row) bool { return w.Number == r.Number })
+			if i < 0 || asJSON(was[i]) != asJSON(r) {
+				m.Late = append(m.Late, r.Name)
+			}
+		}
+	}
+	return m, nil
+}
+
+// monthOf works out one person's month, with the days nobody has told and the
+// requests nobody has answered.
+func (d *Do) monthOf(p Person, in civil.Span) (row payroll.Row, open, asked int, err error) {
+	in = civil.Span{From: civil.Max(in.From, p.Start), To: in.To}
+	if !p.End.IsZero() {
+		in.To = civil.Min(in.To, p.End)
+	}
+	c, err := d.calendar(p)
+	if err != nil {
+		return
+	}
+	s, err := d.Settings()
+	if err != nil {
+		return
+	}
+	row = payroll.Row{Person: p.ID, Number: p.Number, Name: p.Name}
+	t, err := d.terms(p.ID)
+	if err != nil {
+		return
+	}
+	for _, x := range t {
+		if !x.Since.After(in.To) {
+			row.Hourly = x.PayPer == "hour"
+		}
+	}
+	sheet, err := d.Days(p.ID, in, nil)
+	if err != nil {
+		return
+	}
+	for _, day := range sheet.Days {
+		row.Due += day.Due
+		if day.Confirmed == "" {
+			if day.Proposed != nil || day.Running && day.Day.Before(d.today()) {
+				open++
+			}
+			continue
+		}
+		row.Worked += day.Minutes
+		sun, hol, night := surcharge(day, c.state)
+		row.Sunday += sun
+		row.Holiday += hol
+		row.Night += night
+	}
+	away, err := list(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND state IN ('yes', 'asked') AND first <= ? AND (last = '' OR last >= ?) ORDER BY first`, p.ID, in.To, in.From)
+	if err != nil {
+		return
+	}
+	for _, a := range away {
+		if a.State == "asked" {
+			asked++
+			continue
+		}
+		cut, ok := a.span(civil.Min(d.today(), in.To)).Cut(in)
+		if !ok {
+			continue
+		}
+		add := func(kind string, part civil.Span) float64 {
+			part, ok := part.Cut(cut)
+			if !ok || part.To.Before(part.From) {
+				return 0
+			}
+			row.Away = append(row.Away, payroll.Away{Kind: kind, From: part.From, To: part.To, Half: a.Half})
+			return c.days(a, part)
+		}
+		switch a.Kind {
+		case "leave":
+			row.Leave += add("leave", cut)
+		case "sick":
+			r := law.SickFrom(c.job, a.span(d.today()), s.DoctorOn)
+			row.SickNo += add("sick-unpaid", civil.Span{From: cut.From, To: r.PaidFrom.Add(-1)})
+			row.Sick += add("sick", civil.Span{From: r.PaidFrom, To: r.PaidTo})
+			row.SickNo += add("sick-unpaid", civil.Span{From: r.PaidTo.Add(1), To: cut.To})
+		case "child":
+			row.Child += add("child", cut)
+		case "unpaid", "parental", "maternity":
+			n := add(a.Kind, cut)
+			if a.Kind == "unpaid" {
+				row.Unpaid += n
+			}
+		}
+	}
+	return
+}
+
+// surcharge counts the minutes that may bring more pay. A break has no time
+// of day, so it comes off the plain hours first.
+func surcharge(x Day, st civil.State) (sunday, holiday, night int) {
+	for _, w := range x.Work {
+		for _, piece := range []struct {
+			day      civil.Date
+			from, to int
+		}{{x.Day, w.From, min(w.To, 1440)}, {x.Day.Add(1), 0, w.To - 1440}} {
+			n := piece.to - piece.from
+			if n <= 0 {
+				continue
+			}
+			switch {
+			case civil.Holiday(st, piece.day) != "":
+				holiday += n
+			case piece.day.Weekday() == 0:
+				sunday += n
+			}
+			night += max(0, min(piece.to, 360)-piece.from) + max(0, piece.to-max(piece.from, 1200))
+		}
+	}
+	return min(sunday, x.Minutes), min(holiday, x.Minutes), min(night, x.Minutes)
+}
+
+// PayrollFile is a month in the form the payroll wants.
+type PayrollFile struct {
+	Name string `json:"name"`
+	Type string `json:"type"`
+	Data []byte `json:"data"`
+}
+
+// PayrollFiles writes the month: always as a table a person can read, and as
+// the program's own import file if the company set one up.
+func (d *Do) PayrollFiles(m Month) ([]PayrollFile, []string, error) {
+	s, err := d.Settings()
+	if err != nil {
+		return nil, nil, err
+	}
+	at := m.First.String()[:7]
+	pm := payroll.Month{First: m.First, Rows: m.Rows}
+	out := []PayrollFile{{"lohn-" + at + ".csv", "text/csv; charset=utf-8", pm.Table()}}
+	if s.Payroll == "table" {
+		return out, nil, nil
+	}
+	set := payroll.Setup(s.DATEV)
+	if lacks := set.Missing(); len(lacks) > 0 {
+		return out, lacks, nil
+	}
+	if s.Payroll == "lodas" {
+		out = append(out, PayrollFile{"lodas-" + at + ".txt", "text/plain; charset=windows-1252", pm.LODAS(set)})
+	} else {
+		out = append(out, PayrollFile{"lohn-und-gehalt-" + at + ".txt", "text/plain; charset=windows-1252", pm.LuG(set)})
+	}
+	return out, nil, nil
+}
+
+// HandOver closes a month: what went to the payroll is kept as it was.
+func (d *Do) HandOver(first civil.Date, to string) (Month, error) {
+	m, err := d.Month(first)
+	if err != nil {
+		return m, err
+	}
+	if m.First.MonthEnd().Sub(d.today()) > 10 {
+		return m, bad("early", Text{"Dafür ist es noch zu früh.", "It is too early for that."}, Text{"Der Monat läuft noch, die meisten Stunden fehlen.", "The month is still on, most hours are missing."}, Text{"Übergib ihn in den letzten Tagen des Monats.", "Hand it over in the last days of the month."})
+	}
+	if err := d.unsent(m.First); err != nil {
+		return m, err
+	}
+	if err := d.exec(`INSERT INTO months (month, sent, sent_by, sent_to, rows) VALUES (?, ?, ?, ?, ?)`, m.First, d.stamp(), d.By.ID, to, asJSON(m.Rows)); err != nil {
+		return m, err
+	}
+	return d.Month(m.First)
+}
+
+// TakeBack opens a month again that was handed over by mistake.
+func (d *Do) TakeBack(first civil.Date) (Month, error) {
+	if !d.By.HR {
+		return Month{}, errNotYours
+	}
+	if err := d.exec(`DELETE FROM months WHERE month = ?`, first.MonthStart()); err != nil {
+		return Month{}, err
+	}
+	return d.Month(first)
+}

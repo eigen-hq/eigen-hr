@@ -1,0 +1,545 @@
+package hr
+
+import (
+	"slices"
+	"strings"
+	"unicode"
+
+	"github.com/eigen-hq/eigen-hr/internal/civil"
+	"github.com/eigen-hq/eigen-hr/internal/law"
+)
+
+// Job is a place to fill.
+type Job struct {
+	ID     string   `json:"id"`
+	Slug   string   `json:"slug"`
+	Title  string   `json:"title"`
+	Words  string   `json:"words"`
+	Needs  []string `json:"needs"` // what the job asks for, one sentence each
+	Place  string   `json:"place"`
+	Hours  string   `json:"hours"`
+	Pay    string   `json:"pay"`
+	Team   string   `json:"team"`
+	Lead   string   `json:"lead"`
+	State  string   `json:"state"` // draft, open, closed
+	Opened string   `json:"opened,omitempty"`
+	// Stages counts the applicants by where they are.
+	Stages map[string]int `json:"stages,omitempty"`
+	// Notes: what may be wrong with the ad.
+	Notes []AdNote `json:"notes,omitempty"`
+}
+
+const jobCols = `id, slug, title, words, needs, place, hours, pay, team, lead, state, opened`
+
+func scanJob(r scanner) (j Job, err error) {
+	return j, r.Scan(&j.ID, &j.Slug, &j.Title, &j.Words, js[[]string]{&j.Needs}, &j.Place, &j.Hours, &j.Pay, &j.Team, &j.Lead, &j.State, &j.Opened)
+}
+
+// Stages an application goes through. Only a person moves one on, or says no.
+var Stages = []string{"new", "talk", "offer", "hired", "no"}
+
+// fills says whether the asker looks at the applicants of a job.
+func (d *Do) fills(j Job) bool { return d.By.HR || j.Lead != "" && j.Lead == d.By.ID }
+
+func (d *Do) job1(id string) (Job, error) {
+	j, ok, err := one(d, scanJob, `SELECT `+jobCols+` FROM jobs WHERE id = ? OR slug = ?`, id, id)
+	if err == nil && !ok {
+		err = notFound("Diese Stelle", "This job")
+	}
+	return j, err
+}
+
+// Jobs are the places to fill the asker has to do with; everyone sees the
+// open ones, because colleagues know the best people.
+func (d *Do) Jobs() ([]Job, error) {
+	all, err := list(d, scanJob, `SELECT `+jobCols+` FROM jobs ORDER BY state = 'closed', opened DESC, title`)
+	if err != nil {
+		return nil, err
+	}
+	counts, err := list(d, func(r scanner) (c struct {
+		job, stage string
+		n          int
+	}, err error) {
+		return c, r.Scan(&c.job, &c.stage, &c.n)
+	}, `SELECT job, stage, count(*) FROM applicants GROUP BY job, stage`)
+	if err != nil {
+		return nil, err
+	}
+	out := []Job{}
+	for _, j := range all {
+		if !d.fills(j) {
+			if j.State == "open" {
+				out = append(out, j)
+			}
+			continue
+		}
+		j.Stages = map[string]int{}
+		for _, c := range counts {
+			if c.job == j.ID {
+				j.Stages[c.stage] = c.n
+			}
+		}
+		j.Notes = CheckAd(j)
+		out = append(out, j)
+	}
+	return out, nil
+}
+
+// slug turns a title into the end of an address.
+func slug(s string) string {
+	s = strings.NewReplacer("ä", "ae", "ö", "oe", "ü", "ue", "ß", "ss", "Ä", "ae", "Ö", "oe", "Ü", "ue").Replace(s)
+	var b strings.Builder
+	for _, r := range strings.ToLower(s) {
+		switch {
+		case r < 128 && (unicode.IsLetter(r) || unicode.IsDigit(r)):
+			b.WriteRune(r)
+		case b.Len() > 0 && !strings.HasSuffix(b.String(), "-"):
+			b.WriteByte('-')
+		}
+	}
+	return strings.Trim(b.String()[:min(b.Len(), 60)], "-")
+}
+
+// KeepJob writes or changes a job. It is on nobody's screen outside until it
+// is opened.
+func (d *Do) KeepJob(j Job) (Job, error) {
+	if !d.By.HR {
+		if j.ID == "" {
+			return j, errNotYours
+		}
+		was, err := d.job1(j.ID)
+		if err != nil {
+			return j, err
+		}
+		if !d.fills(was) {
+			return j, errNotYours
+		}
+		j.Lead = was.Lead
+	}
+	j.Title = strings.TrimSpace(j.Title)
+	if j.Title == "" {
+		return j, bad("no-title", Text{"Wen sucht ihr?", "Who are you looking for?"}, Text{"Ohne einen Titel findet die Stelle niemand.", "Nobody finds a job without a title."}, Text{"Nenn die Stelle, zum Beispiel Bäcker (m/w/d).", "Name the job, for example Baker (m/f/d)."})
+	}
+	if j.ID != "" {
+		was, err := d.job1(j.ID)
+		if err != nil {
+			return j, err
+		}
+		j.Slug, j.State, j.Opened = was.Slug, was.State, was.Opened
+	} else {
+		j.ID, j.State = newID("j"), "draft"
+		base := slug(strings.Split(j.Title, "(")[0])
+		if base == "" {
+			base = "job"
+		}
+		j.Slug = base
+		for n := 2; ; n++ {
+			if _, ok, err := one(d, text, `SELECT id FROM jobs WHERE slug = ?`, j.Slug); err != nil {
+				return j, err
+			} else if !ok {
+				break
+			}
+			j.Slug = base + "-" + itoa(n)
+		}
+	}
+	j.Needs = slices.DeleteFunc(j.Needs, func(s string) bool { return strings.TrimSpace(s) == "" })
+	if j.Needs == nil {
+		j.Needs = []string{}
+	}
+	j.Notes = CheckAd(j)
+	return j, d.exec(`INSERT INTO jobs (`+jobCols+`, changed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (id) DO UPDATE SET title = excluded.title, words = excluded.words, needs = excluded.needs, place = excluded.place, hours = excluded.hours, pay = excluded.pay, team = excluded.team, lead = excluded.lead, state = excluded.state, opened = excluded.opened, changed = excluded.changed`,
+		j.ID, j.Slug, j.Title, j.Words, asJSON(j.Needs), j.Place, j.Hours, j.Pay, j.Team, j.Lead, j.State, j.Opened, d.stamp())
+}
+
+// OpenJob puts a job on the page anyone can read; CloseJob takes it off.
+func (d *Do) OpenJob(id string) (Job, error) {
+	j, err := d.job1(id)
+	if err != nil {
+		return j, err
+	}
+	if !d.fills(j) {
+		return j, errNotYours
+	}
+	if strings.TrimSpace(j.Words) == "" {
+		return j, fault(409, "no-words", Text{"Die Anzeige ist noch leer.", "The ad is still empty."}, Text{"Wer sie liest, will wissen, was auf ihn zukommt.", "Who reads it wants to know what to expect."}, Text{"Schreib ein paar Sätze, oder lass sie dir entwerfen.", "Write a few sentences, or have them drafted."}, "keepJob")
+	}
+	j.State, j.Notes = "open", CheckAd(j)
+	if j.Opened == "" {
+		j.Opened = d.stamp()
+	}
+	return j, d.exec(`UPDATE jobs SET state = 'open', opened = ?, changed = ? WHERE id = ?`, j.Opened, d.stamp(), j.ID)
+}
+
+func (d *Do) CloseJob(id string) (Job, error) {
+	j, err := d.job1(id)
+	if err != nil {
+		return j, err
+	}
+	if !d.fills(j) {
+		return j, errNotYours
+	}
+	j.State = "closed"
+	return j, d.exec(`UPDATE jobs SET state = 'closed', changed = ? WHERE id = ?`, d.stamp(), j.ID)
+}
+
+// AdNote is a word in an ad that can cost the company money or good people.
+type AdNote struct {
+	Code string `json:"code"` // gender, age, native, photo, pay
+	Word string `json:"word,omitempty"`
+}
+
+var adWords = []struct{ code, word string }{
+	{"age", "junges team"}, {"age", "junge mitarbeiter"}, {"age", "digital native"}, {"age", "berufsanfänger"}, {"age", "young team"}, {"age", "jung und dynamisch"},
+	{"native", "muttersprach"}, {"native", "native speaker"}, {"native", "akzentfrei"},
+	{"photo", "mit foto"}, {"photo", "lichtbild"}, {"photo", "with photo"}, {"photo", "familienstand"}, {"photo", "geburtsdatum"},
+}
+
+// CheckAd reads an ad for what the equal treatment act (AGG) forbids and for
+// what is missing.
+func CheckAd(j Job) []AdNote {
+	out := []AdNote{}
+	t := strings.ToLower(j.Title)
+	marks := []string{"m/w/d", "w/m/d", "d/m/w", "gn", "all genders", "m/f/d", "f/m/d", "m/w/x", "*in", ":in", "_in"}
+	neutral := strings.Contains(t, "kraft") || strings.Contains(t, "leitung") || strings.Contains(t, "assistenz") || strings.Contains(t, "hilfe") || strings.Contains(t, "person")
+	if !neutral && !slices.ContainsFunc(marks, func(m string) bool { return strings.Contains(t, m) }) {
+		out = append(out, AdNote{Code: "gender", Word: j.Title})
+	}
+	all := strings.ToLower(j.Words + "\n" + strings.Join(j.Needs, "\n"))
+	for _, w := range adWords {
+		if strings.Contains(all, w.word) {
+			out = append(out, AdNote{Code: w.code, Word: w.word})
+		}
+	}
+	if j.Pay == "" {
+		out = append(out, AdNote{Code: "pay"})
+	}
+	return out
+}
+
+// Applicant is someone who wants to work here.
+type Applicant struct {
+	ID     string      `json:"id"`
+	Job    string      `json:"job"`
+	Name   string      `json:"name"`
+	Mail   string      `json:"mail"`
+	Phone  string      `json:"phone,omitempty"`
+	Words  string      `json:"words,omitempty"`
+	Files  []Attached  `json:"files"`
+	Read   []NeedMet   `json:"read"`
+	Stage  string      `json:"stage"`
+	Came   string      `json:"came"`
+	Moved  string      `json:"moved"`
+	By     string      `json:"by,omitempty"` // who moved them there
+	TalkAt string      `json:"talkAt,omitempty"`
+	Keep   bool        `json:"keep,omitempty"`
+	GoneOn civil.Date  `json:"goneOn,omitzero"` // everything about them is deleted then
+	Source string      `json:"source,omitempty"`
+	Person string      `json:"person,omitempty"` // the file, once they are hired
+	Said   []Remark    `json:"said,omitempty"`
+	Fair   *FairNotice `json:"fair,omitempty"`
+}
+
+// Attached is a file that came along, with the text in it.
+type Attached struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Text string `json:"text,omitempty"`
+}
+
+// NeedMet is what an application says about one thing the job asks for: the
+// applicant's own words, never a grade.
+type NeedMet struct {
+	Need  string `json:"need"`
+	Quote string `json:"quote,omitempty"` // empty: nothing in it
+	From  string `json:"from,omitempty"`  // letter, or a file's name
+}
+
+// Remark is a note, or a mail to or from the applicant.
+type Remark struct {
+	ID    string `json:"id"`
+	By    string `json:"by"`
+	At    string `json:"at"`
+	Mail  bool   `json:"mail,omitempty"`
+	Words string `json:"words"`
+}
+
+// FairNotice says what a person decides here and by when it is polite.
+type FairNotice struct {
+	Days int `json:"days"` // waiting for a word
+}
+
+const applicantCols = `id, job, name, mail, phone, words, files, read, stage, came, moved, moved_by, talk_at, keep, gone_on, source, person`
+
+func scanApplicant(r scanner) (a Applicant, err error) {
+	a.Files, a.Read = []Attached{}, []NeedMet{}
+	return a, r.Scan(&a.ID, &a.Job, &a.Name, &a.Mail, &a.Phone, &a.Words, js[[]Attached]{&a.Files}, js[[]NeedMet]{&a.Read}, &a.Stage, &a.Came, &a.Moved, &a.By, &a.TalkAt, &a.Keep, &a.GoneOn, &a.Source, &a.Person)
+}
+
+func (d *Do) saveApplicant(a Applicant) error {
+	read := ""
+	if len(a.Read) > 0 {
+		read = asJSON(a.Read)
+	}
+	return d.exec(`INSERT INTO applicants (`+applicantCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (id) DO UPDATE SET name = excluded.name, mail = excluded.mail, phone = excluded.phone, words = excluded.words, files = excluded.files, read = excluded.read, stage = excluded.stage, moved = excluded.moved, moved_by = excluded.moved_by, talk_at = excluded.talk_at, keep = excluded.keep, gone_on = excluded.gone_on, person = excluded.person`,
+		a.ID, a.Job, a.Name, a.Mail, a.Phone, a.Words, asJSON(a.Files), read, a.Stage, a.Came, a.Moved, a.By, a.TalkAt, a.Keep, a.GoneOn, a.Source, a.Person)
+}
+
+// Applicants of a job in the order they came: there is no ranking.
+func (d *Do) Applicants(job string) ([]Applicant, error) {
+	j, err := d.job1(job)
+	if err != nil {
+		return nil, err
+	}
+	if !d.fills(j) {
+		return nil, errNotYours
+	}
+	l, err := list(d, scanApplicant, `SELECT `+applicantCols+` FROM applicants WHERE job = ? ORDER BY came`, j.ID)
+	for i := range l {
+		l[i].Words = ""
+		for k := range l[i].Files {
+			l[i].Files[k].Text = ""
+		}
+		l[i].Fair = d.fair(l[i])
+	}
+	return l, err
+}
+
+func (d *Do) fair(a Applicant) *FairNotice {
+	if a.Stage == "hired" || a.Stage == "no" {
+		return nil
+	}
+	at, err := civil.Parse(a.Moved[:min(10, len(a.Moved))])
+	if err != nil {
+		return nil
+	}
+	if n := d.today().Sub(at); n >= 7 {
+		return &FairNotice{Days: n}
+	}
+	return nil
+}
+
+// Applicant opens one application.
+func (d *Do) Applicant(id string) (Applicant, error) {
+	a, ok, err := one(d, scanApplicant, `SELECT `+applicantCols+` FROM applicants WHERE id = ?`, id)
+	if err != nil {
+		return a, err
+	}
+	if !ok {
+		return a, notFound("Diese Bewerbung", "This application")
+	}
+	j, err := d.job1(a.Job)
+	if err != nil {
+		return a, err
+	}
+	if !d.fills(j) {
+		return Applicant{}, errNotYours
+	}
+	a.Fair = d.fair(a)
+	a.Said, err = list(d, func(r scanner) (m Remark, err error) { return m, r.Scan(&m.ID, &m.By, &m.At, &m.Mail, &m.Words) }, `SELECT id, by, at, mail, words FROM remarks WHERE applicant = ? ORDER BY at`, id)
+	return a, err
+}
+
+// Application is what someone sends in, from the page or by hand.
+type Application struct {
+	Job   string     `json:"job"`
+	Name  string     `json:"name"`
+	Mail  string     `json:"mail"`
+	Phone string     `json:"phone"`
+	Words string     `json:"words"`
+	Keep  bool       `json:"keep"`
+	Files []Attached `json:"files"`
+}
+
+// Apply takes an application in. page says it came from outside, where nobody
+// is signed in; then the job has to be open.
+func (d *Do) Apply(x Application, page bool) (Applicant, error) {
+	j, err := d.job1(x.Job)
+	if err != nil {
+		return Applicant{}, err
+	}
+	if page && j.State != "open" {
+		return Applicant{}, fault(409, "closed", Text{"Diese Stelle ist nicht mehr offen.", "This job is no longer open."}, Text{"Sie wurde besetzt oder zurückgezogen.", "It was filled or taken back."}, Text{"Schau, ob eine andere passt.", "See whether another one fits."}, "")
+	}
+	if !page && !d.fills(j) {
+		return Applicant{}, errNotYours
+	}
+	x.Name, x.Mail = strings.TrimSpace(x.Name), strings.TrimSpace(x.Mail)
+	if x.Name == "" || page && !strings.Contains(x.Mail, "@") {
+		return Applicant{}, bad("who", Text{"Wie erreichen wir dich?", "How do we reach you?"}, Text{"Ohne Namen und Mailadresse können wir nicht antworten.", "Without a name and a mail address we cannot answer."}, Text{"Trag beides ein, mehr muss es nicht sein.", "Enter both, it need not be more."})
+	}
+	// The same person for the same job again adds to what they sent.
+	a, ok, err := one(d, scanApplicant, `SELECT `+applicantCols+` FROM applicants WHERE job = ? AND mail <> '' AND mail = ? COLLATE NOCASE AND stage <> 'no'`, j.ID, x.Mail)
+	if err != nil {
+		return a, err
+	}
+	if ok && page {
+		if x.Words != "" {
+			a.Words = strings.TrimSpace(a.Words + "\n\n" + x.Words)
+		}
+		a.Files = append(a.Files, x.Files...)
+		a.Keep, a.Read = a.Keep || x.Keep, []NeedMet{}
+		return a, d.saveApplicant(a)
+	}
+	a = Applicant{ID: newID("b"), Job: j.ID, Name: x.Name, Mail: x.Mail, Phone: strings.TrimSpace(x.Phone), Words: strings.TrimSpace(x.Words), Files: x.Files, Keep: x.Keep, Read: []NeedMet{}, Stage: "new", Came: d.stamp(), Moved: d.stamp(), Source: "page"}
+	if !page {
+		a.Source = d.By.ID
+	}
+	if a.Files == nil {
+		a.Files = []Attached{}
+	}
+	return a, d.saveApplicant(a)
+}
+
+func plain(s string) string {
+	return strings.ToLower(strings.Join(strings.FieldsFunc(s, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }), " "))
+}
+
+// KeepReading stores what an application says to each need of the job. Every
+// quote has to stand in the application word for word: what does not is
+// dropped, so nothing made up stays.
+func (d *Do) KeepReading(id string, read []NeedMet) (Applicant, error) {
+	a, err := d.Applicant(id)
+	if err != nil {
+		return a, err
+	}
+	j, err := d.job1(a.Job)
+	if err != nil {
+		return a, err
+	}
+	sources := []Attached{{Name: "letter", Text: a.Words}}
+	sources = append(sources, a.Files...)
+	a.Read = make([]NeedMet, len(j.Needs))
+	for i, need := range j.Needs {
+		a.Read[i].Need = need
+		for _, r := range read {
+			if q := plain(r.Quote); r.Need == need && len(q) >= 3 {
+				for _, s := range sources {
+					if strings.Contains(" "+plain(s.Text)+" ", " "+q+" ") {
+						a.Read[i].Quote, a.Read[i].From = strings.TrimSpace(r.Quote), s.Name
+						break
+					}
+				}
+			}
+		}
+	}
+	return a, d.saveApplicant(a)
+}
+
+// Move brings an application to another stage. Only a person does that: an
+// agent may propose it, and nobody is turned down by a rule.
+type Move struct {
+	ID     string `json:"id"`
+	Stage  string `json:"stage"`
+	TalkAt string `json:"talkAt,omitempty"` // RFC 3339, for a talk
+	Why    string `json:"why,omitempty"`    // for the file, not for the applicant
+}
+
+func (d *Do) MoveApplicant(m Move) (Applicant, error) {
+	a, err := d.Applicant(m.ID)
+	if err != nil {
+		return a, err
+	}
+	if !slices.Contains(Stages, m.Stage) || m.Stage == "hired" {
+		return a, bad("stage", Text{"Wohin soll die Bewerbung?", "Where should the application go?"}, Text{"Möglich sind neu, Gespräch, Angebot und Absage. Eingestellt wird mit den Vertragsdaten.", "It can be new, talk, offer or no. Hiring needs the terms."}, Text{"Wähle eine Stufe.", "Pick a stage."})
+	}
+	if a.Stage == "hired" {
+		return a, fault(409, "hired", Text{a.Name + " ist schon eingestellt.", a.Name + " is hired already."}, Text{"Alles Weitere steht in der Personalakte.", "The rest is in their file."}, Text{"Öffne die Akte.", "Open the file."}, "getPerson")
+	}
+	a.Stage, a.Moved, a.By = m.Stage, d.stamp(), d.By.ID
+	if m.TalkAt != "" {
+		a.TalkAt = m.TalkAt
+	}
+	a.GoneOn = civil.Date{}
+	if m.Stage == "no" {
+		if a.GoneOn = law.ApplicationTo(d.today()); a.Keep {
+			a.GoneOn = d.today().AddMonths(24)
+		}
+	}
+	if err := d.saveApplicant(a); err != nil {
+		return a, err
+	}
+	if m.Why != "" {
+		if _, err := d.Remark(a.ID, m.Why, false); err != nil {
+			return a, err
+		}
+	}
+	return d.Applicant(a.ID)
+}
+
+// Remark adds a note to an application, or a mail that went out.
+func (d *Do) Remark(id, words string, mail bool) (Remark, error) {
+	if _, err := d.Applicant(id); err != nil {
+		return Remark{}, err
+	}
+	m := Remark{ID: newID("r"), By: d.By.ID, At: d.stamp(), Mail: mail, Words: strings.TrimSpace(words)}
+	if m.Words == "" {
+		return m, bad("empty", Text{"Da steht noch nichts.", "There is nothing in it yet."}, Text{"Eine leere Notiz hilft niemandem.", "An empty note helps nobody."}, Text{"Schreib einen Satz.", "Write a sentence."})
+	}
+	return m, d.exec(`INSERT INTO remarks (id, applicant, by, at, mail, words) VALUES (?, ?, ?, ?, ?, ?)`, m.ID, id, m.By, m.At, m.Mail, m.Words)
+}
+
+// HireApplicant turns an applicant into a colleague: what they sent goes into
+// their file, and the plan for the first day begins.
+func (d *Do) HireApplicant(id string, h Hire) (File, error) {
+	if !d.By.HR {
+		return File{}, errNotYours
+	}
+	a, err := d.Applicant(id)
+	if err != nil {
+		return File{}, err
+	}
+	if a.Stage == "hired" {
+		return d.File(a.Person)
+	}
+	j, err := d.job1(a.Job)
+	if err != nil {
+		return File{}, err
+	}
+	fill := func(dst *string, v string) {
+		if *dst == "" {
+			*dst = v
+		}
+	}
+	fill(&h.Name, a.Name)
+	fill(&h.OwnMail, a.Mail)
+	fill(&h.Phone, a.Phone)
+	fill(&h.Title, strings.TrimSpace(strings.Split(j.Title, "(")[0]))
+	fill(&h.Team, j.Team)
+	fill(&h.Lead, j.Lead)
+	f, err := d.Hire(h)
+	if err != nil {
+		return f, err
+	}
+	a.Stage, a.Moved, a.By, a.Person, a.GoneOn = "hired", d.stamp(), d.By.ID, f.Person.ID, law.ApplicationTo(d.today())
+	if err := d.saveApplicant(a); err != nil {
+		return f, err
+	}
+	for _, x := range a.Files {
+		if _, err := d.KeepPaper(Paper{Person: f.Person.ID, Kind: "other", Title: x.Name, File: x.ID, Seen: true}); err != nil {
+			return f, err
+		}
+	}
+	return d.File(f.Person.ID)
+}
+
+// PublicJob is what anyone may read.
+type PublicJob struct {
+	Slug   string   `json:"slug"`
+	Title  string   `json:"title"`
+	Words  string   `json:"words"`
+	Needs  []string `json:"needs"`
+	Place  string   `json:"place"`
+	Hours  string   `json:"hours"`
+	Pay    string   `json:"pay"`
+	Opened string   `json:"opened"`
+}
+
+// PublicJobs are the open jobs for people outside.
+func (d *Do) PublicJobs() ([]PublicJob, error) {
+	return list(d, func(r scanner) (p PublicJob, err error) {
+		j, err := scanJob(r)
+		return PublicJob{j.Slug, j.Title, j.Words, j.Needs, j.Place, j.Hours, j.Pay, j.Opened}, err
+	}, `SELECT `+jobCols+` FROM jobs WHERE state = 'open' ORDER BY opened DESC`)
+}
