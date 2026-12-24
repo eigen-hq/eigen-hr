@@ -144,8 +144,8 @@
         </section>
         <section class="card">
           <h2 class="ct"><Icon name="user" />{t("Erreichbar", "How to reach them")}</h2>
-          {#if a.mail}<p><a class="lk" href="mailto:{a.mail}">{a.mail}</a></p>{/if}
-          {#if a.phone}<p><a class="lk" href="tel:{a.phone}">{a.phone}</a></p>{/if}
+          {#if a.mail}<p class="way"><a class="lk" href="mailto:{a.mail}">{a.mail}</a></p>{/if}
+          {#if a.phone}<p class="way"><a class="lk" href="tel:{a.phone}">{a.phone}</a></p>{/if}
           <form class="note" onsubmit={(e) => (e.preventDefault(), keep())}><input class="in" bind:value={note} placeholder={t("Notiz dazu", "A note on it")} aria-label={t("Notiz dazu", "A note on it")} /><button class="b" disabled={!note.trim() || doing.now}>{t("Merken", "Keep")}</button></form>
           <p class="mute small">{t("Wer sich bewirbt, darf lesen, was hier steht.", "Whoever applies may read what stands here.")}</p>
         </section>
@@ -178,6 +178,10 @@
 {/if}
 
 <style>
+  .way a {
+    display: inline-block;
+    padding: 4px 0;
+  }
   .tall {
     height: 520px;
   }

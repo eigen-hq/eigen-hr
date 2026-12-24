@@ -5,7 +5,7 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
-    "gen": "openapi-typescript web/api.json -o web/src/openapi.d.ts",
+    "gen": "go run . openapi > web/api.json && openapi-typescript web/api.json -o web/src/openapi.d.ts",
     "check": "svelte-check --fail-on-warnings",
     "build": "rm -rf dist/assets && vite build",
     "dev": "vite",
@@ -17,6 +17,7 @@
     "svelte": "5.59.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.65.1",
     "@sveltejs/vite-plugin-svelte": "7.3.2",
     "@tsconfig/svelte": "5.0.9",

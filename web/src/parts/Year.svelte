@@ -4,6 +4,8 @@
   import type { Absence, FreeDay } from "../api.ts";
   import { add, holiday, iso, kind, longDay, monthName, weekday } from "../words.ts";
   let { year, absences, holidays, onpick }: { year: number; absences: Absence[]; holidays: FreeDay[]; onpick?: (d: string) => void } = $props();
+  /** On a phone a day is too small for a finger: there one picks in the sheet. */
+  let wide = $state(0);
   const today = iso(new Date());
   const free = $derived(new Map(holidays.map((h) => [h.day, holiday(h.name)])));
   const off = $derived.by(() => {
@@ -18,14 +20,14 @@
   const says = (d: string) => [longDay(d), free.get(d), off.has(d) ? kind(off.get(d)!.kind) : ""].filter(Boolean).join(", ");
 </script>
 
-<div class="y">
+<div class="y" bind:clientWidth={wide}>
   {#each months as { m, days } (m)}
     <span class="m">{monthName(m + "-01", "short")}</span>
     <div class="l">
       {#each days as d (d)}
         {@const a = off.get(d)}
         {@const rest = weekday(d) === 0 || weekday(d) === 6 || free.has(d)}
-        {#if d >= today && !rest && !a && onpick}<button class="d" class:now={d === today} aria-label={t(`${longDay(d)}: frei nehmen`, `${longDay(d)}: take it off`)} title={says(d)} onclick={() => onpick(d)}></button>
+        {#if d >= today && !rest && !a && onpick && wide > 760}<button class="d" class:now={d === today} aria-label={t(`${longDay(d)}: frei nehmen`, `${longDay(d)}: take it off`)} title={says(d)} onclick={() => onpick(d)}></button>
         {:else}<i class="d {a && !rest ? (a.state === 'asked' ? 'asked' : a.kind) : ''}" class:off={a && !rest} class:rest class:free={free.has(d)} class:gone={d < today && !a} class:now={d === today} title={says(d)}></i>{/if}
       {/each}
     </div>

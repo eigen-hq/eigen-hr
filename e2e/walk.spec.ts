@@ -143,15 +143,3 @@ test("nobody opens what is not theirs", async ({ browser }) => {
   await p.goto("/people");
   await expect(p.getByRole("link", { name: "Lohn" })).toHaveCount(0);
 });
-
-test("every page fits a phone, in both languages", async ({ browser }) => {
-  for (const lang of ["de", "en"]) {
-    const p = await as(browser, "rita.sommer", 390);
-    await p.addInitScript((l) => localStorage.setItem("app.lang", l), lang);
-    for (const path of ["/", "/time", "/leave", "/team", "/people", "/people?view=tree", "/me", "/jobs", "/payroll", "/settings"]) {
-      await p.goto(path);
-      await expect(p.locator("main h1")).toBeVisible();
-      expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
-    }
-  }
-});

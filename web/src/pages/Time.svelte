@@ -89,8 +89,8 @@
           {@const off = !w.length || (d.away && !d.halfAway && !d.work.length)}
           {@const bad = d.findings.filter((f) => f.code !== "sunday" && f.code !== "holiday")}
           <li class:today={d.day === today} class:dim={off || d.state === "ahead"}>
-            <button class="day" onclick={() => (picked = d)} aria-label={`${dayName(d.day)}, ${longDay(d.day)}`}>
-              <span class="n"><b>{dayName(d.day, "short")}</b><small>{+d.day.slice(8)}.</small></span>
+            <button class="day" onclick={() => (picked = d)} title={`${dayName(d.day)}, ${longDay(d.day)}`}>
+              <span class="n"><b>{dayName(d.day, "short")}</b> <small>{+d.day.slice(8)}.</small></span>
               <span class="pic">
                 {#if off}<span class="off">{holiday(d.holiday) || (d.away ? kind(d.away) : d.day > today ? "" : t("frei", "off"))}</span>
                 {:else}<DayBar work={w} idea={!d.work.length} running={d.running} now={d.day === today ? now : undefined} {range} ticks={d.day === v.days.findLast((x) => workOf(x).length)?.day} />{/if}
