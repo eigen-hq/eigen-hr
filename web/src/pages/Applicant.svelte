@@ -2,16 +2,18 @@
   // One application. What the job needs stands beside the applicant's own
   // words, and pressing a point shows where they said it. A person decides.
   import Icon from "@cell/ui/Icon.svelte";
-  import { ago, data, day, Doing, fileURL, first, go, t, talk, tell, when, type Me } from "@cell/app";
+  import { ago, call, data, day, Doing, fileURL, first, go, t, talk, tell, when, type Me, type Proposal as P } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Menu from "@cell/app/Menu.svelte";
+  import Proposal from "@cell/app/Proposal.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api } from "../api.ts";
   import HireSheet from "../parts/HireSheet.svelte";
   import { add, iso, longDay } from "../words.ts";
   let { me, id }: { me: Me; id: string } = $props();
   const one = data(() => api.getApplicant({ id }), ["applicants", "remarks"]);
+  const made = data(async () => (await call<{ proposals: P[] }>("listProposals", { ref: `applicant/${id}` })).proposals.filter((p) => !p.talk), ["proposal"]);
   const jobs = data(() => api.listJobs({}), ["jobs"]);
   const staff = data(() => api.listStaff({}), ["people"]);
   const a = $derived(one.value), job = $derived(jobs.value?.jobs.find((j) => j.id === a?.job));
@@ -108,9 +110,11 @@
       <section class="card need">
         <h2 class="ct"><Icon name="mail" />{t(`${first(a.name)} hat geantwortet`, `${first(a.name)} has answered`)}<span class="end">{ago(a.wrote!)}</span></h2>
         <p class="letter">{said.words}</p>
-        <div class="acts gap"><button class="b p l" onclick={() => begin("mail")}>{t("Antworten", "Answer")}</button><button class="b l" disabled={doing.now} onclick={seen}>{t("Gelesen", "I have read it")}</button></div>
+        <div class="acts gap">{#if !made.value?.length}<button class="b p l" onclick={() => begin("mail")}>{t("Antworten", "Answer")}</button>{/if}<button class="b l" disabled={doing.now} onclick={seen}>{t("Gelesen", "I have read it")}</button></div>
       </section>
     {/if}
+
+    {#each made.value ?? [] as p (p.id)}<section class="card ready"><Proposal p={said ? { ...p, why: p.why?.split("\n\n").filter((x) => !x.startsWith(">")).join("\n\n") } : p} again={() => (made.again(), one.again())} /></section>{/each}
 
     <div class="cols">
       <div class="stack">

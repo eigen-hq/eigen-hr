@@ -15,6 +15,7 @@ import (
 	"github.com/eigen-hq/eigen-hr/internal/dayplan"
 	"github.com/eigen-hq/eigen-hr/internal/hr"
 	"github.com/eigen-hq/eigen-kit/cell"
+	"github.com/eigen-hq/eigen-kit/desk"
 	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/files"
 	"github.com/eigen-hq/eigen-kit/jobs"
@@ -93,6 +94,15 @@ func (h *HR) work() {
 		return h.send(ctx, m)
 	})
 	jobs.Handle(k.Jobs, "read-application", 1, 3, func(ctx context.Context, in byID) error { return h.read(ctx, in.ID) })
+	jobs.Handle(k.Jobs, "draft-answer", 1, 3, func(ctx context.Context, in byID) error { return h.draft(ctx, in.ID) })
+	k.Desk.Decided = func(ctx context.Context, p desk.Proposal) error {
+		id, ok := strings.CutPrefix(p.Ref, "applicant/")
+		if !ok || p.Kind != answerCard || p.State != "no" {
+			return nil
+		}
+		_, err := Work(ctx, h, func(d *hr.Do) (none, error) { return none{}, d.Read(id) })
+		return err
+	}
 	k.Jobs.Every("people", time.Minute, h.sync)
 	k.Jobs.Every("mailboxes", 2*time.Minute, h.collect)
 	k.Jobs.Daily("round", 7, -1, h.round)

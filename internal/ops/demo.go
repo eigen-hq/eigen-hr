@@ -75,6 +75,9 @@ func (h *HR) demo(ctx context.Context, _ *app.Kit) error {
 			if e == nil && len(a.Read) == 0 {
 				e = h.read(ctx, a.ID)
 			}
+			if e == nil && a.Wrote != "" {
+				e = h.demoAnswer(ctx, a)
+			}
 		}
 		if err == nil {
 			err = e
@@ -286,46 +289,41 @@ func (x *example) hiring() {
 	did[hr.Job](x)(x.as("rita", 2).KeepJob(hr.Job{Title: "Verkäufer (m/w/d)", Team: "Laden Kreuzberg", Lead: x.id["sofia"], Place: "Berlin Kreuzberg", Hours: "30 Stunden", Words: "Paul zieht im Frühjahr weiter, und wir suchen jemanden, der morgens schon gute Laune hat.", Needs: []string{"Freude am Umgang mit Gästen", "Zwei Samstage im Monat"}}))
 }
 
-// post is a mailbox for applications, read a moment ago.
+// post is a mailbox for applications, read a moment ago: an answer to a talk,
+// and two mails that were taken for no application.
 func (x *example) post() {
 	const address = "jobs@krume.example"
-	did[none](x)(func() (none, error) {
-		d := x.as("rita", 0)
-		if err := d.KeepMailboxes([]string{address}); err != nil {
-			return none{}, err
+	d := x.as("rita", 0)
+	did[none](x)(none{}, d.KeepMailboxes([]string{address}))
+	did[none](x)(none{}, d.ReadTo(hr.MailIn{Address: address, Valid: 1, Next: 40}))
+	for i, p := range []hr.Post{
+		{ID: "jan@demo", Name: "Jan Petersen", Mail: "jan@post.example", Subject: "Re: Lernen wir uns kennen? Bäcker"},
+		{ID: "praktikum@demo", Name: "Tim Krause", Mail: "tim@post.example", Subject: "Schülerpraktikum im März?"},
+		{ID: "agentur@demo", Name: "Personal Nord GmbH", Mail: "profile@nord.example", Subject: "Drei Profile für Ihre Backstube"},
+	} {
+		p.Address, p.Kind, p.Valid, p.UID, p.At = address, "other", 1, uint32(30+i), x.now.AddDate(0, 0, -1-i).Format(time.RFC3339)
+		if i == 0 {
+			p.Kind = "answer"
 		}
-		if err := d.ReadTo(hr.MailIn{Address: address, Valid: 1, Next: 40}); err != nil {
-			return none{}, err
-		}
-		for i, p := range []hr.Post{
-			{ID: "praktikum@demo", Name: "Tim Krause", Mail: "tim@post.example", Subject: "Schülerpraktikum im März?"},
-			{ID: "agentur@demo", Name: "Personal Nord GmbH", Mail: "profile@nord.example", Subject: "Drei Profile für Ihre Backstube"},
-		} {
-			p.Address, p.Kind, p.Valid, p.UID, p.At = address, "other", 1, uint32(30+i), x.now.AddDate(0, 0, -2-i).Format(time.RFC3339)
-			if err := d.KeepPost(p); err != nil {
-				return none{}, err
-			}
-		}
-		l, err := d.Jobs()
-		if err != nil {
-			return none{}, err
-		}
-		for _, j := range l {
-			as, err := d.Applicants(j.ID)
-			if err != nil {
-				return none{}, err
-			}
-			for _, a := range as {
-				if a.Mail == "jan@post.example" {
-					_, err = d.Wrote(a.ID, "Hallo Lena,\n\nder Termin passt mir gut. Soll ich eigene Arbeitskleidung mitbringen, und wo komme ich morgens am besten hinein?\n\nViele Grüße\nJan", address, "jan@demo", nil)
-				}
-				if err != nil {
-					return none{}, err
-				}
-			}
-		}
-		return none{}, nil
-	}())
+		did[none](x)(none{}, d.KeepPost(p))
+	}
+	jan, _, err := d.Writes("jan@post.example", nil)
+	did[none](x)(none{}, err)
+	if x.err != nil {
+		return
+	}
+	did[hr.Applicant](x)(d.Wrote(jan.ID, "Hallo Lena,\n\nder Termin passt mir gut. Soll ich eigene Arbeitskleidung mitbringen, und wo komme ich morgens am besten hinein?\n\nViele Grüße\nJan", address, "jan@demo", nil))
+}
+
+// demoAnswer is what a model would have drafted.
+func (h *HR) demoAnswer(ctx context.Context, a hr.Applicant) error {
+	p, err := Look(ctx, h, func(d *hr.Do) (hr.Person, error) { return d.Answers(a) })
+	if err != nil {
+		return err
+	}
+	return h.offer(ctx, a, p, "Re: Lernen wir uns kennen? Bäcker", "Soll ich eigene Arbeitskleidung mitbringen, und wo komme ich morgens am besten hinein?", drafted{Needed: true,
+		Words:  "Hallo Jan,\n\nschön, dass es klappt!\n\nZur Arbeitskleidung: " + gapFrom + " mitbringen oder von uns " + gapTo + "\nMorgens kommst du so herein: " + gapFrom + " Hof oder Laden " + gapTo + "\n\nWir freuen uns auf dich.\n\nViele Grüße\nLena",
+		Unsure: []string{"ob Jan Arbeitskleidung mitbringt", "welcher Eingang morgens offen ist"}})
 }
 
 // demoMail stands in for the mailbox in the example.

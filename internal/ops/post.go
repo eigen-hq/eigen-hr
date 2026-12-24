@@ -178,7 +178,10 @@ func (h *HR) answered(ctx context.Context, p hr.Post, m mail.Mail, a hr.Applican
 		}
 		store.Note(d.Ctx, ref("applicant", a.ID), a.Name)
 		p.Applicant, p.Kind = a.ID, "answer"
-		if err := d.KeepPost(p); err != nil || len(files) == 0 {
+		if err := d.KeepPost(p); err != nil {
+			return none{}, err
+		}
+		if err := h.k.Jobs.Add(d.Ctx, "draft-answer", a.ID, byID{a.ID}, time.Time{}); err != nil || len(files) == 0 {
 			return none{}, err
 		}
 		return none{}, h.k.Jobs.Add(d.Ctx, "read-application", a.ID, byID{a.ID}, time.Time{})

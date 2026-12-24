@@ -19,7 +19,7 @@ type Gone struct {
 func (g Gone) Empty() bool { return len(g.Rows) == 0 }
 
 func (d *Do) gone(g *Gone, table, where string, args ...any) (int, error) {
-	ids, err := list(d, func(r scanner) (n int64, err error) { return n, r.Scan(&n) }, `SELECT rid FROM `+table+` WHERE `+where, args...)
+	ids, err := list(d, func(r scanner) (n int64, err error) { return n, r.Scan(&n) }, `SELECT rowid FROM `+table+` WHERE `+where, args...)
 	if err != nil || len(ids) == 0 {
 		return 0, err
 	}
@@ -30,6 +30,13 @@ func (d *Do) gone(g *Gone, table, where string, args ...any) (int, error) {
 	return len(ids), nil
 }
 
+// goneCards takes what was prepared about someone along: a mail to them, a
+// change of their file.
+func (d *Do) goneCards(g *Gone, ref string) error {
+	_, err := d.gone(g, "proposal", `ref = ?`, ref)
+	return err
+}
+
 func (d *Do) goneApplicant(g *Gone, a Applicant) error {
 	g.Refs = append(g.Refs, "applicant/"+a.ID)
 	for _, f := range a.Files {
@@ -38,6 +45,9 @@ func (d *Do) goneApplicant(g *Gone, a Applicant) error {
 		}
 	}
 	if _, err := d.gone(g, "remarks", `applicant = ?`, a.ID); err != nil {
+		return err
+	}
+	if err := d.goneCards(g, "applicant/"+a.ID); err != nil {
 		return err
 	}
 	_, err := d.gone(g, "applicants", `id = ?`, a.ID)
@@ -105,6 +115,9 @@ func (d *Do) Due() (Gone, error) {
 		}
 		files++
 		g.Refs = append(g.Refs, "person/"+p.ID)
+		if err := d.goneCards(&g, "person/"+p.ID); err != nil {
+			return g, err
+		}
 		papers, err := list(d, text, `SELECT file FROM papers WHERE person = ? AND file <> ''`, p.ID)
 		if err != nil {
 			return g, err

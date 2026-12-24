@@ -758,6 +758,9 @@ func (h *HR) jobs() {
 			}
 			a, err := d.MoveApplicant(in)
 			store.Note(d.Ctx, ref("applicant", a.ID), a.Name)
+			if err == nil {
+				err = h.k.Desk.Drop(d.Ctx, ref("applicant", a.ID), answerCard)
+			}
 			if err != nil || in.Job == "" {
 				return a, err
 			}
@@ -785,6 +788,9 @@ func (h *HR) jobs() {
 			if err := h.canMail(d.Ctx); err != nil {
 				return hr.Remark{}, err
 			}
+			if strings.Contains(in.Words, gapFrom) {
+				return hr.Remark{}, errGap
+			}
 			a, err := d.Applicant(in.ID)
 			if err != nil {
 				return hr.Remark{}, err
@@ -808,6 +814,9 @@ func (h *HR) jobs() {
 				if o.Calendar, err = invitation(in.At, in.Minutes, in.Subject, strings.Trim(set.Street+", "+set.Town, ", "), mail.Who{Name: company, Address: cmp.Or(from, p.Email)}, mail.Who{Name: a.Name, Address: a.Mail}, m.ID); err != nil {
 					return m, err
 				}
+			}
+			if err := h.k.Desk.Drop(d.Ctx, ref("applicant", a.ID), answerCard); err != nil {
+				return m, err
 			}
 			return m, h.toApplicant(d, "applicant-"+m.ID, a, o)
 		}, op.Card(func(ctx context.Context, in letter) (string, string) {

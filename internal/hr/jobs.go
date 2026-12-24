@@ -503,7 +503,7 @@ func (d *Do) Remark(id, words string, mail bool) (Remark, error) {
 		return m, bad("empty", Text{"Da steht noch nichts.", "There is nothing in it yet."}, Text{"Eine leere Notiz hilft niemandem.", "An empty note helps nobody."}, Text{"Schreib einen Satz.", "Write a sentence."})
 	}
 	if mail { // whoever writes to them has read what they wrote
-		if err := d.exec(`UPDATE applicants SET wrote = '' WHERE id = ? AND wrote <> ''`, id); err != nil {
+		if err := d.Read(id); err != nil {
 			return m, err
 		}
 	}

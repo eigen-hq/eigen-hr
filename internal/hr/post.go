@@ -177,6 +177,35 @@ func (d *Do) Wrote(id, words, address, letter string, files []Attached) (Applica
 	return a, d.exec(`INSERT INTO remarks (id, applicant, by, at, mail, words) VALUES (?, ?, 'applicant', ?, 1, ?)`, newID("r"), a.ID, d.stamp(), words)
 }
 
+// Read notes that someone here saw to what an applicant wrote.
+func (d *Do) Read(id string) error {
+	return d.exec(`UPDATE applicants SET wrote = '' WHERE id = ? AND wrote <> ''`, id)
+}
+
+// Answers is who writes to an applicant: whoever did last, else who leads the
+// job, else who looks after people. Nobody with an account: an empty one.
+func (d *Do) Answers(a Applicant) (Person, error) {
+	j, err := d.job1(a.Job)
+	if err != nil {
+		return Person{}, err
+	}
+	s, err := d.Settings()
+	if err != nil {
+		return Person{}, err
+	}
+	last, _, err := one(d, text, `SELECT by FROM remarks WHERE applicant = ? AND by NOT IN ('', 'applicant') ORDER BY rid DESC LIMIT 1`, a.ID)
+	if err != nil {
+		return Person{}, err
+	}
+	for _, id := range append([]string{last, j.Lead}, s.HR...) {
+		p, ok, err := one(d, scanPerson, `SELECT `+personCols+` FROM people WHERE id = ? AND sub <> '' AND active = 1`, id)
+		if err != nil || ok {
+			return p, err
+		}
+	}
+	return Person{}, nil
+}
+
 // Speculative is the place for people who apply without naming a job.
 func (d *Do) Speculative() (Job, error) {
 	j, ok, err := one(d, scanJob, `SELECT `+jobCols+` FROM jobs WHERE slug = 'initiativ'`)

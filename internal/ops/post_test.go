@@ -267,3 +267,43 @@ func TestTheModelOnlyCopies(t *testing.T) {
 		t.Errorf("%+v", v)
 	}
 }
+
+func TestAnAnswerIsDrafted(t *testing.T) {
+	s := open(t)
+	put, out := postOffice(s)
+	// The example has one for Jan; who has nothing to do with it does not see it.
+	type cards struct {
+		Proposals []struct {
+			ID         int64
+			Title, Why string
+			Input      struct{ Words, Subject string }
+		}
+	}
+	var l cards
+	if s.as("tom.brandt", "listProposals", m{"state": "all"}, &l); len(l.Proposals) != 0 {
+		t.Fatalf("Tom sees %+v", l)
+	}
+	if s.as("lena.vogt", "listProposals", m{}, &l); len(l.Proposals) != 1 {
+		t.Fatalf("Lena sees %+v", l)
+	}
+	s.k.AI.URL, s.k.AI.HTTP = "http://model.test/v1", &http.Client{Transport: answers(`{"needed":true,"words":"Hallo Jan,\n\nbis Dienstag! [? Parken ?]","unsure":["wo er parkt"]}`)}
+	put("From: Jan <jan@post.example>\nTo: jobs@krume.example\nSubject: Re: Bäcker\nMessage-ID: <jan-3@post.example>\n\nWo kann ich parken?\n")
+	s.collect()
+	if err := s.k.Jobs.Idle(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if s.as("lena.vogt", "listProposals", m{}, &l); len(l.Proposals) != 1 || l.Proposals[0].Input.Subject != "Re: Bäcker" || !strings.Contains(l.Proposals[0].Why, "Wo kann ich parken?") || !strings.Contains(l.Proposals[0].Why, "wo er parkt") {
+		t.Fatalf("Lena sees %+v", l)
+	}
+	id := l.Proposals[0].ID
+	if code, body := s.as("lena.vogt", "acceptProposal", m{"id": id}, nil); code != 409 || !strings.Contains(body, `"gap"`) {
+		t.Fatalf("with a gap: %d %s", code, body)
+	}
+	s.as("lena.vogt", "acceptProposal", m{"id": id, "changes": m{"words": "Hallo Jan,\n\nim Hof."}}, &struct{}{})
+	if got := out.next(t); got.Text != "Hallo Jan,\n\nim Hof." || got.InReplyTo[0] != "jan-3@post.example" || got.From.Address != jobsAt {
+		t.Fatalf("sent: %+v", got)
+	}
+	if s.as("lena.vogt", "listProposals", m{}, &l); len(l.Proposals) != 0 {
+		t.Fatalf("still there: %+v", l)
+	}
+}

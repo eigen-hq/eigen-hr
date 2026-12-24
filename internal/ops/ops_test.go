@@ -53,9 +53,10 @@ func open(t *testing.T) *shop {
 	if err := a.Demo(who.With(ctx, who.App(who.Rule, "de")), k); err != nil {
 		t.Fatal(err)
 	}
-	go func() { _ = k.Jobs.Run(ctx) }()
+	over := make(chan struct{})
+	go func() { _ = k.Jobs.Run(ctx); close(over) }()
 	s := httptest.NewServer(k.Handler())
-	t.Cleanup(func() { s.Close(); cancel(); _ = k.DB.Close() })
+	t.Cleanup(func() { s.Close(); cancel(); <-over; _ = k.DB.Close() })
 	return &shop{t, h, k, s.URL}
 }
 
