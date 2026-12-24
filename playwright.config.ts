@@ -3,7 +3,6 @@ import { defineConfig } from "@playwright/test";
 // The walk through the example bakery, in a real browser against the real
 // program. It builds what it needs: `make e2e`.
 export default defineConfig({
-  timeout: 12_000,
   testDir: "e2e",
   workers: 1,
   timeout: 30_000,

@@ -22,8 +22,9 @@ CREATE TABLE people (
   end       TEXT NOT NULL DEFAULT '',
   number    TEXT NOT NULL DEFAULT '',  -- personnel number in the payroll
   time_from TEXT NOT NULL DEFAULT '',  -- from when their time is recorded here
-  carried   REAL NOT NULL DEFAULT 0,   -- leave left over from before they were in here
-  carried_year INTEGER NOT NULL DEFAULT 0,
+  time_before INTEGER NOT NULL DEFAULT 0, -- minutes on their time account from before that
+  carried   REAL NOT NULL DEFAULT 0,   -- leave they brought along in that year, below zero: taken before they were in here
+  carried_year INTEGER NOT NULL DEFAULT 0, -- 0: nobody has said
   active    INTEGER NOT NULL DEFAULT 1, -- the account is open
   changed   TEXT NOT NULL
 );
@@ -229,6 +230,13 @@ CREATE TABLE x_post (
   name      TEXT NOT NULL DEFAULT '',
   mail      TEXT NOT NULL DEFAULT '',
   subject   TEXT NOT NULL DEFAULT '',
+  at        TEXT NOT NULL
+);
+
+-- Lists of people somebody handed in. They hold everyone's pay, so they go
+-- once they are read in, or the day after.
+CREATE TABLE x_lists (
+  file      INTEGER PRIMARY KEY,
   at        TEXT NOT NULL
 );
 

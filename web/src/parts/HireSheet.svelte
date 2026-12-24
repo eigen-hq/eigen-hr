@@ -7,12 +7,14 @@
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type Applicant, type Mate } from "../api.ts";
   import { add, contracts, iso, week, weekLetters } from "../words.ts";
-  import { cents } from "./number.ts";
+  import { cents, decimal } from "./number.ts";
   let { whom, applicant, title: role = "", team: of = "", lead: by = "", people, onclose }: { /** Has an account but no file yet. */ whom?: Mate; applicant?: Applicant; title?: string; team?: string; lead?: string; people: Mate[]; onclose: () => void } = $props();
   const rules = data(() => api.getRules({}), ["settings"]);
   const next = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1);
   // svelte-ignore state_referenced_locally
-  let name = $state(whom?.name ?? applicant?.name ?? ""), start = $state(whom ? "" : iso(next)), title = $state(whom?.title || role), team = $state(whom?.team || of), lead = $state(whom?.lead || by), kind = $state("open"), until = $state(""), hours = $state(""), days = $state([1, 2, 3, 4, 5]), pay = $state(""), per = $state("month"), leave = $state(""), mail = $state(applicant?.mail ?? "");
+  let name = $state(whom?.name ?? applicant?.name ?? ""), start = $state(whom ? "" : iso(next)), title = $state(whom?.title || role), team = $state(whom?.team || of), lead = $state(whom?.lead || by), kind = $state("open"), until = $state(""), hours = $state(""), days = $state([1, 2, 3, 4, 5]), pay = $state(""), per = $state("month"), leave = $state(""), mail = $state(applicant?.mail ?? ""), left = $state("");
+  /** They were here before this year began, so some of the leave may be gone. */
+  const before = $derived(!!start && start < iso(new Date()));
   const teams = $derived([...new Set(people.map((p) => p.team).filter(Boolean))]);
   const doing = new Doing();
   const save = () =>
@@ -20,7 +22,7 @@
       const h = Number((hours || "").replace(",", ".")) || undefined, w = h ?? (rules.value?.settings.weekly ?? 2400) / 60;
       const each = Math.round((w * 60) / days.length);
       const body = { name: name.trim(), start, title: title.trim(), team: team.trim(), lead, kind, until: kind === "fixed" ? until || undefined : undefined, week: [0, 1, 2, 3, 4, 5, 6].map((d) => (days.includes(d) ? each : 0)), pay: cents(pay), payPer: per, leave: Number(leave.replace(",", ".")) || undefined, ownMail: mail.trim() || undefined };
-      const f = whom ? await api.hirePerson({ ...body, person: whom.id }) : applicant ? await api.hireApplicant({ ...body, id: applicant.id }) : await api.hirePerson(body);
+      const f = whom ? await api.hirePerson({ ...body, person: whom.id, left: before ? decimal(left) : undefined }) : applicant ? await api.hireApplicant({ ...body, id: applicant.id }) : await api.hirePerson({ ...body, left: before ? decimal(left) : undefined });
       tell(whom ? t(`Die Akte von ${first(f.person.name)} steht.`, `${first(f.person.name)}'s file is set.`) : t(`${first(f.person.name)} ist dabei. Was bis zum ersten Tag zu tun ist, steht in der Akte.`, `${first(f.person.name)} is in. What to do until the first day stands in the file.`), { undo: true });
       onclose();
       void go("/people/" + f.person.id);
@@ -52,6 +54,7 @@
       <label class="field"><span>{t("Urlaubstage im Jahr", "Days of leave a year")}</span><input inputmode="decimal" bind:value={leave} placeholder={t("wie bei allen", "as for everyone")} /></label>
       <label class="field"><span>{per === "hour" ? t("Lohn je Stunde", "Pay an hour") : t("Gehalt im Monat", "Pay a month")}</span><input inputmode="decimal" bind:value={pay} placeholder="€" /></label>
       <div class="field"><span>{t("Bezahlt wird", "Paid")}</span><div class="seg" role="radiogroup" aria-label={t("Bezahlt wird", "Paid")}><button type="button" role="radio" aria-checked={per === "month"} onclick={() => (per = "month")}>{t("im Monat", "monthly")}</button><button type="button" role="radio" aria-checked={per === "hour"} onclick={() => (per = "hour")}>{t("je Stunde", "hourly")}</button></div></div>
+      {#if before && !applicant}<label class="field"><span>{t("Resturlaub heute, in Tagen", "Leave left today, in days")}</span><input inputmode="decimal" bind:value={left} placeholder={t("falls bekannt", "if you know it")} /></label>{/if}
     </div>
     {#if !whom}<label class="field"><span>{t("Private Mailadresse, für alles vor dem ersten Tag", "Private mail address, for everything before the first day")}</span><input type="email" bind:value={mail} /></label>{/if}
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}

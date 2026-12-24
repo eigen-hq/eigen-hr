@@ -28,15 +28,16 @@ type Person struct {
 	End         civil.Date  `json:"end,omitzero"`
 	Number      string      `json:"number,omitempty"`
 	TimeFrom    civil.Date  `json:"timeFrom,omitzero"`
-	Carried     float64     `json:"carried,omitempty"`
-	CarriedYear int         `json:"carriedYear,omitempty"`
+	TimeBefore  int         `json:"timeBefore,omitempty"`
+	Carried     float64     `json:"-"`
+	CarriedYear int         `json:"-"`
 	Active      bool        `json:"active"`
 }
 
-const personCols = `id, sub, username, name, mail, own_mail, phone, born, street, town, title, team, lead, region, start, end, number, time_from, carried, carried_year, active`
+const personCols = `id, sub, username, name, mail, own_mail, phone, born, street, town, title, team, lead, region, start, end, number, time_from, time_before, carried, carried_year, active`
 
 func scanPerson(r scanner) (p Person, err error) {
-	return p, r.Scan(&p.ID, &p.Sub, &p.Username, &p.Name, &p.Mail, &p.OwnMail, &p.Phone, &p.Born, &p.Street, &p.Town, &p.Title, &p.Team, &p.Lead, &p.Region, &p.Start, &p.End, &p.Number, &p.TimeFrom, &p.Carried, &p.CarriedYear, &p.Active)
+	return p, r.Scan(&p.ID, &p.Sub, &p.Username, &p.Name, &p.Mail, &p.OwnMail, &p.Phone, &p.Born, &p.Street, &p.Town, &p.Title, &p.Team, &p.Lead, &p.Region, &p.Start, &p.End, &p.Number, &p.TimeFrom, &p.TimeBefore, &p.Carried, &p.CarriedYear, &p.Active)
 }
 
 // Stage says where someone is on their way: coming, here, or left. Someone
@@ -331,7 +332,6 @@ type Change struct {
 	Region         *civil.State `json:"region,omitempty"`
 	Start          *civil.Date  `json:"start,omitempty"`
 	Number         *string      `json:"number,omitempty"`
-	Carried        *float64     `json:"carried,omitempty"`
 	IBAN           *string      `json:"iban,omitempty"`
 	TaxID          *string      `json:"taxId,omitempty"`
 	SocialNo       *string      `json:"socialNo,omitempty"`
@@ -351,7 +351,7 @@ func (d *Do) ChangePerson(c Change) (Person, error) {
 	if !own && !d.By.HR {
 		return p, errNotYours
 	}
-	company := c.Name != nil || c.Title != nil || c.Team != nil || c.Lead != nil || c.Region != nil || c.Start != nil || c.Number != nil || c.Carried != nil
+	company := c.Name != nil || c.Title != nil || c.Team != nil || c.Lead != nil || c.Region != nil || c.Start != nil || c.Number != nil
 	if company && !d.By.HR {
 		return p, fault(403, "people-only", Text{"Das ändert, wer sich um Personal kümmert.", "Who looks after people changes this."},
 			Text{"Deine Anschrift, Telefonnummer, Bankverbindung und Nummern kannst du selbst ändern, Stelle, Team und Beginn nicht.", "You can change your address, phone, bank account and numbers yourself, not your job, team or start."},
@@ -388,9 +388,6 @@ func (d *Do) ChangePerson(c Change) (Person, error) {
 	}
 	if c.Region != nil {
 		p.Region = *c.Region
-	}
-	if c.Carried != nil {
-		p.Carried, p.CarriedYear = *c.Carried, d.today().Year()
 	}
 	if c.Start != nil && *c.Start != p.Start {
 		if err := d.moveStart(&p, *c.Start); err != nil {
@@ -469,12 +466,12 @@ func (d *Do) checkLead(id, lead string) error {
 }
 
 func (d *Do) savePerson(p Person) error {
-	return d.exec(`INSERT INTO people (id, sub, username, name, mail, own_mail, phone, born, street, town, title, team, lead, region, start, end, number, time_from, carried, carried_year, active, changed)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	return d.exec(`INSERT INTO people (id, sub, username, name, mail, own_mail, phone, born, street, town, title, team, lead, region, start, end, number, time_from, time_before, carried, carried_year, active, changed)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (id) DO UPDATE SET sub = excluded.sub, username = excluded.username, name = excluded.name, mail = excluded.mail, own_mail = excluded.own_mail, phone = excluded.phone, born = excluded.born,
 		street = excluded.street, town = excluded.town, title = excluded.title, team = excluded.team, lead = excluded.lead, region = excluded.region, start = excluded.start, end = excluded.end, number = excluded.number,
-		time_from = excluded.time_from, carried = excluded.carried, carried_year = excluded.carried_year, active = excluded.active, changed = excluded.changed`,
-		p.ID, p.Sub, p.Username, p.Name, p.Mail, p.OwnMail, p.Phone, p.Born, p.Street, p.Town, p.Title, p.Team, p.Lead, string(p.Region), p.Start, p.End, p.Number, p.TimeFrom, p.Carried, p.CarriedYear, p.Active, d.stamp())
+		time_from = excluded.time_from, time_before = excluded.time_before, carried = excluded.carried, carried_year = excluded.carried_year, active = excluded.active, changed = excluded.changed`,
+		p.ID, p.Sub, p.Username, p.Name, p.Mail, p.OwnMail, p.Phone, p.Born, p.Street, p.Town, p.Title, p.Team, p.Lead, string(p.Region), p.Start, p.End, p.Number, p.TimeFrom, p.TimeBefore, p.Carried, p.CarriedYear, p.Active, d.stamp())
 }
 
 // Account is someone as the platform keeps them.

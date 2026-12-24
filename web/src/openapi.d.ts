@@ -135,7 +135,7 @@ export interface paths {
         put?: never;
         /**
          * Changed a file
-         * @description Corrects someone's file; only what is given changes. Everyone changes their own address, phone, bank account (iban), tax and social security number and health insurance; name, title, team, lead, region, first day, personnel number and carried leave only who looks after people. For hours, pay and leave days use setTerms.
+         * @description Corrects someone's file; only what is given changes. Everyone changes their own address, phone, bank account (iban), tax and social security number and health insurance; name, title, team, lead, region, first day, and personnel number only who looks after people. For hours, pay and leave days use setTerms.
          */
         post: operations["changePerson"];
         delete?: never;
@@ -198,6 +198,26 @@ export interface paths {
          * @description Takes the proposals for all untold days of a stretch as they are, up to yesterday. Only when the person said that is how it was.
          */
         post: operations["confirmDays"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connectJobMail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connected a mailbox for applications
+         * @description Connects a shared mailbox of the company, such as jobs@, and makes it when there is none: applications sent there are taken in by themselves, and answers go out from it. Everyone who may read the mailbox goes on reading it.
+         */
+        post: operations["connectJobMail"];
         delete?: never;
         options?: never;
         head?: never;
@@ -324,6 +344,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/enterStaff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Opened files from a list
+         * @description Opens the files of everyone in a list at once, all or nobody. Someone with an account is found by address or name; who has a file already stays as they are. For a single new person use hirePerson.
+         */
+        post: operations["enterStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/getAct": {
         parameters: {
             query?: never;
@@ -395,7 +435,7 @@ export interface paths {
         put?: never;
         /**
          * See the mailboxes for applications
-         * @description The mailboxes the app takes applications from by itself, when it last looked, and the mails there it took for something else. Use it for: did an application by mail arrive, why is it not here. If one of them is an application after all, call takeMail.
+         * @description The mailboxes the app takes applications from by itself, when it last looked, and the mails there it took for something else. Use it for: did an application by mail arrive, why is it not here. If one of them is an application after all, call takeMail. Without a mailbox, call connectJobMail.
          */
         post: operations["getJobMail"];
         delete?: never;
@@ -655,9 +695,29 @@ export interface paths {
         put?: never;
         /**
          * Hired
-         * @description Takes someone new in: their file, their terms, the plan for the first day (contract, account, computer, payroll). A name and the first day are enough to begin; ask for hours and pay if they are not said. For an applicant use hireApplicant.
+         * @description Takes someone new in: their file, their terms, the plan for the first day (contract, account, computer, payroll). A name and the first day are enough to begin; ask for hours and pay if they are not said. For an applicant use hireApplicant, for a whole list readStaffList.
          */
         post: operations["hirePerson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/keepBalances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entered leave left and time accounts
+         * @description Enters what people bring along from the time before this app, or corrects it: the days of leave they still have this year and the hours on their time account, both as of today.
+         */
+        post: operations["keepBalances"];
         delete?: never;
         options?: never;
         head?: never;
@@ -864,6 +924,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/listOpenBalances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See open leave accounts
+         * @description Who was here before this app and about whom nobody has said yet how much leave they have left this year. keepBalances enters it.
+         */
+        post: operations["listOpenBalances"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/listPeople": {
         parameters: {
             query?: never;
@@ -995,7 +1075,7 @@ export interface paths {
         put?: never;
         /**
          * Check days off
-         * @description Answers whether someone could take these days off, without asking for them: what they cost, what is left then, what stands in the way (few-days, team, soon, ask), and days close by that would be clear.
+         * @description Answers whether someone could take these days off, without asking for them: what they cost, what is left then, what stands in the way (few-days, unsure: nobody has said how much they had taken before, team, soon, ask), and days close by that would be clear.
          */
         post: operations["lookAtLeave"];
         delete?: never;
@@ -1178,6 +1258,26 @@ export interface paths {
          * @description Puts a prepared step off until a day or time; it comes back by itself.
          */
         post: operations["postponeProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/readStaffList": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a list of staff
+         * @description Reads a list of the people who work here, such as an export of the payroll office, and answers who stands in it: first day, hours, leave, pay, who has an account or a file already, and what is missing. It changes nothing. Then enterStaff with the people as they came, corrected where the person said so.
+         */
+        post: operations["readStaffList"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1914,11 +2014,10 @@ export interface operations {
                     team?: null | string;
                     lead?: null | string;
                     /** @enum {null|string} */
-                    region?: "" | "HH" | "HE" | "RP" | "BW" | "BY" | "BB" | "NI" | "ST" | "BE" | "SL" | "SH" | "TH" | "HB" | "MV" | "NW" | "SN" | null;
+                    region?: "" | "BY" | "BB" | "HH" | "HE" | "SN" | "BW" | "BE" | "RP" | "HB" | "NI" | "SL" | "MV" | "NW" | "ST" | "SH" | "TH" | null;
                     /** @description a day, such as 2026-12-24; empty: none */
                     start?: null | string;
                     number?: null | string;
-                    carried?: null | number;
                     iban?: null | string;
                     taxId?: null | string;
                     socialNo?: null | string;
@@ -1949,7 +2048,7 @@ export interface operations {
                         team: string;
                         lead: string;
                         /** @enum {string} */
-                        region?: "" | "HH" | "HE" | "RP" | "BW" | "BY" | "BB" | "NI" | "ST" | "BE" | "SL" | "SH" | "TH" | "HB" | "MV" | "NW" | "SN";
+                        region?: "" | "BY" | "BB" | "HH" | "HE" | "SN" | "BW" | "BE" | "RP" | "HB" | "NI" | "SL" | "MV" | "NW" | "ST" | "SH" | "TH";
                         /** @description a day, such as 2026-12-24; empty: none */
                         start?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
@@ -1957,8 +2056,7 @@ export interface operations {
                         number?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         timeFrom?: string;
-                        carried?: number;
-                        carriedYear?: number;
+                        timeBefore?: number;
                         active: boolean;
                     };
                 };
@@ -2179,6 +2277,46 @@ export interface operations {
                             managers: string[];
                             url?: string;
                         }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    connectJobMail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description what comes before the @, such as jobs */
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        address: string;
+                        /** @description the asker may not open mailboxes, so who runs the IT was asked by mail */
+                        asked?: boolean;
                     };
                 };
             };
@@ -2516,7 +2654,7 @@ export interface operations {
                             team: string;
                             lead: string;
                             /** @enum {string} */
-                            region?: "" | "HH" | "HE" | "RP" | "BW" | "BY" | "BB" | "NI" | "ST" | "BE" | "SL" | "SH" | "TH" | "HB" | "MV" | "NW" | "SN";
+                            region?: "" | "BY" | "BB" | "HH" | "HE" | "SN" | "BW" | "BE" | "RP" | "HB" | "NI" | "SL" | "MV" | "NW" | "ST" | "SH" | "TH";
                             /** @description a day, such as 2026-12-24; empty: none */
                             start?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -2524,8 +2662,7 @@ export interface operations {
                             number?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             timeFrom?: string;
-                            carried?: number;
-                            carriedYear?: number;
+                            timeBefore?: number;
                             active: boolean;
                         };
                         stage: string;
@@ -2568,6 +2705,7 @@ export interface operations {
                             asked: number;
                             left: number;
                             told?: string;
+                            unsure?: boolean;
                         };
                         absences: {
                             id: string;
@@ -2628,6 +2766,129 @@ export interface operations {
                             kind: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    enterStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    people: {
+                        /** @description whose terms */
+                        person?: string;
+                        /** @description from this day on; left out: today, or the first day of work */
+                        since?: string;
+                        /** @description open (no end), fixed, mini (Minijob), student, trainee or intern */
+                        kind?: string;
+                        /** @description the last day of a fixed term */
+                        until?: string;
+                        /** @description the last day of the trial period, six months at most; left out on a first contract: six months */
+                        trialTo?: null | string;
+                        /** @description hours a week, spread evenly over the days */
+                        hours?: number;
+                        /** @description days of work a week */
+                        days?: number;
+                        /** @description minutes per weekday from Sunday to Saturday, instead of hours and days, for an uneven week */
+                        week?: number[];
+                        /** @description days of leave a year */
+                        leave?: null | number;
+                        /** @description gross pay in cents */
+                        pay?: null | number;
+                        /** @description month or hour */
+                        payPer?: string;
+                        /** @description agreed notice in months to the end of a month; 0: as the law says */
+                        notice?: null | number;
+                        /** @description what changed and why, for the file */
+                        why?: string;
+                        name?: string;
+                        /** @description their private address, for the time before the first day */
+                        ownMail?: string;
+                        phone?: string;
+                        /** @description what they will do, such as Baker */
+                        title?: string;
+                        /** @description the team as it is called here, see listStaff */
+                        team?: string;
+                        /** @description the id of who leads them; left out: who leads the team */
+                        lead?: string;
+                        /** @description the first day of work */
+                        start: string;
+                        street?: string;
+                        /** @description with the postcode */
+                        town?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        born?: string;
+                        /** @description who leads them, by name, when the id is not known or they are in the same list */
+                        leadName?: string;
+                        /** @description their address at work */
+                        mail?: string;
+                        /** @description personnel number in the payroll */
+                        number?: string;
+                        /** @description their last day, if it is set already */
+                        end?: string;
+                        /** @description days of leave they still have this year as of today */
+                        left?: null | number;
+                        /** @description hours on their time account as of today, below zero if they owe some */
+                        overtime?: null | number;
+                        iban?: string;
+                        taxId?: string;
+                        socialNo?: string;
+                        insurer?: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description whose files were opened; who had one already is left as they were */
+                        people: {
+                            id: string;
+                            username: string;
+                            name: string;
+                            mail: string;
+                            ownMail?: string;
+                            phone?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            born?: string;
+                            street?: string;
+                            town?: string;
+                            title: string;
+                            team: string;
+                            lead: string;
+                            /** @enum {string} */
+                            region?: "" | "BY" | "BB" | "HH" | "HE" | "SN" | "BW" | "BE" | "RP" | "HB" | "NI" | "SL" | "MV" | "NW" | "ST" | "SH" | "TH";
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            start?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            end?: string;
+                            number?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            timeFrom?: string;
+                            timeBefore?: number;
+                            active: boolean;
                         }[];
                     };
                 };
@@ -2920,6 +3181,8 @@ export interface operations {
                             subject: string;
                             at: string;
                         }[];
+                        /** @description what a new mailbox's address ends in; empty: there is no mail here */
+                        domain?: string;
                     };
                 };
             };
@@ -2971,6 +3234,7 @@ export interface operations {
                         asked: number;
                         left: number;
                         told?: string;
+                        unsure?: boolean;
                     };
                 };
             };
@@ -3272,7 +3536,7 @@ export interface operations {
                             team: string;
                             lead: string;
                             /** @enum {string} */
-                            region?: "" | "HH" | "HE" | "RP" | "BW" | "BY" | "BB" | "NI" | "ST" | "BE" | "SL" | "SH" | "TH" | "HB" | "MV" | "NW" | "SN";
+                            region?: "" | "BY" | "BB" | "HH" | "HE" | "SN" | "BW" | "BE" | "RP" | "HB" | "NI" | "SL" | "MV" | "NW" | "ST" | "SH" | "TH";
                             /** @description a day, such as 2026-12-24; empty: none */
                             start?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -3280,8 +3544,7 @@ export interface operations {
                             number?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             timeFrom?: string;
-                            carried?: number;
-                            carriedYear?: number;
+                            timeBefore?: number;
                             active: boolean;
                         };
                         stage: string;
@@ -3324,6 +3587,7 @@ export interface operations {
                             asked: number;
                             left: number;
                             told?: string;
+                            unsure?: boolean;
                         };
                         absences: {
                             id: string;
@@ -3496,7 +3760,7 @@ export interface operations {
                             street: string;
                             town: string;
                             /** @enum {string} */
-                            region: "" | "HH" | "HE" | "RP" | "BW" | "BY" | "BB" | "NI" | "ST" | "BE" | "SL" | "SH" | "TH" | "HB" | "MV" | "NW" | "SN";
+                            region: "" | "BY" | "BB" | "HH" | "HE" | "SN" | "BW" | "BE" | "RP" | "HB" | "NI" | "SL" | "MV" | "NW" | "ST" | "SH" | "TH";
                             hr: string[];
                             leave: number;
                             weekly: number;
@@ -3700,6 +3964,7 @@ export interface operations {
                             asked: number;
                             left: number;
                             told?: string;
+                            unsure?: boolean;
                         };
                         open: number;
                         balance: number;
@@ -4018,7 +4283,7 @@ export interface operations {
                             team: string;
                             lead: string;
                             /** @enum {string} */
-                            region?: "" | "HH" | "HE" | "RP" | "BW" | "BY" | "BB" | "NI" | "ST" | "BE" | "SL" | "SH" | "TH" | "HB" | "MV" | "NW" | "SN";
+                            region?: "" | "BY" | "BB" | "HH" | "HE" | "SN" | "BW" | "BE" | "RP" | "HB" | "NI" | "SL" | "MV" | "NW" | "ST" | "SH" | "TH";
                             /** @description a day, such as 2026-12-24; empty: none */
                             start?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -4026,8 +4291,7 @@ export interface operations {
                             number?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             timeFrom?: string;
-                            carried?: number;
-                            carriedYear?: number;
+                            timeBefore?: number;
                             active: boolean;
                         };
                         stage: string;
@@ -4070,6 +4334,7 @@ export interface operations {
                             asked: number;
                             left: number;
                             told?: string;
+                            unsure?: boolean;
                         };
                         absences: {
                             id: string;
@@ -4198,6 +4463,8 @@ export interface operations {
                     town?: string;
                     /** @description a day, such as 2026-12-24; empty: none */
                     born?: string;
+                    /** @description for someone who has been here for a while: days of leave they still have this year as of today */
+                    left?: null | number;
                 };
             };
         };
@@ -4224,7 +4491,7 @@ export interface operations {
                             team: string;
                             lead: string;
                             /** @enum {string} */
-                            region?: "" | "HH" | "HE" | "RP" | "BW" | "BY" | "BB" | "NI" | "ST" | "BE" | "SL" | "SH" | "TH" | "HB" | "MV" | "NW" | "SN";
+                            region?: "" | "BY" | "BB" | "HH" | "HE" | "SN" | "BW" | "BE" | "RP" | "HB" | "NI" | "SL" | "MV" | "NW" | "ST" | "SH" | "TH";
                             /** @description a day, such as 2026-12-24; empty: none */
                             start?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -4232,8 +4499,7 @@ export interface operations {
                             number?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             timeFrom?: string;
-                            carried?: number;
-                            carriedYear?: number;
+                            timeBefore?: number;
                             active: boolean;
                         };
                         stage: string;
@@ -4276,6 +4542,7 @@ export interface operations {
                             asked: number;
                             left: number;
                             told?: string;
+                            unsure?: boolean;
                         };
                         absences: {
                             id: string;
@@ -4338,6 +4605,48 @@ export interface operations {
                             day: string;
                         }[];
                     };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    keepBalances: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    people: {
+                        /** @description their id */
+                        person: string;
+                        /** @description days of leave they still have this year as of today, what is planned not taken off */
+                        left?: null | number;
+                        /** @description hours on their time account as of today, below zero if they owe some */
+                        overtime?: null | number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -4436,7 +4745,7 @@ export interface operations {
                             street: string;
                             town: string;
                             /** @enum {string} */
-                            region: "" | "HH" | "HE" | "RP" | "BW" | "BY" | "BB" | "NI" | "ST" | "BE" | "SL" | "SH" | "TH" | "HB" | "MV" | "NW" | "SN";
+                            region: "" | "BY" | "BB" | "HH" | "HE" | "SN" | "BW" | "BE" | "RP" | "HB" | "NI" | "SL" | "MV" | "NW" | "ST" | "SH" | "TH";
                             hr: string[];
                             leave: number;
                             weekly: number;
@@ -4697,7 +5006,7 @@ export interface operations {
                      * @description the German state whose public holidays count, such as BE or BY
                      * @enum {null|string}
                      */
-                    region?: "" | "HH" | "HE" | "RP" | "BW" | "BY" | "BB" | "NI" | "ST" | "BE" | "SL" | "SH" | "TH" | "HB" | "MV" | "NW" | "SN" | null;
+                    region?: "" | "BY" | "BB" | "HH" | "HE" | "SN" | "BW" | "BE" | "RP" | "HB" | "NI" | "SL" | "MV" | "NW" | "ST" | "SH" | "TH" | null;
                     /** @description ids of the people who look after people and see every file; replaces the list */
                     hr?: string[];
                     /** @description usual days of leave a year in a week of five days */
@@ -4747,7 +5056,7 @@ export interface operations {
                             street: string;
                             town: string;
                             /** @enum {string} */
-                            region: "" | "HH" | "HE" | "RP" | "BW" | "BY" | "BB" | "NI" | "ST" | "BE" | "SL" | "SH" | "TH" | "HB" | "MV" | "NW" | "SN";
+                            region: "" | "BY" | "BB" | "HH" | "HE" | "SN" | "BW" | "BE" | "RP" | "HB" | "NI" | "SL" | "MV" | "NW" | "ST" | "SH" | "TH";
                             hr: string[];
                             leave: number;
                             weekly: number;
@@ -5029,6 +5338,46 @@ export interface operations {
                             lasting?: string;
                             /** @description the operation that takes it back instead of undo */
                             counter?: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    listOpenBalances: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        people: {
+                            id: string;
+                            name: string;
+                            /** @description their leave for the whole year */
+                            days: number;
                         }[];
                     };
                 };
@@ -5917,6 +6266,120 @@ export interface operations {
                         at: string;
                         decidedBy?: string;
                         decidedAt?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    readStaffList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the uploaded list: a spreadsheet, CSV, PDF or a photo */
+                    file?: number;
+                    /** @description or the list as text, such as rows copied from a spreadsheet */
+                    words?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        people: {
+                            entry: {
+                                /** @description whose terms */
+                                person?: string;
+                                /** @description from this day on; left out: today, or the first day of work */
+                                since?: string;
+                                /** @description open (no end), fixed, mini (Minijob), student, trainee or intern */
+                                kind?: string;
+                                /** @description the last day of a fixed term */
+                                until?: string;
+                                /** @description the last day of the trial period, six months at most; left out on a first contract: six months */
+                                trialTo?: null | string;
+                                /** @description hours a week, spread evenly over the days */
+                                hours?: number;
+                                /** @description days of work a week */
+                                days?: number;
+                                /** @description minutes per weekday from Sunday to Saturday, instead of hours and days, for an uneven week */
+                                week?: number[];
+                                /** @description days of leave a year */
+                                leave?: null | number;
+                                /** @description gross pay in cents */
+                                pay?: null | number;
+                                /** @description month or hour */
+                                payPer?: string;
+                                /** @description agreed notice in months to the end of a month; 0: as the law says */
+                                notice?: null | number;
+                                /** @description what changed and why, for the file */
+                                why?: string;
+                                name?: string;
+                                /** @description their private address, for the time before the first day */
+                                ownMail?: string;
+                                phone?: string;
+                                /** @description what they will do, such as Baker */
+                                title?: string;
+                                /** @description the team as it is called here, see listStaff */
+                                team?: string;
+                                /** @description the id of who leads them; left out: who leads the team */
+                                lead?: string;
+                                /** @description the first day of work */
+                                start: string;
+                                street?: string;
+                                /** @description with the postcode */
+                                town?: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                born?: string;
+                                /** @description who leads them, by name, when the id is not known or they are in the same list */
+                                leadName?: string;
+                                /** @description their address at work */
+                                mail?: string;
+                                /** @description personnel number in the payroll */
+                                number?: string;
+                                /** @description their last day, if it is set already */
+                                end?: string;
+                                /** @description days of leave they still have this year as of today */
+                                left?: null | number;
+                                /** @description hours on their time account as of today, below zero if they owe some */
+                                overtime?: null | number;
+                                iban?: string;
+                                taxId?: string;
+                                socialNo?: string;
+                                insurer?: string;
+                            };
+                            account?: boolean;
+                            /** @description why this one is left out: here (has a file already) or gone (left already) */
+                            skip?: string;
+                            notes?: {
+                                field: string;
+                                words: string;
+                                stops?: boolean;
+                            }[];
+                        }[];
+                        /** @description columns that were not understood and are left out */
+                        strange?: string[];
+                        /** @description read by the AI from a picture or running text, so it needs a closer look */
+                        byEye?: boolean;
                     };
                 };
             };

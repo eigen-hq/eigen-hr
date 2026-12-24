@@ -279,6 +279,16 @@ func (d *Do) adviseLeave(p Person, a Absence) (Wait, error) {
 		w.Do, w.Other = &yes, []Act{no}
 		return w, nil
 	}
+	if _, ok := has("unsure"); ok && a.Kind == "leave" {
+		w.Why = Text{"Wie viel Urlaub " + first(p.Name) + " dieses Jahr noch hat, steht hier nicht, denn die Zeit vor dieser App kenne ich nicht.", "How much leave " + first(p.Name) + " still has this year is not in here, as I do not know the time before this app."}
+		w.Do, w.Other = &yes, []Act{no}
+		if d.By.HR {
+			w.Why.DE += " Trag es ein, dann rechne ich."
+			w.Why.EN += " Enter it, and I work it out."
+			w.Do, w.Other = &Act{Label: Text{"Resturlaub eintragen", "Enter what is left"}, Page: "/people?left=1"}, []Act{yes, no}
+		}
+		return w, nil
+	}
 	if f, ok := has("few-days"); ok {
 		left := daysText(max(0, f.Left))
 		w.Why = Text{fmt.Sprintf("Für %d sind nur noch %s übrig. Den Rest gibt es höchstens unbezahlt.", f.Day.Year(), left.DE), fmt.Sprintf("Only %s are left for %d. The rest could only be unpaid.", left.EN, f.Day.Year())}
@@ -631,17 +641,39 @@ func (d *Do) waitSetup() ([]Wait, error) {
 			Do:  &Act{Label: Text{"Eintragen", "Enter it"}, Page: "/settings#company"}})
 	}
 	l, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE start = '' AND active = 1 ORDER BY name`)
-	if err != nil || len(l) == 0 {
+	if err != nil {
 		return out, err
 	}
-	names := make([]string, 0, 3)
-	for _, p := range l[:min(3, len(l))] {
-		names = append(names, p.Name)
+	some := func(l []Person) string {
+		names := make([]string, 0, 3)
+		for _, p := range l[:min(3, len(l))] {
+			names = append(names, p.Name)
+		}
+		return join(names)
+	}
+	left, err := d.Unsure()
+	if err != nil {
+		return out, err
+	}
+	if len(left) > 0 {
+		w := Wait{ID: "setup-left", Kind: "setup", Title: Text{fmt.Sprintf("Wie viel Urlaub haben diese %d noch?", len(left)), fmt.Sprintf("How much leave do these %d still have?", len(left))},
+			Why: Text{"Zum Beispiel " + some(left) + ". Sie waren schon vor dieser App da, und was sie dieses Jahr schon genommen haben, weiß ich nicht. Bis dahin entscheidet über jeden Wunsch ein Mensch.", some(left) + ", for example. They were here before this app, and I do not know what they have taken this year. Until then a person decides on every wish."},
+			Do:  &Act{Label: Text{"Resturlaub eintragen", "Enter what is left"}, Page: "/people?left=1"}}
+		if len(left) == 1 {
+			w.Title = Text{"Wie viel Urlaub hat " + left[0].Name + " noch?", "How much leave does " + left[0].Name + " still have?"}
+			w.Why = Text{"Was vor dieser App schon genommen war, weiß ich nicht. Bis dahin entscheidet über jeden Wunsch ein Mensch.", "I do not know what was taken before this app. Until then a person decides on every wish."}
+		}
+		out = append(out, w)
+	}
+	if len(l) == 0 {
+		return out, nil
 	}
 	w := Wait{ID: "setup-people", Kind: "setup", Title: Text{fmt.Sprintf("Seit wann arbeiten diese %d hier?", len(l)), fmt.Sprintf("Since when do these %d work here?", len(l))},
-		Why: Text{join(names) + ". Sie haben ein Konto, aber noch keine Akte. Mit erstem Tag und Stunden rechne ich Urlaub und Arbeitszeit von selbst.", join(names) + ". They have an account but no file yet. With a first day and hours I work out leave and working time by myself."},
-		Do:  &Act{Label: Text{"Der Reihe nach eintragen", "Enter one by one"}, Page: "/people?new=1"}}
+		Why: Text{some(l) + ". Sie haben ein Konto, aber noch keine Akte. Gib mir eine Liste, etwa die vom Lohnbüro, dann lege ich alle auf einmal an.", some(l) + ". They have an account but no file yet. Give me a list, such as the one from your payroll office, and I open all the files at once."},
+		Do:  &Act{Label: Text{"Liste hochladen", "Upload a list"}, Page: "/people?list=1"}, Other: []Act{{Label: Text{"Der Reihe nach eintragen", "Enter one by one"}, Page: "/people?new=1"}}}
 	if len(l) == 1 {
+		w.Do, w.Other = &w.Other[0], nil
+		w.Do.Label = Text{"Eintragen", "Enter it"}
 		w.Title = Text{"Seit wann arbeitet " + l[0].Name + " hier?", "Since when does " + l[0].Name + " work here?"}
 		w.Why = Text{"Es gibt ein Konto, aber noch keine Akte. Mit erstem Tag und Stunden rechne ich Urlaub und Arbeitszeit von selbst.", "There is an account but no file yet. With a first day and hours I work out leave and working time by myself."}
 	}

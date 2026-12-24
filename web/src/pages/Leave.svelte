@@ -32,15 +32,17 @@
   <header class="head headrow">
     <div>
       <p class="eyebrow">{t(`Dein Urlaub ${year}`, `Your leave in ${year}`)}</p>
-      <h1 class="headline">{y ? (left ? t(`Noch ${days(left)} frei.`, `${days(left)} still free.`) : t("Alles verplant.", "All planned.")) : " "}</h1>
-      {#if y?.lapses && y.carried}<p class="lead">{t(`${days(y.carried)} aus dem letzten Jahr verfallen am ${longDay(y.lapses)}. Nimm die zuerst.`, `${days(y.carried)} from last year lapse on ${longDay(y.lapses)}. Take those first.`)}</p>
+      <h1 class="headline">{!y ? " " : !y.days ? t("Hier steht bald dein Urlaub.", "Your leave will stand here soon.") : y.unsure ? t(`Höchstens noch ${days(left)}.`, `At most ${days(left)} left.`) : left ? t(`Noch ${days(left)} frei.`, `${days(left)} still free.`) : t("Alles verplant.", "All planned.")}</h1>
+      {#if y && !y.days}<p class="lead">{t("Sobald dein erster Tag und deine Stunden eingetragen sind, rechne ich ihn aus.", "I work it out as soon as your first day and hours are entered.")}</p>
+      {:else if y?.unsure}<p class="lead">{t("Was du vor dieser App schon genommen hast, fehlt noch. Fragen kannst du trotzdem, dann entscheidet ein Mensch.", "What you took before this app is still missing. You can ask all the same, a person then decides.")}</p>
+      {:else if y?.lapses && y.carried}<p class="lead">{t(`${days(y.carried)} aus dem letzten Jahr verfallen am ${longDay(y.lapses)}. Nimm die zuerst.`, `${days(y.carried)} from last year lapse on ${longDay(y.lapses)}. Take those first.`)}</p>
       {:else if y && left > 0 && year === current && new Date().getMonth() >= 9}<p class="lead">{t("Was am Jahresende übrig ist, kommt mit ins nächste Jahr, wenn es nicht verfällt. Ich sage dir rechtzeitig Bescheid.", "What is left at the end of the year moves into the next one unless it lapses. I will tell you in time.")}</p>{/if}
     </div>
     <div class="acts">
       <a class="b round" href="/leave?year={year - 1}" aria-label={t("Jahr davor", "Year before")}><Icon name="back" size={14} /></a>
       <a class="b round" href="/leave?year={year + 1}" aria-label={t("Jahr danach", "Year after")}><Icon name="arrow" size={14} /></a>
       <button class="b l" onclick={() => (sheet = "sick")}>{t("Ich bin krank", "I am ill")}</button>
-      <button class="b p l" onclick={() => ((from = to = ""), (sheet = "leave"))}>{t("Frei nehmen", "Take time off")}</button>
+      <button class="b p l" disabled={y && !y.days} onclick={() => ((from = to = ""), (sheet = "leave"))}>{t("Frei nehmen", "Take time off")}</button>
     </div>
   </header>
 
@@ -48,8 +50,8 @@
   {:else if !y}<div class="wait tall"></div>
   {:else}
     <section class="card">
-      <Beads {y} />
-      <div class="gap"><Year {year} absences={all} holidays={free.value?.holidays ?? []} onpick={(d) => ((from = d), (to = ""), (sheet = "leave"))} /></div>
+      {#if y.days}<Beads {y} />{/if}
+      <div class:gap={y.days}><Year {year} absences={all} holidays={free.value?.holidays ?? []} onpick={(d) => ((from = d), (to = ""), (sheet = "leave"))} /></div>
     </section>
     <div class="grid2">
       <section class="card">

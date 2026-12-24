@@ -31,7 +31,7 @@ type Absence struct {
 
 // Snag is something that keeps a leave from being agreed on by itself.
 type Snag struct {
-	Code string  `json:"code"` // few-days, team, soon, ask
+	Code string  `json:"code"` // few-days, unsure, team, soon, ask
 	Left float64 `json:"left,omitempty"`
 	// Who else is away then, by name.
 	Who []string   `json:"who,omitempty"`
@@ -130,6 +130,9 @@ type LeaveYear struct {
 	Asked   float64    `json:"asked"`
 	Left    float64    `json:"left"`
 	Told    string     `json:"told,omitempty"` // when the person was told what they have left
+	// Unsure: they were here before the app was, and nobody has said yet how
+	// much of this year's leave they had taken by then.
+	Unsure bool `json:"unsure,omitempty"`
 }
 
 // LeaveOf works out the account of a year. What is left of the year before
@@ -170,14 +173,17 @@ func (d *Do) leaveOf(p Person, year int) (out LeaveYear, err error) {
 	}
 	today := d.today()
 	first := p.Start.Year()
-	carried := 0.0
+	carried, before := 0.0, 0.0
 	if p.CarriedYear != 0 {
 		first = p.CarriedYear
-		carried = p.Carried
+		carried, before = max(0, p.Carried), max(0, -p.Carried)
 	} else if !p.TimeFrom.IsZero() {
 		// Nobody said what was left before they came in here: nothing is known,
 		// so nothing is made up.
 		first = max(first, p.TimeFrom.Year())
+	}
+	unsure := func(n int) bool {
+		return p.CarriedYear == 0 && p.Start.Before(p.TimeFrom) && n == p.TimeFrom.Year()
 	}
 	if year < first {
 		first = year
@@ -187,6 +193,9 @@ func (d *Do) leaveOf(p Person, year int) (out LeaveYear, err error) {
 		in := civil.Span{From: civil.YearStart(n), To: civil.YearEnd(n)}
 		used := 0.0
 		y = law.Year{Year: n, Entitled: c.job.Entitled(n), Carried: carried}
+		if n == first {
+			y.Taken, used = before, before
+		}
 		if n > first || carried > 0 {
 			wasTold, sick := false, false
 			for _, t := range told {
@@ -230,12 +239,12 @@ func (d *Do) leaveOf(p Person, year int) (out LeaveYear, err error) {
 			}
 		}
 		y = y.Settle(today, used)
-		carried = max(0, y.Left())
-		if n < year && y.Left() < 0 {
-			carried = y.Left() // taken in advance: next year has less
+		carried = y.Left() // below zero: taken in advance, next year has less
+		if unsure(n) {
+			carried = 0
 		}
 	}
-	out = LeaveYear{Year: year, Days: y.Days, ByLaw: y.Law, Carried: y.Carried, Lapsed: y.Lapsed, Lapses: y.Lapses, Why: y.Why, Taken: y.Taken, Planned: y.Planned, Asked: y.Asked, Left: y.Left()}
+	out = LeaveYear{Year: year, Days: y.Days, ByLaw: y.Law, Carried: y.Carried, Lapsed: y.Lapsed, Lapses: y.Lapses, Why: y.Why, Taken: y.Taken, Planned: y.Planned, Asked: y.Asked, Left: y.Left(), Unsure: unsure(year)}
 	for _, t := range told {
 		if t.year == year {
 			out.Told = t.at
@@ -351,6 +360,9 @@ func (d *Do) look(p Person, c calendar, k Ask) (Look, error) {
 			}
 			if in, ok := k.again.span(d.today()).Cut(civil.Span{From: civil.YearStart(y), To: civil.YearEnd(y)}); ok && k.again.ID != "" && k.again.Kind == "leave" {
 				acc.Asked -= c.days(k.again, in)
+			}
+			if acc.Unsure {
+				out.Snags = append(out.Snags, Snag{Code: "unsure", Day: civil.YearStart(y)})
 			}
 			out.Left = acc.Left - acc.Asked - c.days(Absence{Half: k.Half}, cut)
 			if out.Left < 0 {

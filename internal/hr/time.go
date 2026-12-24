@@ -191,7 +191,7 @@ func (d *Do) Days(person string, span civil.Span, events map[civil.Date][]daypla
 		}
 		return x
 	}
-	out := Sheet{Person: p.ID, Days: []Day{}, Projects: projects}
+	out := Sheet{Person: p.ID, Days: []Day{}, Projects: projects, Balance: p.TimeBefore}
 	for day := range (civil.Span{From: civil.Min(span.From, civil.Max(record, civil.Date{})), To: civil.Max(span.To, today)}).Each {
 		x := build(day)
 		counts := !record.IsZero() && !day.Before(record)

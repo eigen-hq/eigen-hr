@@ -8,6 +8,8 @@
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type Mate } from "../api.ts";
   import HireSheet from "../parts/HireSheet.svelte";
+  import LeftSheet from "../parts/LeftSheet.svelte";
+  import ListSheet from "../parts/ListSheet.svelte";
   import { longDay } from "../words.ts";
   let { me }: { me: Me } = $props();
   const staff = data(() => api.listStaff({}), ["people", "absences", "terms"]);
@@ -23,6 +25,7 @@
   let picked = $state<Mate>(), hiring = $state(at.query.has("new")), whom = $state<Mate>();
   // svelte-ignore state_referenced_locally
   if (hiring) $effect(() => void (!whom && bare.length && (whom = bare[0])));
+  const listing = $derived(at.query.has("list")), balances = $derived(at.query.has("left"));
   const open = (p: Mate) => (p.mine ? go("/people/" + p.id) : (picked = p));
   const words = [t("Niemand", "Nobody"), t("Ein Mensch", "One person"), t("Zwei Menschen", "Two people")];
 </script>
@@ -50,15 +53,18 @@
   <header class="head headrow">
     <div>
       <p class="eyebrow">{t("Menschen", "People")}</p>
-      <h1 class="headline">{staff.value ? `${words[here.length] ?? t(`${here.length} Menschen`, `${here.length} people`)}, ${teams.length === 1 ? t("ein Team", "one team") : t(`${teams.length} Teams`, `${teams.length} teams`)}.` : " "}</h1>
+      <h1 class="headline">{!staff.value ? " " : !here.length ? t("Wer arbeitet hier?", "Who works here?") : `${words[here.length] ?? t(`${here.length} Menschen`, `${here.length} people`)}, ${teams.length === 1 ? t("ein Team", "one team") : t(`${teams.length} Teams`, `${teams.length} teams`)}.`}</h1>
       {#if coming.length}<p class="lead">{coming.length === 1 ? t(`${coming[0]!.name} fängt am ${longDay(coming[0]!.start!)} an.`, `${coming[0]!.name} starts on ${longDay(coming[0]!.start!)}.`) : t(`${coming.length} fangen bald an.`, `${coming.length} start soon.`)}</p>{/if}
     </div>
     <div class="acts">
-      <div class="seg" role="radiogroup" aria-label={t("Ansicht", "View")}>
+      {#if here.length}<div class="seg" role="radiogroup" aria-label={t("Ansicht", "View")}>
         <button role="radio" aria-checked={view === "teams"} onclick={() => go("/people", true)}>{t("Teams", "Teams")}</button>
         <button role="radio" aria-checked={view === "tree"} onclick={() => go("/people?view=tree", true)}>{t("Wer führt wen", "Who leads whom")}</button>
-      </div>
-      {#if me.more.hr}<button class="b p l" onclick={() => ((whom = undefined), (hiring = true))}><Icon name="plus" size={14} />{t("Jemanden einstellen", "Hire someone")}</button>{/if}
+      </div>{/if}
+      {#if me.more.hr}
+        <button class="b l" class:p={staff.value && !here.length} onclick={() => go("/people?list=1", true)}><Icon name="files" size={14} />{t("Liste hochladen", "Upload a list")}</button>
+        <button class="b l" class:p={here.length} onclick={() => ((whom = undefined), (hiring = true))}><Icon name="plus" size={14} />{t("Jemanden einstellen", "Hire someone")}</button>
+      {/if}
     </div>
   </header>
 
@@ -100,6 +106,9 @@
   </Sheet>
 {/if}
 {#if hiring && me.more.hr}<HireSheet {whom} people={here} onclose={() => ((hiring = false), (whom = undefined), at.query.has("new") && go("/people", true))} />{/if}
+
+{#if listing && me.more.hr}<ListSheet {me} onclose={() => go("/people", true)} />{/if}
+{#if balances && me.more.hr}<LeftSheet onclose={() => go("/people", true)} />{/if}
 
 <style>
   .tall {

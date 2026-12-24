@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -477,17 +478,79 @@ func (h *HR) mailboxes() {
 	type jobMail struct {
 		Mailboxes []hr.MailIn `json:"mailboxes"`
 		Left      []hr.Post   `json:"left" jsonschema:"mails of the last month that were taken for no application"`
+		Domain    string      `json:"domain,omitempty" jsonschema:"what a new mailbox's address ends in; empty: there is no mail here"`
 	}
 	add(h, op.Op{Name: "getJobMail", Kind: op.Read, Title: t("Postfächer für Bewerbungen ansehen", "See the mailboxes for applications"),
-		About: "The mailboxes the app takes applications from by itself, when it last looked, and the mails there it took for something else. Use it for: did an application by mail arrive, why is it not here. If one of them is an application after all, call takeMail."},
+		About: "The mailboxes the app takes applications from by itself, when it last looked, and the mails there it took for something else. Use it for: did an application by mail arrive, why is it not here. If one of them is an application after all, call takeMail. Without a mailbox, call connectJobMail."},
 		func(d *hr.Do, _ none) (jobMail, error) {
 			l, err := d.Posts()
 			if err != nil {
 				return jobMail{}, err
 			}
 			m, err := d.Mailboxes()
-			return jobMail{m, l}, err
+			return jobMail{m, l, h.domain()}, err
 		})
+	type connect struct {
+		Name string `json:"name" jsonschema:"what comes before the @, such as jobs"`
+	}
+	type connected struct {
+		Address string `json:"address"`
+		Asked   bool   `json:"asked,omitempty" jsonschema:"the asker may not open mailboxes, so who runs the IT was asked by mail"`
+	}
+	op.Add(h.k.R, op.Op{Name: "connectJobMail", Kind: op.Reach, Title: t("Postfach für Bewerbungen verbunden", "Connected a mailbox for applications"), Lasting: "Das Postfach gehört der Plattform, dort lässt es sich der App wieder nehmen. The mailbox is the platform's, where it can be taken from the app.",
+		About: "Connects a shared mailbox of the company, such as jobs@, and makes it when there is none: applications sent there are taken in by themselves, and answers go out from it. Everyone who may read the mailbox goes on reading it."},
+		func(ctx context.Context, in connect) (connected, error) {
+			boxes, err := Look(ctx, h, func(d *hr.Do) ([]hr.MailIn, error) {
+				if _, err := d.Posts(); err != nil { // only who looks after people
+					return nil, err
+				}
+				return d.Mailboxes()
+			})
+			if err != nil {
+				return connected{}, err
+			}
+			name, _, _ := strings.Cut(strings.ToLower(strings.TrimSpace(in.Name)), "@")
+			if !boxName.MatchString(name) {
+				return connected{}, fault.New(400, "bad-name", "So kann ein Postfach nicht heißen. | Vor dem @ gehen Buchstaben ohne Umlaute, Ziffern, Punkt und Bindestrich. | Nimm zum Beispiel jobs oder bewerbung.", "A mailbox cannot have this name. | Before the @ go letters, digits, dots and dashes. | Take jobs or hiring, for example.")
+			}
+			if h.domain() == "" {
+				return connected{}, fault.New(409, "no-mail", "Hier gibt es noch kein Postfach. | Die Plattform hat keinen eigenen Mailserver, oder sie gibt dieser App keinen Zugang. | Schalte in der Plattform Mail ein, dann geht es sofort.", "There is no mailbox here yet. | The platform has no mail server of its own, or gives this app no access. | Switch mail on in the platform, and it works right away.")
+			}
+			out := connected{Address: name + "@" + h.domain()}
+			made := h.platform(ctx, http.MethodPost, "/v0/shared-mailboxes", map[string]any{"name": name, "description": words1(h.k.Config.Lang, "Bewerbungen", "Applications")}, nil)
+			// One that is there already is connected as it is.
+			err = made
+			if made == nil || fault.Of(made).Status == http.StatusConflict {
+				err = h.platform(ctx, http.MethodPut, "/v0/shared-mailboxes/"+name+"/apps/"+h.k.Cell.ClientID, map[string]any{"sends": true}, nil)
+			}
+			switch s := fault.Of(err).Status; {
+			case err == nil:
+			case s == http.StatusForbidden || errors.Is(err, cell.ErrOff):
+				err = h.askIT(ctx, "it-mail-"+name, "/jobs", hr.Text{DE: "Bitte verbinde das Postfach " + out.Address, EN: "Please connect the mailbox " + out.Address},
+					hr.Text{DE: "möchte, dass Bewerbungen an " + out.Address + " von selbst in Eigen HR ankommen. Trag unter Bewerbungen den Namen ein und drück auf Verbinden, das ist alles.", EN: "would like applications to " + out.Address + " to arrive in Eigen HR by themselves. Enter the name under Hiring and press Connect, that is all."})
+				if errors.Is(err, errNobody) {
+					err = fault.New(409, "no-platform", "Das Postfach konnte ich nicht verbinden. | Die Plattform lässt diese App noch an kein Postfach. | Gib Eigen HR das Postfach in der Console unter Mail, ich erkenne es dann von selbst.", "I could not connect the mailbox. | The platform lets this app into no mailbox yet. | Give Eigen HR the mailbox in the console under Mail, I will notice by myself.")
+				}
+				out.Asked = true
+				return out, err
+			case s == http.StatusNotFound && made != nil:
+				return out, made // the name is taken by something else, and the platform says by what
+			default:
+				return out, err
+			}
+			_, err = Work(ctx, h, func(d *hr.Do) (none, error) {
+				all := []string{out.Address}
+				for _, m := range boxes {
+					all = append(all, m.Address)
+				}
+				return none{}, d.KeepMailboxes(all)
+			})
+			h.k.DB.Tell("mailboxes")
+			return out, err
+		}, op.Card(func(_ context.Context, in connect) (string, string) {
+			name, _, _ := strings.Cut(in.Name, "@")
+			return words1(h.k.Config.Lang, "Postfach "+name+"@"+h.domain()+" für Bewerbungen verbinden", "Connect the mailbox "+name+"@"+h.domain()+" for applications"), "mailbox/" + name
+		}))
 	type takeMail struct {
 		ID  string `json:"id" jsonschema:"the mail's id from getJobMail"`
 		Job string `json:"job,omitempty" jsonschema:"the id of the job it is for; left out: found out from the mail"`
@@ -527,6 +590,20 @@ func (h *HR) mailboxes() {
 				return d.Applicant(p.Applicant)
 			})
 		})
+}
+
+var boxName = regexp.MustCompile(`^[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$`)
+
+// domain is what the company's addresses on this cell end in.
+func (h *HR) domain() string {
+	if h.k.Demo {
+		return "krume.example"
+	}
+	if h.k.Cell.Post == nil || h.k.Cell.Post.IMAP.Host == "" {
+		return ""
+	}
+	_, d, _ := strings.Cut(h.k.Cell.Post.Address, "@")
+	return d
 }
 
 var noMail = fault.New(404, "no-mail-there", "Diese Mail finde ich nicht mehr. | Sie wurde gelöscht, verschoben oder ist schon aufgenommen. | Hast du sie noch, nimm die Bewerbung bei der Stelle von Hand auf.", "I cannot find this mail any more. | It was deleted, moved or is taken in already. | If you still have it, take the application in by hand at the job.").Then("addApplicant")

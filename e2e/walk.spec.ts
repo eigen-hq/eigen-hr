@@ -115,6 +115,25 @@ test("the month goes to the payroll office, and opens again", async ({ browser }
   await expect(p.getByRole("button", { name: "Übergeben" })).toBeVisible();
 });
 
+test("a whole list of staff goes in at once", async ({ browser }) => {
+  const p = await as(browser, "rita.sommer");
+  await p.goto("/people");
+  await p.getByRole("button", { name: "Liste hochladen" }).click();
+  await p.getByRole("dialog").locator("input[type=file]").setInputFiles({ name: "liste.csv", mimeType: "text/csv", buffer: Buffer.from("Name;Eintritt;Wochenstunden;Resturlaub\nPia Pfau;01.04.2020;40;6\nKai Kranich;;40;\nTom Brandt;01.01.2022;40;\n") });
+  await expect(p.getByRole("dialog", { name: "2 Menschen gefunden" })).toBeVisible();
+  await expect(p.getByText("Tom Brandt hat schon eine Akte")).toBeVisible();
+  // The way on leads to what is missing, and then in.
+  await p.getByRole("button", { name: "Zeig mir, was fehlt" }).click();
+  await expect(p.getByLabel("Erster Tag")).toBeFocused();
+  await p.getByLabel("Erster Tag").fill("2021-02-01");
+  await p.getByRole("button", { name: "Alle 2 eintragen" }).click();
+  await p.getByRole("button", { name: "Resturlaub eintragen" }).click();
+  await p.getByLabel("Resturlaub von Kai Kranich").fill("3,5");
+  await p.getByRole("dialog").getByRole("button", { name: "Eintragen" }).click();
+  await p.getByRole("button", { name: /Kai Kranich/ }).click();
+  await expect(p.getByText("3,5 Tage übrig")).toBeVisible();
+});
+
 test("nobody opens what is not theirs", async ({ browser }) => {
   const p = await as(browser, "tom.brandt");
   for (const path of ["/payroll", "/settings", "/people"]) {

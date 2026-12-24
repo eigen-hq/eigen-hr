@@ -114,6 +114,8 @@ export function snag(s: Snag): string {
   switch (s.code) {
     case "few-days":
       return (s.left ?? 0) > 0 ? t(`So viele Tage sind ${s.day?.slice(0, 4)} nicht mehr übrig, nur noch ${days(s.left ?? 0)}.`, `There are not that many days left in ${s.day?.slice(0, 4)}, only ${days(s.left ?? 0)}.`) : t(`Für ${s.day?.slice(0, 4)} ist kein Urlaub mehr übrig.`, `There is no leave left for ${s.day?.slice(0, 4)}.`);
+    case "unsure":
+      return t("Wie viel Urlaub dieses Jahr noch übrig ist, hat noch niemand eingetragen.", "Nobody has entered yet how much leave is left this year.");
     case "team":
       return s.who?.length ? t(`${names(s.who)} ${s.who.length === 1 ? "ist" : "sind"} dann auch weg.`, `${names(s.who)} ${s.who.length === 1 ? "is" : "are"} away then too.`) : t("Dann sind schon viele aus dem Team weg.", "Many of the team are away then already.");
     case "soon":

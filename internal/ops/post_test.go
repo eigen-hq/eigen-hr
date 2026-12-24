@@ -2,10 +2,12 @@ package ops
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"io"
 	"net"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -16,6 +18,7 @@ import (
 	"github.com/emersion/go-smtp"
 
 	"github.com/eigen-hq/eigen-hr/internal/hr"
+	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/mail"
 	"github.com/eigen-hq/eigen-kit/who"
 )
@@ -305,5 +308,57 @@ func TestAnAnswerIsDrafted(t *testing.T) {
 	}
 	if s.as("lena.vogt", "listProposals", m{}, &l); len(l.Proposals) != 0 {
 		t.Fatalf("still there: %+v", l)
+	}
+}
+
+func TestConnectingAMailbox(t *testing.T) {
+	s := open(t)
+	postOffice(s)
+	var asked []string
+	may, taken := true, ""
+	s.h.platform = func(_ context.Context, method, path string, in, _ any) error {
+		asked = append(asked, method+" "+path)
+		switch {
+		case !may:
+			return fault.New(403, "admins-only", "Nein | x | y", "No | x | y")
+		case method == "POST" && taken != "":
+			return fault.New(409, "taken", taken+" | x | y", taken+" | x | y")
+		case method == "PUT" && taken == "Eine Person":
+			return fault.New(404, "not-found", "Weg | x | y", "Gone | x | y")
+		}
+		return nil
+	}
+	s.k.Cell.ClientID = "hr"
+	type done struct {
+		Address string
+		Asked   bool
+	}
+	var out done
+	if code, _ := s.as("tom.brandt", "connectJobMail", m{"name": "jobs"}, nil); code != 403 || len(asked) > 0 {
+		t.Fatalf("Tom: %d, %v", code, asked)
+	}
+	if code, _ := s.as("rita.sommer", "connectJobMail", m{"name": "../users"}, nil); code != 400 || len(asked) > 0 {
+		t.Fatalf("a bad name: %d, %v", code, asked)
+	}
+	// One that exists is connected as it is.
+	taken = "Ein geteiltes Postfach"
+	s.as("rita.sommer", "connectJobMail", m{"name": "Bewerbung@krume.example"}, &out)
+	if want := []string{"POST /v0/shared-mailboxes", "PUT /v0/shared-mailboxes/bewerbung/apps/hr"}; !slices.Equal(asked, want) || out.Address != "bewerbung@krume.example" || out.Asked {
+		t.Fatalf("%v, %+v", asked, out)
+	}
+	var now struct {
+		Mailboxes []struct{ Address string }
+		Domain    string
+	}
+	if s.as("rita.sommer", "getJobMail", m{}, &now); len(now.Mailboxes) != 2 || now.Domain != "krume.example" {
+		t.Fatalf("%+v", now)
+	}
+	taken = "Eine Person"
+	if code, body := s.as("rita.sommer", "connectJobMail", m{"name": "tom"}, nil); code != 409 || !strings.Contains(body, "Eine Person") {
+		t.Fatalf("a person's address: %d %s", code, body)
+	}
+	may = false
+	if code, body := s.as("rita.sommer", "connectJobMail", m{"name": "team"}, nil); code != 409 || !strings.Contains(body, "no-platform") {
+		t.Fatalf("nobody to ask: %d %s", code, body)
 	}
 }

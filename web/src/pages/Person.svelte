@@ -12,6 +12,7 @@
   import EditSheet from "../parts/EditSheet.svelte";
   import EndSheet from "../parts/EndSheet.svelte";
   import LeaveSheet from "../parts/LeaveSheet.svelte";
+  import LeftSheet from "../parts/LeftSheet.svelte";
   import PaperSheet from "../parts/PaperSheet.svelte";
   import SickSheet from "../parts/SickSheet.svelte";
   import TermsSheet from "../parts/TermsSheet.svelte";
@@ -26,7 +27,7 @@
   const now = $derived(f?.terms.findLast((x) => daysTo(x.since) <= 0) ?? f?.terms[0]);
   const later = $derived(f?.terms.filter((x) => x !== now && daysTo(x.since) > 0) ?? []);
   const past = $derived(f?.terms.filter((x) => x !== now && daysTo(x.since) <= 0).reverse() ?? []);
-  type What = "edit" | "facts" | "terms" | "end" | "leave" | "sick" | "paper";
+  type What = "edit" | "left" | "facts" | "terms" | "end" | "leave" | "sick" | "paper";
   // svelte-ignore state_referenced_locally
   let sheet = $state<What | undefined>(view === "pay" ? "facts" : view === "terms" && hr ? "terms" : undefined);
   const close = () => {
@@ -144,8 +145,9 @@
       </section>
 
       <section class="card">
-        <h2 class="ct"><Icon name="sun" />{t(`Urlaub ${f.leave.year}`, `Leave in ${f.leave.year}`)}<span class="end">{days(Math.max(0, f.leave.left))} {t("übrig", "left")}</span></h2>
+        <h2 class="ct"><Icon name="sun" />{t(`Urlaub ${f.leave.year}`, `Leave in ${f.leave.year}`)}<span class="end">{f.leave.unsure ? t("Rest noch offen", "rest not known yet") : `${days(Math.max(0, f.leave.left))} ${t("übrig", "left")}`}</span></h2>
         <Beads y={f.leave} />
+        {#if f.leave.unsure}<p class="says small open">{t("Was vor dieser App schon genommen war, hat noch niemand eingetragen.", "Nobody has entered yet what was taken before this app.")}</p>{#if hr}<div class="acts"><button class="b l" onclick={() => (sheet = "left")}>{t("Resturlaub eintragen", "Enter leave left")}</button></div>{/if}{/if}
         {#if f.absences.length}
           <ul class="abs">{#each f.absences.slice(0, 5) as a (a.id)}<li><span>{kind(a.kind)}</span><span class="t2">{a.last ? span(a.first, a.last) : t(`seit ${longDay(a.first)}`, `since ${longDay(a.first)}`)}</span><small>{a.state === "asked" ? t("angefragt", "asked for") : a.state === "no" ? t("abgesagt", "turned down") : a.days ? days(a.days) : ""}</small></li>{/each}</ul>
         {/if}
@@ -192,12 +194,16 @@
   {#if sheet === "edit" || sheet === "facts"}<EditSheet file={f} {hr} {mine} pay={sheet === "facts"} people={staff.value?.people ?? []} onclose={close} ondone={file.again} />
   {:else if sheet === "terms"}<TermsSheet file={f} onclose={close} ondone={file.again} />
   {:else if sheet === "end"}<EndSheet {id} name={p.name} onclose={close} ondone={file.again} />
+  {:else if sheet === "left"}<LeftSheet only={{ id, name: p.name, days: f.leave.days }} onclose={() => (close(), file.again())} />
   {:else if sheet === "leave"}<LeaveSheet person={id} me={id} name={p.name} onclose={close} ondone={file.again} />
   {:else if sheet === "sick"}<SickSheet person={id} name={p.name} onclose={close} ondone={file.again} />
   {:else if sheet === "paper"}<PaperSheet person={id} name={p.name} onclose={close} />{/if}
 {/if}
 
 <style>
+  .open {
+    margin: 14px 0 12px;
+  }
   .top {
     height: 140px;
   }

@@ -52,7 +52,8 @@ func newOffice(t *testing.T) *office {
 	} {
 		a := must(hr.KeepAccount(Account{Sub: "s-" + p.user, Username: p.user, Name: p.user, Mail: p.user + "@krume.test", Active: true}))(t)
 		o.id[p.user] = a.ID
-		must(hr.Hire(Hire{NewTerms: NewTerms{Person: a.ID, Hours: 40, Days: 5, Leave: ptr(30.0), Pay: ptr(int64(320000))}, Name: p.user, Team: p.team, Lead: o.id[p.lead], Start: day(p.start)}))(t)
+		f := must(hr.Hire(Hire{NewTerms: NewTerms{Person: a.ID, Hours: 40, Days: 5, Leave: ptr(30.0), Pay: ptr(int64(320000))}, Name: p.user, Team: p.team, Lead: o.id[p.lead], Start: day(p.start)}))(t)
+		must(0, hr.KeepBalance(Balance{Person: a.ID, Left: &f.Leave.Left}))(t)
 	}
 	s.Company, s.Region, s.HR = "Bäckerei Krume", "BE", []string{o.id["rita"]}
 	must(hr.KeepSettings(s))(t)
@@ -153,7 +154,7 @@ func TestLeave(t *testing.T) {
 func TestCarriedLeave(t *testing.T) {
 	o := newOffice(t)
 	hr := o.as("rita")
-	must(hr.ChangePerson(Change{ID: o.id["tom"], Carried: ptr(6.0)}))(t)
+	must(0, hr.KeepBalance(Balance{Person: o.id["tom"], Left: ptr(36.0)}))(t)
 	y := must(hr.LeaveOf(o.id["tom"], 2027))(t)
 	if y.Carried != 6 || !y.Lapses.IsZero() || y.Why != law.KeepNotTold || y.Left != 36 {
 		t.Errorf("nobody told Tom, so it stays: %+v", y)

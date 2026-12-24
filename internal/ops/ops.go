@@ -33,6 +33,9 @@ type HR struct {
 	k *app.Kit
 	// Clock is the moment the app works at; the example has its own.
 	Clock func() time.Time
+	// platform asks the platform's API as the person in ctx; the example has a stand-in.
+	platform func(ctx context.Context, method, path string, in, out any) error
+
 	met   sync.Map   // who has an entry for sure
 	reads sync.Mutex // one at a time empties the mailboxes
 }
@@ -153,6 +156,9 @@ func (h *HR) Setup(k *app.Kit) error {
 	if h.Clock == nil {
 		h.Clock = time.Now
 	}
+	if h.platform = k.Cell.Call; k.Demo {
+		h.platform = standIn
+	}
 	r := k.R
 	op.Shape[civil.Date](r, &jsonschema.Schema{Type: "string", Description: "a day, such as 2026-12-24; empty: none"})
 	op.Shape[hr.Text](r, &jsonschema.Schema{Type: "string"})
@@ -163,6 +169,7 @@ func (h *HR) Setup(k *app.Kit) error {
 	}
 	op.Enum(r, states...)
 	h.people()
+	h.lists()
 	h.away()
 	h.time()
 	h.papers()
@@ -195,18 +202,31 @@ func (h *HR) people() {
 		hr.Change
 	}
 	add(h, op.Op{Name: "changePerson", Kind: op.Write, Title: t("Akte geändert", "Changed a file"),
-		About: "Corrects someone's file; only what is given changes. Everyone changes their own address, phone, bank account (iban), tax and social security number and health insurance; name, title, team, lead, region, first day, personnel number and carried leave only who looks after people. For hours, pay and leave days use setTerms."},
+		About: "Corrects someone's file; only what is given changes. Everyone changes their own address, phone, bank account (iban), tax and social security number and health insurance; name, title, team, lead, region, first day, and personnel number only who looks after people. For hours, pay and leave days use setTerms."},
 		func(d *hr.Do, in change) (hr.Person, error) {
 			p, err := d.ChangePerson(in.Change)
 			store.Note(d.Ctx, ref("person", p.ID), p.Name)
 			return p, err
 		})
+	type hire struct {
+		hr.Hire
+		Left *float64 `json:"left,omitempty" jsonschema:"for someone who has been here for a while: days of leave they still have this year as of today"`
+	}
 	add(h, op.Op{Name: "hirePerson", Kind: op.Write, Title: t("Eingestellt", "Hired"),
-		About: "Takes someone new in: their file, their terms, the plan for the first day (contract, account, computer, payroll). A name and the first day are enough to begin; ask for hours and pay if they are not said. For an applicant use hireApplicant."},
-		func(d *hr.Do, in hr.Hire) (hr.File, error) {
-			f, err := d.Hire(in)
+		About: "Takes someone new in: their file, their terms, the plan for the first day (contract, account, computer, payroll). A name and the first day are enough to begin; ask for hours and pay if they are not said. For an applicant use hireApplicant, for a whole list readStaffList."},
+		func(d *hr.Do, in hire) (hr.File, error) {
+			f, err := d.Hire(in.Hire)
+			if err != nil {
+				return f, err
+			}
 			store.Note(d.Ctx, ref("person", f.Person.ID), f.Person.Name)
-			return f, err
+			if in.Left == nil {
+				return f, nil
+			}
+			if err := d.KeepBalance(hr.Balance{Person: f.Person.ID, Left: in.Left}); err != nil {
+				return f, err
+			}
+			return d.File(f.Person.ID)
 		})
 	add(h, op.Op{Name: "setTerms", Kind: op.Write, Title: t("Arbeitsbedingungen geändert", "Changed terms of work"),
 		About: "Says on what terms someone works from a day on: hours, days, pay, leave, trial, end. What is left out stays as it was. The past keeps its own terms. Afterwards draftContract writes the paper for it."},
@@ -352,7 +372,7 @@ func (h *HR) about(d *hr.Do, id string) {
 
 func (h *HR) away() {
 	add(h, op.Op{Name: "lookAtLeave", Kind: op.Read, Title: t("Freie Tage prüfen", "Check days off"),
-		About: "Answers whether someone could take these days off, without asking for them: what they cost, what is left then, what stands in the way (few-days, team, soon, ask), and days close by that would be clear."},
+		About: "Answers whether someone could take these days off, without asking for them: what they cost, what is left then, what stands in the way (few-days, unsure: nobody has said how much they had taken before, team, soon, ask), and days close by that would be clear."},
 		func(d *hr.Do, in hr.Ask) (hr.Look, error) { return d.LookAtLeave(in) })
 	add(h, op.Op{Name: "askLeave", Kind: op.Write, Title: t("Freie Tage genommen", "Asked for time off"),
 		About: "Asks for time off. A clear wish is agreed on at once (state yes); the rest waits for who leads the person (state asked), with the reasons in waits. Say which of the two it was."},

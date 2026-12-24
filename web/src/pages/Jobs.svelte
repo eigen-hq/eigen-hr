@@ -22,6 +22,14 @@
       mail.again();
       jobs.again();
     });
+  let box = $state("jobs"), asked = $state("");
+  const connect = () =>
+    doing.do(async () => {
+      const out = await api.connectJobMail({ name: box });
+      if (out.asked) return void (asked = out.address);
+      tell(t(`${out.address} ist verbunden. Ich sehe ab jetzt alle zwei Minuten nach.`, `${out.address} is connected. I look every two minutes from now on.`));
+      mail.again();
+    });
   const stages: [string, string][] = [["new", t("neu", "new")], ["talk", t("im Gespräch", "in talks")], ["offer", t("mit Angebot", "with an offer")]];
 </script>
 
@@ -56,23 +64,33 @@
   {:else}
     <div class="grid2">{#each [...open, ...standing, ...drafts] as j (j.id)}{@render tile(j)}{/each}</div>
     {#if closed.length}<details class="card"><summary>{t(`${closed.length} geschlossen`, `${closed.length} closed`)}</summary><div class="rows gap">{#each closed as j (j.id)}<a class="row" href="/jobs/{j.id}"><span class="mid">{j.title}</span></a>{/each}</div></details>{/if}
-    {#if boxes.length}
-      <section class="card mail">
-        <h2 class="ct"><Icon name="mail" />{t("Bewerbungen per Mail", "Applications by mail")}</h2>
-        {#each boxes as b (b.address)}
-          <p class="says">{t(`Was an ${b.address} kommt, lese ich und nehme Bewerbungen von selbst auf. Auch die Antworten landen hier.`, `I read what comes to ${b.address} and take applications in by myself. Answers land here too.`)}</p>
-          {#if b.fault}<p class="says">{b.fault} {t("Ich versuche es alle zwei Minuten wieder.", "I try again every two minutes.")}</p>{:else if b.readAt}<p class="mute small">{t(`Zuletzt nachgesehen ${ago(b.readAt)}.`, `Last looked ${ago(b.readAt)}.`)}</p>{/if}
-        {/each}
-        {#if doing.fault}<Fault fault={doing.fault} small />{/if}
-        {#if left.length}
-          <details>
-            <summary>{left.length === 1 ? t("Eine Mail hielt ich nicht für eine Bewerbung", "One mail I took for no application") : t(`${left.length} Mails hielt ich nicht für Bewerbungen`, `${left.length} mails I took for no application`)}</summary>
-            <ul class="left">{#each left as l (l.id)}<li><div><b>{l.subject || t("Ohne Betreff", "No subject")}</b><small>{l.name || l.mail}, {ago(l.at)}</small></div><button class="b" disabled={doing.now} onclick={() => take(l.id)}>{t("Doch eine Bewerbung", "It is one")}</button></li>{/each}</ul>
-          </details>
-        {/if}
-      </section>
-    {/if}
     {#if open.length}<p class="mute small"><a class="lk" href="/join" target="_blank">{t("So sehen es Bewerber", "What applicants see")}</a></p>{/if}
+  {/if}
+  {#if jobs.value && (boxes.length || mail.value?.domain)}
+    <section class="card mail">
+      <h2 class="ct"><Icon name="mail" />{t("Bewerbungen per Mail", "Applications by mail")}</h2>
+      {#each boxes as b (b.address)}
+        <p class="says">{t(`Was an ${b.address} kommt, lese ich und nehme Bewerbungen von selbst auf. Auch die Antworten landen hier.`, `I read what comes to ${b.address} and take applications in by myself. Answers land here too.`)}</p>
+        {#if b.fault}<p class="says">{b.fault} {t("Ich versuche es alle zwei Minuten wieder.", "I try again every two minutes.")}</p>{:else if b.readAt}<p class="mute small">{t(`Zuletzt nachgesehen ${ago(b.readAt)}.`, `Last looked ${ago(b.readAt)}.`)}</p>{/if}
+      {:else}
+        <p class="says">{t(`Gib mir ein Postfach, etwa jobs@${mail.value?.domain}. Bewerbungen, die dort ankommen, nehme ich von selbst auf, und eure Antworten gehen von derselben Adresse hinaus.`, `Give me a mailbox, such as jobs@${mail.value?.domain}. I take in the applications that arrive there by myself, and your answers go out from the same address.`)}</p>
+        {#if asked}<p class="says" role="status">{t(`Ich habe gefragt, wer eure IT betreut. Sobald ${asked} verbunden ist, geht es hier von selbst los.`, `I asked who looks after your IT. As soon as ${asked} is connected, it starts here by itself.`)}</p>
+        {:else}
+          <form class="acts" onsubmit={(e) => (e.preventDefault(), connect())}>
+            <span class="in at"><input bind:value={box} aria-label={t("Name des Postfachs", "Name of the mailbox")} autocapitalize="off" autocomplete="off" spellcheck="false" required /><span>@{mail.value?.domain}</span></span>
+            <button class="b p l" disabled={doing.now}>{me.person.admin ? t("Verbinden", "Connect") : t("Darum bitten", "Ask for it")}</button>
+          </form>
+          {#if !me.person.admin}<p class="mute small">{t("Verbinden darf es, wer eure IT betreut. Ich schreibe hin.", "Who looks after your IT may connect it. I write to them.")}</p>{/if}
+        {/if}
+      {/each}
+      {#if doing.fault}<Fault fault={doing.fault} small />{/if}
+      {#if left.length}
+        <details>
+          <summary>{left.length === 1 ? t("Eine Mail hielt ich nicht für eine Bewerbung", "One mail I took for no application") : t(`${left.length} Mails hielt ich nicht für Bewerbungen`, `${left.length} mails I took for no application`)}</summary>
+          <ul class="left">{#each left as l (l.id)}<li><div><b>{l.subject || t("Ohne Betreff", "No subject")}</b><small>{l.name || l.mail}, {ago(l.at)}</small></div><button class="b" disabled={doing.now} onclick={() => take(l.id)}>{t("Doch eine Bewerbung", "It is one")}</button></li>{/each}</ul>
+        </details>
+      {/if}
+    </section>
   {/if}
 </div>
 {#if making}<JobSheet onclose={() => (making = false)} ondone={(j) => go("/jobs/" + j.id)} />{/if}
@@ -118,6 +136,28 @@
   }
   .mail details {
     margin-top: 8px;
+  }
+  .at {
+    display: flex;
+    flex: 0 1 340px;
+    align-items: center;
+    padding-block: 0;
+  }
+  .at input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    outline: none;
+  }
+  .at span {
+    overflow: hidden;
+    color: var(--t2);
+    text-overflow: ellipsis;
   }
   .left {
     display: grid;

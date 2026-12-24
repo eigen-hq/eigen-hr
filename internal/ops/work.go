@@ -93,6 +93,14 @@ func (h *HR) work() {
 		}
 		return h.send(ctx, m)
 	})
+	jobs.Handle(k.Jobs, "forget-files", 1, 5, func(ctx context.Context, l []int64) error {
+		for _, id := range l {
+			if err := k.Files.Forget(ctx, id); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 	jobs.Handle(k.Jobs, "read-application", 1, 3, func(ctx context.Context, in byID) error { return h.read(ctx, in.ID) })
 	jobs.Handle(k.Jobs, "draft-answer", 1, 3, func(ctx context.Context, in byID) error { return h.draft(ctx, in.ID) })
 	k.Desk.Decided = func(ctx context.Context, p desk.Proposal) error {
@@ -109,6 +117,9 @@ func (h *HR) work() {
 	k.Jobs.Daily("forget", 3, -1, func(ctx context.Context) error {
 		g, err := Work(ctx, h, func(d *hr.Do) (hr.Gone, error) {
 			if err := d.OldPosts(); err != nil {
+				return hr.Gone{}, err
+			}
+			if err := h.forgetLists(d, true); err != nil {
 				return hr.Gone{}, err
 			}
 			return d.Due()
@@ -509,7 +520,7 @@ func (h *HR) accounts() {
 			}
 			err = h.platform(ctx, http.MethodPost, "/v0/users", body, nil)
 			if s := fault.Of(err).Status; err != nil && (s == 403 || errors.Is(err, cell.ErrOff)) {
-				return h.askIT(ctx, p, err)
+				return opened{Asked: true}, h.askAccount(ctx, p, err)
 			}
 			if err != nil {
 				return opened{}, err
@@ -552,7 +563,7 @@ func (h *HR) accounts() {
 			}
 			err = h.platform(ctx, http.MethodPut, "/v0/users/"+p.Username+"/leave", body, nil)
 			if s := fault.Of(err).Status; err != nil && (s == 403 || errors.Is(err, cell.ErrOff)) {
-				return h.askIT(ctx, p, err)
+				return opened{Asked: true}, h.askAccount(ctx, p, err)
 			}
 			if err != nil {
 				return opened{}, err
@@ -577,38 +588,42 @@ func (h *HR) tick(ctx context.Context, p hr.Person, step, said string) error {
 	return err
 }
 
+func (h *HR) askAccount(ctx context.Context, p hr.Person, cause error) error {
+	err := h.askIT(ctx, "it-"+p.ID, "/", hr.Text{DE: "Bitte kümmere dich um das Konto von " + p.Name, EN: "Please see to the account of " + p.Name},
+		hr.Text{DE: "bittet dich um das Konto von " + p.Name + ". Es ist ein Klick, alles ist vorbereitet.", EN: "asks you to see to the account of " + p.Name + ". It is one click, everything is ready."})
+	if errors.Is(err, errNobody) {
+		return fault.New(409, "no-platform", "Das Konto konnte ich nicht anlegen. | Die Plattform lässt diese App noch keine Konten verwalten. | Leg es in der Console unter Menschen an, ich erkenne es dann von selbst.", "I could not see to the account. | The platform does not let this app manage accounts yet. | Do it in the console under People, I will notice by myself.").With(cause)
+	}
+	return err
+}
+
+var errNobody = errors.New("nobody runs the IT but who asks")
+
 // askIT writes to the admins, because who asks may not do it on the platform.
-func (h *HR) askIT(ctx context.Context, p hr.Person, cause error) (opened, error) {
+// asks goes on after the asker's name.
+func (h *HR) askIT(ctx context.Context, key, page string, subject, asks hr.Text) error {
 	ps, err := h.k.Auth.People(ctx)
 	if err != nil {
-		return opened{}, err
+		return err
 	}
-	n := 0
-	_, err = Work(ctx, h, func(d *hr.Do) (struct{}, error) {
+	_, err = Work(ctx, h, func(d *hr.Do) (none, error) {
 		s, err := d.Settings()
-		if err != nil {
-			return struct{}{}, err
-		}
+		n := 0
 		for _, a := range ps {
-			if !a.Admin || a.Sub == who.From(ctx).Sub || a.Email == "" {
+			if err != nil || !a.Admin || a.Sub == who.From(ctx).Sub || a.Email == "" {
 				continue
 			}
 			n++
-			if err := h.letter(d, "it-"+p.ID+"-"+a.Sub, s.Lang, hr.Letter{To: hr.Person{Sub: a.Sub, Name: a.Name, Mail: a.Email}, Page: "/", Button: hr.Text{DE: "Erledigen", EN: "Do it"},
-				Subject: hr.Text{DE: "Bitte kümmere dich um das Konto von " + p.Name, EN: "Please see to the account of " + p.Name},
-				Body:    hr.Text{DE: "Hallo " + hr.First(a.Name) + ",\n\n" + d.By.Name + " bittet dich um das Konto von " + p.Name + ". Es ist ein Klick, alles ist vorbereitet.", EN: "Hello " + hr.First(a.Name) + ",\n\n" + d.By.Name + " asks you to see to the account of " + p.Name + ". It is one click, everything is ready."}}); err != nil {
-				return struct{}{}, err
-			}
+			hi := hr.First(a.Name) + ",\n\n" + d.By.Name + " "
+			err = h.letter(d, key+"-"+a.Sub, s.Lang, hr.Letter{To: hr.Person{Sub: a.Sub, Name: a.Name, Mail: a.Email}, Page: page, Button: hr.Text{DE: "Erledigen", EN: "Do it"},
+				Subject: subject, Body: hr.Text{DE: "Hallo " + hi + asks.DE, EN: "Hello " + hi + asks.EN}})
 		}
-		return struct{}{}, nil
+		if err == nil && n == 0 {
+			err = errNobody
+		}
+		return none{}, err
 	})
-	if err != nil {
-		return opened{}, err
-	}
-	if n == 0 {
-		return opened{}, fault.New(409, "no-platform", "Das Konto konnte ich nicht anlegen. | Die Plattform lässt diese App noch keine Konten verwalten. | Leg es in der Console unter Menschen an, ich erkenne es dann von selbst.", "I could not see to the account. | The platform does not let this app manage accounts yet. | Do it in the console under People, I will notice by myself.").With(cause)
-	}
-	return opened{Asked: true}, nil
+	return err
 }
 
 // Username is a name as an account: Lena Vögt is lena.voegt.

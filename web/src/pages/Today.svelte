@@ -39,7 +39,7 @@
     v?.sick ? t("Gute Besserung.", "Get well soon.") : !n ? t("Hier wartet nichts auf dich.", "Nothing is waiting for you.") : `${words[n] ?? t(`${n} Dinge`, `${n} things`)} ${n === 1 ? t("wartet auf dich.", "is waiting for you.") : t("warten auf dich.", "are waiting for you.")}`,
   );
 
-  const d = $derived(v?.day);
+  const d = $derived(v?.new ? undefined : v?.day);
   const work = $derived(d?.work.length ? d.work : (d?.proposed?.work ?? []));
   const running = $derived(!!d?.running);
   const shown = $derived(running && work.length ? [...work.slice(0, -1), { from: work.at(-1)!.from, to: Math.max(now, work.at(-1)!.from) }] : work);
@@ -97,8 +97,9 @@
               <p class="says sub">
                 {#if running}{t(`Du arbeitest seit ${clock(work.at(-1)!.from)} Uhr.`, `Working since ${clock(work.at(-1)!.from)}.`)}
                 {:else if d.work.length}{d.confirmed ? t("Steht so im Buch.", "It is on the books.") : t("Heute gearbeitet.", "Worked today.")}
-                {:else if over}{t("So sieht dein Tag sonst aus. Stimmt das für heute?", "That is how your day usually looks. Is that right for today?")}
-                {:else}{t("So fängst du sonst an.", "That is when you usually start.")}{/if}
+                {:else if over}{d.proposed?.usual ? t("So sieht dein Tag sonst aus. Stimmt das für heute?", "That is how your day usually looks. Is that right for today?") : t("Das ergibt sich aus deinen Stunden. Stimmt das für heute?", "That follows from your hours. Is that right for today?")}
+                {:else if d.proposed?.usual}{t("So fängst du sonst an.", "That is when you usually start.")}
+                {:else}{t("Drück einfach, wenn du anfängst. Nach ein paar Tagen kenne ich deine Zeiten.", "Just press when you start. After a few days I know your hours.")}{/if}
               </p>
               <DayBar work={shown} idea={!d.work.length} {running} {now} range={axis([...shown, { from: Math.min(now, 1200), to: Math.min(now, 1380) }])} ticks height={18} />
               <div class="acts">
@@ -120,7 +121,7 @@
           </section>
 
           <section class="card">
-            <h2 class="ct"><Icon name="sun" />{t(`Dein Urlaub ${v.leave.year}`, `Your leave in ${v.leave.year}`)}<span class="end">{days(Math.max(0, v.leave.left))} {t("übrig", "left")}</span></h2>
+            <h2 class="ct"><Icon name="sun" />{t(`Dein Urlaub ${v.leave.year}`, `Your leave in ${v.leave.year}`)}<span class="end">{v.leave.unsure ? t("Rest noch offen", "rest not known yet") : `${days(Math.max(0, v.leave.left))} ${t("übrig", "left")}`}</span></h2>
             <Beads y={v.leave} />
             <div class="acts gap">
               <button class="b l" onclick={() => (sheet = "leave")}>{t("Frei nehmen", "Take time off")}</button>

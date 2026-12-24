@@ -18,7 +18,7 @@
     {#if y.taken}<span><i class="taken"></i>{days(y.taken)} {t("genommen", "taken")}</span>{/if}
     {#if y.planned}<span><i class="planned"></i>{days(y.planned)} {t("geplant", "planned")}</span>{/if}
     {#if y.asked}<span><i class="asked"></i>{days(y.asked)} {t("angefragt", "asked for")}</span>{/if}
-    <span><i class="left"></i>{days(free)} {t("noch frei", "still free")}</span>
+    <span><i class="left"></i>{y.unsure ? t(`höchstens ${days(free)} frei`, `at most ${days(free)} free`) : `${days(free)} ${t("noch frei", "still free")}`}</span>
   </p>
 {/if}
 

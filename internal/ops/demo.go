@@ -138,8 +138,9 @@ func (x *example) fill() error {
 				name = p.Name
 			}
 		}
-		did[hr.File](x)(x.as("", back).Hire(hr.Hire{NewTerms: hr.NewTerms{Person: x.id[c.sub], Kind: c.kind, Hours: c.hours, Days: c.days, Pay: ptr(c.pay), PayPer: c.per}, Name: name, Title: c.title, Team: c.team, Lead: lead, Start: start,
+		f := did[hr.File](x)(x.as("", back).Hire(hr.Hire{NewTerms: hr.NewTerms{Person: x.id[c.sub], Kind: c.kind, Hours: c.hours, Days: c.days, Pay: ptr(c.pay), PayPer: c.per}, Name: name, Title: c.title, Team: c.team, Lead: lead, Start: start,
 			Born: civil.Must(born[i]), Street: "Musterstraße " + string(rune('1'+i%9)), Town: "10997 Berlin"}))
+		did[none](x)(none{}, x.as("", back).KeepBalance(hr.Balance{Person: x.id[c.sub], Left: &f.Leave.Left}))
 		did[hr.Person](x)(x.as("", 120).ChangePerson(hr.Change{ID: x.id[c.sub], IBAN: ptr("DE02 1203 0000 0000 2020 51"), TaxID: ptr("00000000000"), SocialNo: ptr("00000000A000"), Insurer: ptr("Beispielkasse")}))
 	}
 	did[hr.Person](x)(x.as("", back).ChangePerson(hr.Change{ID: x.id["ben"], IBAN: ptr("")}))
@@ -332,11 +333,8 @@ func demoMail(p hr.Post) mail.Mail {
 		Text: "Hallo,\n\nich bin 15 und gehe in die neunte Klasse. Im März haben wir drei Wochen Praktikum, und ich würde es gern bei euch in der Backstube machen. Früh aufstehen ist kein Problem.\n\nViele Grüße\nTim Krause"}
 }
 
-// platform stands in for the cell in the example, so an account can be made.
-func (h *HR) platform(ctx context.Context, method, path string, in, out any) error {
-	if !h.k.Demo {
-		return h.k.Cell.Call(ctx, method, path, in, out)
-	}
+// standIn answers for the platform in the example, so an account can be made.
+func standIn(_ context.Context, _, _ string, _, out any) error {
 	if x, ok := out.(*invited); ok {
 		x.Mailed = true
 	}
