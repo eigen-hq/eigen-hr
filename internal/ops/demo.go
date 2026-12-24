@@ -42,7 +42,7 @@ type staff struct {
 }
 
 var crew = []staff{
-	{"jonas", "Inhaber", "Büro", "", "2012-05-01", "open", 40, 5, 0, "month", 480},
+	{"jonas", "Geschäftsführer", "Büro", "", "2012-05-01", "open", 40, 5, 620000, "month", 480},
 	{"rita", "Personal und Buchhaltung", "Büro", "jonas", "2016-02-01", "open", 35, 5, 385000, "month", 480},
 	{"carla", "Catering", "Büro", "jonas", "2021-09-01", "open", 40, 5, 360000, "month", 540},
 	{"lena", "Backstubenleitung", "Backstube", "jonas", "2014-03-01", "open", 40, 5, 410000, "month", 240},
@@ -117,7 +117,7 @@ func (x *example) fill() error {
 	const back = 47
 	today := x.Day()
 	s := did[hr.Settings](x)(x.Settings())
-	s.Company, s.Street, s.Town, s.Region, s.Leave = "Bäckerei Krume", "Beispielweg 12", "10999 Berlin", "BE", 28
+	s.Company, s.Street, s.Town, s.Region, s.Leave = "Bäckerei Krume GmbH", "Beispielweg 12", "10999 Berlin", "BE", 28
 	s.Adviser = "lohn@steuerbuero.example"
 	did[hr.Settings](x)(x.as("", back).KeepSettings(s))
 	for _, p := range bakery {
@@ -136,7 +136,7 @@ func (x *example) fill() error {
 		}
 		did[hr.File](x)(x.as("", back).Hire(hr.Hire{NewTerms: hr.NewTerms{Person: x.id[c.sub], Kind: c.kind, Hours: c.hours, Days: c.days, Pay: ptr(c.pay), PayPer: c.per}, Name: name, Title: c.title, Team: c.team, Lead: lead, Start: start,
 			Born: civil.Must(born[i]), Street: "Musterstraße " + string(rune('1'+i%9)), Town: "10997 Berlin"}))
-		did[hr.Person](x)(x.as("", back).ChangePerson(hr.Change{ID: x.id[c.sub], IBAN: ptr("DE02 1203 0000 0000 2020 51"), TaxID: ptr("00000000000"), SocialNo: ptr("00000000A000"), Insurer: ptr("Beispielkasse")}))
+		did[hr.Person](x)(x.as("", 120).ChangePerson(hr.Change{ID: x.id[c.sub], IBAN: ptr("DE02 1203 0000 0000 2020 51"), TaxID: ptr("00000000000"), SocialNo: ptr("00000000A000"), Insurer: ptr("Beispielkasse")}))
 	}
 	did[hr.Person](x)(x.as("", back).ChangePerson(hr.Change{ID: x.id["ben"], IBAN: ptr("")}))
 	s.HR = []string{x.id["rita"]}
@@ -167,6 +167,21 @@ func (x *example) absences(today civil.Date) {
 		did[hr.Absence](x)(x.as(sub, ago).AskLeave(hr.Ask{Kind: kind, First: first, Last: last, Note: note}))
 	}
 	mon := today.Monday()
+	// The year behind them, as it was entered when they began here: nobody is
+	// away at the same time as the rest of the team.
+	for i, c := range crew {
+		for _, w := range []struct{ ago, days int }{{37, 5}, {26, 12}, {12, 5}} {
+			first := mon.Add(-7 * (w.ago - i%5*(1+w.days/10)))
+			if first.Before(civil.Must(c.start)) || first.Year() != today.Year() {
+				continue
+			}
+			by := "rita"
+			if c.sub == by {
+				by = c.lead
+			}
+			did[hr.Absence](x)(x.as(by, 47).AskLeave(hr.Ask{Person: x.id[c.sub], Kind: "leave", First: first, Last: first.Add(w.days - 1)}))
+		}
+	}
 	free("sofia", 40, "leave", mon.Add(-28), mon.Add(-24), "")
 	free("jonas", 30, "leave", mon.Add(-14), mon.Add(-12), "")
 	free("klara", 20, "leave", mon.Add(-1), mon.Add(5), "")
@@ -177,6 +192,8 @@ func (x *example) absences(today civil.Date) {
 	free("ali", 12, "leave", then, then.Add(4), "")
 	free("mia", 9, "leave", then, then.Add(3), "")
 	free("tom", 1, "leave", then, then.Add(4), "Mein Bruder heiratet am Wochenende davor in Porto.")
+	free("carla", 25, "leave", mon.Add(7), mon.Add(9), "")
+	free("yusuf", 8, "leave", mon.Add(16), mon.Add(18), "")
 	free("lena", 5, "leave", mon.Add(70), mon.Add(81), "")
 	free("paul", 3, "leave", mon.Add(21), mon.Add(22), "")
 }

@@ -30,7 +30,7 @@ type Day struct {
 	Findings []law.Finding `json:"findings"`
 	// Proposed: nobody said this; it is how the day most likely was.
 	Proposed *dayplan.Plan `json:"proposed,omitempty"`
-	// State: free, away, open (not told yet), running, done, ahead.
+	// State: free, away, open (not told yet), running, done, ahead, before (the record began later).
 	State string `json:"state"`
 }
 
@@ -130,6 +130,7 @@ func (d *Do) Days(person string, span civil.Span, events map[civil.Date][]daypla
 		pick[i] = dayplan.Project{ID: x.ID, Name: x.Name, Customer: x.Customer, Number: x.Number}
 	}
 	var before *law.Worked
+	record := civil.Max(p.TimeFrom, p.Start)
 	build := func(day civil.Date) Day {
 		x := Day{Person: p.ID, Day: day, Work: []law.Stretch{}}
 		if t := byDay[day]; t != nil {
@@ -183,13 +184,14 @@ func (d *Do) Days(person string, span civil.Span, events map[civil.Date][]daypla
 			x.State = "free"
 		case day.After(today):
 			x.State = "ahead"
+		case record.IsZero() || day.Before(record):
+			x.State = "before"
 		default:
 			x.State = "open"
 		}
 		return x
 	}
 	out := Sheet{Person: p.ID, Days: []Day{}, Projects: projects}
-	record := civil.Max(p.TimeFrom, p.Start)
 	for day := range (civil.Span{From: civil.Min(span.From, civil.Max(record, civil.Date{})), To: civil.Max(span.To, today)}).Each {
 		x := build(day)
 		counts := !record.IsZero() && !day.Before(record)
@@ -208,7 +210,7 @@ func (d *Do) Days(person string, span civil.Span, events map[civil.Date][]daypla
 		if !span.Has(day) {
 			continue
 		}
-		if x.State == "open" && len(x.Work) == 0 && counts {
+		if x.State == "open" && len(x.Work) == 0 {
 			plan := dayplan.Propose(day, x.Due, c.job.MinorOn(day), past, events[day], pick)
 			x.Proposed = &plan
 		}

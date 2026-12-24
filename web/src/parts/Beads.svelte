@@ -10,7 +10,7 @@
   const free = $derived(Math.max(0, y.left - y.asked));
 </script>
 
-<div class="b" role="img" aria-label={t(`${days(y.taken)} genommen, ${days(y.planned)} geplant, ${days(y.asked)} angefragt, ${days(free)} frei`, `${days(y.taken)} taken, ${days(y.planned)} planned, ${days(y.asked)} asked for, ${days(free)} free`)}>
+<div class="beads" role="img" aria-label={t(`${days(y.taken)} genommen, ${days(y.planned)} geplant, ${days(y.asked)} angefragt, ${days(free)} frei`, `${days(y.taken)} taken, ${days(y.planned)} planned, ${days(y.asked)} asked for, ${days(free)} free`)}>
   {#each { length: Math.min(all, 60) } as _, i (i)}<i class={state(i)} style:--i={i}></i>{/each}
 </div>
 {#if words}
@@ -23,7 +23,7 @@
 {/if}
 
 <style>
-  .b {
+  .beads {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
@@ -35,7 +35,7 @@
     border-radius: 50%;
     background: var(--field);
   }
-  .b i {
+  .beads i {
     animation: pop 0.35s var(--ease) both;
     animation-delay: calc(var(--i) * 14ms);
   }

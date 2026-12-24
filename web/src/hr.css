@@ -67,3 +67,7 @@ a.chip:hover {
   margin: 1px 0 0;
   accent-color: var(--ink);
 }
+.headrow > div:first-child {
+  display: grid;
+  gap: var(--s2);
+}

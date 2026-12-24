@@ -69,7 +69,7 @@
   {:else}
     {#if (coming.length || bare.length) && (me.more.hr || me.more.lead)}
       <div class="grid2">
-        {#if coming.length}<section class="card"><h2 class="ct"><Icon name="moon" />{t("Fangen bald an", "Starting soon")}</h2><div class="rows">{#each coming as p (p.id)}{@render card(p, t(`${p.title}, ab ${longDay(p.start!)}`, `${p.title}, from ${longDay(p.start!)}`))}{/each}</div></section>{/if}
+        {#if coming.length}<section class="card"><h2 class="ct"><Icon name="calendar" />{t("Fangen bald an", "Starting soon")}</h2><div class="rows">{#each coming as p (p.id)}{@render card(p, t(`${p.title}, ab ${longDay(p.start!)}`, `${p.title}, from ${longDay(p.start!)}`))}{/each}</div></section>{/if}
         {#if bare.length}<section class="card need"><h2 class="ct"><Icon name="info" />{t("Haben ein Konto, aber noch keine Akte", "Have an account but no file yet")}</h2><div class="rows">{#each bare as p (p.id)}<button class="row" onclick={() => ((whom = p), (hiring = true))}><Avatar name={p.name} size={36} /><span class="mid"><b>{p.name}</b><small>{t("Ersten Tag und Stunden eintragen", "Enter first day and hours")}</small></span><Icon name="arrow" size={13} /></button>{/each}</div></section>{/if}
       </div>
     {/if}

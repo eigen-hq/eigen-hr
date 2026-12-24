@@ -29,6 +29,9 @@
   const shown = $derived(cols.filter(([k], i) => i < 2 || m?.rows.some((r) => r[k])));
   const news = (n: Month["news"][number]) =>
     n.kind === "came" ? t(`fängt am ${longDay(n.day!)} an`, `starts on ${longDay(n.day!)}`) : n.kind === "left" ? t(`letzter Tag ${longDay(n.day!)}`, `last day ${longDay(n.day!)}`) : n.kind === "facts" ? t("hat neue Angaben für den Lohn", "has new details for the payroll") : t(`ab ${longDay(n.day!)}: ${hours(n.weekly ?? 0).replace(":00", "")} in der Woche, ${money(n.pay ?? 0)} ${n.payPer === "hour" ? "je Stunde" : "im Monat"}${n.term && contracts[n.term] ? `, ${contracts[n.term]!.de.toLowerCase()}` : ""}`, `from ${longDay(n.day!)}: ${hours(n.weekly ?? 0).replace(":00", "")} a week, ${money(n.pay ?? 0)} ${n.payPer === "hour" ? "an hour" : "a month"}`);
+  // Who has new details is one line, however many they are.
+  const told = $derived((m?.news ?? []).filter((n) => n.kind === "facts"));
+  const single = $derived((m?.news ?? []).filter((n) => n.kind !== "facts" || told.length < 3));
   const gap = (g: Month["open"][number]) => (g.kind === "days" ? (g.count === 1 ? t("Ein Tag ist noch nicht bestätigt", "One day is not confirmed yet") : t(`${g.count} Tage sind noch nicht bestätigt`, `${g.count} days are not confirmed yet`)) : g.kind === "asked" ? t("Ein Urlaubswunsch ist noch offen", "A wish for leave is still open") : t(`Es fehlt: ${missing[g.what ?? ""]?.de ?? g.what}`, `Missing: ${missing[g.what ?? ""]?.en ?? g.what}`));
   const gaps = $derived([...Map.groupBy(m?.open ?? [], (g) => g.person)]);
   const doing = new Doing();
@@ -83,13 +86,14 @@
           <section class="card" class:need={!running}>
             <h2 class="ct"><Icon name="todo" />{t("Noch offen", "Still open")}</h2>
             <ul class="gaps">{#each gaps as [p, gs] (p)}<li><Avatar name={gs[0]!.name} size={32} /><div><b>{gs[0]!.name}</b>{#each gs as g, i (i)}<small>{gap(g)}</small>{/each}</div><a class="b" href={gs.some((g) => g.kind === "days") ? `/time?person=${p}` : `/people/${p}`}>{t("Klären", "Clear it up")}</a></li>{/each}</ul>
-            <p class="mute small">{t("Nichts davon hält die Übergabe auf. Ich habe alle schon erinnert.", "None of it stops the hand-over. I have reminded everyone already.")}</p>
+            <p class="mute small">{t("Nichts davon hält die Übergabe auf. An offene Tage erinnere ich jeden Montag.", "None of it stops the hand-over. I remind people of open days every Monday.")}</p>
           </section>
         {/if}
         {#if m.news.length}
           <section class="card">
             <h2 class="ct"><Icon name="info" />{t("Neu in diesem Monat", "New this month")}</h2>
-            <ul class="gaps">{#each m.news as n, i (i)}<li><Avatar name={n.name} size={32} /><div><b>{n.name}</b><small>{news(n)}</small></div></li>{/each}</ul>
+            <ul class="gaps">{#each single as n, i (i)}<li><Avatar name={n.name} size={32} /><div><b>{n.name}</b><small>{news(n)}</small></div></li>{/each}
+              {#if told.length > 2}<li><span class="ic"><Icon name="team" size={15} /></span><div><b>{t(`${told.length} Menschen haben neue Angaben`, `${told.length} people have new details`)}</b><small>{told.map((n) => n.name).join(", ")}</small></div></li>{/if}</ul>
           </section>
         {/if}
       </div>
@@ -181,6 +185,16 @@
     display: grid;
     flex: 1;
     min-width: 0;
+  }
+  .ic {
+    display: grid;
+    flex: none;
+    place-items: center;
+    align-self: start;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--field);
   }
   small {
     color: var(--t2);

@@ -180,6 +180,9 @@
   .gap {
     margin-top: 16px;
   }
+  :global(.ticks) + .acts {
+    margin-top: 34px;
+  }
   hr {
     margin: 20px 0 16px;
     border: 0;

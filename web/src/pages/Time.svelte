@@ -2,7 +2,7 @@
   // A week of work: every day as light on one axis, what is only a guess as
   // an outline, one yes for all of it, and where the time went.
   import Icon from "@cell/ui/Icon.svelte";
-  import { at, data, day as sayDay, Doing, first, go, t, tell, type Me } from "@cell/app";
+  import { at, data, Doing, first, go, t, tell, type Me } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import { api, type Day, type Project } from "../api.ts";
@@ -68,7 +68,7 @@
 
   {#if old.length}
     <section class="card need early">
-      <div><p class="t-title">{old.length === 1 ? t("Von früher ist noch ein Tag offen", "One earlier day is still open") : t(`Von früher sind noch ${old.length} Tage offen`, `${old.length} earlier days are still open`)}</p><p class="says">{t(`Der älteste ist ${sayDay(old[0]!.day)}.`, `The oldest is ${sayDay(old[0]!.day)}.`)}</p></div>
+      <div><p class="t-title">{old.length === 1 ? t("Von früher ist noch ein Tag offen", "One earlier day is still open") : t(`Von früher sind noch ${old.length} Tage offen`, `${old.length} earlier days are still open`)}</p><p class="says">{old.length === 1 ? t(`Es ist der ${longDay(old[0]!.day)}.`, `It is ${longDay(old[0]!.day)}.`) : t(`Der älteste ist der ${longDay(old[0]!.day)}.`, `The oldest is ${longDay(old[0]!.day)}.`)}</p></div>
       <div class="acts"><a class="b l" href={link(monday(old[0]!.day))}>{t("Ansehen", "Have a look")}</a></div>
     </section>
   {/if}
@@ -79,7 +79,7 @@
     <section class="card" class:need={left.length > 0}>
       {#if left.length}
         <div class="yes">
-          <div><p class="t-title">{left.length === 1 ? t("Ein Tag braucht noch dein Ja", "One day still needs your yes") : t(`${left.length} Tage brauchen noch dein Ja`, `${left.length} days still need your yes`)}</p><p class="says">{t("Ich habe sie so ausgefüllt, wie die Tage sonst sind.", "I filled them in the way the days usually are.")}</p></div>
+          <div><p class="t-title">{left.length === 1 ? t("Ein Tag braucht noch dein Ja", "One day still needs your yes") : t(`${left.length} Tage brauchen noch dein Ja`, `${left.length} days still need your yes`)}</p><p class="says">{left.length === 1 ? t("Ich habe ihn so ausgefüllt, wie der Tag sonst ist.", "I filled it in the way that day usually is.") : t("Ich habe sie so ausgefüllt, wie die Tage sonst sind.", "I filled them in the way the days usually are.")}</p></div>
           <button class="b p l" disabled={doing.now} onclick={() => confirm(left[0]!.day, left.at(-1)!.day)}><Icon name="check" size={14} />{t("Stimmt so", "That is right")}</button>
         </div>
       {/if}

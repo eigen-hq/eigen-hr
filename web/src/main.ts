@@ -1,4 +1,4 @@
-import "@cell/app";
+import "@cell/app/tone";
 import "@cell/ui/theme";
 import "@cell/ui/tokens.css";
 import "@cell/ui/base.css";

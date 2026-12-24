@@ -34,7 +34,7 @@
     min-width: 0;
   }
   .ticks {
-    margin-bottom: 22px;
+    margin-bottom: 26px;
   }
   i {
     position: absolute;
