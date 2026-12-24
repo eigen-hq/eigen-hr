@@ -3,7 +3,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import { at, data, Doing, t, tell, type Me } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
-  import { api } from "../api.ts";
+  import { api, type Absence } from "../api.ts";
   import Beads from "../parts/Beads.svelte";
   import LeaveSheet from "../parts/LeaveSheet.svelte";
   import SickSheet from "../parts/SickSheet.svelte";
@@ -18,7 +18,9 @@
   const y = $derived(leave.value);
   const today = iso(new Date());
   const all = $derived(file.value?.absences ?? []);
-  const next = $derived(all.filter((a) => (a.state === "yes" || a.state === "asked") && (a.last || today) >= today).sort((a, b) => a.first.localeCompare(b.first)));
+  // A no stays in sight, with its reason, until the person has asked for something else.
+  const open = (a: Absence) => a.state === "no" && a.first > today && !all.some((b) => b.asked > a.decided!);
+  const next = $derived(all.filter((a) => ((a.state === "yes" || a.state === "asked") && (a.last || today) >= today) || open(a)).sort((a, b) => a.first.localeCompare(b.first)));
   const past = $derived(all.filter((a) => !next.includes(a) && a.state !== "gone" && a.first.slice(0, 4) === String(year)));
   let sheet = $state<"leave" | "sick">(), from = $state(""), to = $state("");
   const doing = new Doing();
@@ -56,9 +58,11 @@
           <div class="a">
             <div>
               <b>{kind(a.kind)}</b> <span class="t2">{a.last ? span(a.first, a.last) : t(`seit ${longDay(a.first)}`, `since ${longDay(a.first)}`)}{a.days ? `, ${days(a.days)}` : ""}</span>
-              {#if a.state === "asked"}<p class="says small">{t("Wartet auf eine Antwort.", "Waiting for an answer.")} {(a.waits ?? []).map(snag).join(" ")}</p>{/if}
+              {#if a.state === "asked"}<p class="says small">{t("Wartet auf eine Antwort.", "Waiting for an answer.")} {(a.waits ?? []).map(snag).join(" ")}</p>
+              {:else if a.state === "no"}<p class="says small">{t("Das geht leider nicht.", "Sadly this does not work.")} {a.answer ?? ""}</p>{/if}
             </div>
-            {#if a.kind !== "sick"}<button class="b" disabled={doing.now} onclick={() => drop(a.id)}>{a.state === "asked" ? t("Zurückziehen", "Withdraw") : t("Doch nicht", "Cancel it")}</button>{/if}
+            {#if a.state === "no"}<button class="b" onclick={() => ((from = to = ""), (sheet = "leave"))}>{t("Andere Tage", "Other days")}</button>
+            {:else if a.kind !== "sick"}<button class="b" disabled={doing.now} onclick={() => drop(a.id)}>{a.state === "asked" ? t("Zurückziehen", "Withdraw") : t("Doch nicht", "Cancel it")}</button>{/if}
           </div>
         {:else}<p class="mute">{t("Noch nichts geplant. Pausen tun gut, such dir etwas aus.", "Nothing planned yet. Breaks do you good, pick something.")}</p>{/each}
       </section>
