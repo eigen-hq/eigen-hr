@@ -466,13 +466,13 @@ func (d *Do) waitSteps() ([]Wait, error) {
 		switch s.Plan + "/" + s.Key {
 		case "in/contract":
 			w.Do = &Act{Op: "draftContract", Label: Text{"Entwurf ansehen", "See the draft"}, In: map[string]any{"person": p.ID}}
-			w.Other, w.Due = []Act{done}, p.Start // sending it may wait, having it may not
-			c, sent, err := one(d, scanPaper, `SELECT `+paperCols+` FROM papers WHERE person = ? AND kind = 'contract' AND state = 'sent' ORDER BY sent DESC LIMIT 1`, p.ID)
+			w.Other, w.Due = []Act{done}, d.stands(s, p).Due
+			c, sent, err := d.lies(p.ID)
 			if err != nil {
 				return nil, err
 			}
 			if sent {
-				// It lies with them now. It comes back only when nothing happens.
+				// It lies with them now, see asked. It comes back only when nothing happens.
 				at, _ := time.Parse(time.RFC3339, c.Sent)
 				if c.OnPaper || d.Now.Sub(at) < 3*24*time.Hour && d.today().Before(p.Start.Add(-2)) {
 					continue

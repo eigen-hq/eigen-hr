@@ -54,6 +54,9 @@ type SentTo struct {
 // on is the day a paper was written.
 func (p Paper) on() civil.Date { x, _ := civil.Parse(p.Made[:min(10, len(p.Made))]); return x }
 
+// sentOn is the day it went out.
+func (p Paper) sentOn() civil.Date { x, _ := civil.Parse(p.Sent[:min(10, len(p.Sent))]); return x }
+
 // sum is the fingerprint of a paper's words.
 func (p Paper) sum() string {
 	x := sha256.Sum256([]byte(p.Title + "\n" + p.Words + "\n" + p.File))

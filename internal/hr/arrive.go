@@ -19,6 +19,8 @@ func (d *Do) ahead(p Person, steps []Step, but string) (out []Text, err error) {
 			at = Text{}
 		case s.State == "late":
 			at = Text{" (überfällig seit " + short(s.Due).DE + ")", " (due since " + short(s.Due).EN + ")"}
+		case s.Key == "contract":
+			at = Text{" (muss am ersten Tag da sein)", " (has to be there on the first day)"}
 		case s.Due == p.Start:
 			at = Text{" (am ersten Tag)", " (on the first day)"}
 		}
@@ -64,6 +66,9 @@ func (d *Do) arrival(f *File) error {
 	who := map[string]Text{"people": {"Personalstelle", "who looks after people"}, "it": {"IT", "IT"}, "person": {name, name}, "lead": {first(d.Name(p.Lead)), first(d.Name(p.Lead))}}
 	var late []Text
 	for _, s := range f.Steps {
+		if s.State == "sent" {
+			out = also(out, Text{s.Title.DE + ", seit dem " + long(s.Since).DE + ".", s.Title.EN + ", since " + long(s.Since).EN + "."})
+		}
 		if s.Plan == "in" && s.State == "late" && !s.Yours && s.Who != "app" {
 			late = append(late, Text{s.Title.DE + " (" + who[s.Who].DE + ")", s.Title.EN + " (" + who[s.Who].EN + ")"})
 		}

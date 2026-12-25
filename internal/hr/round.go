@@ -364,6 +364,11 @@ func (r *round) steps() error {
 		if err != nil {
 			return err
 		}
+		if _, sent, err := r.lies(p.ID); err != nil {
+			return err
+		} else if sent && s.Key == "contract" {
+			continue // it lies with them already
+		}
 		var who []Person
 		switch {
 		case s.Who == "person":

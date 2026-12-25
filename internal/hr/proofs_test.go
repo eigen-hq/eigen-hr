@@ -220,7 +220,7 @@ func TestBriefings(t *testing.T) {
 		}
 	}
 	o.on("2027-01-15")
-	if says := must(o.as("lena").File(nele.Person.ID))(t).Says.DE; !strings.Contains(says, "Bei anderen überfällig: Vertrag schicken (Personalstelle), ") || !strings.Contains(says, "(überfällig seit 13.1.)") {
+	if says := must(o.as("lena").File(nele.Person.ID))(t).Says.DE; !strings.Contains(says, "Bei anderen überfällig: ") || !strings.Contains(says, "(überfällig seit 13.1.)") {
 		t.Error(says)
 	}
 	o.on("2027-01-13")

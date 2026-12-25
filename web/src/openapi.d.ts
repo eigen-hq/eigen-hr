@@ -5339,8 +5339,10 @@ export interface operations {
                         plan: string;
                         key?: string;
                         title: string;
-                        /** @description done, open, or late: its day has passed */
+                        /** @description done, open, late: its day has passed, or sent: the contract lies with them since that day and waits for their yes */
                         state: string;
+                        /** @description the day the contract went to them */
+                        since?: string;
                         /** @description the asker does it */
                         yours?: boolean;
                         who: string;
@@ -9363,8 +9365,10 @@ export interface operations {
                             plan: string;
                             key?: string;
                             title: string;
-                            /** @description done, open, or late: its day has passed */
+                            /** @description done, open, late: its day has passed, or sent: the contract lies with them since that day and waits for their yes */
                             state: string;
+                            /** @description the day the contract went to them */
+                            since?: string;
                             /** @description the asker does it */
                             yours?: boolean;
                             who: string;
@@ -12194,8 +12198,10 @@ export interface operations {
                             plan: string;
                             key?: string;
                             title: string;
-                            /** @description done, open, or late: its day has passed */
+                            /** @description done, open, late: its day has passed, or sent: the contract lies with them since that day and waits for their yes */
                             state: string;
+                            /** @description the day the contract went to them */
+                            since?: string;
                             /** @description the asker does it */
                             yours?: boolean;
                             who: string;
@@ -13386,7 +13392,7 @@ export interface operations {
                         }[];
                         /** @description what they wait for from others, nothing to do about it: say it when they ask whether something arrived or where it stands */
                         asked: {
-                            /** @description leave, back (days of a leave somebody gives back), wish (other hours, parental leave, care), question, confirmation, talk, shift (one to give away, to swap or to take) or job */
+                            /** @description leave, back (days of a leave somebody gives back), wish (other hours, parental leave, care), question, confirmation, talk, shift (one to give away, to swap or to take), job or paper (a contract or a change that lies with somebody for their yes) */
                             kind: string;
                             id: string;
                             title: string;
@@ -14193,8 +14199,10 @@ export interface operations {
                             plan: string;
                             key?: string;
                             title: string;
-                            /** @description done, open, or late: its day has passed */
+                            /** @description done, open, late: its day has passed, or sent: the contract lies with them since that day and waits for their yes */
                             state: string;
+                            /** @description the day the contract went to them */
+                            since?: string;
                             /** @description the asker does it */
                             yours?: boolean;
                             who: string;
@@ -14469,8 +14477,10 @@ export interface operations {
                             plan: string;
                             key?: string;
                             title: string;
-                            /** @description done, open, or late: its day has passed */
+                            /** @description done, open, late: its day has passed, or sent: the contract lies with them since that day and waits for their yes */
                             state: string;
+                            /** @description the day the contract went to them */
+                            since?: string;
                             /** @description the asker does it */
                             yours?: boolean;
                             who: string;
@@ -23628,8 +23638,10 @@ export interface operations {
                         plan: string;
                         key?: string;
                         title: string;
-                        /** @description done, open, or late: its day has passed */
+                        /** @description done, open, late: its day has passed, or sent: the contract lies with them since that day and waits for their yes */
                         state: string;
+                        /** @description the day the contract went to them */
+                        since?: string;
                         /** @description the asker does it */
                         yours?: boolean;
                         who: string;

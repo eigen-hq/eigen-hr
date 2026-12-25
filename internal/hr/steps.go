@@ -14,7 +14,8 @@ type Step struct {
 	Plan   string     `json:"plan"` // in, out
 	Key    string     `json:"key,omitempty"`
 	Title  Text       `json:"title"`
-	State  string     `json:"state" jsonschema:"done, open, or late: its day has passed"`
+	State  string     `json:"state" jsonschema:"done, open, late: its day has passed, or sent: the contract lies with them since that day and waits for their yes"`
+	Since  civil.Date `json:"since,omitzero" jsonschema:"the day the contract went to them"`
 	Yours  bool       `json:"yours,omitempty" jsonschema:"the asker does it"`
 	Who    string     `json:"who"` // app: does itself; people, lead, person, it
 	Due    civil.Date `json:"due,omitzero"`
@@ -37,14 +38,41 @@ func scanStep(r scanner) (s Step, err error) {
 
 func (d *Do) stepsOf(p Person) ([]Step, error) {
 	l, err := list(d, scanStep, `SELECT `+stepCols+` FROM steps WHERE person = ? ORDER BY plan = 'in', pos`, p.ID)
-	for i := range l {
-		l[i] = d.stands(l[i], p)
+	if err != nil {
+		return nil, err
 	}
-	return l, err
+	for i := range l {
+		if l[i] = d.stands(l[i], p); l[i].Key != "contract" || l[i].Done != "" {
+			continue
+		}
+		c, sent, err := d.lies(p.ID)
+		if err != nil {
+			return nil, err
+		}
+		if !sent {
+			continue
+		}
+		if l[i].Since = c.sentOn(); p.ID == d.By.ID { // now it is theirs to do
+			if l[i].Yours, l[i].Title = true, (Text{"Vertrag lesen und zustimmen", "Read the contract and agree"}); c.OnPaper {
+				l[i].Title = Text{"Vertrag auf Papier unterschreiben", "Sign the contract on paper"}
+			}
+			continue
+		}
+		l[i].State, l[i].Yours, l[i].Title = "sent", false, Text{"Der Vertrag liegt bei " + first(p.Name), "The contract is with " + first(p.Name)}
+	}
+	return l, nil
+}
+
+// lies is the contract that went to somebody and that they have not answered yet.
+func (d *Do) lies(person string) (Paper, bool, error) {
+	return one(d, scanPaper, `SELECT `+paperCols+` FROM papers WHERE person = ? AND kind = 'contract' AND state = 'sent' ORDER BY sent DESC LIMIT 1`, person)
 }
 
 // stands says how far a step is, and whether it is the asker's.
 func (d *Do) stands(s Step, p Person) Step {
+	if s.Plan+"/"+s.Key == "in/contract" {
+		s.Due = p.Start // sending it may wait from the day it comes up, having it may not
+	}
 	switch {
 	case s.Done != "":
 		s.State = "done"

@@ -51,14 +51,39 @@ func TestContract(t *testing.T) {
 	if w := step(); w.Do == nil || w.Do.Op != "draftContract" {
 		t.Errorf("nobody says that the contract has to go out: %+v", w)
 	}
+	// Whoever sends it late is late from the first day on, wherever one looks.
+	of := func(d *Do) (s Step, says string) {
+		f := must(d.File(f.Person.ID))(t)
+		return f.Steps[slices.IndexFunc(f.Steps, func(s Step) bool { return s.Key == "contract" })], f.Says.DE
+	}
+	if s, says := of(hr); s.State != "open" || s.Due != day("2027-02-01") || step().Due != s.Due || !strings.Contains(says, "Vertrag schicken (muss am ersten Tag da sein)") {
+		t.Errorf("%+v, due %s in the list, %s", s, step().Due, says)
+	}
 	must(hr.SendPaper(c.ID))(t)
 	if w := step(); w.Do != nil {
 		t.Errorf("it lies with her now and waits for HR all the same: %+v", w)
+	}
+	if s, says := of(hr); s.State != "sent" || s.Yours || s.Since != hr.today() || strings.Contains(says, "Vertrag schicken") || !strings.Contains(says, "Der Vertrag liegt bei Nele, seit dem 13. Januar 2027.") {
+		t.Errorf("the file does not say with whom it lies: %+v, %s", s, says)
+	}
+	if l := must(hr.asked())(t); len(l) != 1 || l[0].Kind != "paper" || l[0].Who != "Nele Neu" || l[0].Since != hr.today() || l[0].Page != "/papers/"+c.ID {
+		t.Errorf("nobody says that it waits for her: %+v", l)
+	}
+	if l := must(o.as("lena").asked())(t); len(l) != 0 {
+		t.Errorf("her lead reads of it: %+v", l)
+	}
+	nele := o.as("rita")
+	nele.By = Actor{ID: f.Person.ID}
+	if s, says := of(nele); !s.Yours || !strings.Contains(says, "Von dir fehlt noch: Vertrag lesen und zustimmen") {
+		t.Errorf("she does not read that it waits for her: %+v, %s", s, says)
 	}
 	now := o.at
 	o.at = now.AddDate(0, 0, 4)
 	if w := step(); w.Do == nil || w.Do.Op != "sendPaper" || w.Page != "/papers/"+c.ID {
 		t.Errorf("four days later nobody says that she has not answered: %+v", w)
+	}
+	if l := must(o.as("rita").asked())(t); len(l) != 0 {
+		t.Errorf("it is said twice: %+v", l)
 	}
 	o.at = now
 	_, err = hr.AgreePaper(c.ID)
