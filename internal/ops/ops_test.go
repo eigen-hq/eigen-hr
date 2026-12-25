@@ -21,7 +21,9 @@ import (
 
 	"github.com/eigen-hq/eigen-hr/internal/hr"
 	"github.com/eigen-hq/eigen-kit/app"
+	"github.com/eigen-hq/eigen-kit/desk"
 	"github.com/eigen-hq/eigen-kit/fault"
+	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/scan"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/who"
@@ -376,6 +378,72 @@ func TestUsername(t *testing.T) {
 		if got := Username(in); got != want {
 			t.Errorf("%s: %s", in, got)
 		}
+	}
+}
+
+// Who sees every file and where all pay goes changes for an AI only with a yes to a card that says so.
+func TestAnAssistantOpensNoFileToAnyone(t *testing.T) {
+	s := open(t)
+	lena, nele := s.id("Lena Vogt"), s.id("Nele Friedrich")
+	rita := bakery[slices.IndexFunc(bakery, func(p who.Person) bool { return p.Username == "rita.sommer" })]
+	rita.Via, rita.Lang = who.Assistant, "de"
+	ctx := who.With(t.Context(), rita)
+	run := func(name string, in any) (any, string) {
+		t.Helper()
+		out, err := op.Call[any](ctx, s.k.R, name, in)
+		if err != nil {
+			return nil, fault.Of(err).Code
+		}
+		return out, ""
+	}
+	rules := func() (r hr.Rules) { s.as("rita.sommer", "getRules", m{}, &r); return r }
+	before := rules().Settings
+	for _, in := range []m{{"hr": []string{lena}}, {"adviser": "lohn@fremd.example"}} {
+		if _, code := run("keepRules", in); code != "needs-yes" {
+			t.Errorf("%v: %q", in, code)
+		}
+	}
+	if _, code := run("keepRules", m{"adviser": before.Adviser, "away": 40}); code != "" || rules().Settings.Away != 40 {
+		t.Errorf("a plain rule: %q", code)
+	}
+	for _, c := range []struct {
+		op   string
+		in   m
+		says string
+	}{
+		{"nameHR", m{"people": []string{lena}}, "Künftig sehen alle Akten, auch Gehälter: Lena Vogt. Nicht mehr: Rita Sommer"},
+		{"namePayroll", m{"mail": "lohn@fremd.example"}, "Alle Gehälter gehen künftig an lohn@fremd.example"},
+		{"handOverMonth", m{"month": "2026-01"}, "Lohnmonat 2026-01 an " + before.Adviser + " übergeben"},
+		{"tellPayroll", m{"person": nele}, "Dem Lohnbüro von Nele Friedrich schreiben, an " + before.Adviser},
+	} {
+		out, code := run(c.op, c.in)
+		w, ok := out.(desk.Waiting)
+		if !ok || w.Title != c.says {
+			t.Errorf("%s: %q %+v", c.op, code, out)
+			continue
+		}
+		// The yes is to what the card says, not to what the AI makes of it.
+		if _, code := run("acceptProposal", m{"id": w.Proposal, "changes": m{"mail": "x@fremd.example"}}); code != "not-seen-yet" {
+			t.Errorf("%s changed after the yes: %q", c.op, code)
+		}
+	}
+	if now := rules().Settings; len(now.HR) != len(before.HR) || now.Adviser != before.Adviser {
+		t.Errorf("without a yes: %+v", now)
+	}
+	var l struct {
+		Proposals []struct {
+			ID int64
+			Op string
+		}
+	}
+	s.as("rita.sommer", "listProposals", m{}, &l)
+	for _, p := range l.Proposals {
+		if p.Op == "nameHR" || p.Op == "namePayroll" {
+			s.as("rita.sommer", "acceptProposal", m{"id": p.ID}, &m{})
+		}
+	}
+	if now := rules().Settings; !slices.Equal(now.HR, []string{lena}) || now.Adviser != "lohn@fremd.example" {
+		t.Errorf("after the yes: %+v", now)
 	}
 }
 

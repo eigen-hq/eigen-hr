@@ -855,7 +855,7 @@ export interface paths {
         put?: never;
         /**
          * Changed the rules
-         * @description Changes the company's rules; only what is given changes. For who looks after people and for admins.
+         * @description Changes the company's rules; only what is given changes. For who looks after people and for admins. Who looks after people is named with nameHR, where the payroll goes with namePayroll.
          */
         post: operations["keepRules"];
         delete?: never;
@@ -1178,6 +1178,46 @@ export interface paths {
          * @description Brings an application to another stage: new, talk (with talkAt when it is set), offer, or no. Only a person decides that, above all a no: call it when they said so, never on your own judgement. The applicant learns nothing by it: write them with mailApplicant.
          */
         post: operations["moveApplicant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/nameHR": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Named who looks after people
+         * @description Names who looks after people: they see every file, pay included. The list replaces the one before (getRules). Only when the person asks for exactly that.
+         */
+        post: operations["nameHR"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/namePayroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Named where the payroll goes
+         * @description Sets the mail address of who runs the payroll: every month with all pay goes there. Only when the person named the address.
+         */
+        post: operations["namePayroll"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1657,7 +1697,7 @@ export interface operations {
                 "application/json": {
                     /** @description the proposal's number */
                     id: number;
-                    /** @description fields of its input the person changed, by name */
+                    /** @description fields of its input the person changed on the page, by name */
                     changes?: {
                         [key: string]: unknown;
                     };
@@ -6166,6 +6206,144 @@ export interface operations {
                         fair?: {
                             days: number;
                         };
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    nameHR: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description ids of everyone who looks after people from now on; nobody: the platform's admins do */
+                    people: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        settings: {
+                            company: string;
+                            street: string;
+                            town: string;
+                            /** @enum {string} */
+                            region: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
+                            hr: string[];
+                            leave: number;
+                            weekly: number;
+                            leaveAsk: boolean;
+                            away: number;
+                            lapse: string;
+                            doctorOn: number;
+                            lang: string;
+                            adviser: string;
+                            payroll: string;
+                            datev: {
+                                adviser: string;
+                                client: string;
+                                hours: string;
+                                extra: string;
+                                sunday: string;
+                                holiday: string;
+                                night: string;
+                            };
+                        };
+                        free: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            name: string;
+                            share: number;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    namePayroll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description mail address of who runs the payroll; empty: nobody */
+                    mail: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        settings: {
+                            company: string;
+                            street: string;
+                            town: string;
+                            /** @enum {string} */
+                            region: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
+                            hr: string[];
+                            leave: number;
+                            weekly: number;
+                            leaveAsk: boolean;
+                            away: number;
+                            lapse: string;
+                            doctorOn: number;
+                            lang: string;
+                            adviser: string;
+                            payroll: string;
+                            datev: {
+                                adviser: string;
+                                client: string;
+                                hours: string;
+                                extra: string;
+                                sunday: string;
+                                holiday: string;
+                                night: string;
+                            };
+                        };
+                        free: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            name: string;
+                            share: number;
+                        }[];
                     };
                 };
             };

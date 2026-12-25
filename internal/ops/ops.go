@@ -312,11 +312,20 @@ func (h *HR) people() {
 		DATEV    *datev       `json:"datev,omitempty"`
 	}
 	add(h, op.Op{Name: "keepRules", Kind: op.Write, Title: t("Regeln geändert", "Changed the rules"),
-		About: "Changes the company's rules; only what is given changes. For who looks after people and for admins."},
+		About: "Changes the company's rules; only what is given changes. For who looks after people and for admins. Who looks after people is named with nameHR, where the payroll goes with namePayroll."},
 		func(d *hr.Do, in rules) (hr.Rules, error) {
 			s, err := d.Settings()
 			if err != nil {
 				return hr.Rules{}, err
+			}
+			// Who sees every file, and where all pay is mailed: an AI changes neither without a yes on a card.
+			if v := who.From(d.Ctx).Via; v == who.Chat || v == who.Assistant || v == who.Auto {
+				if in.HR != nil && !slices.Equal(in.HR, s.HR) {
+					return hr.Rules{}, needsYes("nameHR", t("Diese Menschen sehen danach alle Akten, auch Gehälter.", "From then on these people see every file, pay included."))
+				}
+				if in.Adviser != nil && *in.Adviser != s.Adviser {
+					return hr.Rules{}, needsYes("namePayroll", t("An diese Adresse gehen danach alle Gehälter.", "From then on all pay goes to this address."))
+				}
 			}
 			set(&s.Company, in.Company)
 			set(&s.Street, in.Street)
@@ -343,6 +352,75 @@ func (h *HR) people() {
 			}
 			return d.Rules()
 		})
+	type named struct {
+		People []string `json:"people" jsonschema:"ids of everyone who looks after people from now on; nobody: the platform's admins do"`
+	}
+	add(h, op.Op{Name: "nameHR", Kind: op.Reach, Title: t("Festgelegt, wer sich um das Personal kümmert", "Named who looks after people"),
+		About: "Names who looks after people: they see every file, pay included. The list replaces the one before (getRules). Only when the person asks for exactly that."},
+		func(d *hr.Do, in named) (hr.Rules, error) {
+			for _, id := range in.People {
+				if d.Name(id) == "" {
+					return hr.Rules{}, fault.New(404, "no-such-person", "Diesen Menschen kenne ich nicht. | Es gibt keine Akte dazu. | Such ihn in der Liste.", "I do not know this person. | There is no file for them. | Look for them in the list.").Then("listStaff")
+				}
+			}
+			s, err := d.Settings()
+			if err != nil {
+				return hr.Rules{}, err
+			}
+			s.HR = append([]string{}, in.People...)
+			if _, err := d.KeepSettings(s); err != nil {
+				return hr.Rules{}, err
+			}
+			return d.Rules()
+		}, op.Card(func(ctx context.Context, in named) (string, string) {
+			// Who sees the files from then on, and who no longer does.
+			title, _ := Look(ctx, h, func(d *hr.Do) (words.T, error) {
+				s, err := d.Settings()
+				if err != nil {
+					return words.T{}, err
+				}
+				names := func(ids []string) words.T {
+					if len(ids) == 0 {
+						return t("die Admins der Plattform", "the platform's admins")
+					}
+					l := []string{}
+					for _, id := range ids {
+						l = append(l, cmp.Or(d.Name(id), id))
+					}
+					return t(strings.Join(l, ", "), strings.Join(l, ", "))
+				}
+				now := names(in.People)
+				out := t("Künftig sehen alle Akten, auch Gehälter: "+now.De, "From now on these see every file, pay included: "+now.En)
+				gone := slices.DeleteFunc(slices.Clone(s.HR), func(id string) bool { return slices.Contains(in.People, id) })
+				if len(gone) > 0 || len(s.HR) == 0 && len(in.People) > 0 {
+					l := names(gone)
+					out.De, out.En = out.De+". Nicht mehr: "+l.De, out.En+". No longer: "+l.En
+				}
+				return out, nil
+			})
+			return title.In(who.From(ctx).Lang), ""
+		}))
+	type adviser struct {
+		Mail string `json:"mail" jsonschema:"mail address of who runs the payroll; empty: nobody"`
+	}
+	add(h, op.Op{Name: "namePayroll", Kind: op.Reach, Title: t("Festgelegt, wohin die Löhne gehen", "Named where the payroll goes"),
+		About: "Sets the mail address of who runs the payroll: every month with all pay goes there. Only when the person named the address."},
+		func(d *hr.Do, in adviser) (hr.Rules, error) {
+			s, err := d.Settings()
+			if err != nil {
+				return hr.Rules{}, err
+			}
+			s.Adviser = strings.TrimSpace(in.Mail)
+			if _, err := d.KeepSettings(s); err != nil {
+				return hr.Rules{}, err
+			}
+			return d.Rules()
+		}, op.Card(func(ctx context.Context, in adviser) (string, string) {
+			if in.Mail == "" {
+				return t("Gehälter gehen an niemanden mehr", "Pay goes to nobody any more").In(who.From(ctx).Lang), ""
+			}
+			return t("Alle Gehälter gehen künftig an "+in.Mail, "All pay goes to "+in.Mail+" from now on").In(who.From(ctx).Lang), ""
+		}))
 	type free struct {
 		Day   civil.Date `json:"day"`
 		Name  string     `json:"name,omitempty" jsonschema:"such as Christmas Eve"`
@@ -700,7 +778,13 @@ func (h *HR) papers() {
 			if err != nil {
 				return "", ""
 			}
-			name, _ := Look(ctx, h, func(d *hr.Do) (string, error) { return d.Name(p.Person), nil })
+			name, _ := Look(ctx, h, func(d *hr.Do) (string, error) {
+				l, _, err := d.Lead(p.Person)
+				if err == nil && l.Sub == "" { // no account: it leaves the house
+					return l.Name + " (" + cmp.Or(l.OwnMail, l.Mail, "?") + ")", nil
+				}
+				return d.Name(p.Person), nil
+			})
 			return t(p.Title+" an "+name+" schicken", "Send "+p.Title+" to "+name).In(who.From(ctx).Lang), ref("paper", p.ID)
 		}))
 	add(h, op.Op{Name: "agreePaper", Kind: op.Write, Title: t("Zugestimmt", "Agreed"), Closed: "Einem Vertrag stimmt nur der Mensch selbst zu. Only the person agrees to a contract.", Lasting: "Mit dem Ja gilt der Vertrag. With the yes the contract holds.",
@@ -979,7 +1063,11 @@ func (h *HR) month() {
 			store.Note(d.Ctx, ref("month", m.First.String()[:7]), m.First.String()[:7])
 			return m, h.mailMonth(d, s, m, in.Note)
 		}, op.Card(func(ctx context.Context, in send) (string, string) {
-			return t("Lohnmonat "+in.Month+" übergeben", "Hand over the month "+in.Month).In(who.From(ctx).Lang), ref("month", in.Month)
+			title := t("Lohnmonat "+in.Month+" abschließen", "Close the month "+in.Month)
+			if to := h.adviser(ctx); to != "" {
+				title = t("Lohnmonat "+in.Month+" an "+to+" übergeben", "Hand over the month "+in.Month+" to "+to)
+			}
+			return title.In(who.From(ctx).Lang), ref("month", in.Month)
 		}))
 	type tell struct {
 		Person string `json:"person" jsonschema:"who starts or leaves"`
@@ -992,11 +1080,24 @@ func (h *HR) month() {
 			return h.tellPayroll(d, in.Person, in.Note)
 		}, op.Card(func(ctx context.Context, in tell) (string, string) {
 			name, _ := Look(ctx, h, func(d *hr.Do) (string, error) { return d.Name(in.Person), nil })
-			return t("Dem Lohnbüro von "+name+" schreiben", "Write to the payroll office about "+name).In(who.From(ctx).Lang), ref("person", in.Person)
+			to := h.adviser(ctx)
+			return t("Dem Lohnbüro von "+name+" schreiben, an "+to, "Write to the payroll office about "+name+", at "+to).In(who.From(ctx).Lang), ref("person", in.Person)
 		}))
 	add(h, op.Op{Name: "takeMonthBack", Kind: op.Write, Title: t("Monat wieder geöffnet", "Opened a month again"),
 		About: "Opens a month again that was handed over by mistake. Tell who runs the payroll: what they were sent, they have."},
 		func(d *hr.Do, in month) (hr.Month, error) { return d.TakeBack(first(in.Month)) })
+}
+
+// adviser is where pay is mailed: a card about it names the address.
+func (h *HR) adviser(ctx context.Context) string {
+	to, _ := Look(ctx, h, func(d *hr.Do) (string, error) { s, err := d.Settings(); return s.Adviser, err })
+	return to
+}
+
+// needsYes sends an AI to the operation that lays a card down.
+func needsYes(name string, why words.T) error {
+	return fault.New(403, "needs-yes", "Das braucht ein Ja auf einer Karte. | "+why.De+" | Ich lege die Karte hin.",
+		"This needs a yes on a card. | "+why.En+" | Call "+name+": it lays that card down.").Then(name)
 }
 
 // byPerson refuses the agent working by itself where a person has to have

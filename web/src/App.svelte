@@ -42,6 +42,8 @@
     sendPaper: { ...plain, yes: { de: "Schicken", en: "Send" }, did: { de: "Ist unterwegs.", en: "On its way." } },
     openJob: { ...plain, yes: { de: "Veröffentlichen", en: "Publish" }, did: { de: "Die Stelle ist online.", en: "The job is online." } },
     mailApplicant: { card: MailCard, yes: { de: "Senden", en: "Send" }, did: { de: "Ist unterwegs.", en: "On its way." } },
+    nameHR: { ...plain, yes: { de: "Ja, sie dürfen das", en: "Yes, they may" }, did: { de: "Gilt ab jetzt.", en: "Holds from now on." } },
+    namePayroll: { ...plain, yes: { de: "Ja, dorthin", en: "Yes, there" }, did: { de: "Gilt ab jetzt.", en: "Holds from now on." } },
     openAccount: { ...plain, yes: { de: "Anlegen und einladen", en: "Create and invite" } },
     closeAccount: { ...plain, yes: { de: "Schließen", en: "Close it" } },
     handOverMonth: { ...plain, yes: { de: "Übergeben", en: "Hand over" }, did: { de: "Der Monat ist beim Lohn.", en: "The month is with the payroll." } },
