@@ -54,7 +54,7 @@ func TestWorkedOnLeave(t *testing.T) {
 	if len(w) != 1 || w[0].Title.DE != "tom hat am 8.2. im Urlaub gearbeitet. Den Tag zurückgeben?" || w[0].Do.In["first"] != day("2027-02-08") {
 		t.Fatalf("Lena's question: %+v", w)
 	}
-	if _, err := o.as("ali").CancelAbsence(Back{ID: off.ID, First: day("2027-02-08")}); code(err) != "binding" {
+	if _, err := o.as("ali").CancelAbsence(Back{ID: off.ID, First: day("2027-02-08")}); code(err) != "not-yours" {
 		t.Errorf("a colleague gives it back: %v", err)
 	}
 	must(lena.CancelAbsence(Back{ID: w[0].Do.In["id"].(string), First: day("2027-02-08")}))(t)

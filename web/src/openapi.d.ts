@@ -284,6 +284,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/askForDaysBack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for days off back
+         * @description Asks somebody whether they give days of an agreed leave back, for who leads them. The leave holds unless they say yes themselves: say so.
+         */
+        post: operations["askForDaysBack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/askForOneOnOne": {
         parameters: {
             query?: never;
@@ -755,7 +775,7 @@ export interface paths {
         put?: never;
         /**
          * Decide on time off
-         * @description Says yes or no to a request for time off, for who leads the person. Only when they said which.
+         * @description Says yes or no to a request for time off, for who leads the person. Only when they said which. Before that say the note and what it leaves behind (why in getToday, behind), and that a yes holds: afterwards one can only ask for days back (askForDaysBack).
          */
         post: operations["decideLeave"];
         delete?: never;
@@ -5370,6 +5390,16 @@ export interface operations {
                             answerBy?: string;
                             silence?: boolean;
                         };
+                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                        behind?: string[];
+                        wanted?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last: string;
+                            why: string;
+                            by: string;
+                        };
                     };
                 };
             };
@@ -5691,6 +5721,97 @@ export interface operations {
             };
         };
     };
+    askForDaysBack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the time off's id */
+                    id: string;
+                    /** @description the first day needed; left out: all that is still to come */
+                    first?: string;
+                    /** @description the last day needed; left out with first: only that day */
+                    last?: string;
+                    /** @description why they are needed, a sentence the person reads */
+                    why: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        kind: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        first: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        last?: string;
+                        half?: boolean;
+                        state: string;
+                        note?: string;
+                        asked: string;
+                        waits?: {
+                            code: string;
+                            left?: number;
+                            lack?: number;
+                            who?: string[];
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day?: string;
+                            says?: string;
+                        }[];
+                        decided?: string;
+                        decidedBy?: string;
+                        decider?: string;
+                        answer?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        doctorTo?: string;
+                        closing?: string;
+                        part?: string;
+                        occasion?: string;
+                        days: number;
+                        answers?: string;
+                        course?: {
+                            title?: string;
+                            file?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            answerBy?: string;
+                            silence?: boolean;
+                        };
+                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                        behind?: string[];
+                        wanted?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last: string;
+                            why: string;
+                            by: string;
+                        };
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     askForOneOnOne: {
         parameters: {
             query?: never;
@@ -5984,6 +6105,16 @@ export interface operations {
                             answerBy?: string;
                             silence?: boolean;
                         };
+                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                        behind?: string[];
+                        wanted?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last: string;
+                            why: string;
+                            by: string;
+                        };
                     };
                 };
             };
@@ -6104,6 +6235,16 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             answerBy?: string;
                             silence?: boolean;
+                        };
+                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                        behind?: string[];
+                        wanted?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last: string;
+                            why: string;
+                            by: string;
                         };
                     };
                 };
@@ -6371,6 +6512,16 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             answerBy?: string;
                             silence?: boolean;
+                        };
+                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                        behind?: string[];
+                        wanted?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last: string;
+                            why: string;
+                            by: string;
                         };
                         year: {
                             year: number;
@@ -7553,6 +7704,16 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             answerBy?: string;
                             silence?: boolean;
+                        };
+                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                        behind?: string[];
+                        wanted?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last: string;
+                            why: string;
+                            by: string;
                         };
                     };
                 };
@@ -8738,6 +8899,16 @@ export interface operations {
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 answerBy?: string;
                                 silence?: boolean;
+                            };
+                            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                            behind?: string[];
+                            wanted?: {
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                first: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                last: string;
+                                why: string;
+                                by: string;
                             };
                         }[];
                         papers: {
@@ -11348,6 +11519,16 @@ export interface operations {
                                 answerBy?: string;
                                 silence?: boolean;
                             };
+                            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                            behind?: string[];
+                            wanted?: {
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                first: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                last: string;
+                                why: string;
+                                by: string;
+                            };
                         }[];
                         papers: {
                             id: string;
@@ -12344,6 +12525,16 @@ export interface operations {
                                 answerBy?: string;
                                 silence?: boolean;
                             };
+                            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                            behind?: string[];
+                            wanted?: {
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                first: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                last: string;
+                                why: string;
+                                by: string;
+                            };
                             /** @description a day, such as 2026-12-24; empty: none */
                             doctorBy?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -12401,6 +12592,16 @@ export interface operations {
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 answerBy?: string;
                                 silence?: boolean;
+                            };
+                            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                            behind?: string[];
+                            wanted?: {
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                first: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                last: string;
+                                why: string;
+                                by: string;
                             };
                         };
                         waits: {
@@ -13088,6 +13289,16 @@ export interface operations {
                                 answerBy?: string;
                                 silence?: boolean;
                             };
+                            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                            behind?: string[];
+                            wanted?: {
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                first: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                last: string;
+                                why: string;
+                                by: string;
+                            };
                         }[];
                         papers: {
                             id: string;
@@ -13337,6 +13548,16 @@ export interface operations {
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 answerBy?: string;
                                 silence?: boolean;
+                            };
+                            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                            behind?: string[];
+                            wanted?: {
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                first: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                last: string;
+                                why: string;
+                                by: string;
                             };
                         }[];
                         papers: {
@@ -16744,6 +16965,8 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             to: string;
                         }[];
+                        /** @description what it means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                        behind?: string[];
                         gives?: number;
                         answers?: string;
                         study?: {
@@ -19568,6 +19791,16 @@ export interface operations {
                             answerBy?: string;
                             silence?: boolean;
                         };
+                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                        behind?: string[];
+                        wanted?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last: string;
+                            why: string;
+                            by: string;
+                        };
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorBy?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
@@ -20190,6 +20423,16 @@ export interface operations {
                             answerBy?: string;
                             silence?: boolean;
                         };
+                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                        behind?: string[];
+                        wanted?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last: string;
+                            why: string;
+                            by: string;
+                        };
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorBy?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
@@ -20510,6 +20753,16 @@ export interface operations {
                             answerBy?: string;
                             silence?: boolean;
                         };
+                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                        behind?: string[];
+                        wanted?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last: string;
+                            why: string;
+                            by: string;
+                        };
                     };
                 };
             };
@@ -20588,6 +20841,16 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             answerBy?: string;
                             silence?: boolean;
+                        };
+                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                        behind?: string[];
+                        wanted?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last: string;
+                            why: string;
+                            by: string;
                         };
                         year: {
                             year: number;

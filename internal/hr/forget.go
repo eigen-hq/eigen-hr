@@ -246,6 +246,9 @@ func (d *Do) Due() (Gone, error) {
 	if _, err := d.gone(&g, "later", `until < ?`, today); err != nil { // they name days people worked
 		return g, err
 	}
+	if err := d.exec(`UPDATE absences SET wanted = '' WHERE wanted <> '' AND last < ?`, today); err != nil { // asked and over
+		return g, err
+	}
 	_, err = d.gone(&g, "notes", `at < ? AND kind NOT IN ('return', 'leave-word')`, today.AddMonths(-14))
 	return g, err
 }

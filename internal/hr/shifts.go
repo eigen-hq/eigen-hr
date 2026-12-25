@@ -169,6 +169,9 @@ func (d *Do) crew(team string) (r *crew, err error) {
 		`SELECT `+absenceCols+` FROM absences WHERE state = 'yes' AND (last = '' OR last >= ?) AND person`+in, from, team); err != nil {
 		return r, err
 	}
+	if d.asIf != nil {
+		r.away[d.asIf.Person] = append(r.away[d.asIf.Person], *d.asIf)
+	}
 	if err := each(d, text, func(id string) { r.hushed[id] = true }, `SELECT id FROM absences WHERE `+hushed+` AND person`+in, today, team); err != nil {
 		return r, err
 	}

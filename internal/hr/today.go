@@ -181,7 +181,7 @@ func (d *Do) Today() (Today, error) {
 // Waits is what needs the asker, the most pressing first.
 func (d *Do) Waits() ([]Wait, error) {
 	out := []Wait{}
-	for _, f := range []func() ([]Wait, error){d.waitSetup, d.waitMails, d.waitSick, d.waitAccidents, d.waitShifts, d.waitClosing, d.waitLeave, d.waitWorked, d.waitWishes, d.waitFamily, d.waitPapers, d.waitPayslips, d.waitConfirmations, d.waitQuestions, d.waitSteps, d.waitApplicants, d.waitPINs, d.waitChanged, d.waitDays, d.waitPay, d.waitTerms, d.waitRaise, d.waitPeople, d.waitProofs, d.waitHours, d.waitTalks} {
+	for _, f := range []func() ([]Wait, error){d.waitSetup, d.waitMails, d.waitSick, d.waitAccidents, d.waitShifts, d.waitClosing, d.waitWanted, d.waitLeave, d.waitWorked, d.waitWishes, d.waitFamily, d.waitPapers, d.waitPayslips, d.waitConfirmations, d.waitQuestions, d.waitSteps, d.waitApplicants, d.waitPINs, d.waitChanged, d.waitDays, d.waitPay, d.waitTerms, d.waitRaise, d.waitPeople, d.waitProofs, d.waitHours, d.waitTalks} {
 		w, err := f()
 		if err != nil {
 			return out, err
@@ -255,8 +255,28 @@ func (d *Do) waitLeave() ([]Wait, error) {
 	return out, nil
 }
 
-// adviseLeave recommends an answer to a leave the rule left open.
+// adviseLeave recommends an answer to a leave the rule left open. The person's
+// own words come first, then what the time off means for the others, and that a
+// yes holds: nobody takes it back but the person.
 func (d *Do) adviseLeave(p Person, a Absence) (Wait, error) {
+	behind, opens, err := d.leaves(p, a)
+	if err != nil {
+		return Wait{}, err
+	}
+	w, err := d.recommend(p, a, opens)
+	if err != nil {
+		return w, err
+	}
+	if n := noStop(strings.TrimSpace(a.Note)); n != "" {
+		w.Why = Text{first(p.Name) + " schreibt: „" + n + "“. " + w.Why.DE, first(p.Name) + " writes: “" + n + "”. " + w.Why.EN}
+	}
+	for _, t := range append(behind, Text{"Eine Zusage gilt dann fest.", "A yes holds then."}) {
+		w.Why.DE, w.Why.EN = w.Why.DE+" "+t.DE, w.Why.EN+" "+t.EN
+	}
+	return w, nil
+}
+
+func (d *Do) recommend(p Person, a Absence, opens bool) (Wait, error) {
 	c, err := d.calendar(p)
 	if err != nil {
 		return Wait{}, err
@@ -340,7 +360,9 @@ func (d *Do) adviseLeave(p Person, a Absence) (Wait, error) {
 		return w, nil
 	}
 	w.Do, w.Other = &yes, []Act{no}
-	if _, ok := has("soon"); ok {
+	if opens {
+		w.Why = Text{"Die Tage sind da. Such am besten gleich, wer einspringt, dann geht es.", "The days are there. Best look right away for who can step in, then it works."}
+	} else if _, ok := has("soon"); ok {
 		w.Why = Text{"Das ist kurzfristig, aber die Tage sind da und das Team ist besetzt. Ich würde zusagen.", "It is short notice, but the days are there and enough of the team stays. I would say yes."}
 	} else if _, ok := has("ask"); ok {
 		w.Why = Text{"Das Team ist besetzt. Darüber entscheidet bei euch immer ein Mensch.", "Enough of the team stays. A person always decides on this here."}

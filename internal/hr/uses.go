@@ -20,7 +20,7 @@ var ForHR = strings.Fields(`
 
 // ForLeads is what who leads somebody does as well, or stands in for who does.
 var ForLeads = strings.Fields(`
-	addShift addStep answerBriefing askForCover closeClock decideLeave decideShift decideWish draftBriefing dropShift endBriefing findCover
+	addShift addStep answerBriefing askForCover askForDaysBack closeClock decideLeave decideShift decideWish draftBriefing dropShift endBriefing findCover
 	getNeed getProofs giveBriefing handOutThings holdBriefing keepNeed learnFromAccident moveShift newClockLink offerReturnTalk openClock
 	proposeOneOnOne publishPlan remindAbout rewritePlan suggestThings takeThingsBack`)
 

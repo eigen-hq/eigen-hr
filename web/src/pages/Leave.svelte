@@ -84,7 +84,8 @@
               {#if a.closing && a.state === "asked"}<p class="says small">{t("Dein Urlaub reicht dafür nicht. Unbezahlt ist es nur mit deinem Ja, sonst wird die Zeit bezahlt.", "Your leave does not cover this. It is only unpaid with your yes, otherwise the time is paid.")}</p>
               {:else if a.closing}<p class="says small">{t("Da habt ihr zu.", "You are closed then.")}</p>
               {:else if a.state === "asked"}<p class="says small">{a.answers ? t(`Wartet auf ${a.answers}.`, `Waiting for ${a.answers}.`) : t("Wartet auf eine Antwort.", "Waiting for an answer.")} {a.course ? (a.course.file ? by(a) : t("Die Anerkennung fehlt noch.", "The recognition is still missing.")) : (a.waits ?? []).map((s) => s.says).join(" ")}</p>
-              {:else if a.state === "no"}<p class="says small">{t("Das geht leider nicht.", "Sadly this does not work.")} {a.answer ?? ""}</p>{/if}
+              {:else if a.state === "no"}<p class="says small">{t("Das geht leider nicht.", "Sadly this does not work.")} {a.answer ?? ""}</p>
+              {:else if a.wanted}<p class="says small">{t(`Gefragt ist, ob du ${span(a.wanted.first, a.wanted.last)} doch arbeiten kannst.`, `You are asked whether you can work ${span(a.wanted.first, a.wanted.last)} after all.`)} <a class="lk" href="/?wait=back-{a.id}">{t("Antworten", "Answer")}</a></p>{/if}
             </div>
             {#if a.state === "asked" && a.course && !a.course.file}<button class="b" onclick={() => (paper = a.id)}>{t("Foto zeigen", "Show a photo")}</button>
             {:else if a.state === "no"}<button class="b" onclick={() => ((from = to = ""), (sheet = "leave"))}>{t("Andere Tage", "Other days")}</button>

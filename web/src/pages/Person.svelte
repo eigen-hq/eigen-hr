@@ -8,10 +8,11 @@
   import Log from "@cell/app/Log.svelte";
   import Menu, { type Item } from "@cell/app/Menu.svelte";
   import { openAccount, type Handover } from "../account.ts";
-  import { api, type Paper, type Step } from "../api.ts";
+  import { api, type Absence, type FreeDay, type Paper, type Step } from "../api.ts";
   import AccidentCard from "../parts/accident/AccidentCard.svelte";
   import AccidentSheet from "../parts/accident/AccidentSheet.svelte";
   import AccountSheet from "../parts/AccountSheet.svelte";
+  import BackSheet from "../parts/BackSheet.svelte";
   import Beads from "../parts/Beads.svelte";
   import EditSheet from "../parts/EditSheet.svelte";
   import Family, { type Sheets } from "../parts/family/Family.svelte";
@@ -96,6 +97,10 @@
     ...(hr && !mine && (gone || (f?.stage === "coming" && !p?.username && !f.papers.some((x) => x.kind === "contract" && x.state === "agreed"))) ? (["-", { label: gone ? t("Auf Wunsch löschen", "Delete on request") : t("Eintrag löschen", "Delete the entry"), bad: true, press: () => (sheet = "forget"), hint: gone ? t("Was weg darf und was noch bleiben muss", "What may go and what has to stay") : t("Wenn doch nichts daraus wird", "If nothing comes of it") }] as Item[]) : []),
   ]);
   let away = $state<Paper>();
+  /** Agreed time off holds: whoever needs somebody after all asks them. */
+  let wants = $state.raw<{ a: Absence; holidays: FreeDay[] }>();
+  const askable = (a: Absence) => !mine && a.state === "yes" && !a.closing && !a.wanted && !!a.last && daysTo(a.last) >= 0 && ["leave", "comp", "special", "unpaid", "training", "education"].includes(a.kind);
+  const wish = (a: Absence) => doing.do(async () => void (wants = { a, holidays: (await api.listAway({ from: a.first, to: a.last! })).holidays ?? [] }));
   const stateOf = (x: Paper) => (x.state === "agreed" ? (x.kind === "contract" || x.kind === "change" ? t("gilt", "holds") : "") : x.state === "sent" ? t("unterwegs", "sent") : t("Entwurf", "draft"));
   const since = $derived(p?.start ? (daysTo(p.start) > 0 ? t(`Fängt am ${longDay(p.start)} an`, `Starts on ${longDay(p.start)}`) : t(`Seit ${longDay(p.start)} hier`, `Here since ${longDay(p.start)}`)) : t("Noch ohne ersten Tag", "No first day yet"));
   const word = (k: string) => t(missing[k]?.de ?? k, missing[k]?.en ?? k);
@@ -196,7 +201,7 @@
           {#if f.leave.extra}<p class="says small open">{t(`${days(f.leave.extra)} davon gibt es wegen einer Schwerbehinderung.`, `${days(f.leave.extra)} of these are for a severe disability.`)}</p>{/if}
           {#if f.leave.unsure && !gone}<p class="says small open">{t("Was vor dieser App schon genommen war, hat noch niemand eingetragen.", "Nobody has entered yet what was taken before this app.")}</p>{#if hr}<div class="acts"><button class="b l" onclick={() => (sheet = "left")}>{t("Resturlaub eintragen", "Enter leave left")}</button></div>{/if}{/if}
           {#if f.absences.length}
-            <ul class="abs">{#each f.absences.slice(0, 5) as a (a.id)}<li><span>{#if a.course?.file}<a class="lk" href={fileURL(+a.course.file)} target="_blank" rel="noreferrer" title={t("Anerkennung ansehen", "See the recognition")}>{off(a)}</a>{:else}{off(a)}{/if}</span><span class="t2">{a.last ? span(a.first, a.last) : t(`seit ${longDay(a.first)}`, `since ${longDay(a.first)}`)}</span><small>{a.state === "asked" ? t("angefragt", "asked for") : a.state === "no" ? t("abgesagt", "turned down") : howLong(a)}</small></li>{/each}</ul>
+            <ul class="abs">{#each f.absences.slice(0, 5) as a (a.id)}<li><span>{#if a.course?.file}<a class="lk" href={fileURL(+a.course.file)} target="_blank" rel="noreferrer" title={t("Anerkennung ansehen", "See the recognition")}>{off(a)}</a>{:else}{off(a)}{/if}</span><span class="t2">{a.last ? span(a.first, a.last) : t(`seit ${longDay(a.first)}`, `since ${longDay(a.first)}`)}</span><small>{a.state === "asked" ? t("angefragt", "asked for") : a.state === "no" ? t("abgesagt", "turned down") : a.wanted ? t("gefragt", "asked") : howLong(a)}{#if askable(a)}<button class="b q round" title={t("Um Tage bitten", "Ask for days back")} aria-label={t(`${span(a.first, a.last)}: um Tage bitten`, `${span(a.first, a.last)}: ask for days back`)} disabled={doing.now} onclick={() => wish(a)}><Icon name="chat" size={14} /></button>{/if}</small></li>{/each}</ul>
           {/if}
         </section>
         {#if f.stage !== "left" && (hr || mine || p.lead === me.more.id)}<TalkCard {me} {id} />{/if}
@@ -232,6 +237,7 @@
 </div>
 
 {#if f && p}
+  {#if wants}<BackSheet {...wants} asks={first(p.name)} onclose={() => (wants = undefined)} ondone={file.again} />{/if}
   {#if away}<PaperGone paper={away} onclose={() => (away = undefined)} ondone={file.again} />{/if}
   {#if given}<AccountSheet a={given} step={account?.done ? undefined : account?.id} onclose={() => (given = undefined)} ondone={file.again} />{/if}
   {#if sheet === "edit" || sheet === "facts"}<EditSheet file={f} {hr} {mine} pay={sheet === "facts"} people={staff.value?.people ?? []} onclose={close} ondone={file.again} />

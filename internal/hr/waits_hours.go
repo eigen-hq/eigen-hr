@@ -231,12 +231,16 @@ func forgotWait(s Sheet) *Wait {
 }
 
 // PutOff lets something on the start page rest for four weeks. A day worked
-// during leave is answered with it: it stays leave.
+// during leave is answered with it, it stays leave, and so is the question for
+// days of a leave: the person keeps them.
 func (d *Do) PutOff(wait string) error {
 	if d.By.ID == "" {
 		return errNotYours
 	}
-	at, _, _ := strings.Cut(wait, "-")
+	at, id, _ := strings.Cut(wait, "-")
+	if at == "back" {
+		return d.keepsDays(id)
+	}
 	until := d.today().Add(28)
 	if at == "worked" {
 		l, err := d.waitWorked()

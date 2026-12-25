@@ -843,7 +843,7 @@ func (d *Do) TakeParental(k ParentalAsk) (ParentalLook, error) {
 		return out, err
 	}
 	for _, s := range out.Sections {
-		if err := d.clash(p.ID, s.Span, "parental", "maternity", "rest", "care"); err != nil {
+		if err := d.clash(p, s.Span, "parental", "maternity", "rest", "care"); err != nil {
 			return out, err
 		}
 	}
@@ -905,14 +905,14 @@ func (d *Do) parentalChanged(p Person) error {
 }
 
 // clash refuses days that are taken by something a right does not push aside.
-func (d *Do) clash(person string, s civil.Span, kinds ...string) error {
-	l, err := list(d, text, `SELECT kind FROM absences WHERE person = ? AND state = 'yes' AND kind <> 'sick' AND first <= ? AND (last = '' OR last >= ?)`, person, s.To, s.From)
+func (d *Do) clash(p Person, s civil.Span, kinds ...string) error {
+	l, err := list(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND state = 'yes' AND kind <> 'sick' AND first <= ? AND (last = '' OR last >= ?)`, p.ID, s.To, s.From)
 	if err != nil {
 		return err
 	}
-	for _, k := range l {
-		if len(kinds) == 0 || slices.Contains(kinds, k) {
-			return fault(409, "overlap", Text{"Da bist du schon weg.", "You are away then already."}, Text{"Für einen Teil dieser Tage steht hier schon etwas.", "Some of these days are taken already."}, Text{"Nimm den anderen Eintrag zurück oder wähle andere Tage.", "Take the other entry back or pick other days."}, "")
+	for _, a := range l {
+		if len(kinds) == 0 || slices.Contains(kinds, a.Kind) {
+			return d.taken(p, a)
 		}
 	}
 	return nil

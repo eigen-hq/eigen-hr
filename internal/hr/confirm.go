@@ -477,7 +477,7 @@ func signed(s Settings, by Person, day civil.Date, lang string) string {
 func (d *Do) openConfirmation(id string) (Confirmation, error) {
 	c, err := d.Confirmation(id)
 	if err == nil && c.Closed != "" {
-		err = fault(409, "closed", Text{"Das ist schon erledigt.", "This is done already."}, Text{"Beantwortet " + stretch(dayAt(c.Closed), civil.Date{}).DE + ".", "Answered " + stretch(dayAt(c.Closed), civil.Date{}).EN + "."}, Text{"Bitte bei Bedarf um eine neue.", "Ask for a new one if need be."}, "")
+		err = fault(409, "closed", Text{"Das ist schon erledigt.", "This is done already."}, Text{"Beantwortet " + noStop(stretch(dayAt(c.Closed), civil.Date{}).DE) + ".", "Answered " + stretch(dayAt(c.Closed), civil.Date{}).EN + "."}, Text{"Bitte bei Bedarf um eine neue.", "Ask for a new one if need be."}, "")
 	}
 	return c, err
 }

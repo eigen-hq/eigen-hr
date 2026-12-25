@@ -58,6 +58,7 @@ type Do struct {
 	Company string
 
 	answer map[string]string // who answers for a lead today, see answers
+	asIf   *Absence          // a time off the plan is worked out with, as if it were agreed on
 }
 
 func (d *Do) today() civil.Date {
