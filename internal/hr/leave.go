@@ -40,6 +40,8 @@ type Absence struct {
 	// Course is what an education leave is for.
 	Course *Course `json:"course,omitempty"`
 	// Behind is what somebody leaves behind with it, see behind.
+	// Says is what holds for a cure, once it is entered.
+	Says   []Text `json:"says,omitempty" jsonschema:"what holds from now on. Say it"`
 	Behind []Text `json:"behind,omitempty" jsonschema:"what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it"`
 	// Wanted: whoever leads them asks for days of it back.
 	Wanted *Wanted `json:"wanted,omitempty"`
@@ -83,7 +85,8 @@ var kinds = map[string]struct {
 	"parental":  {},
 	"maternity": {paid: false},
 	"care":      {},
-	"rest":      {}, // after a loss: nobody but the person and who looks after people reads more
+	"cure":      {asks: true, paid: true}, // with an insurer's approval, see goToCure
+	"rest":      {},                       // after a loss: nobody but the person and who looks after people reads more
 }
 
 const absenceCols = `id, person, kind, first, last, half, state, note, asked, why_wait, decided, decided_by, answer, doctor_to, cut_by, closing, part, occasion, wanted, same_as`
@@ -264,7 +267,7 @@ func (d *Do) leaveWithout(p Person, year int, sick, on civil.Date) (out LeaveYea
 	if err != nil {
 		return out, err
 	}
-	all, err := list(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND state IN ('yes', 'asked') AND kind IN ('leave', 'sick', 'maternity', 'parental') AND (kind <> 'sick' OR last = '' OR last >= ?) ORDER BY first`, p.ID, sick)
+	all, err := list(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND state IN ('yes', 'asked') AND kind IN ('leave', 'sick', 'cure', 'maternity', 'parental') AND (kind NOT IN ('sick', 'cure') OR last = '' OR last >= ?) ORDER BY first`, p.ID, sick)
 	if err != nil {
 		return out, err
 	}
@@ -379,7 +382,7 @@ func facts(year int, start, today civil.Date, all []Absence, told bool, lapse st
 		s := a.span(today)
 		switch {
 		case a.State != "yes" || s.To.Before(from):
-		case a.Kind == "sick":
+		case a.Kind == "sick" || a.Kind == "cure":
 			f.SickAtEnd = f.SickAtEnd || s.Has(civil.YearEnd(year))
 			if !s.From.After(at) {
 				at = civil.Max(at, s.To.Add(1))
@@ -396,7 +399,7 @@ func facts(year int, start, today civil.Date, all []Absence, told bool, lapse st
 // Ask is a wish for time off.
 type Ask struct {
 	Person string     `json:"person,omitempty" jsonschema:"whose time off; left out: the person asking"`
-	Kind   string     `json:"kind" jsonschema:"leave: holiday from the account; special: a wedding, a funeral, moving; unpaid; comp: overtime taken as time off; training: the company sends them; education: a course of their own that the state gives paid days for (Bildungszeit, Bildungsurlaub), costs no leave. For sickness use saySick, for a sick child sickChild, around a birth tellChild and takeParentalLeave, for a relative careForRelative"`
+	Kind   string     `json:"kind" jsonschema:"leave: holiday from the account; special: a wedding, a funeral, moving; unpaid; comp: overtime taken as time off; training: the company sends them; education: a course of their own that the state gives paid days for (Bildungszeit, Bildungsurlaub), costs no leave; cure: a stay for their health in a clinic (Kur, Reha), see approved. For sickness use saySick, for a sick child sickChild, around a birth tellChild and takeParentalLeave, for a relative careForRelative"`
 	First  civil.Date `json:"first" jsonschema:"the first day off"`
 	Last   civil.Date `json:"last,omitzero" jsonschema:"the last day off, left out for a single day"`
 	Half   bool       `json:"half,omitempty" jsonschema:"only half of that one day"`
@@ -404,6 +407,8 @@ type Ask struct {
 	Note   string     `json:"note,omitempty" jsonschema:"a word for who decides"`
 	// Occasion is private: who leads them does not see it.
 	Occasion string `json:"occasion,omitempty" jsonschema:"with special: what for, an id of the settings' list: wedding (their own), birth (of their child), death (of someone close), move, or one the company added. When it is on the list and short enough it is agreed on at once"`
+
+	Approved bool `json:"approved,omitempty" jsonschema:"with cure: they said that the health or pension insurer approved it, or a doctor ordered it for who is privately insured. Pay goes on then and no leave is spent. Never ask what it is for, and take no file of it"`
 
 	Course string `json:"course,omitempty" jsonschema:"with education: what the course is called"`
 	File   int64  `json:"file,omitempty" jsonschema:"with education: the uploaded paper that says the state recognizes the course, a photo is enough; it comes from who runs the course"`
@@ -442,8 +447,13 @@ func (d *Do) check(k Ask) (p Person, c calendar, err error) {
 	if op := family[k.Kind]; op != "" {
 		return p, c, fault(400, "family", Text{"Dafür gibt es einen eigenen Weg.", "There is a way of its own for this."}, Text{"Es ist ein Recht, und ich rechne gleich aus, was dazugehört.", "It is a right, and I work out at once what goes with it."}, Text{"Sag es mir dort.", "Tell me there."}, op)
 	}
+	if k.Kind == "cure" { // about somebody's health: not for who leads them
+		if _, err = d.theirs(p.ID); err != nil {
+			return
+		}
+	}
 	if kind, ok := kinds[k.Kind]; !ok || !kind.asks {
-		return p, c, bad("kind", Text{"Was für eine Zeit ist das?", "What kind of time off is it?"}, Text{"Davon hängt ab, ob es Urlaubstage kostet.", "It decides whether it costs days of leave."}, Text{"Sag zum Beispiel Urlaub, Sonderurlaub, unbezahlt oder Überstunden abbauen.", "Say leave, special leave, unpaid or time in lieu."})
+		return p, c, bad("kind", Text{"Was für eine Zeit ist das?", "What kind of time off is it?"}, Text{"Davon hängt ab, ob es Urlaubstage kostet.", "It decides whether it costs days of leave."}, Text{"Sag zum Beispiel Urlaub, Sonderurlaub, unbezahlt, Überstunden abbauen oder Kur.", "Say leave, special leave, unpaid, time in lieu or a cure."})
 	}
 	if k.Last.IsZero() {
 		k.Last = k.First
@@ -468,6 +478,9 @@ func (d *Do) check(k Ask) (p Person, c calendar, err error) {
 		return
 	}
 	for _, a := range over {
+		if k.Kind == "cure" && (a.Kind == "cure" || slices.Contains(timeOff, a.Kind)) {
+			continue // it is the same one, or gives way
+		}
 		if a.ID != k.again.ID && a.Kind != "sick" && a.Kind != k.along && !k.beside(a) {
 			return p, c, d.taken(p, a)
 		}
@@ -588,6 +601,15 @@ func (d *Do) look(p Person, c calendar, k Ask) (Look, error) {
 	}
 	if out.Days == 0 {
 		return out, d.freeAnyway(p)
+	}
+	if k.Kind == "cure" { // a right: nothing is weighed
+		l, err := d.cureSays(p, c, Absence{Person: p.ID, First: k.First, Last: k.Last}, k.Approved)
+		x := Text{}
+		for _, s := range l {
+			x = also(x, s)
+		}
+		out.Says = &x
+		return out, err
 	}
 	if k.Kind == "special" {
 		fits, err := d.fits(p, c, s, k)
@@ -734,6 +756,9 @@ func (d *Do) AskLeave(k Ask) (Absence, error) {
 	p, c, err := d.check(k)
 	if err != nil {
 		return Absence{}, err
+	}
+	if k.Kind == "cure" {
+		return d.goToCure(p, c, k)
 	}
 	a := Absence{ID: newID("a"), Person: p.ID, Kind: k.Kind, First: k.First, Last: k.Last, Half: k.Half && k.First == k.Last, Note: k.Note, Asked: d.stamp(), State: "asked"}
 	if a.Half && (k.Part == "morning" || k.Part == "afternoon") {
@@ -916,6 +941,9 @@ func (d *Do) CancelAbsence(b Back) (Absence, error) {
 	}
 	if err = d.cut(&a, back); err == nil && a.Closing == "" {
 		err = d.stillShut(a.Person, back)
+	}
+	if err == nil && a.Kind == "cure" && a.State == "off" {
+		err = d.roomBack(a.ID) // the leave that lay in it is there again
 	}
 	return a, err
 }

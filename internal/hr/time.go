@@ -219,7 +219,7 @@ func (d *Do) sheet(p Person, span civil.Span, events map[civil.Date][]dayplan.Ev
 		}
 		switch whole := full > 0 && x.Minutes >= full; {
 		case x.Confirmed == "" || full == 0 || x.Minutes == 0:
-		case lost(x.Away) && (!x.HalfAway || whole), whole && (x.Away == "child" || x.Away == "care"):
+		case lost(x.Away) && (!x.HalfAway || whole), whole && (x.Away == "child" || x.Away == "care" || x.Away == "cure"):
 			x.Findings = append(x.Findings, Finding{Finding: law.Finding{Code: onLeave, Day: day}})
 		case x.Away == "sick" && (whole || later):
 			// Some hours on the first day are of who went home then.

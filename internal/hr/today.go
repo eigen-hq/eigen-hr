@@ -93,7 +93,7 @@ func daysText(n float64) Text {
 
 var kindText = map[string]Text{
 	"leave": {"Urlaub", "leave"}, "special": {"Sonderurlaub", "special leave"}, "unpaid": {"unbezahlt frei", "unpaid time off"}, "comp": {"Überstunden abbauen", "time in lieu"},
-	"training": {"Fortbildung", "training"}, "education": {"Bildungszeit", "education leave"}, "parental": {"Elternzeit", "parental leave"}, "child": {"Kind krank", "a sick child"}, "maternity": {"Mutterschutz", "maternity leave"}, "care": {"Pflege", "care"}, "rest": {"zu Hause", "at home"}, "sick": {"krank", "sick"},
+	"training": {"Fortbildung", "training"}, "education": {"Bildungszeit", "education leave"}, "parental": {"Elternzeit", "parental leave"}, "child": {"Kind krank", "a sick child"}, "maternity": {"Mutterschutz", "maternity leave"}, "care": {"Pflege", "care"}, "cure": {"Kur oder Reha", "a cure or rehab"}, "rest": {"zu Hause", "at home"}, "sick": {"krank", "sick"},
 }
 
 // first is the name people call someone by.

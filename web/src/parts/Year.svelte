@@ -76,7 +76,7 @@
     background: var(--light);
     box-shadow: 0 0 12px -3px color-mix(in oklch, var(--g1) 60%, transparent);
   }
-  :is(.sick, .child, .care) {
+  :is(.sick, .child, .care, .cure) {
     background: color-mix(in oklch, var(--ink) 44%, transparent);
     box-shadow: none;
   }

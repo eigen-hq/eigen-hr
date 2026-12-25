@@ -57,6 +57,7 @@ export const kinds: Record<string, T> = {
   parental: { de: "Elternzeit", en: "Parental leave" },
   maternity: { de: "Mutterschutz", en: "Maternity leave" },
   care: { de: "Pflege", en: "Care for a relative" },
+  cure: { de: "Kur oder Reha", en: "Cure or rehab" },
   rest: { de: "Zu Hause", en: "At home" },
 };
 export const kind = (k?: string) => (k && kinds[k] ? kinds[k][lang] : t("Nicht da", "Away"));

@@ -25,7 +25,7 @@ func workedKey(person string, day civil.Date) string { return "worked-" + person
 
 // offOn is the time off that covers a day.
 func (d *Do) offOn(person string, day civil.Date) (Absence, bool, error) {
-	return one(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND state = 'yes' AND (kind IN `+spent+` OR kind IN ('child', 'care')) AND first <= ? AND last >= ?`, person, day, day)
+	return one(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND state = 'yes' AND (kind IN `+spent+` OR kind IN ('child', 'care', 'cure')) AND first <= ? AND last >= ?`, person, day, day)
 }
 
 // workedOn says that a day to give back is one the person worked on, and that

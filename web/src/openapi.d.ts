@@ -395,7 +395,7 @@ export interface paths {
         put?: never;
         /**
          * Ask for time off
-         * @description Asks for time off. A clear wish is agreed on at once (state yes); the rest waits for who leads the person (state asked), with the reasons in waits, a sentence each (says), and who decides in answers (without a name: whoever looks after people). Say which of the two it was, why it waits and for whom.
+         * @description Asks for time off. A clear wish is agreed on at once (state yes); the rest waits for who leads the person (state asked), with the reasons in waits, a sentence each (says), and who decides in answers (without a name: whoever looks after people). Say which of the two it was, why it waits and for whom. A cure or rehab (kind cure) is a right once it is approved: enter it at once; told again with other days it moves.
          */
         post: operations["askLeave"];
         delete?: never;
@@ -5581,6 +5581,8 @@ export interface operations {
                             answerBy?: string;
                             silence?: boolean;
                         };
+                        /** @description what holds from now on. Say it */
+                        says?: string[];
                         /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
                         behind?: string[];
                         wanted?: {
@@ -6024,6 +6026,8 @@ export interface operations {
                             answerBy?: string;
                             silence?: boolean;
                         };
+                        /** @description what holds from now on. Say it */
+                        says?: string[];
                         /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
                         behind?: string[];
                         wanted?: {
@@ -6278,7 +6282,7 @@ export interface operations {
                 "application/json": {
                     /** @description whose time off; left out: the person asking */
                     person?: string;
-                    /** @description leave: holiday from the account; special: a wedding, a funeral, moving; unpaid; comp: overtime taken as time off; training: the company sends them; education: a course of their own that the state gives paid days for (Bildungszeit, Bildungsurlaub), costs no leave. For sickness use saySick, for a sick child sickChild, around a birth tellChild and takeParentalLeave, for a relative careForRelative */
+                    /** @description leave: holiday from the account; special: a wedding, a funeral, moving; unpaid; comp: overtime taken as time off; training: the company sends them; education: a course of their own that the state gives paid days for (Bildungszeit, Bildungsurlaub), costs no leave; cure: a stay for their health in a clinic (Kur, Reha), see approved. For sickness use saySick, for a sick child sickChild, around a birth tellChild and takeParentalLeave, for a relative careForRelative */
                     kind: string;
                     /** @description the first day off */
                     first: string;
@@ -6292,6 +6296,8 @@ export interface operations {
                     note?: string;
                     /** @description with special: what for, an id of the settings' list: wedding (their own), birth (of their child), death (of someone close), move, or one the company added. When it is on the list and short enough it is agreed on at once */
                     occasion?: string;
+                    /** @description with cure: they said that the health or pension insurer approved it, or a doctor ordered it for who is privately insured. Pay goes on then and no leave is spent. Never ask what it is for, and take no file of it */
+                    approved?: boolean;
                     /** @description with education: what the course is called */
                     course?: string;
                     /** @description with education: the uploaded paper that says the state recognizes the course, a photo is enough; it comes from who runs the course */
@@ -6345,6 +6351,8 @@ export interface operations {
                             answerBy?: string;
                             silence?: boolean;
                         };
+                        /** @description what holds from now on. Say it */
+                        says?: string[];
                         /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
                         behind?: string[];
                         wanted?: {
@@ -6476,6 +6484,8 @@ export interface operations {
                             answerBy?: string;
                             silence?: boolean;
                         };
+                        /** @description what holds from now on. Say it */
+                        says?: string[];
                         /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
                         behind?: string[];
                         wanted?: {
@@ -6841,6 +6851,8 @@ export interface operations {
                                 answerBy?: string;
                                 silence?: boolean;
                             };
+                            /** @description what holds from now on. Say it */
+                            says?: string[];
                             /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
                             behind?: string[];
                             wanted?: {
@@ -8069,6 +8081,8 @@ export interface operations {
                             answerBy?: string;
                             silence?: boolean;
                         };
+                        /** @description what holds from now on. Say it */
+                        says?: string[];
                         /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
                         behind?: string[];
                         wanted?: {
@@ -9320,6 +9334,8 @@ export interface operations {
                                 answerBy?: string;
                                 silence?: boolean;
                             };
+                            /** @description what holds from now on. Say it */
+                            says?: string[];
                             /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
                             behind?: string[];
                             wanted?: {
@@ -12160,6 +12176,8 @@ export interface operations {
                                 answerBy?: string;
                                 silence?: boolean;
                             };
+                            /** @description what holds from now on. Say it */
+                            says?: string[];
                             /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
                             behind?: string[];
                             wanted?: {
@@ -13358,6 +13376,8 @@ export interface operations {
                                 answerBy?: string;
                                 silence?: boolean;
                             };
+                            /** @description what holds from now on. Say it */
+                            says?: string[];
                             /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
                             behind?: string[];
                             wanted?: {
@@ -14162,6 +14182,8 @@ export interface operations {
                                 answerBy?: string;
                                 silence?: boolean;
                             };
+                            /** @description what holds from now on. Say it */
+                            says?: string[];
                             /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
                             behind?: string[];
                             wanted?: {
@@ -14439,6 +14461,8 @@ export interface operations {
                                 answerBy?: string;
                                 silence?: boolean;
                             };
+                            /** @description what holds from now on. Say it */
+                            says?: string[];
                             /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
                             behind?: string[];
                             wanted?: {
@@ -18067,7 +18091,7 @@ export interface operations {
                 "application/json": {
                     /** @description whose time off; left out: the person asking */
                     person?: string;
-                    /** @description leave: holiday from the account; special: a wedding, a funeral, moving; unpaid; comp: overtime taken as time off; training: the company sends them; education: a course of their own that the state gives paid days for (Bildungszeit, Bildungsurlaub), costs no leave. For sickness use saySick, for a sick child sickChild, around a birth tellChild and takeParentalLeave, for a relative careForRelative */
+                    /** @description leave: holiday from the account; special: a wedding, a funeral, moving; unpaid; comp: overtime taken as time off; training: the company sends them; education: a course of their own that the state gives paid days for (Bildungszeit, Bildungsurlaub), costs no leave; cure: a stay for their health in a clinic (Kur, Reha), see approved. For sickness use saySick, for a sick child sickChild, around a birth tellChild and takeParentalLeave, for a relative careForRelative */
                     kind: string;
                     /** @description the first day off */
                     first: string;
@@ -18081,6 +18105,8 @@ export interface operations {
                     note?: string;
                     /** @description with special: what for, an id of the settings' list: wedding (their own), birth (of their child), death (of someone close), move, or one the company added. When it is on the list and short enough it is agreed on at once */
                     occasion?: string;
+                    /** @description with cure: they said that the health or pension insurer approved it, or a doctor ordered it for who is privately insured. Pay goes on then and no leave is spent. Never ask what it is for, and take no file of it */
+                    approved?: boolean;
                     /** @description with education: what the course is called */
                     course?: string;
                     /** @description with education: the uploaded paper that says the state recognizes the course, a photo is enough; it comes from who runs the course */
@@ -22136,6 +22162,8 @@ export interface operations {
                             answerBy?: string;
                             silence?: boolean;
                         };
+                        /** @description what holds from now on. Say it */
+                        says?: string[];
                         /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
                         behind?: string[];
                         wanted?: {
@@ -22309,6 +22337,8 @@ export interface operations {
                                 answerBy?: string;
                                 silence?: boolean;
                             };
+                            /** @description what holds from now on. Say it */
+                            says?: string[];
                             /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
                             behind?: string[];
                             wanted?: {

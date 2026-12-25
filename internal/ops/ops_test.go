@@ -282,9 +282,10 @@ func TestWhoSeesWhat(t *testing.T) {
 	// days are nobody's business but theirs and of who looks after people.
 	s.as("mia.novak", "keepSevereDisability", m{"since": "2020-01-01"}, &m{})
 	s.as("mia.novak", "askLeave", m{"kind": "special", "occasion": "death", "first": "2031-03-03"}, &m{})
+	s.as("mia.novak", "askLeave", m{"kind": "cure", "approved": true, "first": "2031-04-07", "last": "2031-04-25"}, &m{})
 	for user, sees := range map[string]bool{"mia.novak": true, "rita.sommer": true, "lena.vogt": false} {
 		_, body := s.as(user, "getPerson", m{"person": mia}, nil)
-		for _, word := range []string{`"severe"`, `"extra"`, `"death"`} {
+		for _, word := range []string{`"severe"`, `"extra"`, `"death"`, `"cure"`} {
 			if strings.Contains(body, word) != sees {
 				t.Errorf("%s reads %s: %v", user, word, !sees)
 			}
@@ -331,7 +332,7 @@ func TestWhoSeesWhat(t *testing.T) {
 	var kept struct{ Child struct{ Due string } }
 	s.as("rita.sommer", "getFamily", m{"person": mia}, &kept)
 	ali, due := s.id("Ali Demir"), kept.Child.Due
-	private := regexp.MustCompile(`"(kind|plan|key)":"(maternity|parental|child|care|rest|family|authority)"`)
+	private := regexp.MustCompile(`"(kind|plan|key)":"(maternity|parental|child|care|cure|rest|family|authority)"`)
 	for _, c := range []struct {
 		user, op string
 		in       m

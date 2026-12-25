@@ -33,7 +33,7 @@ type Row struct {
 
 // Away is one absence as the payroll wants it, day by day.
 type Away struct {
-	Kind string     `json:"kind"` // leave, sick, sick-unpaid, child-paid, child, care-paid, care, unpaid, parental, maternity
+	Kind string     `json:"kind"` // leave, sick, sick-unpaid, cure, cure-unpaid, child-paid, child, care-paid, care, unpaid, parental, maternity
 	From civil.Date `json:"from"`
 	To   civil.Date `json:"to"`
 	Half bool       `json:"half,omitempty"`
@@ -146,7 +146,7 @@ func (m Month) Table() []byte {
 	return []byte(b.String())
 }
 
-var kinds = map[string]string{"leave": "Urlaub", "sick": "Krank", "sick-unpaid": "Krank ohne Lohnfortzahlung", "child-paid": "Kind krank mit Lohnfortzahlung", "child": "Kind krank ohne Lohnfortzahlung", "care-paid": "Pflege mit Lohnfortzahlung", "care": "Pflege ohne Lohnfortzahlung", "unpaid": "Unbezahlt frei", "parental": "Elternzeit", "maternity": "Mutterschutz"}
+var kinds = map[string]string{"leave": "Urlaub", "sick": "Krank", "sick-unpaid": "Krank ohne Lohnfortzahlung", "cure": "Kur oder Reha mit Lohnfortzahlung", "cure-unpaid": "Kur oder Reha ohne Lohnfortzahlung", "child-paid": "Kind krank mit Lohnfortzahlung", "child": "Kind krank ohne Lohnfortzahlung", "care-paid": "Pflege mit Lohnfortzahlung", "care": "Pflege ohne Lohnfortzahlung", "unpaid": "Unbezahlt frei", "parental": "Elternzeit", "maternity": "Mutterschutz"}
 
 // wage is every amount of hours with its wage type.
 func (s Setup) wage(r Row) (out [][2]string) {
@@ -193,7 +193,7 @@ func (m Month) LODAS(s Setup) []byte {
 func (m Month) LuG(s Setup) []byte {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s;%s;%s\n", s.Adviser, s.Client, m.First.Time().Format("01/2006"))
-	keys := map[string]string{"leave": "U", "sick": "K", "sick-unpaid": "KO", "child": "KK", "unpaid": "UU"}
+	keys := map[string]string{"leave": "U", "sick": "K", "sick-unpaid": "KO", "cure": "K", "cure-unpaid": "KO", "child": "KK", "unpaid": "UU"}
 	month := civil.Span{From: m.First, To: m.First.MonthEnd()}
 	for _, r := range m.Rows {
 		for _, a := range r.Away {

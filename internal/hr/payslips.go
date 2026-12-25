@@ -215,7 +215,7 @@ func roundMoney(cents int64) Text {
 // unpaid says whether someone had days in a month that bring less pay or none.
 func (d *Do) unpaid(p Person, in civil.Span) (bool, error) {
 	row, _, _, err := d.monthOf(p, in)
-	return slices.ContainsFunc(row.Away, func(a payroll.Away) bool { return a.Kind != "leave" && a.Kind != "sick" }), err
+	return slices.ContainsFunc(row.Away, func(a payroll.Away) bool { return a.Kind != "leave" && a.Kind != "sick" && a.Kind != "cure" }), err
 }
 
 // Known are the people a payslip of a month can be for: here in it, or gone

@@ -70,7 +70,7 @@ func (c Child) absence() string { return "a" + strings.TrimPrefix(c.ID, "c") }
 
 // family are the kinds of absence whose reason nobody but the person and who
 // looks after people reads, and the operation that enters each.
-var family = map[string]string{"maternity": "tellChild", "parental": "takeParentalLeave", "child": "sickChild", "care": "careForRelative", "rest": ""}
+var family = map[string]string{"maternity": "tellChild", "parental": "takeParentalLeave", "child": "sickChild", "care": "careForRelative", "rest": "", "cure": ""}
 
 // hushed are absences nobody else may see ahead: the time around a birth
 // before who leads her was told. It takes today.
@@ -938,7 +938,7 @@ func (d *Do) TakeParental(k ParentalAsk) (ParentalLook, error) {
 		return out, err
 	}
 	for _, s := range out.Sections {
-		if err := d.clash(p, s.Span, "parental", "maternity", "rest", "care"); err != nil {
+		if err := d.clash(p, s.Span, "parental", "maternity", "rest", "care", "cure"); err != nil {
 			return out, err
 		}
 	}

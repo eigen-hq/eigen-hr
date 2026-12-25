@@ -91,7 +91,7 @@ func (d *Do) asBefore(p Person, a Absence, day civil.Date) (string, error) {
 // illBefore are the person's sicknesses of the year before one, and same all
 // earlier ones of the same illness. Who leads them hears nothing of that.
 func (d *Do) illBefore(p Person, a Absence) (before, same []civil.Span, err error) {
-	l, err := list(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND kind = 'sick' AND state = 'yes' AND last <> '' AND last < ? ORDER BY first`, p.ID, a.First)
+	l, err := list(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND kind IN ('sick', 'cure') AND state = 'yes' AND last <> '' AND last < ? ORDER BY first`, p.ID, a.First)
 	for _, x := range l {
 		switch s := (civil.Span{From: x.First, To: x.Last}); {
 		case a.sameAs != "" && (x.ID == a.sameAs || x.sameAs == a.sameAs) && (d.By.HR || p.ID == d.By.ID):

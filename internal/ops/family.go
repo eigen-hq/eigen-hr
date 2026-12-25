@@ -362,6 +362,27 @@ func (h *HR) tellAway(d *hr.Do, a hr.Absence) error {
 	})
 }
 
+// tellCure says to who leads them only that they are away, and to who looks
+// after people that there is an approval to be shown (section 9 (2) EntgFG).
+func (h *HR) tellCure(d *hr.Do, a hr.Absence) error {
+	at, key := d.Stretch(a.First, a.Last), "cure-"+a.ID+"-"+a.First.String()+"-"+a.Last.String()
+	p, _, err := d.Lead(a.Person)
+	if err != nil {
+		return err
+	}
+	name := hr.First(p.Name)
+	if err := h.toHR(d, key, "/people/"+p.ID, t("Vertraulich: Nachricht von "+name, "In confidence: a word from "+name),
+		t(p.Name+" ist "+at.DE+" zur Kur oder Reha. Sie ist bewilligt. Lass dir die Bewilligung zeigen, aufheben musst du sie nicht. Das Gehalt läuft wie bei einer Krankmeldung weiter, das Lohnbüro liest es mit dem Monat. Alle anderen sehen nur, dass "+name+" nicht da ist.",
+			p.Name+" goes to a cure or rehab "+at.EN+". It is approved. Have the approval shown to you, you do not have to keep it. Pay goes on as with a sick note, the payroll office reads it with the month. Everyone else only sees that "+name+" is away.")); err != nil {
+		return err
+	}
+	return h.toLead(d, p.ID, key+"-lead", "/team", func(p, _ hr.Person) words.T {
+		return t(name+" ist "+at.DE+" nicht da", name+" is away "+at.EN)
+	}, func(p, _ hr.Person) words.T {
+		return t(p.Name+" ist "+at.DE+" nicht da. Das steht fest, du musst nichts entscheiden. Schichten in der Zeit sind frei, du kannst sie neu besetzen.", p.Name+" is away "+at.EN+". It is settled, there is nothing for you to decide. Shifts in that time are open, you can fill them anew.")
+	})
+}
+
 // tellWish tells who decides that a wish is there.
 func (h *HR) tellWish(d *hr.Do, w hr.Wish) error {
 	line, by := w.Says, hr.Long(w.AnswerBy)

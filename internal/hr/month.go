@@ -343,6 +343,17 @@ func (d *Do) monthOf(p Person, in civil.Span) (row payroll.Row, open, asked int,
 				}
 			}
 			row.SickNo += add("sick-unpaid", civil.Span{From: r.PaidTo.Add(1), To: cut.To})
+		case "cure": // the six weeks count as with a sickness (section 9 EntgFG)
+			r, err := d.cured(p, c, a)
+			if err != nil {
+				return row, open, asked, err
+			}
+			row.SickNo += add("cure-unpaid", civil.Span{From: cut.From, To: r.PaidFrom.Add(-1)})
+			if n := add("cure", civil.Span{From: r.PaidFrom, To: r.PaidTo}); n > 0 {
+				row.Sick += n
+				row.Away[len(row.Away)-1].Ask = r.AskInsurer()
+			}
+			row.SickNo += add("cure-unpaid", civil.Span{From: r.PaidTo.Add(1), To: cut.To})
 		case "child", "care":
 			// The company pays the first days, the insurer the rest.
 			to, err := d.paidTo(p, c, a)

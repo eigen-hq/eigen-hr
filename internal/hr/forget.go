@@ -267,7 +267,7 @@ func (d *Do) Due() (Gone, error) {
 func (d *Do) oldSickness(g *Gone, say func(string, int, Text, Text) error) error {
 	today := d.today()
 	keep := civil.YearStart(today.Year() - 3)
-	const old = `kind IN ('sick', 'child') AND last <> '' AND last < ?`
+	const old = `kind IN ('sick', 'cure', 'child') AND last <> '' AND last < ?`
 	l, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE id IN (SELECT person FROM absences WHERE `+old+`)`, keep)
 	if err != nil {
 		return err
