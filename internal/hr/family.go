@@ -915,6 +915,8 @@ type ChildDays struct {
 	// several together. Who is alone with a child has twice as many.
 	One int `json:"one"`
 	All int `json:"all"`
+	// Paid are the working days the company goes on paying first, each time.
+	Paid int `json:"paid"`
 }
 
 // AtHome is a time at home for a child or a relative with what follows.
@@ -933,8 +935,29 @@ func (d *Do) childDays(p Person, year int) (ChildDays, error) {
 	out := ChildDays{Year: year}
 	out.One, out.All = law.ChildSickDays(year)
 	var err error
-	out.Used, err = d.daysOf(p, "child", year)
+	if out.Used, err = d.daysOf(p, "child", year); err != nil {
+		return out, err
+	}
+	out.Paid, err = d.paidDays(p, d.today())
 	return out, err
+}
+
+// paidDays are how many working days the company pays each time someone stays
+// at home for a child or a relative (section 616 BGB), as the rules say, and
+// six weeks for an apprentice (section 19 BBiG).
+func (d *Do) paidDays(p Person, on civil.Date) (int, error) {
+	set, err := d.Settings()
+	if err != nil {
+		return 0, err
+	}
+	t, err := d.terms(p.ID)
+	n := set.CarePaid
+	for _, x := range t {
+		if x.Kind == "trainee" && !x.Since.After(on) {
+			n = 30
+		}
+	}
+	return n, err
 }
 
 // daysOf counts the working days of a kind of absence in a year.
@@ -953,23 +976,11 @@ func (d *Do) daysOf(p Person, kind string, year int) (n float64, err error) {
 	return n, err
 }
 
-// paidTo is the last day the company pays when someone stays at home for a
-// child or a relative: a few working days each time (section 616 BGB), as the
-// rules say, and six weeks for an apprentice (section 19 BBiG). Zero: none.
+// paidTo is the last day the company pays in such a time. Zero: none.
 func (d *Do) paidTo(p Person, c calendar, s civil.Span) (to civil.Date, err error) {
-	set, err := d.Settings()
+	n, err := d.paidDays(p, s.From)
 	if err != nil {
 		return to, err
-	}
-	t, err := d.terms(p.ID)
-	if err != nil {
-		return to, err
-	}
-	n := set.CarePaid
-	for _, x := range t {
-		if x.Kind == "trainee" && !x.Since.After(s.From) {
-			n = 30
-		}
 	}
 	for day := range s.Each {
 		if n > 0 && c.job.Due(c.state, day) > 0 && c.free[day] < 1 {

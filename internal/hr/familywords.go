@@ -71,6 +71,11 @@ func (d *Do) waitFamily() ([]Wait, error) {
 		k := kid(c)
 		switch s.Key {
 		case "authority":
+			quiet := Text{" Sonst weiß es hier noch niemand.", " Nobody else here knows yet."}
+			if c.LeadKnows {
+				quiet = Text{}
+			}
+			w.Why = Text{name + " erwartet ein Kind, um den " + long(c.Due).DE + "." + quiet.DE + " " + t.Why.DE, name + " is expecting a child, around " + long(c.Due).EN + "." + quiet.EN + " " + t.Why.EN}
 			w.Do, w.Other = letter("authority"), []Act{done}
 		case "place":
 			over, err := d.overLimits(p, d.today().Add(-28))
@@ -256,7 +261,7 @@ func (d *Do) FamilyLetter(person, which string) (Paper, error) {
 	gap := func(v string) string { return cmp.Or(v, "________________") }
 	rests, week := c.rests(), decimal(float64(now.Pattern.Weekly())/60)
 	if which == "authority" {
-		words := fmt.Sprintf("# Mitteilung über die Beschäftigung einer schwangeren Frau\n\nAn die Behörde für Arbeitsschutz\n\n________________\n\n________________\n\nGuten Tag,\n\nwir teilen Ihnen mit, dass wir eine schwangere Frau beschäftigen (§ 27 Mutterschutzgesetz).\n\n- **Betrieb:** %s, %s, %s\n- **Name:** %s\n- **Voraussichtlicher Tag der Geburt:** %s\n- **Tätigkeit:** %s\n- **Arbeitszeit:** %s Stunden in der Woche an %d Tagen, höchstens achteinhalb Stunden am Tag, zwischen 6 und 20 Uhr, nicht an Sonn- und Feiertagen\n- **Mutterschutz:** vom %s bis voraussichtlich %s\n\nDen Arbeitsplatz haben wir geprüft und die nötigen Schutzmaßnahmen festgelegt. Ein Gespräch über weitere Anpassungen haben wir angeboten.\n\nFür Fragen erreichen Sie %s.\n\nMit freundlichen Grüßen\n\n________________\n\n%s, %s\n",
+		words := fmt.Sprintf("# Mitteilung über die Beschäftigung einer schwangeren Frau\n\nAn die Behörde für Arbeitsschutz\n\n________________\n\n________________\n\nGuten Tag,\n\nwir teilen Ihnen mit, dass wir eine schwangere Frau beschäftigen (§ 27 Mutterschutzgesetz).\n\n- **Betrieb:** %s, %s, %s\n- **Name:** %s\n- **Voraussichtlicher Tag der Geburt:** %s\n- **Tätigkeit:** %s\n- **Arbeitszeit:** %s Stunden in der Woche an %d Tagen, höchstens achteinhalb Stunden am Tag, zwischen 6 und 20 Uhr, nicht an Sonn- und Feiertagen\n- **Mutterschutz:** vom %s bis voraussichtlich %s\n\nDen Arbeitsplatz prüfen wir und legen fest, was zum Schutz nötig ist. Ein Gespräch über weitere Anpassungen bieten wir an.\n\nFür Fragen erreichen Sie %s.\n\nMit freundlichen Grüßen\n\n________________\n\n%s, %s\n",
 			gap(s.Company), gap(s.Street), gap(s.Town), p.Name, german(c.Due), gap(p.Title), week, now.Pattern.Days(), german(rests.From), german(rests.To), d.By.Name, d.By.Name, german(d.today()))
 		return d.familyPaper(p, "office", which, "Mitteilung an die Behörde für Arbeitsschutz", words)
 	}
@@ -376,8 +381,8 @@ func (d *Do) StepsDone(person string, keys ...string) error {
 	return nil
 }
 
-// Line is a wish in a few words, as it goes on after "Tom would like to".
-func (w Wish) Line() Text {
+// line is a wish in a few words, as it goes on after "Tom would like to".
+func (w Wish) line() Text {
 	from := long(w.Since)
 	switch w.Kind {
 	case "hours":
@@ -447,7 +452,7 @@ func (d *Do) waitWishes() ([]Wait, error) {
 
 // adviseWish recommends an answer, with what the law says about it.
 func (d *Do) adviseWish(p Person, w Wish) (Wait, error) {
-	name, line, by := first(p.Name), w.Line(), long(w.AnswerBy)
+	name, line, by := first(p.Name), w.Says, long(w.AnswerBy)
 	out := Wait{ID: w.ID, Kind: "wish", Person: p.ID, Name: p.Name, Page: "/people/" + p.ID, Title: Text{name + " möchte " + line.DE, name + " would like " + line.EN}}
 	yes := Act{Op: "decideWish", Label: Text{"Zusagen", "Say yes"}, In: map[string]any{"id": w.ID, "yes": true}}
 	no := Act{Op: "decideWish", Label: Text{"Absagen", "Say no"}, In: map[string]any{"id": w.ID, "yes": false}, Asks: "answer"}
@@ -568,7 +573,7 @@ func (r *round) wishes() error {
 		if err != nil {
 			return err
 		}
-		line, name := w.Line(), first(p.Name)
+		line, name := w.Says, first(p.Name)
 		if w.Silence && r.day.After(w.AnswerBy) {
 			if _, err := r.grant(p, w, civil.Max(w.Holds, r.day), "rule", ""); err != nil {
 				return err

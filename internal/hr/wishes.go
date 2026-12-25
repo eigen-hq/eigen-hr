@@ -30,17 +30,20 @@ type Wish struct {
 	Decided   string       `json:"decided,omitempty"`
 	DecidedBy string       `json:"decidedBy,omitempty"`
 	Answer    string       `json:"answer,omitempty"`
+	Says      Text         `json:"says"` // the wish in words
 }
 
 const wishCols = `id, person, kind, since, until, week, rule, holds, answer_by, silence, state, note, asked, decided, decided_by, answer`
 
 func scanWish(r scanner) (w Wish, err error) {
-	return w, r.Scan(&w.ID, &w.Person, &w.Kind, &w.Since, &w.Until, js[*law.Pattern]{&w.Week}, &w.Rule, &w.Holds, &w.AnswerBy, &w.Silence, &w.State, &w.Note, &w.Asked, &w.Decided, &w.DecidedBy, &w.Answer)
+	err = r.Scan(&w.ID, &w.Person, &w.Kind, &w.Since, &w.Until, js[*law.Pattern]{&w.Week}, &w.Rule, &w.Holds, &w.AnswerBy, &w.Silence, &w.State, &w.Note, &w.Asked, &w.Decided, &w.DecidedBy, &w.Answer)
+	w.Says = w.line()
+	return w, err
 }
 
 // wish keeps one that waits for an answer.
 func (d *Do) wish(w Wish) (Wish, error) {
-	w.ID, w.State, w.Asked = newID("w"), "asked", d.stamp()
+	w.ID, w.State, w.Asked, w.Says = newID("w"), "asked", d.stamp(), w.line()
 	week := ""
 	if w.Week != nil {
 		week = asJSON(w.Week)
@@ -318,7 +321,7 @@ func (d *Do) DecideWish(id string, yes bool, answer string) (Decision, error) {
 		return Decision{Wish: w}, err
 	}
 	words := fmt.Sprintf("# %s\n\nHallo %s,\n\ndu hast am %s gefragt: %s.\n\nDas geht leider nicht. Der Grund:\n\n%s\n\nWenn sich daran etwas ändert, oder wenn dir ein anderer Vorschlag hilft, sprich uns gern an.\n\n%s\n\n%s\n",
-		answerTitle, first(p.Name), german(d.date(w.Asked)), w.Line().DE, answer, d.By.Name, german(d.today()))
+		answerTitle, first(p.Name), german(d.date(w.Asked)), w.Says.DE, answer, d.By.Name, german(d.today()))
 	return Decision{Wish: w}, d.savePaper(Paper{ID: newID("d"), Person: p.ID, Kind: "letter", Title: answerTitle, Words: words, State: "sent", Made: d.stamp(), Sent: d.stamp(), Seen: true})
 }
 

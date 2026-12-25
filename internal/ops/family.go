@@ -45,7 +45,7 @@ func (h *HR) family() {
 			if x.Role == "mother" {
 				by = t("Der Mutterschutz geht bis zum "+hr.Long(x.Rests.To).DE+". Das Lohnbüro braucht das Datum, die Mail ist vorbereitet.", "The protection goes until "+hr.Long(x.Rests.To).EN+". The payroll office needs the date, the mail is ready.")
 			}
-			return x, h.toHR(d, "born-"+x.ID, "/people/"+p.ID, t("Das Kind von "+hr.First(p.Name)+" ist da", "The child of "+hr.First(p.Name)+" is here"), t("das Kind von "+p.Name+" ist am "+hr.Long(x.Born).DE+" zur Welt gekommen. "+by.De, p.Name+" had the child on "+hr.Long(x.Born).EN+". "+by.En))
+			return x, h.toHR(d, "born-"+x.ID, "/people/"+p.ID, t("Gute Nachrichten von "+hr.First(p.Name), "Good news from "+hr.First(p.Name)), t("das Kind von "+p.Name+" ist am "+hr.Long(x.Born).DE+" zur Welt gekommen. "+by.De, p.Name+" had the child on "+hr.Long(x.Born).EN+". "+by.En))
 		})
 	add(h, op.Op{Name: "childLost", Kind: op.Write, Title: t("Etwas zurückgenommen", "Took something back"),
 		About: "Somebody lost their child, during the pregnancy or after the birth. Say that you are sorry, in one or two quiet sentences, no more. Ask nothing: not when, not how, not which week. Call this at once: it takes back everything that was prepared, and gives a woman the time at home the law has for her, without a doctor's note (rest: her last day of it; none: a doctor can sign her off, a word is enough). Do not say week numbers or rules. If leadKnew, offer to tell who leads them, so that nobody asks (tellLead). works only if she says by herself that she would rather work."},
@@ -179,7 +179,8 @@ func (h *HR) family() {
 // which tables a change touched and whom it was about.
 func quietly(d *hr.Do, id string) { store.Note(d.Ctx, "", d.Name(d.Or(id))) }
 
-// toHR writes to everyone who looks after people but the asker.
+// toHR writes to everyone who looks after people but the asker. A subject
+// never says what it is about: it stands on lock screens and in logs.
 func (h *HR) toHR(d *hr.Do, key, page string, subject, text words.T) error {
 	l, err := d.HRPeople()
 	if err != nil {
@@ -232,14 +233,16 @@ func (h *HR) tellNews(d *hr.Do, x hr.Told) error {
 			text.De += "\n\nVom " + hr.Long(x.Rests.From).DE + " bis " + hr.Long(x.Rests.To).DE + " ist " + name + " im Mutterschutz. Zwei Dinge sind jetzt gleich dran: der Behörde Bescheid sagen und den Arbeitsplatz prüfen. Beide Briefe sind fertig, du musst sie nur ansehen."
 			text.En += "\n\nFrom " + hr.Long(x.Rests.From).EN + " to " + hr.Long(x.Rests.To).EN + " " + name + " is protected and does not work. Two things are up at once: telling the authority and checking the workplace. Both letters are ready, you only need to look at them."
 		}
-		if err := h.toHR(d, "child-"+x.ID, "/", t(name+" bekommt ein Kind", name+" is having a child"), text); err != nil {
+		if err := h.toHR(d, "child-"+x.ID, "/", t("Vertraulich: Nachricht von "+name, "In confidence: a word from "+name), text); err != nil {
 			return err
 		}
 	}
 	if !x.ToLead {
 		return nil
 	}
-	return h.toLead(d, x.Person, "child-lead-"+x.ID, "/people/"+p.ID, func(p, _ hr.Person) words.T { return t(name+" bekommt ein Kind", name+" is having a child") }, func(p, _ hr.Person) words.T {
+	return h.toLead(d, x.Person, "child-lead-"+x.ID, "/people/"+p.ID, func(p, _ hr.Person) words.T {
+		return t(name+" möchte, dass du etwas weißt", name+" wants you to know something")
+	}, func(p, _ hr.Person) words.T {
 		out := t(name+" möchte, dass du es weißt: Um den "+hr.Long(x.Due).DE+" kommt ein Kind. Bitte behalte es für dich.", name+" wants you to know: a child is coming around "+hr.Long(x.Due).EN+". Please keep it to yourself.")
 		if x.Role == "mother" {
 			out.De += "\n\nAb dem " + hr.Long(x.Rests.From).DE + " ist " + name + " zu Hause. Bis dahin gilt: höchstens achteinhalb Stunden am Tag, nicht vor 6 und nicht nach 20 Uhr, nicht am Sonntag, nichts Schweres heben."
@@ -296,7 +299,7 @@ func (h *HR) tellParental(d *hr.Do, person string, x hr.ParentalLook) error {
 		text.En += "\n\nPart of it needs your yes. What I recommend is next to it."
 	}
 	key := "parental-" + p.ID + "-" + d.Now.Format("20060102150405")
-	if err := h.toHR(d, key, "/", t(hr.First(p.Name)+" nimmt Elternzeit", hr.First(p.Name)+" takes parental leave"), text); err != nil {
+	if err := h.toHR(d, key, "/", t(hr.First(p.Name)+" plant Zeit zu Hause", hr.First(p.Name)+" plans time at home"), text); err != nil {
 		return err
 	}
 	return h.toLead(d, p.ID, key+"-lead", "/", func(p, _ hr.Person) words.T {
@@ -320,7 +323,7 @@ func (h *HR) tellAway(d *hr.Do, a hr.Absence) error {
 
 // tellWish tells who decides that a wish is there.
 func (h *HR) tellWish(d *hr.Do, w hr.Wish) error {
-	line, by := w.Line(), hr.Long(w.AnswerBy)
+	line, by := w.Says, hr.Long(w.AnswerBy)
 	subject := func(p, _ hr.Person) words.T {
 		return t(hr.First(p.Name)+" hat einen Wunsch", hr.First(p.Name)+" has a wish")
 	}
@@ -346,7 +349,7 @@ func (h *HR) tellAnswer(d *hr.Do, w hr.Wish) error {
 	if err != nil {
 		return err
 	}
-	line, name := w.Line(), hr.First(p.Name)
+	line, name := w.Says, hr.First(p.Name)
 	l := hr.Letter{To: p, Page: "/leave", Button: hr.Text{DE: "Ansehen", EN: "Have a look"}, Subject: hr.Text{DE: "Ja zu deinem Wunsch", EN: "Yes to your wish"},
 		Body: hr.Text{DE: "Hallo " + name + ",\n\ndu hast gefragt: " + line.DE + ". " + d.By.Name + " sagt Ja.", EN: "Hello " + name + ",\n\nyou asked for: " + line.EN + ". " + d.By.Name + " says yes."}}
 	if w.State == "yes" && w.Week != nil {
@@ -388,7 +391,7 @@ func (h *HR) tellPayrollOfChild(d *hr.Do, person string) (told, error) {
 	if s.Company != "" {
 		body += "\n" + s.Company
 	}
-	if err := h.post(d, "payroll-child-"+person+"-"+d.Now.Format("20060102150405"), mailOut{To: s.Adviser, Subject: t("Mutterschutz: ", "Maternity protection: ").In(s.Lang) + d.Name(person), Text: body}); err != nil {
+	if err := h.post(d, "payroll-child-"+person+"-"+d.Now.Format("20060102150405"), mailOut{To: s.Adviser, Subject: t("Für die Lohnabrechnung: ", "For the payroll: ").In(s.Lang) + d.Name(person), Text: body}); err != nil {
 		return told{}, err
 	}
 	return told{To: s.Adviser}, d.StepsDone(person, steps...)
