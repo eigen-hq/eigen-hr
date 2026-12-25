@@ -26,7 +26,7 @@ func TestCourse(t *testing.T) {
 	if after := must(tom.LeaveOf("", 2027))(t); after != before {
 		t.Errorf("it costs no leave: %+v, was %+v", after, before)
 	}
-	if w := must(tom.waitCourses())(t); len(w) != 1 || w[0].Do.Page != "/leave?course="+a.ID {
+	if w := must(tom.waitTalks())(t); len(w) != 1 || w[0].Do.Page != "/leave?course="+a.ID {
 		t.Errorf("he is asked for the paper: %+v", w)
 	}
 	o.on("2027-01-20")
@@ -148,6 +148,56 @@ func TestWhenToTalk(t *testing.T) {
 	must(hr.KeepSettings(s))(t)
 	if id, _ := talkFor(t, hr); id != "" {
 		t.Errorf("turned off: %s", id)
+	}
+	if _, err := hr.ProposeTalk(o.id["lena"], civil.Date{}); code(err) != "talks-off" {
+		t.Errorf("nor by hand: %v", err)
+	}
+}
+
+// Called off is called off for four weeks, and who leads somebody no more
+// reads nothing new about them, though the talk they had set is still there.
+func TestTalkThatWillNotBe(t *testing.T) {
+	o := newOffice(t).on("2027-02-15")
+	tom, none, ali := o.id["tom"], "", o.id["ali"]
+	a := must(o.as("lena").ProposeTalk(tom, civil.Date{}))(t)
+	must(o.as("lena").DropTalk(a.ID))(t)
+	if id, _ := talkFor(t, o.as("lena")); id != tom {
+		t.Errorf("undone, so it is asked again: %s", id)
+	}
+	a = must(o.as("lena").ProposeTalk(tom, civil.Date{}))(t)
+	must(o.as("tom").DropTalk(a.ID))(t)
+	if _, err := o.as("lena").OneTalk(a.ID); code(err) != "gone" {
+		t.Errorf("called off: %v", err)
+	}
+	must(o.on("2027-03-08").app().Round())(t)
+	if id, _ := talkFor(t, o.as("lena")); id == tom {
+		t.Error("asked again after three weeks")
+	}
+	must(o.on("2027-03-17").app().Round())(t)
+	if id, _ := talkFor(t, o.as("lena")); id != tom {
+		t.Errorf("four weeks later it is time: %s", id)
+	}
+
+	a = must(o.as("lena").ProposeTalk(tom, day("2027-03-24")))(t)
+	if x := must(o.as("lena").OneTalk(a.ID))(t); len(x.Facts) == 0 {
+		t.Error("she leads him: the facts are there")
+	}
+	for _, next := range []*string{&none, &ali} {
+		must(o.as("rita").ChangePerson(Change{ID: tom, Lead: next}))(t)
+		for _, who := range []string{"lena", "tom"} {
+			if x := must(o.as(who).OneTalk(a.ID))(t); len(x.Facts) != 0 {
+				t.Errorf("Lena leads him no more, %s reads %+v", who, x.Facts)
+			}
+		}
+	}
+	// What she promised goes on to who leads him now, and says whose word it was.
+	must(o.on("2027-03-24").as("lena").KeepAgreements(a.ID, []Point{{Words: "Lena fragt nach dem Ofen", Who: "lead", Day: day("2027-03-26")}}))(t)
+	must(o.as("tom").ConfirmAgreements(a.ID))(t)
+	if w := must(o.as("ali").waitTalks())(t); len(w) != 1 || !strings.Contains(w[0].Why.DE, "hat lena bis zum 26. März 2027 zugesagt. Du leitest tom jetzt") {
+		t.Errorf("Ali has it now: %+v", w)
+	}
+	if s := asJSON(must(o.app().Round())(t)); !strings.Contains(s, "das hat lena tom zugesagt") {
+		t.Errorf("and his mail says so: %s", s)
 	}
 }
 

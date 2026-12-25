@@ -10,9 +10,10 @@ import (
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 )
 
-// waitTalks is what waits of the talks between two people. One query finds all
-// of it: talks under way, what was agreed on and is due, and for who leads
-// somebody the one whose yearly talk has been waiting longest.
+// waitTalks is what waits of the talks between two people, and the paper a
+// course still needs. One query finds all of it: talks under way, what was
+// agreed on and is due, and for who leads somebody the one whose yearly talk
+// has been waiting longest.
 func (d *Do) waitTalks() ([]Wait, error) {
 	if d.By.ID == "" {
 		return nil, nil
@@ -25,8 +26,11 @@ func (d *Do) waitTalks() ([]Wait, error) {
 	}
 	l, err := list(d, func(r scanner) (x row, err error) {
 		return x, r.Scan(&x.what, &x.id, &x.person, &x.lead, &x.name, &x.leadName, &x.yearly, &x.state, &x.day, &x.by, &x.words, &x.wrote)
-	}, `SELECT 'talk', t.id, t.person, t.lead, p.name, l.name, t.yearly, t.state, t.day, t.by, '', EXISTS (SELECT 1 FROM x_thoughts WHERE talk = t.id AND by = ?1)
-		FROM x_talks t JOIN people p ON p.id = t.person JOIN people l ON l.id = t.lead WHERE t.state <> 'done' AND (t.person = ?1 OR t.lead = ?1)
+	}, `SELECT 'course', absence, person, '', '', '', 0, '', '', '', '', 0
+		FROM courses c WHERE person = ?1 AND file = '' AND EXISTS (SELECT 1 FROM absences WHERE id = c.absence AND state = 'asked')
+	UNION ALL
+	SELECT 'talk', t.id, t.person, t.lead, p.name, l.name, t.yearly, t.state, t.day, t.by, '', EXISTS (SELECT 1 FROM x_thoughts WHERE talk = t.id AND by = ?1)
+		FROM x_talks t JOIN people p ON p.id = t.person JOIN people l ON l.id = t.lead WHERE t.state NOT IN ('done', 'off') AND (t.person = ?1 OR t.lead = ?1)
 	UNION ALL
 	SELECT 'point', a.id, t.person, t.lead, p.name, l.name, t.yearly, a.who, a.day, '', a.words, 0
 		FROM x_agreements a JOIN x_talks t ON t.id = a.talk JOIN people p ON p.id = t.person JOIN people l ON l.id = t.lead
@@ -36,7 +40,7 @@ func (d *Do) waitTalks() ([]Wait, error) {
 	UNION ALL
 	SELECT * FROM (SELECT 'due', p.id, p.id, ?1, p.name, p.title, 1, '', coalesce((SELECT max(day) FROM x_talks WHERE person = p.id AND yearly AND state = 'done'), '') AS was, '', '', 0
 		FROM people p WHERE p.id <> ?1 AND (p.lead = ?1 OR p.lead = '' AND ?2) AND p.start <> '' AND p.start <= ?5 AND p.time_from <= ?6 AND (p.end = '' OR p.end > ?7) AND was < ?8
-			AND NOT EXISTS (SELECT 1 FROM x_talks WHERE person = p.id AND yearly AND state <> 'done')
+			AND NOT EXISTS (SELECT 1 FROM x_talks WHERE person = p.id AND yearly AND state <> 'done' AND (lead = ?1 OR p.lead = '' OR day >= ?3))
 			AND NOT EXISTS (SELECT 1 FROM x_talks WHERE lead = ?1 AND yearly AND (made >= ?9 OR state = 'set' AND day <= ?3))
 			AND NOT EXISTS (SELECT 1 FROM absences WHERE person = p.id AND state = 'yes' AND first <= ?3 AND (last = '' OR last >= ?3 OR last >= ?6 AND julianday(last) - julianday(first) > 41))
 			AND 'talk-' || p.id NOT IN (SELECT wait FROM later WHERE person = ?1 AND until > ?3)
@@ -50,6 +54,8 @@ func (d *Do) waitTalks() ([]Wait, error) {
 	out, due := []Wait{}, false
 	for _, x := range l {
 		switch {
+		case x.what == "course":
+			out = append(out, paperWait(x.id, x.person))
 		case x.what == "talk":
 			if w, ok, err := d.talkWait(Talk{ID: x.id, Person: x.person, Lead: x.lead, Name: x.name, LeadName: x.leadName, Yearly: x.yearly, State: x.state, Day: x.day, by: x.by}, x.wrote); err != nil {
 				return nil, err
@@ -59,17 +65,16 @@ func (d *Do) waitTalks() ([]Wait, error) {
 		case x.what == "point":
 			out = append(out, d.pointWait(x.id, x.state, x.words, x.person, x.lead, x.name, x.leadName, x.day))
 		case !due && !boss(Person{Title: x.leadName}): // who runs the company has nobody above
+			if s, err := d.Settings(); err != nil || !s.Talks {
+				return out, err // the company has turned it off, and these rows are the last
+			}
 			p, err := d.person(x.id)
 			if err != nil {
 				return nil, err
 			}
-			settings, err := d.Settings()
-			if err != nil {
-				return nil, err
-			}
 			day, err := d.quietDay(p, d.By.ID, today.Add(7), true)
-			if err != nil || !settings.Talks {
-				continue // nobody has a free day, or the company has turned it off
+			if err != nil {
+				continue // the two have no day in common for now
 			}
 			due = true
 			out = append(out, dueWait(p, x.day, day, today))
@@ -161,6 +166,12 @@ func (d *Do) pointWait(id, who, words, person, leadID, name, lead string, day ci
 		}
 		return w
 	}
+	if who == "lead" && leadID != d.By.ID { // who led them before said so
+		w.Name, w.Page = name, "/people/"+person
+		w.Title = Text{"Für " + first(name) + " ist noch etwas offen", "Something is still open for " + first(name)}
+		w.Why = Text{quote.DE + " hat " + first(lead) + " bis zum " + long(day).DE + " zugesagt. Du leitest " + first(name) + " jetzt, darum liegt es bei dir. Geht es nicht, sprecht kurz darüber.", quote.EN + " is what " + first(lead) + " promised by " + long(day).EN + ". You lead " + first(name) + " now, so it is with you. If it does not work out, have a short word about it."}
+		return w
+	}
 	at := long(day)
 	with := first(lead)
 	if d.By.ID != person {
@@ -177,9 +188,10 @@ func (d *Do) pointWait(id, who, words, person, leadID, name, lead string, day ci
 
 // talks writes the mails around a talk: the day before, a reminder where one
 // of the two has waited for three days, and what was agreed on when it is due.
-// What somebody asked for by themselves closes two weeks after.
+// What somebody asked for by themselves closes two weeks after. One that will
+// not be goes: one of the two has left, or it was called off four weeks ago.
 func (r *round) talks() error {
-	if err := r.exec(`DELETE FROM x_talks WHERE state IN ('asked', 'set') AND (SELECT end FROM people WHERE id = person) <> '' AND (SELECT end FROM people WHERE id = person) < ?`, r.day); err != nil {
+	if err := r.exec(`DELETE FROM x_talks WHERE state IN ('asked', 'set') AND EXISTS (SELECT 1 FROM people WHERE id IN (person, lead) AND end <> '' AND end < ?) OR state = 'off' AND at < ?`, r.day, r.Now.UTC().AddDate(0, 0, -28).Format(time.RFC3339)); err != nil {
 		return err
 	}
 	if err := r.exec(`UPDATE x_talks SET state = 'done' WHERE yearly = 0 AND state = 'set' AND day < ?`, r.day.Add(-14)); err != nil {
@@ -227,9 +239,9 @@ func (r *round) talks() error {
 			return err
 		}
 	}
-	type due struct{ id, words, to, with string }
-	p, err := list(r.Do, func(s scanner) (x due, err error) { return x, s.Scan(&x.id, &x.words, &x.to, &x.with) },
-		`SELECT id, words, who, CASE who WHEN person THEN lead ELSE person END FROM (SELECT a.id, a.words, t.person, coalesce(nullif(CASE WHEN t.yearly THEN p.lead ELSE '' END, ''), t.lead) AS lead,
+	type due struct{ id, words, to, with, said string }
+	p, err := list(r.Do, func(s scanner) (x due, err error) { return x, s.Scan(&x.id, &x.words, &x.to, &x.with, &x.said) },
+		`SELECT id, words, who, CASE who WHEN person THEN lead ELSE person END, said FROM (SELECT a.id, a.words, t.person, CASE a.who WHEN 'person' THEN t.person ELSE t.lead END AS said, coalesce(nullif(CASE WHEN t.yearly THEN p.lead ELSE '' END, ''), t.lead) AS lead,
 				CASE a.who WHEN 'person' THEN t.person ELSE coalesce(nullif(CASE WHEN t.yearly THEN p.lead ELSE '' END, ''), t.lead) END AS who
 			FROM x_agreements a JOIN x_talks t ON t.id = a.talk JOIN people p ON p.id = t.person WHERE t.state = 'done' AND a.told = 0 AND a.done = '' AND a.who <> 'company' AND a.day <> '' AND a.day <= ? AND (p.end = '' OR p.end >= ?))`, r.day.Add(3), r.day)
 	if err != nil {
@@ -237,8 +249,14 @@ func (r *round) talks() error {
 	}
 	for _, x := range p {
 		with := first(r.Name(x.with))
-		if err := tell(x.to, Letter{Page: "/", Button: Text{"Ansehen", "Have a look"}, Subject: Text{"Das hattest du dir vorgenommen", "You wanted to do this"},
-			Body: Text{"das hast du mit " + with + " vereinbart, und jetzt ist es dran:\n\n" + x.words, "you agreed on this with " + with + ", and now it is up:\n\n" + x.words}}); err != nil {
+		l := Letter{Page: "/", Button: Text{"Ansehen", "Have a look"}, Subject: Text{"Das hattest du dir vorgenommen", "You wanted to do this"},
+			Body: Text{"das hast du mit " + with + " vereinbart, und jetzt ist es dran:\n\n" + x.words, "you agreed on this with " + with + ", and now it is up:\n\n" + x.words}}
+		if x.said != x.to { // who led them before said so
+			was := first(r.Name(x.said))
+			l.Subject = Text{"Für " + with + " ist noch etwas offen", "Something is still open for " + with}
+			l.Body = Text{"das hat " + was + " " + with + " zugesagt. Du leitest " + with + " jetzt, darum liegt es bei dir:\n\n" + x.words, was + " promised this to " + with + ". You lead " + with + " now, so it is with you:\n\n" + x.words}
+		}
+		if err := tell(x.to, l); err != nil {
 			return err
 		}
 		if err := r.exec(`UPDATE x_agreements SET told = 1 WHERE id = ?`, x.id); err != nil {

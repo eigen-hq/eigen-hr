@@ -8,7 +8,8 @@ CREATE TABLE x_talks (
   person    TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
   lead      TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE, -- who talks with them
   yearly    INTEGER NOT NULL,          -- the one a year; 0: somebody asked for it
-  state     TEXT NOT NULL,             -- asked, set, said: one wrote down what was agreed, done
+  state     TEXT NOT NULL,             -- asked, set, said: one wrote down what was agreed, done;
+                                       -- off: called off, it stays a while so that nobody is asked again at once
   day       TEXT NOT NULL DEFAULT '',  -- the day it is to be, then the day it was
   by        TEXT NOT NULL,             -- who did the last step, so the other one is next
   at        TEXT NOT NULL,             -- when

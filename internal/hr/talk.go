@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 )
@@ -102,7 +103,7 @@ func (d *Do) talks(p Person) bool {
 
 // talk is one of the asker's own.
 func (d *Do) talk(id string) (Talk, Person, error) {
-	t, ok, err := one(d, scanTalk, `SELECT `+talkCols+` FROM x_talks t WHERE t.id = ?`, id)
+	t, ok, err := one(d, scanTalk, `SELECT `+talkCols+` FROM x_talks t WHERE t.id = ? AND t.state <> 'off'`, id)
 	if err != nil {
 		return t, Person{}, err
 	}
@@ -152,12 +153,16 @@ func (d *Do) OneTalk(id string) (Talk, error) {
 		return t, err
 	}
 	says := reads(t.With(d.By.ID), people, true, d.By)
-	if t.Says = &says; !t.Yearly {
+	switch t.Says = &says; {
+	case t.Yearly:
+	case slices.ContainsFunc(t.Points, func(p Point) bool { return p.Who == "company" }):
+		says = Text{"Das bleibt zwischen euch beiden. Nur was die Firma tun soll, liest auch, wer sich um Personal kümmert.", "This stays between the two of you. Only what the company is to do is read by who looks after people too."}
+	default:
 		says = Text{"Das bleibt zwischen euch beiden, sonst sieht niemand, dass ihr redet.", "This stays between the two of you, nobody else sees that you talk."}
 	}
 	switch {
 	case t.Yearly && t.State == "set":
-		t.Facts, err = d.facts(t, p)
+		t.Facts, err = d.facts(t, p, people)
 	case t.State == "asked" && t.Turn:
 		if day, err := d.quietDay(p, t.Lead, d.today().Add(1), false); err == nil { // else they pick one
 			t.Suggest = day
@@ -223,7 +228,7 @@ func (d *Do) Talks(person string) (Talks, error) {
 			}
 		}
 	}
-	all, err := list(d, scanTalk, `SELECT `+talkCols+` FROM x_talks t WHERE t.person = ? ORDER BY t.day DESC, t.rid DESC`, p.ID)
+	all, err := list(d, scanTalk, `SELECT `+talkCols+` FROM x_talks t WHERE t.person = ? AND t.state <> 'off' ORDER BY t.day DESC, t.rid DESC`, p.ID)
 	if err != nil {
 		return out, err
 	}
@@ -289,6 +294,9 @@ func (d *Do) begin(t Talk) (Talk, error) {
 		}
 		return t, err
 	}
+	if err := d.exec(`DELETE FROM x_talks WHERE person = ? AND lead = ? AND state = 'off'`, t.Person, t.Lead); err != nil {
+		return t, err
+	}
 	t.ID = newID("o")
 	if err := d.exec(`INSERT INTO x_talks (id, person, lead, yearly, state, day, by, at, made) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8)`, t.ID, t.Person, t.Lead, t.Yearly, t.State, t.Day, d.By.ID, d.stamp()); err != nil {
 		return t, err
@@ -306,6 +314,11 @@ func (d *Do) ProposeTalk(person string, day civil.Date) (Talk, error) {
 	}
 	if !d.talks(p) {
 		return Talk{}, fault(403, "not-with-them", Text{"Dieses Gespräch führt jemand anderes.", "Somebody else has this talk."}, Text{"Einmal im Jahr spricht mit einem Menschen, wer ihn direkt leitet.", "Once a year, who leads somebody directly talks with them."}, Text{"Möchtest du selbst mit jemandem reden, frag einfach danach.", "If you would like to talk with somebody yourself, just ask for it."}, "askForOneOnOne")
+	}
+	if s, err := d.Settings(); err != nil {
+		return Talk{}, err
+	} else if !s.Talks {
+		return Talk{}, fault(409, "talks-off", Text{"Das jährliche Gespräch ist bei euch ausgeschaltet.", "The yearly talk is turned off here."}, Text{"So steht es in den Einstellungen.", "That is what the settings say."}, Text{"Reden könnt ihr trotzdem jederzeit. Wer sich um Personal kümmert, kann es wieder einschalten.", "You can talk at any time all the same. Who looks after people can turn it on again."}, "keepRules")
 	}
 	if p.Stage(d.today()) != "here" {
 		return Talk{}, bad("not-here", Text{first(p.Name) + " arbeitet gerade nicht hier.", first(p.Name) + " does not work here at the moment."}, Text{"Das Gespräch ist für Menschen, die da sind.", "The talk is for people who are here."}, Text{"Warte bis nach dem ersten Tag.", "Wait until after the first day."})
@@ -371,7 +384,9 @@ func (d *Do) step(t *Talk, state string, day civil.Date) error {
 }
 
 // DropTalk calls a talk off that has not been yet. What was written for it
-// goes too.
+// goes too. After one of the yearly ones the app leaves the two in peace for
+// four weeks (round.talks) before it finds a day again; who takes back what
+// they just did starts over at once.
 func (d *Do) DropTalk(id string) (Talk, error) {
 	t, _, err := d.talk(id)
 	if err != nil {
@@ -385,7 +400,14 @@ func (d *Do) DropTalk(id string) (Talk, error) {
 		return t, fault(409, "asked-for", Text{name + " wartet auf einen Tag.", name + " is waiting for a day."}, Text{"Wer um ein Gespräch bittet, bekommt eines.", "Who asks for a talk gets one."}, Text{"Schlag einen Tag vor, es darf auch ein späterer sein.", "Propose a day, a later one is fine too."}, "moveOneOnOne")
 	}
 	t.State = "gone"
-	return t, d.exec(`DELETE FROM x_talks WHERE id = ?`, t.ID)
+	since, _ := time.Parse(time.RFC3339, t.at)
+	if undone := t.by == d.By.ID && d.Now.Sub(since) < 10*time.Minute; undone || !t.Yearly {
+		return t, d.exec(`DELETE FROM x_talks WHERE id = ?`, t.ID)
+	}
+	if err := d.exec(`DELETE FROM x_thoughts WHERE talk = ?`, t.ID); err != nil {
+		return t, err
+	}
+	return t, d.exec(`UPDATE x_talks SET state = 'off', at = ? WHERE id = ?`, d.stamp(), t.ID)
 }
 
 // KeepThoughts keeps what somebody thinks about before a talk.
@@ -593,11 +615,15 @@ type TalkFact struct {
 
 // facts are what both know, by the program and the same for both: nothing the
 // lead could not see anyway, no sick day, no opinion, nobody else. Pay is in it
-// only where who looks after people has the talk, for no one else sees it.
-func (d *Do) facts(t Talk, p Person) ([]TalkFact, error) {
-	as := *d
-	as.By = Actor{ID: t.Lead, HR: p.Lead != t.Lead}
-	out := []TalkFact{}
+// only where who looks after people has the talk, for no one else sees it. Who
+// leads them no more reads none.
+func (d *Do) facts(t Talk, p Person, people []Person) ([]TalkFact, error) {
+	as, out := *d, []TalkFact{}
+	// Where nobody is named, the platform's admins look after people.
+	as.By = Actor{ID: t.Lead, HR: p.Lead == "" && (len(people) == 0 || slices.ContainsFunc(people, func(x Person) bool { return x.ID == t.Lead }))}
+	if !as.talks(p) {
+		return out, nil
+	}
 	before, had, err := one(d, scanTalk, `SELECT `+talkCols+` FROM x_talks t WHERE t.person = ? AND t.yearly = 1 AND t.state = 'done' ORDER BY t.day DESC LIMIT 1`, p.ID)
 	if err != nil {
 		return out, err

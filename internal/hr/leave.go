@@ -136,15 +136,17 @@ func (d *Do) absencesOf(p Person) ([]Absence, error) {
 		if p.ID != d.By.ID && !d.By.HR {
 			l[i].Occasion = ""
 		}
-		if l[i].Kind == "education" {
-			if x, ok, err := d.course(l[i].ID); err != nil {
-				return nil, err
-			} else if ok {
-				l[i].Course = &x
-			}
+	}
+	if !slices.ContainsFunc(l, func(a Absence) bool { return a.Kind == "education" }) {
+		return l, nil
+	}
+	courses, err := list(d, scanCourse, `SELECT `+courseCols+` FROM courses WHERE person = ?`, p.ID)
+	for i := range courses {
+		if j := slices.IndexFunc(l, func(a Absence) bool { return a.ID == courses[i].Absence }); j >= 0 {
+			l[j].Course = &courses[i]
 		}
 	}
-	return l, nil
+	return l, err
 }
 
 // LeaveYear is a person's leave account.

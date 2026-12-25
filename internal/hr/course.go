@@ -136,16 +136,11 @@ func (d *Do) studyName(s Settings) (string, error) {
 	return "", err
 }
 
-// waitCourses asks who wants to go to a course for the paper that is missing.
-func (d *Do) waitCourses() ([]Wait, error) {
-	l, err := list(d, scanCourse, `SELECT `+courseCols+` FROM courses c WHERE person = ? AND file = '' AND EXISTS (SELECT 1 FROM absences WHERE id = c.absence AND state = 'asked')`, d.By.ID)
-	out := []Wait{}
-	for _, c := range l {
-		out = append(out, Wait{ID: "course-" + c.Absence, Kind: "course", Person: c.Person, Title: Text{"Für deinen Kurs fehlt noch die Anerkennung", "Your course still needs its recognition"},
-			Why: Text{"Sie sagt, dass euer Bundesland den Kurs anerkennt. Du bekommst sie vom Anbieter, ein Foto genügt. Erst damit hast du ein Recht auf die Tage.", "It says that your state recognizes the course. You get it from who runs it, a photo is enough. Only with it do you have a right to the days."},
-			Do:  &Act{Label: Text{"Foto zeigen", "Show a photo"}, Page: "/leave?course=" + c.Absence}, Page: "/leave"})
-	}
-	return out, err
+// paperWait asks who wants to go to a course for the paper that is missing.
+func paperWait(absence, person string) Wait {
+	return Wait{ID: "course-" + absence, Kind: "course", Person: person, Title: Text{"Für deinen Kurs fehlt noch die Anerkennung", "Your course still needs its recognition"},
+		Why: Text{"Sie sagt, dass euer Bundesland den Kurs anerkennt. Du bekommst sie vom Anbieter, ein Foto genügt. Erst damit hast du ein Recht auf die Tage.", "It says that your state recognizes the course. You get it from who runs it, a photo is enough. Only with it do you have a right to the days."},
+		Do:  &Act{Label: Text{"Foto zeigen", "Show a photo"}, Page: "/leave?course=" + absence}, Page: "/leave"}
 }
 
 // workers are the people here today as the law counts them, without who runs
