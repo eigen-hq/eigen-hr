@@ -2875,7 +2875,7 @@ export interface paths {
         put?: never;
         /**
          * Payslips of a file
-         * @description The payslips someone was given, newest first, with the month of each. Without a person: the asker's own. Only the person and who looks after people may.
+         * @description The payslips someone was given, newest first, with the month of each; says tells when the last month is missing and whom to ask. Without a person: the asker's own. Only the person and who looks after people may.
          */
         post: operations["listPayslips"];
         delete?: never;
@@ -17249,6 +17249,7 @@ export interface operations {
                             }[];
                             says?: string;
                         }[];
+                        says?: string;
                     };
                 };
             };

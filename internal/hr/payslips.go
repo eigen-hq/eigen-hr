@@ -347,6 +347,35 @@ func (d *Do) PayslipsOf(person string) ([]Payslip, error) {
 	return list(d, scanSlip, `SELECT `+slipCols+slipFrom+`WHERE s.person = ? AND s.given <> '' ORDER BY s.month DESC, s.given DESC`, person)
 }
 
+// SlipLacks says that the newest of somebody's payslips is older than the last
+// month they worked here, and whom to ask. Nobody takes October for November.
+func (d *Do) SlipLacks(l []Payslip) (Text, error) {
+	last := d.today().AddMonths(-1).MonthStart()
+	if len(l) == 0 || !l[0].Month.Before(last) {
+		return Text{}, nil
+	}
+	p, err := d.person(l[0].Person)
+	if err != nil || !p.End.IsZero() && p.End.Before(last) {
+		return Text{}, err
+	}
+	had, now := monthName(l[0].Month), monthName(last)
+	if y := itoa(l[0].Month.Year()); l[0].Month.Before(last.AddMonths(-10)) {
+		had = Text{had.DE + " " + y, had.EN + " " + y}
+	}
+	out := Text{"Die neueste ist vom " + had.DE + ". Für " + now.DE + " hast du noch keine.", "The newest is of " + had.EN + ". You have none for " + now.EN + " yet."}
+	if p.ID != d.By.ID {
+		out = Text{"Die neueste ist vom " + had.DE + ". Für " + now.DE + " hat " + first(p.Name) + " noch keine.", "The newest is of " + had.EN + ". " + first(p.Name) + " has none for " + now.EN + " yet."}
+	}
+	if !d.By.HR {
+		return also(out, d.askThem()), nil
+	}
+	here, _, err := one(d, count, `SELECT count(*) FROM payslips WHERE person = ? AND month = ? AND given = ''`, p.ID, last)
+	if here > 0 {
+		return also(out, Text{"Sie ist da, aber noch nicht ausgeteilt.", "It is here, but not handed out yet."}), err
+	}
+	return also(out, Text{"Frag beim Lohnbüro nach.", "Ask the payroll office."}), err
+}
+
 // PlacePayslip says whose a payslip is.
 func (d *Do) PlacePayslip(id, person string) (Payslip, error) {
 	s, err := d.waiting(id)

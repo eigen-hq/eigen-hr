@@ -92,6 +92,17 @@ func TestPayslipsComeBack(t *testing.T) {
 	if c, _ := s.get("mia.novak", "/api/files/"+mias); c != 404 {
 		t.Errorf("Mia opens hers before it is handed out: %d", c)
 	}
+	var hers struct {
+		Slips []struct{ ID, Month string }
+		Says  string
+	}
+	month := hr.MonthName(run).DE
+	if s.as("mia.novak", "listPayslips", m{}, &hers); !strings.HasSuffix(hers.Says, " Für "+month+" hast du noch keine. Frag Rita Sommer.") {
+		t.Errorf("Mia takes an older one for it: %q", hers.Says)
+	}
+	if s.as("rita.sommer", "listPayslips", m{"person": mia}, &hers); !strings.HasSuffix(hers.Says, " Für "+month+" hat Mia noch keine. Sie ist da, aber noch nicht ausgeteilt.") {
+		t.Errorf("Rita reads %q", hers.Says)
+	}
 	var given struct{ People, Waiting, Print int }
 	s.as("rita.sommer", "handOutPayslips", in, &given)
 	if given.People != 13 || given.Waiting != 1 || given.Print != 0 {
@@ -105,9 +116,9 @@ func TestPayslipsComeBack(t *testing.T) {
 			t.Errorf("%q opens Mia's file: %d instead of %d", user, c, want)
 		}
 	}
-	var hers struct{ Slips []struct{ ID, Month string } }
+	hers.Says = ""
 	s.as("mia.novak", "listPayslips", m{}, &hers)
-	if len(hers.Slips) != 3 || hers.Slips[0].Month != run.String() {
+	if len(hers.Slips) != 3 || hers.Says != "" || hers.Slips[0].Month != run.String() {
 		t.Fatalf("Mia has %+v", hers.Slips)
 	}
 	page := "/api/payslips/" + hers.Slips[0].ID + "/1"
