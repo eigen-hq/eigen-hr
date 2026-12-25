@@ -28,6 +28,11 @@ for (const tone of ["dark", "light"] as const)
       const { accidents } = await ask("listAccidents", { all: true });
       const mine = [`/accidents/${accidents[0].id}`, `/payroll/${month}`, `/payslips/${slips[0].id}`, `/confirmations/${confirmations[0].id}`, `/papers/${papers.find((p: { kind: string }) => p.kind === "certificate").id}`];
       const { url } = await ask("getInterviewLink", { id: applicants[0].id }), dates = [new URL(url).pathname, `/applicants/${applicants[0].id}?meet=1`];
+      // A talk she asked for, and the last one of a year.
+      const ritas = people.find((p: { name: string }) => p.name === "Rita Sommer"), talks = () => ask("getOneOnOnes", { person: ritas.id });
+      if (!(await talks()).now.length) await ask("askForOneOnOne", { with: (await talks()).ask[0].id });
+      const { now, before } = await talks();
+      mine.push(`/oneonone/${now[0].id}`, `/oneonone/${before[0].id}`);
       for (const path of [...pages, ...dates, `/settings?clock=${clock.id}`, wall, `/people/${mia.id}`, `/jobs/${job.id}`, `/applicants/${applicants[0].id}`, `/join/${job.slug}`, ...mine]) {
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();

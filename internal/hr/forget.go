@@ -155,6 +155,9 @@ func (d *Do) Due() (Gone, error) {
 	if err := d.goneProofs(&g); err != nil {
 		return g, err
 	}
+	if err := d.goneGrowth(&g); err != nil {
+		return g, err
+	}
 	files := 0
 	for _, p := range left {
 		if !law.FileTo(p.End).Before(today) {

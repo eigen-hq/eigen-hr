@@ -2,6 +2,7 @@ package hr
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
@@ -234,8 +235,8 @@ func (d *Do) PutOff(wait string) error {
 	if d.By.ID == "" {
 		return errNotYours
 	}
-	if !strings.HasPrefix(wait, "hours-") {
-		return bad("no-later", Text{"Das kann nicht warten.", "This cannot wait."}, Text{"Verschieben lassen sich nur Vorschläge zum Zeitkonto.", "Only suggestions about a time account can be put off."}, Text{"Schau es dir jetzt an.", "Have a look at it now."})
+	if at, _, _ := strings.Cut(wait, "-"); !slices.Contains([]string{"hours", "talk", "point"}, at) {
+		return bad("no-later", Text{"Das kann nicht warten.", "This cannot wait."}, Text{"Verschieben lassen sich nur Vorschläge zum Zeitkonto und rund um ein Gespräch.", "Only suggestions about a time account and around a talk can be put off."}, Text{"Schau es dir jetzt an.", "Have a look at it now."})
 	}
 	return d.exec(`INSERT INTO later (person, wait, until) VALUES (?, ?, ?) ON CONFLICT (person, wait) DO UPDATE SET until = excluded.until`, d.By.ID, wait, d.today().Add(28))
 }

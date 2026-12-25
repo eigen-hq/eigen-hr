@@ -67,7 +67,7 @@ test("the child came early: every day moves along, the parental leave too", asyn
 test("other hours: asked with one press on a day, answered with a better one", async ({ as }) => {
   const yusuf = await as("yusuf.arslan");
   await yusuf.goto("/");
-  const card = yusuf.locator("article", { hasText: "Klara möchte" });
+  const card = yusuf.locator("article", { hasText: /Klara möchte.*Stunden/ });
   await card.getByRole("button").first().click();
   await card.getByRole("button", { name: /Absagen|Anderen Tag vorschlagen/ }).first().click();
   if (await card.getByRole("textbox").isVisible()) {

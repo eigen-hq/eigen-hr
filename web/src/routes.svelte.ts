@@ -13,6 +13,7 @@ const from = {
   person: () => import("./pages/Person.svelte"),
   people: () => import("./pages/People.svelte"),
   proofs: () => import("./pages/Proofs.svelte"),
+  oneonone: () => import("./pages/OneOnOne.svelte"),
   read: () => import("./pages/Read.svelte"),
   paper: () => import("./pages/Paper.svelte"),
   payslip: () => import("./pages/Payslip.svelte"),

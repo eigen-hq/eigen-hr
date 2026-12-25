@@ -66,6 +66,9 @@ func (h *HR) canMail(ctx context.Context) error {
 // letter writes to someone who works here, in the company's language.
 func (h *HR) letter(d *hr.Do, key, lang string, l hr.Letter) error {
 	to := l.To.Reach()
+	if l.Between {
+		key = "between-" + key
+	}
 	if l.To.Sub == "" && l.To.ID != "" && l.Page != "" { // no account: their own link opens what is theirs
 		l.Page = "/hello/" + h.key(l.To)
 	}
@@ -94,7 +97,7 @@ func (h *HR) work() {
 			m.Files[i].Data = m.Data[i]
 		}
 		if k.Cell.Post == nil {
-			k.Log.Info("there is no mail here, so this one stays unsent", "subject", m.Subject)
+			k.Log.Info("there is no mail here, so one stays unsent") // not what it is about: more people read a log than a mail
 			return nil
 		}
 		return h.send(ctx, m)
@@ -635,7 +638,7 @@ var (
 		"keepStandIn", "keepSevereDisability", "answerClosing", "tellChild", "childBorn", "childLost", "takeParentalLeave", "moveReturn", "sickChild", "careForRelative", "askHours", "takeWishBack", "decideWish", "agreeDays", "putOff",
 		"keepNeed", "moveShift", "addShift", "dropShift", "rewritePlan", "passShift", "offerShift", "decideShift", "keepTimes", "workFromHome",
 		"askForConfirmation", "closeConfirmation", "askHR", "readAnswer",
-		"keepProof", "dropProof", "giveBriefing", "endBriefing", "holdBriefing", "confirmBriefing", "askAboutBriefing", "answerBriefing", "handOutThings", "confirmThings", "takeThingsBack", "seenLine",
+		"keepProof", "dropProof", "giveBriefing", "endBriefing", "holdBriefing", "confirmBriefing", "askAboutBriefing", "answerBriefing", "handOutThings", "confirmThings", "takeThingsBack", "seenLine", "showCourse",
 		"keepProject", "markTimeBilled", "keepJob", "openJob", "closeJob", "readApplicant", "addApplicant", "moveApplicant", "noteApplicant", "changeApplicant", "declineProposal", "postponeProposal"}
 	admins = []string{"keepRules", "nameHR", "namePayroll", "connectJobMail"}
 )

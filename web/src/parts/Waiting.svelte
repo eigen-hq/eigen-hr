@@ -9,7 +9,7 @@
   import { openAccount, type Handover } from "../account.ts";
   import type { Act, Paper, Wait } from "../api.ts";
   import { done } from "../said.ts";
-  import { iso } from "../words.ts";
+  import { iso, longDay } from "../words.ts";
   import AccountSheet from "./AccountSheet.svelte";
   import Answer from "./Answer.svelte";
   let { waits, again }: { waits: Wait[]; again: () => void } = $props();
@@ -19,7 +19,7 @@
   /** The step that still wants a word or a day from the person. */
   let asks = $state.raw<Act>(), word = $state(""), all = $state(false);
   let given = $state.raw<Handover & { step: string }>();
-  const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", payslip: "card", payslips: "card", confirmation: "files", question: "chat", doctor: "files", term: "calendar", letter: "mail", mail: "mail", reference: "write", setup: "set", family: "home", away: "calendar", wish: "clock", hours: "clock", changed: "write", pin: "key", shift: "user", plan: "calendar", proof: "shield", read: "bk", thing: "key", line: "info", meet: "calendar" };
+  const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", payslip: "card", payslips: "card", confirmation: "files", question: "chat", doctor: "files", term: "calendar", letter: "mail", mail: "mail", reference: "write", setup: "set", family: "home", away: "calendar", wish: "clock", hours: "clock", changed: "write", pin: "key", shift: "user", plan: "calendar", proof: "shield", read: "bk", thing: "key", line: "info", meet: "calendar", course: "bk", talk: "chat" };
   const shown = $derived(all ? waits : waits.slice(0, 6));
 
   const did: Record<string, (out: any) => string> = {
@@ -60,6 +60,9 @@
     linkAccident: () => t("Danke, dann weiß ich Bescheid.", "Thank you, then I know."),
     accidentReported: () => t("Gut, dann ist das erledigt.", "Good, then that is done."),
     learnFromAccident: () => t("Danke. Das ist damit erledigt.", "Thank you. That is done with it."),
+    proposeOneOnOne: (out) => t(`${first(out.name)} weiß Bescheid. Ihr sprecht am ${longDay(out.day)}.`, `${first(out.name)} knows. You talk on ${longDay(out.day)}.`),
+    moveOneOnOne: (out) => t(`Ihr sprecht am ${longDay(out.day)}. Die Mail ist unterwegs.`, `You talk on ${longDay(out.day)}. The mail is on its way.`),
+    tickAgreement: () => t("Schön, das ist geschafft.", "Good, that is done."),
     closeAccount: () => t("Das Konto schließt am letzten Tag von selbst.", "The account closes by itself on the last day."),
   };
   async function press(a: Act, w: Wait, value?: string) {
@@ -106,14 +109,16 @@
         {#if asks?.op === "answerQuestion"}
           <Answer {...asks.in as { id: string }} name={w.name ?? ""} words={asked(w)} onclose={() => (asks = undefined)} ondone={again} />
         {:else if asks}
-          <form class="acts" onsubmit={(e) => (e.preventDefault(), press(asks!, w, word))}>
+          <form class="acts" class:low={asks.asks === "day"} onsubmit={(e) => (e.preventDefault(), press(asks!, w, word))}>
             {#if asks.asks === "doctorTo"}
               <label class="field"><span>{t("Krankgeschrieben bis", "Signed off until")}</span><input type="date" bind:value={word} required /></label>
+            {:else if asks.asks === "day"}
+              <label class="field"><span>{t("Welcher Tag?", "Which day?")}</span><input type="date" bind:value={word} min={iso(new Date())} required /></label>
             {:else}
               <!-- svelte-ignore a11y_autofocus -->
               <input class="in" bind:value={word} autofocus placeholder={asks.op === "decideWish" ? t("Der Grund, am besten mit einem Vorschlag", "The reason, best with a suggestion") : asks.op === "learnFromAccident" ? t("Die langen Handschuhe hängen jetzt am Ofen", "The long gloves now hang by the oven") : t("Ein Satz dazu, wenn du magst", "A sentence with it, if you like")} required={["decideWish", "learnFromAccident"].includes(asks.op ?? "")} aria-label={t("Ein Satz dazu", "A sentence with it")} />
             {/if}
-            <button class="b p l" disabled={doing.now}>{asks.label}</button>
+            <button class="b p l" disabled={doing.now}>{asks.asks === "day" ? t("Diesen Tag vorschlagen", "Propose this day") : asks.label}</button>
             <button type="button" class="b q l" onclick={() => (asks = undefined)}>{t("Zurück", "Back")}</button>
           </form>
         {:else}
@@ -190,6 +195,9 @@
   .ic.on {
     width: 40px;
     height: 40px;
+  }
+  .low {
+    align-items: flex-end;
   }
   form .in {
     flex: 1 1 240px;

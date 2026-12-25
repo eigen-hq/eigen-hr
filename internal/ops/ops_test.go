@@ -221,6 +221,14 @@ func TestWhoSeesWhat(t *testing.T) {
 		{"lena.vogt", "findInterviewTimes", m{"id": baker[0].ID}, 200},
 		{"sofia.marino", "findInterviewTimes", m{"id": baker[0].ID}, 403}, // it would tell when Lena is away
 		{"tom.brandt", "cancelInterview", m{"id": baker[0].ID}, 403},
+		// A talk is between who leads somebody and them.
+		{"tom.brandt", "getOneOnOnes", m{"person": mia}, 403},
+		{"sofia.marino", "getOneOnOnes", m{"person": mia}, 403},
+		{"rita.sommer", "getOneOnOnes", m{"person": mia}, 200},
+		{"rita.sommer", "proposeOneOnOne", m{"person": mia}, 403},
+		{"rita.sommer", "getOneOnOne", m{"id": s.talk("tom.brandt")}, 404},
+		{"jonas.reuter", "getOneOnOne", m{"id": s.talk("tom.brandt")}, 404},
+		{"lena.vogt", "getOneOnOne", m{"id": s.talk("tom.brandt")}, 200},
 	} {
 		if got, body := s.as(c.user, c.op, c.in, nil); got != c.want {
 			t.Errorf("%s %s: %d instead of %d: %.300s", c.user, c.op, got, c.want, body)

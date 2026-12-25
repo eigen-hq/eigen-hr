@@ -622,6 +622,9 @@ func (d *Do) MayFile(id string) (bool, error) {
 	if ok, err := d.mayProof(id); err != nil || ok {
 		return ok, err
 	}
+	if ok, err := d.mayCourse(id); err != nil || ok {
+		return ok, err
+	}
 	n, _, err := one(d, count, `SELECT count(*) FROM applicants a JOIN jobs j ON j.id = a.job, json_each(a.files) f WHERE f.value ->> 'id' = ? AND j.lead = ? AND j.lead <> ''`, id, d.By.ID)
 	return n > 0, err
 }

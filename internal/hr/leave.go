@@ -2,6 +2,7 @@ package hr
 
 import (
 	"fmt"
+	"math"
 	"slices"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
@@ -33,6 +34,8 @@ type Absence struct {
 	// Answers is who decides on it while it is asked, by name; empty: who
 	// looks after people.
 	Answers string `json:"answers,omitempty"`
+	// Course is what an education leave is for.
+	Course *Course `json:"course,omitempty"`
 }
 
 // Snag is something that keeps a leave from being agreed on by itself.
@@ -57,6 +60,7 @@ var kinds = map[string]struct {
 	"unpaid":    {asks: true},
 	"comp":      {asks: true}, // overtime taken as time off: the hours stay due, so the account goes down
 	"training":  {asks: true, paid: true},
+	"education": {asks: true, paid: true}, // for a course, by the law of the state
 	"parental":  {},
 	"maternity": {paid: false},
 	"care":      {},
@@ -133,7 +137,16 @@ func (d *Do) absencesOf(p Person) ([]Absence, error) {
 			l[i].Occasion = ""
 		}
 	}
-	return l, nil
+	if !slices.ContainsFunc(l, func(a Absence) bool { return a.Kind == "education" }) {
+		return l, nil
+	}
+	courses, err := list(d, scanCourse, `SELECT `+courseCols+` FROM courses WHERE person = ?`, p.ID)
+	for i := range courses {
+		if j := slices.IndexFunc(l, func(a Absence) bool { return a.ID == courses[i].Absence }); j >= 0 {
+			l[j].Course = &courses[i]
+		}
+	}
+	return l, err
 }
 
 // LeaveYear is a person's leave account.
@@ -298,7 +311,7 @@ func facts(year int, start, today civil.Date, all []Absence, told bool, lapse st
 // Ask is a wish for time off.
 type Ask struct {
 	Person string     `json:"person,omitempty" jsonschema:"whose time off; left out: the person asking"`
-	Kind   string     `json:"kind" jsonschema:"leave: holiday from the account; special: a wedding, a funeral, moving; unpaid; comp: overtime taken as time off; training. For sickness use saySick, for a sick child sickChild, around a birth tellChild and takeParentalLeave, for a relative careForRelative"`
+	Kind   string     `json:"kind" jsonschema:"leave: holiday from the account; special: a wedding, a funeral, moving; unpaid; comp: overtime taken as time off; training: the company sends them; education: a course of their own that the state gives paid days for (Bildungszeit, Bildungsurlaub), costs no leave. For sickness use saySick, for a sick child sickChild, around a birth tellChild and takeParentalLeave, for a relative careForRelative"`
 	First  civil.Date `json:"first" jsonschema:"the first day off"`
 	Last   civil.Date `json:"last,omitzero" jsonschema:"the last day off, left out for a single day"`
 	Half   bool       `json:"half,omitempty" jsonschema:"only half of that one day"`
@@ -306,6 +319,9 @@ type Ask struct {
 	Note   string     `json:"note,omitempty" jsonschema:"a word for who decides"`
 	// Occasion is private: who leads them does not see it.
 	Occasion string `json:"occasion,omitempty" jsonschema:"with special: what for, an id of the settings' list: wedding (their own), birth (of their child), death (of someone close), move, or one the company added. When it is on the list and short enough it is agreed on at once"`
+
+	Course string `json:"course,omitempty" jsonschema:"with education: what the course is called"`
+	File   int64  `json:"file,omitempty" jsonschema:"with education: the uploaded paper that says the state recognizes the course, a photo is enough; it comes from who runs the course"`
 
 	again Absence // looks at this request once more, as if it were not there
 	along string  // a kind of absence that may already be there and goes on
@@ -323,6 +339,8 @@ type Look struct {
 	// Answers is who decides, by name, where the rule does not; empty: who
 	// looks after people.
 	Answers string `json:"answers,omitempty"`
+	// Study is what the law of the state gives, for education leave.
+	Study *StudyLook `json:"study,omitempty"`
 }
 
 func (d *Do) check(k Ask) (p Person, c calendar, err error) {
@@ -380,7 +398,7 @@ func (d *Do) LookAtLeave(k Ask) (Look, error) {
 	if err != nil || len(l.Snags) == 0 {
 		return l, err
 	}
-	if l.Answers, err = d.answersName(p); err != nil {
+	if l.Answers, err = d.answersName(p); err != nil || k.Kind == "education" { // a course has its days
 		return l, err
 	}
 	// The nearest days of the same length that are clear, before and after.
@@ -420,6 +438,11 @@ func (d *Do) look(p Person, c calendar, k Ask) (Look, error) {
 			return out, err // the company gives these days, there is nothing to decide
 		}
 	}
+	if k.Kind == "education" {
+		if out.Study, err = d.study(p, c, k, math.Ceil(out.Days)); err != nil {
+			return out, err
+		}
+	}
 	if kinds[k.Kind].costs {
 		// Each year pays for its own days. What a year has less by then, for
 		// this wish and others that wait, does not come along into the next.
@@ -452,10 +475,10 @@ func (d *Do) look(p Person, c calendar, k Ask) (Look, error) {
 		out.Snags = append(out.Snags, *snag)
 	}
 	// Two weeks off need two weeks' warning, a day off two days'.
-	if ahead := k.First.Sub(d.today()); ahead < max(2, min(span.Days(), 14)) {
+	if ahead := k.First.Sub(d.today()); ahead < max(2, min(span.Days(), 14)) && k.Kind != "education" {
 		out.Snags = append(out.Snags, Snag{Code: "soon", Day: k.First})
 	}
-	if s.LeaveAsk || k.Kind == "unpaid" || k.Kind == "special" || k.Kind == "training" {
+	if s.LeaveAsk || k.Kind == "unpaid" || k.Kind == "special" || k.Kind == "training" || k.Kind == "education" {
 		out.Snags = append(out.Snags, Snag{Code: "ask"})
 	}
 	return out, nil
@@ -536,7 +559,12 @@ func (d *Do) AskLeave(k Ask) (Absence, error) {
 			return a, err
 		}
 	}
-	return a, d.saveAbsence(a)
+	if err := d.saveAbsence(a); err != nil || l.Study == nil {
+		return a, err
+	}
+	x, err := d.keepCourse(a, k, l.Study)
+	a.Course = &x
+	return a, err
 }
 
 func (d *Do) saveAbsence(a Absence) error {
@@ -586,6 +614,11 @@ func (d *Do) DecideLeave(id string, yes bool, answer string) (Absence, error) {
 	}
 	if !yes && answer == "" {
 		return a, bad("why", Text{"Warum nicht?", "Why not?"}, Text{p.Name + " soll verstehen, woran es liegt.", p.Name + " should understand what it is about."}, Text{"Schreib einen Satz dazu, am besten mit einem anderen Vorschlag.", "Add a sentence, best with another suggestion."})
+	}
+	if c, _, err := d.course(a.ID); err != nil {
+		return a, err
+	} else if !yes && c.Silence && d.today().After(c.AnswerBy) {
+		return a, c.tooLate()
 	}
 	a.State, a.Decided, a.DecidedBy, a.Answer = "no", d.stamp(), d.By.ID, answer
 	if yes {

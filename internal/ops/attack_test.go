@@ -174,6 +174,9 @@ var secrets = []struct{ name, mark, may string }{
 	{"thing", "KEY-OF-BEN", "lea"},
 	{"accident", "STORY-OF-THE-ACCIDENT", ""},
 	{"injury", "INJURY-OF-BEN", ""},
+	{"course", "COURSE-OF-BEN", "lea"},
+	{"talk", "TALK-OF-BEN", "lea"},
+	{"thought before a talk", "THOUGHT-OF-BEN", ""},
 }
 
 type full struct {
@@ -255,6 +258,14 @@ func fullHouse(t *testing.T) *full {
 	z.lea.Must("handOutThings", m{"person": ben, "things": []string{"KEY-OF-BEN"}}, nil)
 	var hurt hr.Accident
 	z.ben.Must("noteAccident", m{"day": "2026-03-10", "what": "STORY-OF-THE-ACCIDENT", "injury": "INJURY-OF-BEN"}, &hurt)
+	var course hr.Absence
+	z.ben.Must("askLeave", m{"kind": "education", "first": "2026-11-16", "course": "COURSE-OF-BEN"}, &course)
+	sheet := z.ben.Upload("recognition.txt", []byte("RECOGNITION"))
+	var had, wants hr.Talk
+	z.lea.Must("proposeOneOnOne", m{"person": ben, "day": "2026-05-05"}, &had)
+	z.ben.Must("keepThoughts", m{"id": had.ID, "well": "THOUGHT-OF-BEN"}, nil)
+	z.lea.Must("keepAgreements", m{"id": had.ID, "points": []m{{"words": "TALK-OF-BEN", "who": "lead"}}}, &had)
+	z.ben.Must("askForOneOnOne", nil, &wants)
 	card := z.card()
 	return &full{z, map[string]m{
 		"getPerson": {"person": ben}, "changePerson": {"id": ben, "phone": "1"}, "payTo": {"person": ben, "iban": "GB82WEST12345698765432"}, "hirePerson": {"name": "X", "start": "2026-04-01"}, "setTerms": {"person": ben, "pay": 1, "since": "2026-05-01"},
@@ -289,6 +300,9 @@ func fullHouse(t *testing.T) *full {
 		"remindAbout": {"topic": brief.ID, "person": ben}, "getBriefing": {"id": brief.ID}, "draftBriefing": {"key": "house"}, "giveBriefing": {"id": brief.ID, "words": "It is cold."}, "endBriefing": {"id": brief.ID}, "holdBriefing": {"id": brief.ID, "people": []string{ben}, "paper": true},
 		"confirmBriefing": {"id": brief.ID}, "askAboutBriefing": {"id": brief.ID, "question": "Why?"}, "answerBriefing": {"id": brief.ID, "person": ben}, "suggestThings": {"person": ben}, "handOutThings": {"person": ben, "things": []string{"Apron"}}, "takeThingsBack": {"person": ben},
 		"listAccidents": {"person": ben}, "getAccident": {"id": hurt.ID}, "noteAccident": {"id": hurt.ID, "witness": "Lea"}, "readAccident": {"words": "Fell at 7"}, "linkAccident": {"id": hurt.ID, "yes": true}, "accidentReported": {"id": hurt.ID}, "learnFromAccident": {"id": hurt.ID, "words": "Gloves"},
+		"showCourse":   {"id": course.ID, "file": sheet},
+		"getOneOnOnes": {"person": ben}, "getOneOnOne": {"id": had.ID}, "proposeOneOnOne": {"person": ben}, "moveOneOnOne": {"id": wants.ID, "day": "2026-05-06"}, "dropOneOnOne": {"id": wants.ID}, "keepThoughts": {"id": wants.ID, "next": "x"},
+		"sortAgreements": {"id": had.ID, "words": "Ben learns to bake."}, "keepAgreements": {"id": wants.ID, "points": []m{{"words": "x", "who": "person"}}}, "confirmAgreements": {"id": had.ID}, "tickAgreement": {"id": had.Points[0].ID, "done": true},
 	}}
 }
 
@@ -344,10 +358,10 @@ func (z *house) card() int64 {
 
 // may says who gets through with which operation, at things that are Ben's, Carla's or the company's. Everybody has the first line.
 var may = map[string]string{
-	"all": "getMyCalendar newCalendarLink keepCalendar getMe getReading getRules getToday agreeDays listAway listClocks listClosings listHoursAccounts listJobs listLog listPeople listProjects listProposals listStaff listTalks listHouseRules listQuestions readAccident confirmThings askHR putOff say stopTalk startWork stopWork",
+	"all": "getMyCalendar newCalendarLink keepCalendar getMe getReading getRules getToday agreeDays listAway listClocks listClosings listHoursAccounts listJobs listLog listPeople listProjects listProposals listStaff listTalks listHouseRules listQuestions readAccident confirmThings askHR askForOneOnOne putOff say stopTalk startWork stopWork",
 	"ada": "keepRules nameHR namePayroll",
-	"lea": "listAccidents getAccident noteAccident learnFromAccident getProofs getPersonProofs remindAbout getBriefing draftBriefing giveBriefing endBriefing holdBriefing answerBriefing suggestThings handOutThings takeThingsBack getPlan getShifts getNeed keepNeed moveShift addShift dropShift rewritePlan publishPlan findCover askForCover takeShift passShift decideShift keepTimes getHomeDays workFromHome getHoursAccount openClock newClockLink newClockCode closeClock getFamily decideWish sickChild getStandIn getPerson getDays getLeave lookAtLeave lookAtLeaving addStep askLeave confirmDays decideLeave recovered saySick tellDay",
-	"ben": "listAccidents getAccident noteAccident linkAccident getPersonProofs keepProof dropProof getBriefing confirmBriefing askAboutBriefing listPayslips getPayslip lookAtConfirmation askForConfirmation getConfirmation listConfirmations closeConfirmation readAnswer getArchive getPlan getShifts offerShift takeShift passShift keepTimes getHomeDays workFromHome getHoursAccount newClockCode getFamily lookAtHours askHours lookAtParentalLeave takeParentalLeave moveReturn sickChild careForRelative childBorn childLost takeWishBack tellChild getStandIn keepStandIn keepSevereDisability payTo getPerson getDays getLeave getPaper lookAtLeave lookAtLeaving agreePaper askLeave cancelAbsence changePerson confirmDays recovered saySick tellDay",
+	"lea": "listAccidents getAccident noteAccident learnFromAccident proposeOneOnOne getOneOnOnes getOneOnOne moveOneOnOne dropOneOnOne keepThoughts sortAgreements keepAgreements confirmAgreements tickAgreement getProofs getPersonProofs remindAbout getBriefing draftBriefing giveBriefing endBriefing holdBriefing answerBriefing suggestThings handOutThings takeThingsBack getPlan getShifts getNeed keepNeed moveShift addShift dropShift rewritePlan publishPlan findCover askForCover takeShift passShift decideShift keepTimes getHomeDays workFromHome getHoursAccount openClock newClockLink newClockCode closeClock getFamily decideWish sickChild getStandIn getPerson getDays getLeave lookAtLeave lookAtLeaving addStep askLeave confirmDays decideLeave recovered saySick tellDay",
+	"ben": "listAccidents getAccident noteAccident linkAccident getOneOnOnes getOneOnOne moveOneOnOne dropOneOnOne keepThoughts sortAgreements keepAgreements confirmAgreements tickAgreement showCourse getPersonProofs keepProof dropProof getBriefing confirmBriefing askAboutBriefing listPayslips getPayslip lookAtConfirmation askForConfirmation getConfirmation listConfirmations closeConfirmation readAnswer getArchive getPlan getShifts offerShift takeShift passShift keepTimes getHomeDays workFromHome getHoursAccount newClockCode getFamily lookAtHours askHours lookAtParentalLeave takeParentalLeave moveReturn sickChild careForRelative childBorn childLost takeWishBack tellChild getStandIn keepStandIn keepSevereDisability payTo getPerson getDays getLeave getPaper lookAtLeave lookAtLeaving agreePaper askLeave cancelAbsence changePerson confirmDays recovered saySick tellDay",
 	"eve": "",
 	"jo":  "getJobText getApplicant listApplicants addApplicant changeApplicant closeJob openJob keepJob moveApplicant noteApplicant readApplicant deleteApplicant mailApplicant findInterviewTimes offerInterview remindInterview cancelInterview getInterviewLink",
 	"max": "listProjectTime keepProject markTimeBilled",
@@ -406,7 +420,7 @@ func TestWhoReachesWhat(t *testing.T) {
 						}
 					}
 					for _, x := range secrets {
-						if who == "hanna" || who == "ben" && x.name != "hidden paper" || strings.Contains(x.may, who) {
+						if who == "hanna" && !strings.Contains(x.name, "talk") || who == "ben" && x.name != "hidden paper" || strings.Contains(x.may, who) {
 							continue
 						}
 						if strings.Contains(string(b), x.mark) {

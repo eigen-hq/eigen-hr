@@ -51,6 +51,7 @@ export const kinds: Record<string, T> = {
   unpaid: { de: "Unbezahlt frei", en: "Unpaid leave" },
   comp: { de: "Überstunden abbauen", en: "Time in lieu" },
   training: { de: "Weiterbildung", en: "Training" },
+  education: { de: "Bildungszeit", en: "Education leave" },
   parental: { de: "Elternzeit", en: "Parental leave" },
   maternity: { de: "Mutterschutz", en: "Maternity leave" },
   care: { de: "Pflege", en: "Care for a relative" },
@@ -66,7 +67,7 @@ export const occasions: Record<string, T> = {
 };
 export const occasion = (o: { id: string; name?: string }) => o.name || (occasions[o.id] ? occasions[o.id]![lang] : o.id);
 /** A time off in a word. */
-export const off = (a: { kind: string; closing?: string; note?: string }) => (a.closing ? a.note || t("Betriebsferien", "Closing days") : kind(a.kind));
+export const off = (a: { kind: string; closing?: string; note?: string; course?: { title?: string } }) => (a.closing ? a.note || t("Betriebsferien", "Closing days") : a.course?.title ? t(`Kurs: ${a.course.title}`, `Course: ${a.course.title}`) : kind(a.kind));
 /** Half a day says which one, everything else how long it is. */
 export const howLong = (a: { days: number; part?: string; half?: boolean }) =>
   a.part === "morning" ? t("vormittags", "in the morning") : a.part === "afternoon" ? t("nachmittags", "in the afternoon") : a.half ? t("ein halber Tag", "half a day") : a.days ? days(a.days) : "";

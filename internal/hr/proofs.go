@@ -521,7 +521,7 @@ func (d *Do) LooseFile(file string, days int) error {
 	if file == "" {
 		return nil
 	}
-	return d.exec(`INSERT INTO x_lists (file, at) SELECT ?1, ?2 WHERE NOT EXISTS (SELECT 1 FROM proofs WHERE file = ?1) AND NOT EXISTS (SELECT 1 FROM briefing_texts WHERE file = ?1) AND NOT EXISTS (SELECT 1 FROM papers WHERE file = ?1)
+	return d.exec(`INSERT INTO x_lists (file, at) SELECT ?1, ?2 WHERE NOT EXISTS (SELECT 1 FROM proofs WHERE file = ?1) AND NOT EXISTS (SELECT 1 FROM briefing_texts WHERE file = ?1) AND NOT EXISTS (SELECT 1 FROM papers WHERE file = ?1) AND NOT EXISTS (SELECT 1 FROM courses WHERE file = ?1)
 			AND NOT EXISTS (SELECT 1 FROM applicants a, json_each(a.files) f WHERE f.value ->> 'id' = ?1)
 		ON CONFLICT (file) DO UPDATE SET at = excluded.at`, file, d.today().Add(days))
 }

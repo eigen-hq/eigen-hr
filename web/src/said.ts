@@ -41,6 +41,14 @@ const ways: Record<string, ((out: never) => Promise<unknown>) | null> = {
   handOutConfirmation: null,
   handOutRaises: null,
   remindAbout: null,
+  proposeOneOnOne: (a: Id) => api.dropOneOnOne({ id: a.id }),
+  askForOneOnOne: (a: Id) => api.dropOneOnOne({ id: a.id }),
+  moveOneOnOne: null, // the other one has read the day, and another one is a press away
+  dropOneOnOne: null,
+  keepThoughts: null,
+  keepAgreements: null, // the other one says yes or changes it
+  confirmAgreements: null,
+  tickAgreement: (a: Id & { done?: string }) => api.tickAgreement({ id: a.id, done: !a.done }),
 };
 
 /** Says that op is done, with the way back it has. out is what it answered. */

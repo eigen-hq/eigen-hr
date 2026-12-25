@@ -197,6 +197,7 @@ func (h *HR) Setup(k *app.Kit) error {
 	h.archives()
 	h.proofs()
 	h.accidents()
+	h.growth()
 	h.work()
 	return nil
 }
@@ -377,6 +378,7 @@ func (h *HR) people() {
 		Lang     *string      `json:"lang,omitempty" jsonschema:"language of mails, de or en"`
 		Adviser  *string      `json:"adviser,omitempty" jsonschema:"mail address of who runs the payroll"`
 		Payroll  *string      `json:"payroll,omitempty" jsonschema:"what goes to the payroll beside the table: table (nothing more), lodas or lug (DATEV)"`
+		Talks    *bool        `json:"talks,omitempty" jsonschema:"true: once a year I remind who leads somebody to talk with them, without grades; false: not"`
 		Swaps    *string      `json:"swaps,omitempty" jsonschema:"who decides when people swap shifts: free (they do, within the rules, and the lead is told) or lead"`
 		DATEV    *datev       `json:"datev,omitempty"`
 
@@ -424,6 +426,7 @@ func (h *HR) people() {
 			set(&s.Swaps, in.Swaps)
 			set(&s.AccidentInsurer, in.AccidentInsurer)
 			set(&s.AccidentNumber, in.AccidentNumber)
+			set(&s.Talks, in.Talks)
 			if in.HR != nil {
 				s.HR = in.HR
 			}
@@ -553,12 +556,17 @@ func (h *HR) about(d *hr.Do, id string) {
 
 func (h *HR) away() {
 	add(h, op.Op{Name: "lookAtLeave", Kind: op.Read, Title: t("Freie Tage prüfen", "Check days off"),
-		About: "Answers whether someone could take these days off, without asking for them: what they cost, what is left then, what stands in the way (few-days, unsure: nobody has said how much they had taken before, team, soon, ask), days close by that would be clear, for a special leave how many days the company gives for it, and who decides where a person has to."},
+		About: "Answers whether someone could take these days off, without asking for them: what they cost, what is left then, what stands in the way (few-days, unsure: nobody has said how much they had taken before, team, soon, ask), days close by that would be clear, for a special leave how many days the company gives for it, for a course (education) what the law of the state gives and what keeps it from being a right (study), and who decides where a person has to."},
 		func(d *hr.Do, in hr.Ask) (hr.Look, error) { return d.LookAtLeave(in) })
 	add(h, op.Op{Name: "askLeave", Kind: op.Write, Title: t("Freie Tage genommen", "Asked for time off"), Counter: "cancelAbsence",
 		About: "Asks for time off. A clear wish is agreed on at once (state yes); the rest waits for who leads the person (state asked), with the reasons in waits. Say which of the two it was."},
 		func(d *hr.Do, in hr.Ask) (hr.Absence, error) {
 			h.about(d, in.Person)
+			if in.File != 0 {
+				if err := h.theirs(d, in.File); err != nil {
+					return hr.Absence{}, err
+				}
+			}
 			a, err := d.AskLeave(in)
 			if err != nil {
 				return a, err

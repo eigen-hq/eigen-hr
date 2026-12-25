@@ -95,7 +95,7 @@
   ];
   const on = (a: Area) => {
     const p = "/" + (parts[0] ?? "");
-    const home: Record<string, string> = { "/": "/", "/time": "/time", "/plan": "/time", "/leave": "/leave", "/team": "/leave", "/people": "/people", "/me": "/people", "/proofs": "/people", "/read": "/people", "/papers": "/people", "/payslips": "/people", "/confirmations": "/people", "/accidents": "/people", "/jobs": "/jobs", "/applicants": "/jobs", "/payroll": "/payroll" };
+    const home: Record<string, string> = { "/": "/", "/time": "/time", "/plan": "/time", "/leave": "/leave", "/team": "/leave", "/people": "/people", "/me": "/people", "/proofs": "/people", "/read": "/people", "/papers": "/people", "/payslips": "/people", "/confirmations": "/people", "/accidents": "/people", "/oneonone": "/people", "/jobs": "/jobs", "/applicants": "/jobs", "/payroll": "/payroll" };
     return home[p] === a.href;
   };
   const tabs = $derived((me: Me) =>
@@ -112,7 +112,7 @@
       ? [t("Wer hat nächste Woche Urlaub?", "Who is off next week?"), t("Nele fängt am 4. Januar an, ist alles bereit?", "Nele starts on 4 January, is everything ready?"), t("Schreib eine Stelle für den Laden aus", "Write a job ad for the shop"), t("Was fehlt noch für den Lohn?", "What is still missing for the payroll?")]
       : [t("Ich bin krank", "I am ill"), t("Ich möchte Anfang Februar eine Woche frei", "I would like a week off in early February"), t("Gestern war ich bis 17 Uhr da", "Yesterday I was here until 5 pm"), t("Wie viel Urlaub habe ich noch?", "How much leave do I have left?"), t("Ich brauche eine Bescheinigung für meinen Vermieter", "I need a confirmation for my landlord")];
 
-  const today = data(() => api.getToday({}), ["people", "absences", "days", "papers", "steps", "applicants", "meets", "jobs", "months", "payslips", "confirmations", "questions", "settings", "terms", "proposal", "notes", "corrections", "extras", "later", "shifts", "plans", "needs", "proofs", "briefings", "briefing_texts", "confirms", "things", "homes", "accidents", "accident_away"]);
+  const today = data(() => api.getToday({}), ["people", "absences", "days", "papers", "steps", "applicants", "meets", "jobs", "months", "payslips", "confirmations", "questions", "settings", "terms", "proposal", "notes", "corrections", "extras", "later", "shifts", "plans", "needs", "proofs", "briefings", "briefing_texts", "confirms", "things", "homes", "accidents", "accident_away", "courses", "talks"]);
   const made = data(async () => (await call<{ proposals: Proposal[] }>("listProposals", { state: "open" })).proposals.filter((p) => !p.talk), ["proposal"]);
   // An answer that is drafted already stands as its own card, not twice.
   const waits = $derived((today.value?.waits ?? []).filter((w) => !made.value?.some((p) => p.ref === "applicant/" + w.id.replace(/^wrote-/, ""))));
@@ -124,7 +124,7 @@
     if (mine || (a === "people" && b)) return ["person", { id: mine ? me.more.id : b, view: a === "me" ? b : c }];
     if (a === "payroll" && b === "raise" && me.more.hr) return ["raise", {}];
     if (b) {
-      const one = ({ papers: "paper", payslips: "payslip", confirmations: "confirmation", jobs: "job", applicants: "applicant", accidents: "accident" } as const)[a!];
+      const one = ({ papers: "paper", payslips: "payslip", confirmations: "confirmation", jobs: "job", applicants: "applicant", accidents: "accident", oneonone: "oneonone" } as const)[a!];
       if (one) return [one, { id: b }];
     }
     switch (a) {
