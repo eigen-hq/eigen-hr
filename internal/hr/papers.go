@@ -338,7 +338,7 @@ func (d *Do) AgreePaper(id string) (Paper, error) {
 		return p, fault(409, "draft", Text{"Das ist erst ein Entwurf.", "This is only a draft."}, Text{"Zustimmen kann man erst, wenn er verschickt ist.", "It can be agreed to once it was sent."}, Text{"Schick ihn zuerst.", "Send it first."}, "sendPaper")
 	}
 	if p.OnPaper && !d.By.HR {
-		return p, fault(409, "by-hand", Text{"Dieser Vertrag braucht deine Unterschrift auf Papier.", "This contract needs your signature on paper."}, d.handWhy(p, Text{"Ein befristeter Vertrag gilt nur, wenn beide ihn von Hand unterschreiben, bevor die Arbeit beginnt.", "A fixed term only holds when both sign it by hand before work begins."}), Text{"Druck ihn aus, unterschreib und gib ihn ab.", "Print it, sign it and hand it in."}, "")
+		return p, fault(409, "by-hand", Text{"Dieser Vertrag braucht deine Unterschrift auf Papier.", "This contract needs your signature on paper."}, d.HandWhy(p, Text{"Ein befristeter Vertrag gilt nur, wenn beide ihn von Hand unterschreiben, bevor die Arbeit beginnt.", "A fixed term only holds when both sign it by hand before work begins."}), Text{"Druck ihn aus, unterschreib und gib ihn ab.", "Print it, sign it and hand it in."}, "")
 	}
 	if !p.OnPaper && p.Person != d.By.ID {
 		return p, fault(403, "theirs", Text{"Das kann nur der Mensch selbst.", "Only the person can do this."}, Text{"Mit dem Ja bestätigt er, dass er das Dokument bekommen hat und einverstanden ist.", "The yes confirms that they have the document and agree."}, Text{"Bitte ihn, es sich anzusehen.", "Ask them to look at it."}, "")

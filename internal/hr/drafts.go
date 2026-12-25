@@ -47,6 +47,9 @@ var proofText = map[string]struct{ Name, Why, Ask Text }{
 	"own":      {Text{"Nachweis", "Proof"}, Text{"Was ihr sonst noch vorzeigen müsst.", "Whatever else you have to show."}, Text{"Mach ein Foto vom neuen Nachweis.", "Take a photo of the new proof."}},
 }
 
+// ProofName is what a kind of proof is called.
+func ProofName(kind string) Text { return proofText[kind].Name }
+
 // mayText is what a proof lets someone do: all a lead gets to know of it.
 var mayText = map[string]Text{
 	"licence": {"Darf Auto fahren", "May drive"}, "forklift": {"Darf Stapler fahren", "May drive the forklift"}, "driver": {"Darf Lkw fahren", "May drive lorries"}, "firstaid": {"Kann Erste Hilfe", "Knows first aid"},

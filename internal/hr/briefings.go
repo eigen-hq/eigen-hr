@@ -86,7 +86,7 @@ func (s *shelf) told(p Person) []Need {
 		return out
 	}
 	for _, b := range s.briefs {
-		if !b.Aim.at(p) {
+		if !b.Aim.at(p) || !b.Held && b.By == p.ID { // who gave it knows it
 			continue
 		}
 		n := Need{Topic: b.ID, Key: b.Key, Sort: "read", Title: Text{b.Title, b.Title}, State: "ok"}
@@ -338,7 +338,7 @@ func (d *Do) Hold(id string, people []string, day civil.Date, paper bool) (Brief
 	case day.After(today):
 		return b, bad("ahead", Text{"Dieser Tag liegt noch vor euch.", "This day is still to come."}, Text{"Eintragen kann man eine Unterweisung erst, wenn sie war.", "A briefing can be entered once it took place."}, Text{"Komm danach noch einmal her.", "Come back afterwards."})
 	case !b.Held && !paper:
-		return b, fault(409, "to-read", Text{"Das liest jeder für sich.", "Everyone reads this by themselves."}, Text{"Bestätigen kann es deshalb nur der Mensch selbst.", "So only the person can confirm it."}, Text{"Erinnere die, die noch fehlen. Hat jemand auf Papier unterschrieben, trag das ein.", "Remind who is missing. If someone signed on paper, enter that."}, "remindOf")
+		return b, fault(409, "to-read", Text{"Das liest jeder für sich.", "Everyone reads this by themselves."}, Text{"Bestätigen kann es deshalb nur der Mensch selbst.", "So only the person can confirm it."}, Text{"Erinnere die, die noch fehlen. Hat jemand auf Papier unterschrieben, trag das ein.", "Remind who is missing. If someone signed on paper, enter that."}, "remindAbout")
 	case len(people) == 0:
 		return b, bad("nobody", Text{"Wer war dabei?", "Who was there?"}, Text{"Nur wer dabei war, bestätigt es danach.", "Only who was there confirms it afterwards."}, Text{"Wähle die Leute aus.", "Pick the people."})
 	}

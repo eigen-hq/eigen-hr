@@ -182,6 +182,13 @@ func (d *Do) KeepTrade(in TradeIn) (TradeLook, error) {
 	if err != nil {
 		return look, err
 	}
+	for _, b := range briefs { // what only the old trade asked for
+		if (b.Key == "hygiene" || b.Key == "idcard") && !slices.ContainsFunc(look.Advice, func(a Advice) bool { return a.Key == "text-"+b.Key }) {
+			if _, err := d.EndBriefing(b.ID); err != nil {
+				return look, err
+			}
+		}
+	}
 	for i := range look.Advice {
 		a := &look.Advice[i]
 		a.On = !slices.Contains(in.Without, a.Key)
@@ -203,6 +210,16 @@ func (d *Do) KeepTrade(in TradeIn) (TradeLook, error) {
 			_, err = d.KeepBriefing(Give{Key: key, Title: a.Title.DE, Words: a.Words, Held: &x.Held, Every: &x.Every, Aim: &aim})
 		case a.On && key == "hygiene":
 			_, err = d.KeepBriefing(Give{ID: briefs[at].ID, Aim: &aim})
+		case a.On && key == "safety":
+			// Other work, other points, unless someone wrote their own.
+			var old Draft
+			var now Told
+			if old, err = d.Draft(key, in.Contact); err == nil {
+				now, err = d.withWords(briefs[at], nil)
+			}
+			if err == nil && now.Words == old.Words {
+				_, err = d.KeepBriefing(Give{ID: briefs[at].ID, Words: a.Words})
+			}
 		case !a.On && at >= 0:
 			_, err = d.EndBriefing(briefs[at].ID)
 		}
@@ -336,10 +353,10 @@ func (d *Do) untold(p Person) ([]civil.Date, error) {
 	return out, err
 }
 
-// handWhy is why a contract is signed by hand: the reason given where it has an
+// HandWhy is why a contract is signed by hand: the reason given where it has an
 // end, otherwise that the trade asks for the terms on paper (section 2 (1)
 // sentence 6 NachwG).
-func (d *Do) handWhy(x Paper, fixed Text) Text {
+func (d *Do) HandWhy(x Paper, fixed Text) Text {
 	t, ok, err := one(d, scanTerms, `SELECT `+termsCols+` FROM terms WHERE id = ?`, x.Terms)
 	if err != nil || !ok || !t.Until.IsZero() {
 		return fixed

@@ -323,14 +323,14 @@ func (d *Do) waitPapers() ([]Wait, error) {
 				Why: Text{"Lies ihn in Ruhe. Mit deinem Ja gilt er, und du findest ihn immer in deiner Akte.", "Take your time to read it. Your yes makes it hold, and it stays in your file."}, Do: &Act{Label: Text{"Lesen", "Read it"}, Page: page}, Page: page})
 		case x.Person == d.By.ID:
 			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Title: Text{x.Title + " braucht deine Unterschrift auf Papier", x.Title + " needs your signature on paper"},
-				Why: d.handWhy(x, Text{"Ein befristeter Vertrag gilt nur, wenn beide ihn vor dem ersten Arbeitstag von Hand unterschreiben.", "A fixed term only holds when both sign it by hand before the first day."}), Do: &Act{Label: Text{"Lesen und drucken", "Read and print"}, Page: page}, Page: page})
+				Why: d.HandWhy(x, Text{"Ein befristeter Vertrag gilt nur, wenn beide ihn vor dem ersten Arbeitstag von Hand unterschreiben.", "A fixed term only holds when both sign it by hand before the first day."}), Do: &Act{Label: Text{"Lesen und drucken", "Read and print"}, Page: page}, Page: page})
 		case d.By.HR && x.OnPaper:
 			p, err := d.person(x.Person)
 			if err != nil {
 				return nil, err
 			}
 			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Name: p.Name, Title: Text{"Ist der Vertrag mit " + p.Name + " unterschrieben?", "Is the contract with " + p.Name + " signed?"},
-				Why: d.handWhy(x, Text{"Er ist befristet. Ohne beide Unterschriften auf Papier vor dem ersten Tag gilt er als unbefristet.", "It is for a fixed term. Without both signatures on paper before the first day it counts as open ended."}),
+				Why: d.HandWhy(x, Text{"Er ist befristet. Ohne beide Unterschriften auf Papier vor dem ersten Tag gilt er als unbefristet.", "It is for a fixed term. Without both signatures on paper before the first day it counts as open ended."}),
 				Do:  &Act{Op: "agreePaper", Label: Text{"Ja, von beiden", "Yes, by both"}, In: map[string]any{"id": x.ID}}, Page: page})
 		}
 	}

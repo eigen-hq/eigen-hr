@@ -84,7 +84,8 @@ func (d *Do) waitMine(s *shelf, p Person) ([]Wait, error) {
 			w.Why = Text{"Am " + short(read[0].On).DE + " habt ihr das zusammen besprochen. Wenn alles klar war, bestätige es kurz. Hast du noch eine Frage, stell sie gleich dort.", "You went through it together on " + short(read[0].On).EN + ". If all was clear, confirm it. If you still have a question, ask it right there."}
 		}
 		if n := len(read); n > 1 {
-			w.Title = Text{fmt.Sprintf("%s Texte warten darauf, dass du sie kurz liest", number(n).DE), fmt.Sprintf("%s texts are waiting for a short read", number(n).EN)}
+			w.Title = Text{fmt.Sprintf("%s Texte zum Lesen und Bestätigen", number(n).DE), fmt.Sprintf("%s texts to read and confirm", number(n).EN)}
+			w.Do.Label = Text{"Lesen", "Read them"}
 			w.Why = Text{"Einer nach dem anderen, jeder dauert etwa zwei Minuten. Danach bestätigst du ihn mit einem Klick.", "One after the other, about two minutes each. Then you confirm it with one press."}
 		}
 		out = append(out, w)
@@ -125,7 +126,7 @@ func askFor(p Person, n Need) Wait {
 		page += "&for=" + n.ID
 	}
 	w := Wait{ID: "proof-" + n.Topic + n.ID, Kind: "proof", Person: p.ID, Page: page, Why: x.Ask, Do: &Act{Label: Text{"Foto oder Datei schicken", "Send a photo or file"}, Page: page}}
-	at := Text{german(n.Until), n.Until.Time().Format("2 January 2006")}
+	at := full(n.Until)
 	switch {
 	case n.Seen:
 		w.Title, w.Do, w.Page = Text{"Zeig deiner Leitung kurz deinen Führerschein", "Show your driving licence to who leads you"}, nil, ""
@@ -217,7 +218,7 @@ func (d *Do) waitStuck(s *shelf) []Wait {
 			}
 			if n.Lost {
 				out = append(out, Wait{ID: "lost-" + n.ID, Kind: "proof", Person: p.ID, Name: p.Name, Title: Text{p.Name + " hat keinen Nachweis: " + n.Title.DE, p.Name + " has no proof: " + n.Title.EN}, Why: Text{lostText(n.Topic, first(p.Name)).DE, lostText(n.Topic, first(p.Name)).EN},
-					Do:    &Act{Op: "remindOf", Label: Text{"Noch einmal bitten", "Ask once more"}, In: map[string]any{"topic": n.Topic, "person": p.ID}},
+					Do:    &Act{Op: "remindAbout", Label: Text{"Noch einmal bitten", "Ask once more"}, In: map[string]any{"topic": n.Topic, "person": p.ID}},
 					Other: []Act{{Op: "keepProof", Label: Text{"Braucht es nicht", "Is not needed"}, In: map[string]any{"person": p.ID, "kind": n.Topic, "state": "none"}}}, Page: "/people/" + p.ID})
 				continue
 			}
@@ -232,8 +233,8 @@ func (d *Do) waitStuck(s *shelf) []Wait {
 		g := by[key]
 		who := names(g.names)
 		w := Wait{ID: "stuck-" + key, Kind: "proof", Page: "/proofs", Title: Text{g.title.DE + ": es fehlt noch von " + who.DE, g.title.EN + ": still missing from " + who.EN},
-			Why: Text{proofText[g.first.Topic].Why.DE + " Ich habe schon zweimal gebeten.", proofText[g.first.Topic].Why.EN + " I have asked twice already."},
-			Do:  &Act{Op: "remindOf", Label: Text{"Noch einmal erinnern", "Remind once more"}, In: map[string]any{"topic": g.first.Topic}}}
+			Why: Text{proofText[g.first.Topic].Why.DE + " Ich habe schon darum gebeten.", proofText[g.first.Topic].Why.EN + " I have asked for it already."},
+			Do:  &Act{Op: "remindAbout", Label: Text{"Noch einmal erinnern", "Remind once more"}, In: map[string]any{"topic": g.first.Topic}}}
 		if len(g.names) == 1 {
 			w.Person, w.Name, w.Page = g.who.ID, g.who.Name, "/people/"+g.who.ID
 		}
@@ -265,7 +266,7 @@ func (d *Do) waitStuck(s *shelf) []Wait {
 			who := names(l)
 			out = append(out, Wait{ID: "unread-" + b.ID, Kind: "read", Page: "/proofs", Title: Text{b.Title + ": noch nicht bestätigt von " + who.DE, b.Title + ": not confirmed yet by " + who.EN},
 				Why: Text{"Erinnert habe ich schon. Oft hilft es, kurz hinzugehen und es zusammen zu lesen. Wer kein Konto hat, unterschreibt auf Papier.", "I have reminded them. Often it helps to go there and read it together. Whoever has no account signs on paper."},
-				Do:  &Act{Op: "remindOf", Label: Text{"Noch einmal erinnern", "Remind once more"}, In: map[string]any{"topic": b.ID}}})
+				Do:  &Act{Op: "remindAbout", Label: Text{"Noch einmal erinnern", "Remind once more"}, In: map[string]any{"topic": b.ID}}})
 		}
 	}
 	return out
@@ -282,7 +283,7 @@ func lostText(kind, name string) Text {
 // keeps the old permit alive (section 81 (4) AufenthG).
 func stuckRight(p Person, n Need) Wait {
 	w := Wait{ID: "right-" + p.ID, Kind: "proof", Person: p.ID, Name: p.Name, Page: "/people/" + p.ID,
-		Do: &Act{Op: "remindOf", Label: Text{"Freundlich nachfragen", "Ask kindly"}, In: map[string]any{"topic": "right", "person": p.ID}}}
+		Do: &Act{Op: "remindAbout", Label: Text{"Freundlich nachfragen", "Ask kindly"}, In: map[string]any{"topic": "right", "person": p.ID}}}
 	name := first(p.Name)
 	switch {
 	case n.Until.IsZero():
@@ -298,6 +299,9 @@ func stuckRight(p Person, n Need) Wait {
 	}
 	return w
 }
+
+// full is a day with its year.
+func full(d civil.Date) Text { return Text{german(d), d.Time().Format("2 January 2006")} }
 
 func number(n int) Text {
 	de := []string{"Null", "Eine Person", "Zwei", "Drei", "Vier", "Fünf", "Sechs", "Sieben", "Acht", "Neun", "Zehn"}
@@ -332,7 +336,7 @@ func (d *Do) lateHours(s *shelf) ([]Wait, error) {
 	all := names(l)
 	w := Wait{ID: "hours", Kind: "days", Page: "/time?person=" + one.ID, Title: Text{"Arbeitszeiten von " + all.DE + " fehlen seit über einer Woche", "Hours of " + all.EN + " have been missing for over a week"},
 		Why: Text{"Beim Minijob und in einigen Branchen müssen die Stunden nach sieben Tagen aufgeschrieben sein. Der Zoll prüft das. Ich trage nie etwas ein, was mir niemand gesagt hat.", "For minijobs and in some trades hours have to be noted after seven days. Customs checks it. I never enter what nobody told me."},
-		Do:  &Act{Op: "remindOf", Label: Text{"Noch einmal erinnern", "Remind once more"}, In: map[string]any{"topic": "hours"}}}
+		Do:  &Act{Op: "remindAbout", Label: Text{"Noch einmal erinnern", "Remind once more"}, In: map[string]any{"topic": "hours"}}}
 	if len(l) == 1 {
 		w.Person, w.Name = one.ID, one.Name
 	}
@@ -349,7 +353,7 @@ func (d *Do) handing(w *Wait, p Person, plan string) error {
 		}
 		w.Title = Text{p.Name + " bekommt: " + join(l), p.Name + " gets: " + join(l)}
 		w.Why = Text{"Das hatten die Letzten mit dieser Arbeit auch. " + first(p.Name) + " bestätigt es dann mit einem Klick.", "The last ones with this job had the same. " + first(p.Name) + " then confirms it with one press."}
-		w.Do = &Act{Op: "handOut", Label: Text{"Alles ausgegeben", "All handed out"}, In: map[string]any{"person": p.ID, "things": l}}
+		w.Do = &Act{Op: "handOutThings", Label: Text{"Alles ausgegeben", "All handed out"}, In: map[string]any{"person": p.ID, "things": l}}
 		w.Other = []Act{{Label: Text{"Etwas anderes", "Something else"}, Page: "/people/" + p.ID + "?hand=1"}}
 		return nil
 	}
@@ -362,7 +366,7 @@ func (d *Do) handing(w *Wait, p Person, plan string) error {
 		all = append(all, x.Name)
 	}
 	w.Title = Text{"Von " + p.Name + " zurück: " + join(all), "Back from " + p.Name + ": " + join(all)}
-	w.Do = &Act{Op: "takeBack", Label: Text{"Alles zurück", "All back"}, In: map[string]any{"person": p.ID}}
+	w.Do = &Act{Op: "takeThingsBack", Label: Text{"Alles zurück", "All back"}, In: map[string]any{"person": p.ID}}
 	w.Other = []Act{{Label: Text{"Etwas fehlt", "Something is missing"}, Page: "/people/" + p.ID}}
 	return nil
 }

@@ -2,11 +2,13 @@ package hr
 
 import (
 	"cmp"
+	"errors"
 	"slices"
 	"strings"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/law"
+	kf "github.com/eigen-hq/eigen-kit/fault"
 )
 
 // Watch is what the company does and which proofs the app looks after for it.
@@ -244,6 +246,7 @@ type Topic struct {
 	By    string `json:"by,omitempty" jsonschema:"who gave it"`
 	Mine  bool   `json:"mine,omitempty" jsonschema:"the asker may change it"`
 	Seen  bool   `json:"seen,omitempty" jsonschema:"the original has to be shown to someone"`
+	Quiet bool   `json:"quiet,omitempty" jsonschema:"about health or where someone is from: for who looks after people alone, and not on a list for an inspector by itself"`
 	Open  int    `json:"open" jsonschema:"for how many people something is to do"`
 	// People are the ones it is for, the pressing ones first.
 	People []Mark `json:"people"`
@@ -251,8 +254,10 @@ type Topic struct {
 
 // Mark is one person in a topic.
 type Mark struct {
-	Person string `json:"person"`
-	Name   string `json:"name"`
+	Person string     `json:"person"`
+	Name   string     `json:"name"`
+	Starts civil.Date `json:"starts,omitzero" jsonschema:"their first day, while it is still to come"`
+	Bare   bool       `json:"noAccount,omitempty" jsonschema:"they have no account, so they sign on paper"`
 	Need
 }
 
@@ -269,6 +274,21 @@ type Kept struct {
 	Person string  `json:"person"`
 	Name   string  `json:"name"`
 	Things []Thing `json:"things"`
+}
+
+// ShowsProofs says whether the page belongs into the asker's way: not for a
+// company that uses nothing of it and said so, nor for a lead before that.
+func (d *Do) ShowsProofs() (bool, error) {
+	lead, err := d.IsLead()
+	if err != nil || !d.By.HR && !lead {
+		return false, err
+	}
+	w, err := d.watch()
+	if err != nil || len(w.Proofs) > 0 || d.By.HR && w.Since.IsZero() {
+		return err == nil, err
+	}
+	n, _, err := one(d, count, `SELECT (SELECT count(*) FROM briefings WHERE ended = '') + (SELECT count(*) FROM proofs) + (SELECT count(*) FROM things)`)
+	return n > 0, err
 }
 
 // Proofs is where everything stands: for who looks after people about
@@ -300,7 +320,11 @@ func (d *Do) Proofs() (Overview, error) {
 			i = len(out.Topics)
 			at[key], out.Topics = i, append(out.Topics, t)
 		}
-		out.Topics[i].People = append(out.Topics[i].People, Mark{p.ID, p.Name, n})
+		m := Mark{Person: p.ID, Name: p.Name, Bare: p.Sub == "", Need: n}
+		if p.Start.After(s.day) {
+			m.Starts = p.Start
+		}
+		out.Topics[i].People = append(out.Topics[i].People, m)
 		// A lead looks at licences; the other papers are not theirs to chase.
 		if n.due() && (d.By.HR || n.Sort != "proof" || n.Seen) {
 			out.Topics[i].Open++
@@ -315,7 +339,8 @@ func (d *Do) Proofs() (Overview, error) {
 			}
 		}
 		for _, n := range s.shown(p) {
-			t := Topic{ID: n.Topic, Sort: "proof", Title: n.Title, Why: proofText[n.Topic].Why, Every: law.ProofOf(n.Topic).Months, Seen: n.Seen, Mine: d.By.HR || n.Seen}
+			k := law.ProofOf(n.Topic)
+			t := Topic{ID: n.Topic, Sort: "proof", Title: n.Title, Why: proofText[n.Topic].Why, Every: k.Months, Seen: k.Seen, Quiet: k.Quiet, Mine: d.By.HR || k.Seen}
 			if !d.By.HR {
 				may, ok := mayText[n.Topic]
 				if !ok {
@@ -350,12 +375,13 @@ func (d *Do) KeepProof(x Proof) (Proof, error) {
 	}
 	k := law.ProofOf(x.Kind)
 	own := p.ID == d.By.ID && !d.By.HR
+	if k.Seen && own {
+		return x, errShow
+	}
 	if _, ok := proofText[x.Kind]; !ok {
 		x.Kind = "own"
 	}
 	switch {
-	case k.Seen && own:
-		return x, fault(403, "show-it", Text{"Den Führerschein schaut sich deine Leitung an.", "Who leads you looks at your licence."}, Text{"Es zählt das Original in der Hand, kein Foto.", "What counts is the original in the hand, not a picture."}, Text{"Zeig ihn deiner Leitung, sie drückt dann auf Gesehen.", "Show it to who leads you, they press Seen."}, "")
 	case !k.Seen && !own && !d.By.HR:
 		return x, errNotYours
 	case x.State == "none" && own && k.Key != "right":
@@ -367,13 +393,16 @@ func (d *Do) KeepProof(x Proof) (Proof, error) {
 	if x.Kind != "own" && x.Kind != "training" {
 		x.Title = ""
 	}
-	x.ID, x.Person, x.By, x.At, x.State = newID("pr"), p.ID, d.By.ID, d.stamp(), cmp.Or(x.State, "kept")
+	x.ID, x.Person, x.By, x.At, x.State, x.Over = newID("pr"), p.ID, d.By.ID, d.stamp(), cmp.Or(x.State, "kept"), false
 	if x.State != "kept" {
 		x.Issued, x.Until, x.File = civil.Date{}, civil.Date{}, ""
 	} else if err := d.checkProof(p, k, &x); err != nil {
 		return x, err
 	}
 	if err := d.exec(`UPDATE proofs SET over = 1 WHERE person = ? AND kind = ? AND title = ? AND over = 0`, x.Person, x.Kind, x.Title); err != nil {
+		return x, err
+	}
+	if err := d.keepFile(x.File); err != nil {
 		return x, err
 	}
 	return x, d.exec(`INSERT INTO proofs (`+proofCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`, x.ID, x.Person, x.Kind, x.Title, x.Issued, x.Until, x.File, x.State, x.By, x.At)
@@ -408,10 +437,67 @@ func (d *Do) checkProof(p Person, k law.Proof, x *Proof) error {
 		return errNoDay
 	}
 	if !x.Until.IsZero() && x.Until.Before(today) {
-		return fault(409, "over", Text{"Dieser Nachweis ist schon abgelaufen.", "This proof has run out already."}, Text{"Er galt bis zum " + german(x.Until) + ".", "It held until " + short(x.Until).EN + " " + itoa(x.Until.Year()) + "."}, Text{"Nimm den neuen, sobald du ihn hast. Bis dahin bleibt der Eintrag offen.", "Take the new one once you have it. Until then this stays open."}, "")
+		return fault(409, "over", Text{"Dieser Nachweis ist schon abgelaufen.", "This proof has run out already."}, Text{"Er galt bis zum " + german(x.Until) + ".", "It held until " + full(x.Until).EN + "."}, Text{"Nimm den neuen, sobald du ihn hast. Bis dahin bleibt der Eintrag offen.", "Take the new one once you have it. Until then this stays open."}, "")
 	}
 	return nil
 }
+
+// LookAtProof says how a proof would be kept, without keeping it: until when
+// it holds, and what is odd about it.
+func (d *Do) LookAtProof(x Proof) (Proof, []Text, error) {
+	notes := []Text{}
+	p, err := d.may(x.Person)
+	if err != nil {
+		return x, notes, err
+	}
+	if p.ID != d.By.ID && !d.By.HR {
+		return x, notes, errNotYours
+	}
+	x.Person = p.ID
+	if law.ProofOf(x.Kind).Seen && !d.By.HR {
+		return x, notes, errShow
+	}
+	if err := d.checkProof(p, law.ProofOf(x.Kind), &x); err != nil {
+		f := faultOf(err)
+		if f == nil {
+			return x, notes, err
+		}
+		notes = append(notes, *f)
+	}
+	// Section 43 (1) IfSG: at the first work with food it is no older than
+	// three months; it then holds for good, also in the next job.
+	if x.Kind == "hygiene" && !x.Issued.IsZero() && !law.FreshInstruction(x.Issued, p.Start) {
+		notes = append(notes, Text{"Das Blatt ist vom " + german(x.Issued) + ". Hast du bald danach schon einmal mit Lebensmitteln gearbeitet, gilt es weiter. Sonst brauchst du vor dem ersten Tag ein neues.", "The sheet is from " + full(x.Issued).EN + ". If you already worked with food soon after, it still holds. Otherwise you need a new one before your first day."})
+	}
+	return x, notes, nil
+}
+
+// faultOf is what a refusal says, in one text.
+func faultOf(err error) *Text {
+	var f *kf.Fault
+	if !errors.As(err, &f) {
+		return nil
+	}
+	de, en := f.Say("de"), f.Say("en")
+	return &Text{de.Error + " " + de.Detail, en.Error + " " + en.Detail}
+}
+
+// LooseFile notes an upload nobody said yes to yet, or one that was let go: it
+// is deleted after so many days. The list of handed in staff lists does it.
+func (d *Do) LooseFile(file string, days int) error {
+	if file == "" {
+		return nil
+	}
+	return d.exec(`INSERT INTO x_lists (file, at) SELECT ?1, ?2 WHERE NOT EXISTS (SELECT 1 FROM proofs WHERE file = ?1) AND NOT EXISTS (SELECT 1 FROM briefing_texts WHERE file = ?1) AND NOT EXISTS (SELECT 1 FROM papers WHERE file = ?1)
+		ON CONFLICT (file) DO UPDATE SET at = excluded.at`, file, d.today().Add(days))
+}
+
+// keepFile takes a file back off that list: it is part of somebody's file now.
+func (d *Do) keepFile(file string) error {
+	return d.exec(`DELETE FROM x_lists WHERE file = ?`, file)
+}
+
+var errShow = fault(403, "show-it", Text{"Den Führerschein schaut sich deine Leitung an.", "Who leads you looks at your licence."}, Text{"Es zählt das Original in der Hand, kein Foto.", "What counts is the original in the hand, not a picture."}, Text{"Zeig ihn deiner Leitung, sie drückt dann auf Gesehen.", "Show it to who leads you, they press Seen."}, "")
 
 var errNoDay = bad("no-day", Text{"Von wann ist der Nachweis?", "What day is it from?"}, Text{"Aus dem Tag rechne ich aus, wann er wieder dran ist.", "From the day I work out when it is due again."}, Text{"Trag den Tag ein, der darauf steht.", "Enter the day that is on it."})
 
@@ -424,7 +510,11 @@ func (d *Do) DropProof(id string) (Proof, error) {
 	if !ok || !d.By.HR && x.Person != d.By.ID {
 		return Proof{}, notFound("Diesen Nachweis", "This proof")
 	}
-	if err := d.exec(`DELETE FROM proofs WHERE id = ?`, id); err != nil || x.Over {
+	if err := d.exec(`DELETE FROM proofs WHERE id = ?`, id); err != nil {
+		return x, err
+	}
+	// The picture stays as long as this can be taken back, a week.
+	if err := d.LooseFile(x.File, 8); err != nil || x.Over {
 		return x, err
 	}
 	return x, d.exec(`UPDATE proofs SET over = 0 WHERE rid = (SELECT max(rid) FROM proofs WHERE person = ? AND kind = ? AND title = ?)`, x.Person, x.Kind, x.Title)
