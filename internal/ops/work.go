@@ -535,6 +535,10 @@ func (h *HR) payrollText(d *hr.Do, s hr.Settings, m hr.Month, note, back string)
 	if note != "" {
 		b.WriteString("\n\n" + note)
 	}
+	if m.Says.DE != "" {
+		w("\n\nNoch nicht vollständig: ", "\n\nNot complete yet: ")
+		b.WriteString(m.Says.In(s.Lang))
+	}
 	if len(m.News) > 0 {
 		w("\n\nNeu in diesem Monat:", "\n\nNew this month:")
 		for _, n := range m.News {

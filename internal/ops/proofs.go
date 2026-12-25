@@ -64,24 +64,24 @@ func (h *HR) proofs() {
 		Topic  string `json:"topic" jsonschema:"what is missing: a kind of proof, the id of a text (both from getProofs), or hours"`
 		Person string `json:"person,omitempty" jsonschema:"left out: everyone from whom it is missing"`
 	}
-	type reminded struct {
-		People []string `json:"people" jsonschema:"who got a mail now; nobody: they were reminded today already, or are off or ill"`
-	}
 	add(h, op.Op{Name: "remindAbout", Kind: op.Reach, Title: t("Freundlich erinnert", "Sent a kind reminder"), Does: t("Freundlich erinnern", "Send a kind reminder"), Lasting: t("Die Mail ist verschickt.", "The mail is out.").Both(),
 		About: "Mails people once more about a proof, a text to confirm or hours that are missing, at most once a day. The app reminds twice by itself, so only when someone asks for it."},
-		func(d *hr.Do, in about) (reminded, error) {
-			l, names, err := d.Remind(in.Topic, in.Person)
+		func(d *hr.Do, in about) (hr.Reminded, error) {
+			out, err := d.Remind(in.Topic, in.Person)
 			if err != nil {
-				return reminded{}, err
+				return out, err
 			}
-			h.about(d, in.Person)
+			if in.Person != "" {
+				h.about(d, in.Person)
+			}
+			mind(d, out.Says)
 			s, err := d.Settings()
-			for i, x := range l {
+			for i, x := range out.Letters {
 				if err == nil {
 					err = h.letter(d, fmt.Sprintf("remind-%s-%d", d.Now.Format("20060102150405.000000"), i), s.Lang, x)
 				}
 			}
-			return reminded{names}, err
+			return out, err
 		}, op.Card(func(ctx context.Context, in about) (string, string) {
 			c := t("Noch einmal an fehlende Stunden erinnern", "Send another reminder about missing hours")
 			if in.Topic != "hours" {
@@ -95,12 +95,22 @@ func (h *HR) proofs() {
 			return c.In(who.From(ctx).Lang), ""
 		}), op.Try(func(ctx context.Context, in about) error {
 			return h.trial(ctx, func(d *hr.Do) error {
-				l, _, err := d.Remind(in.Topic, in.Person)
-				if err == nil && len(l) == 0 {
-					err = fault.New(409, "nobody-to-remind", "Gerade ist niemand zu erinnern. | Es fehlt von niemandem etwas, oder die Mail ging heute schon hinaus, oder sie sind krank oder frei. | Morgen kannst du wieder erinnern.",
-						"There is nobody to remind right now. | Nothing is missing from anyone, or the mail went out today already, or they are off or ill. | You can remind them again tomorrow.")
+				x, err := d.Remind(in.Topic, in.Person)
+				if err != nil || len(x.People) > 0 {
+					return err
 				}
-				return err
+				why, next := x.Says, t("Morgen kannst du wieder erinnern.", "You can remind them again tomorrow.")
+				if why.DE == "" {
+					why, next = hr.Text{DE: "Es fehlt von niemandem etwas.", EN: "Nothing is missing from anyone."}, t("Es ist nichts zu tun.", "There is nothing to do.")
+					if in.Person != "" {
+						n := d.Name(in.Person)
+						why = hr.Text{DE: "Von " + n + " fehlt nichts.", EN: "Nothing is missing from " + n + "."}
+						if in.Person == d.By.ID {
+							why = hr.Text{DE: "Dir selbst schicke ich keine Erinnerung, was dir fehlt, steht auf deiner Seite.", EN: "I send yourself no reminder, what you are missing is on your page."}
+						}
+					}
+				}
+				return fault.New(409, "nobody-to-remind", "Gerade ist niemand zu erinnern. | "+why.DE+" | "+next.De, "There is nobody to remind right now. | "+why.EN+" | "+next.En)
 			})
 		}))
 }

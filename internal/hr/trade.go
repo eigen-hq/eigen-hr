@@ -340,10 +340,10 @@ func (d *Do) noters(s *shelf) ([]Person, error) {
 	return out, err
 }
 
-// untold are someone's days of the last two weeks that nobody has told, the
+// untold are someone's days up to so many days back that nobody has told, the
 // oldest first. No day is ever filled in for them.
-func (d *Do) untold(p Person) ([]civil.Date, error) {
-	s, err := d.Days(p.ID, civil.Span{From: d.today().Add(-14), To: d.today().Add(-1)}, nil)
+func (d *Do) untold(p Person, back int) ([]civil.Date, error) {
+	s, err := d.Days(p.ID, civil.Span{From: d.today().Add(-back), To: d.today().Add(-1)}, nil)
 	out := []civil.Date{}
 	for _, x := range s.Days {
 		if x.State == "open" {

@@ -190,6 +190,12 @@ func (d *Do) LeaveOf(id string, year int) (LeaveYear, error) {
 	if !d.By.HR && p.ID != d.By.ID {
 		y.ByLaw, y.Extra, y.Why, y.Says = 0, 0, "", Text{}
 	}
+	if y.Unsure {
+		y.Says = Text{"Was " + itoa(year) + " genommen wurde, bevor es diese App gab, hat noch niemand eingetragen. Wie viel übrig ist, weiß ich deshalb nicht.", "Nobody has entered yet what was taken in " + itoa(year) + " before this app. So I do not know how much is left."}
+		if year < d.today().Year() {
+			y.Says = Text{itoa(year) + " war diese App noch neu oder nicht da. Was damals genommen wurde, steht hier nicht.", "In " + itoa(year) + " this app was new or not there yet. What was taken then is not in here."}
+		}
+	}
 	return y, err
 }
 
@@ -240,8 +246,8 @@ func (d *Do) leaveWithout(p Person, year int, sick civil.Date) (out LeaveYear, e
 		// so nothing is made up.
 		first = max(first, p.TimeFrom.Year())
 	}
-	unsure := func(n int) bool {
-		return p.CarriedYear == 0 && p.Start.Before(p.TimeFrom) && n == p.TimeFrom.Year()
+	unsure := func(n int) bool { // of the time before this app nobody told anything here
+		return n < p.CarriedYear || p.CarriedYear == 0 && p.Start.Before(p.TimeFrom) && n <= p.TimeFrom.Year()
 	}
 	if year < first {
 		first = year

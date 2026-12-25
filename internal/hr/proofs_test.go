@@ -281,22 +281,26 @@ func TestReminders(t *testing.T) {
 	if !ok || w.Do.Op != "remindAbout" {
 		t.Fatalf("%+v", w)
 	}
-	refused(t, third(o.as("lena").Remind("hygiene", o.id["tom"])), "not-yours")
-	refused(t, third(o.as("tom").Remind("hygiene", o.id["mia"])), "not-yours")
-	if _, who, err := o.as("rita").Remind("hygiene", ""); err != nil || len(who) != 4 {
-		t.Errorf("%v %v", who, err)
+	_, err := o.as("lena").Remind("hygiene", o.id["tom"])
+	refused(t, err, "not-yours")
+	_, err = o.as("tom").Remind("hygiene", o.id["mia"])
+	refused(t, err, "not-yours")
+	if x := must(o.as("rita").Remind("hygiene", ""))(t); len(x.People) != 4 || x.Says.DE != "" {
+		t.Errorf("%+v", x)
 	}
-	if _, who, _ := o.as("rita").Remind("hygiene", ""); len(who) != 0 {
-		t.Errorf("twice on one day: %v", who)
+	if x := must(o.as("rita").Remind("hygiene", o.id["tom"]))(t); len(x.People) != 0 || x.Says.DE != "tom hat heute schon eine Mail bekommen." {
+		t.Errorf("twice on one day: %+v", x)
 	}
 	must(o.as("tom").SaySick(Sick{}))(t)
 	o.on("2027-02-03")
-	if _, who, _ := o.as("rita").Remind("hygiene", ""); slices.Contains(who, "tom") {
-		t.Error("somebody ill was reminded")
+	if x := must(o.as("rita").Remind("hygiene", ""))(t); slices.Contains(x.People, "tom") || x.Says.DE != "tom ist heute nicht da." {
+		t.Errorf("somebody ill was reminded, or it is not said: %+v", x)
+	}
+	// Hours are asked for from everyone whose days are open, whatever the law wants of their trade.
+	if x := must(o.as("rita").Remind("hours", o.id["mia"]))(t); !slices.Equal(x.People, []string{"mia"}) {
+		t.Errorf("nobody asks mia for her hours: %+v", x)
 	}
 }
-
-func third[A, B any](_ A, _ B, err error) error { return err }
 
 func TestThings(t *testing.T) {
 	o := newOffice(t)

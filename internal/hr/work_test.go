@@ -202,6 +202,10 @@ func TestMonth(t *testing.T) {
 	hr, tom := o.as("rita"), o.as("tom")
 	_, err := tom.Month(day("2027-02-01"))
 	refused(t, err, "not-yours")
+	// Of a month before this app nothing is known, and no row says 0 hours.
+	if m := must(hr.Month(day("2026-12-01")))(t); len(m.Rows) != 0 || len(m.Unknown) != 5 || !strings.Contains(m.Says.DE, "weiß ich nichts") {
+		t.Errorf("before the app: %d rows, unknown %v, %q", len(m.Rows), m.Unknown, m.Says.DE)
+	}
 	must(tom.ConfirmDays("me", civil.Span{From: day("2027-02-01")}, nil))(t)
 	must(hr.SetTerms(NewTerms{Person: o.id["ali"], Since: day("2027-02-15"), Pay: ptr(int64(350000))}))(t)
 	must(hr.KeepExtra(Extra{Person: o.id["mia"], Month: day("2027-02-01"), Title: "Prämie", Cents: 50000}))(t)
@@ -222,13 +226,16 @@ func TestMonth(t *testing.T) {
 	if len(m.News) != 1 || m.News[0].Pay != 350000 {
 		t.Errorf("news %+v", m.News)
 	}
+	if !strings.Contains(m.Says.DE, "Februar läuft noch bis zum 28. Februar 2027. ") || !strings.Contains(m.Says.DE, " Arbeitstage sind noch nicht bestätigt: ") || strings.Count(m.Says.DE, "Für den Lohn fehlt bei ") != 1 {
+		t.Errorf("says %q", m.Says.DE)
+	}
 	files, lacks, err := hr.PayrollFiles(m)
 	if err != nil || len(files) != 1 || len(lacks) != 0 || !strings.Contains(string(files[0].Data), "tom") {
 		t.Fatal(files, lacks, err)
 	}
 	m = must(hr.HandOver(day("2027-02-01"), "buero@steuer.test"))(t)
-	if m.Sent == "" || len(m.Late) != 0 {
-		t.Errorf("sent %q late %v", m.Sent, m.Late)
+	if m.Sent == "" || len(m.Late) != 0 || m.Says.DE == "" {
+		t.Errorf("sent %q late %v says %q", m.Sent, m.Late, m.Says.DE)
 	}
 	_, err = tom.TellDay(Tell{Day: day("2027-02-26"), Work: []law.Stretch{{From: 480, To: 960}}})
 	refused(t, err, "handed-over")

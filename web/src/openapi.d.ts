@@ -1695,7 +1695,7 @@ export interface paths {
         put?: never;
         /**
          * See the pay round
-         * @description What everyone earns and since when, and what it would be with a raise: percent or euros for all, single people set on their own, and what it costs the company in a month. Writes nothing, so try numbers here first and name the sum. Without a number it shows today, or the round that is under way. Only for who looks after people. It says nothing about how anyone works; never compare people by that.
+         * @description What everyone earns and since when, and what it would be with a raise: percent or euros for all, single people set on their own, and what the gross pay of all adds up to in a month. Writes nothing, so try numbers here first and name the sum. Without a number it shows today, or the round that is under way. Only for who looks after people. It says nothing about how anyone works; never compare people by that.
          */
         post: operations["getPayRound"];
         delete?: never;
@@ -2075,7 +2075,7 @@ export interface paths {
         put?: never;
         /**
          * Hand a month to the payroll
-         * @description Mails a month to who runs the payroll (the address in getRules), with the files and what is new, and closes it for changes by the staff. Without an address it only closes the month and the files are downloaded.
+         * @description Mails a month to who runs the payroll (the address in getRules), with the files and what is new, and closes it for changes by the staff. Best once the month is over; says names what is still open. Without an address it only closes the month and the files are downloaded.
          */
         post: operations["handOverMonth"];
         delete?: never;
@@ -3175,7 +3175,7 @@ export interface paths {
         put?: never;
         /**
          * Check terms of work
-         * @description Answers what new terms of work would be before anyone agrees on them: the trial period and the leave that follow, the least the law lets them earn, and what does not hold like this (a fixed term that is too long, extended too often or after an earlier job here, a trial period too long for it, a Minijob over its limit, an apprentice who earns too little), each with the one change that mends it. Changes nothing. Use it before setTerms.
+         * @description Answers what new terms of work would be before anyone agrees on them: the trial period and the leave that follow, the least the law lets them earn, and what does not hold like this (a fixed term that is too long, extended too often or after an earlier job here, a trial period too long for it, a Minijob over its limit, an apprentice who earns too little), each with the one change that mends it. Changes nothing. Use it before setTerms, and without a person before hirePerson.
          */
         post: operations["lookAtTerms"];
         delete?: never;
@@ -8642,7 +8642,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    person: string;
+                    /** @description their id; left out when only looking: the person asking */
+                    person?: string;
                     /**
                      * @description who gave notice: company or person; left out: both agreed, or a fixed term ends
                      * @enum {string}
@@ -8745,6 +8746,7 @@ export interface operations {
                             left: number;
                             told?: string;
                             unsure?: boolean;
+                            says?: string;
                         };
                         absences: {
                             id: string;
@@ -10361,6 +10363,7 @@ export interface operations {
                         left: number;
                         told?: string;
                         unsure?: boolean;
+                        says?: string;
                     };
                 };
             };
@@ -10539,6 +10542,10 @@ export interface operations {
                         /** @description set when the mail with it did not get out: its id for sendMailAgain */
                         lost?: number;
                         late?: string[];
+                        /** @description whose month was before this app was in use: nothing is known of it, which is not the same as nothing worked and nobody ill */
+                        unknown?: string[];
+                        /** @description what a person has to know before it goes out: the month is still on, what is open, what nobody knows */
+                        says?: string;
                     };
                 };
             };
@@ -11097,7 +11104,7 @@ export interface operations {
                             weekly: number;
                             /** @description since when they have had this pay for their hours */
                             from: string;
-                            /** @description own: set for them alone; wage: lifted to the minimum wage; trainee: apprentices and interns have pay of their own and stay out unless set; later: another pay is agreed already from the day in later; unknown: nobody entered their pay; told: they have their letter */
+                            /** @description own: set for them alone; wage: lifted to the minimum wage; trainee: apprentices and interns have pay of their own and stay out unless set; later: another pay is agreed already from the day in later, and new is what holds on the day of the round; unknown: nobody entered their pay; told: they have their letter */
                             why?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             later?: string;
@@ -11106,8 +11113,9 @@ export interface operations {
                         }[];
                         /** @description what all of them get in a month today, gross in cents, without what the company pays into social security */
                         now: number;
-                        /** @description and with the raise */
+                        /** @description and from since on: with the raise, and with what is agreed already */
                         new: number;
+                        says: string;
                         /** @description the round before this one: a good place to start */
                         last?: {
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -11359,6 +11367,7 @@ export interface operations {
                             left: number;
                             told?: string;
                             unsure?: boolean;
+                            says?: string;
                         };
                         absences: {
                             id: string;
@@ -12356,6 +12365,7 @@ export interface operations {
                             left: number;
                             told?: string;
                             unsure?: boolean;
+                            says?: string;
                         };
                         open: number;
                         balance: number;
@@ -12940,6 +12950,10 @@ export interface operations {
                         /** @description set when the mail with it did not get out: its id for sendMailAgain */
                         lost?: number;
                         late?: string[];
+                        /** @description whose month was before this app was in use: nothing is known of it, which is not the same as nothing worked and nobody ill */
+                        unknown?: string[];
+                        /** @description what a person has to know before it goes out: the month is still on, what is open, what nobody knows */
+                        says?: string;
                     };
                 };
             };
@@ -13102,6 +13116,7 @@ export interface operations {
                             left: number;
                             told?: string;
                             unsure?: boolean;
+                            says?: string;
                         };
                         absences: {
                             id: string;
@@ -13355,6 +13370,7 @@ export interface operations {
                             left: number;
                             told?: string;
                             unsure?: boolean;
+                            says?: string;
                         };
                         absences: {
                             id: string;
@@ -14613,6 +14629,7 @@ export interface operations {
                         left: number;
                         told?: string;
                         unsure?: boolean;
+                        says?: string;
                     };
                 };
             };
@@ -16834,7 +16851,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    person: string;
+                    /** @description their id; left out when only looking: the person asking */
+                    person?: string;
                     /**
                      * @description who gave notice: company or person; left out: both agreed, or a fixed term ends
                      * @enum {string}
@@ -16997,6 +17015,8 @@ export interface operations {
                     why?: string;
                     /** @description why the job has an end, if there is a reason the law knows: standing in for somebody who is away, work there is only for a time, a try. With one, the limits of two years and three extensions do not hold */
                     reason?: null | string;
+                    /** @description for somebody new under 18: their birthday */
+                    born?: string;
                 };
             };
         };
@@ -19015,7 +19035,7 @@ export interface operations {
                             weekly: number;
                             /** @description since when they have had this pay for their hours */
                             from: string;
-                            /** @description own: set for them alone; wage: lifted to the minimum wage; trainee: apprentices and interns have pay of their own and stay out unless set; later: another pay is agreed already from the day in later; unknown: nobody entered their pay; told: they have their letter */
+                            /** @description own: set for them alone; wage: lifted to the minimum wage; trainee: apprentices and interns have pay of their own and stay out unless set; later: another pay is agreed already from the day in later, and new is what holds on the day of the round; unknown: nobody entered their pay; told: they have their letter */
                             why?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             later?: string;
@@ -19024,8 +19044,9 @@ export interface operations {
                         }[];
                         /** @description what all of them get in a month today, gross in cents, without what the company pays into social security */
                         now: number;
-                        /** @description and with the raise */
+                        /** @description and from since on: with the raise, and with what is agreed already */
                         new: number;
+                        says: string;
                         /** @description the round before this one: a good place to start */
                         last?: {
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -19723,8 +19744,10 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description who got a mail now; nobody: they were reminded today already, or are off or ill */
+                        /** @description who got a mail now */
                         people: string[];
+                        /** @description who else it is missing from and why they got none */
+                        says?: string;
                     };
                 };
             };
@@ -21297,6 +21320,10 @@ export interface operations {
                         /** @description set when the mail with it did not get out: its id for sendMailAgain */
                         lost?: number;
                         late?: string[];
+                        /** @description whose month was before this app was in use: nothing is known of it, which is not the same as nothing worked and nobody ill */
+                        unknown?: string[];
+                        /** @description what a person has to know before it goes out: the month is still on, what is open, what nobody knows */
+                        says?: string;
                     };
                 };
             };

@@ -1295,7 +1295,7 @@ func (h *HR) month() {
 		Note  string `json:"note,omitempty" jsonschema:"a word to who runs the payroll"`
 	}
 	add(h, op.Op{Name: "handOverMonth", Kind: op.Reach, Title: t("Monat an den Lohn gegeben", "Handed a month to the payroll"), Does: t("Monat an den Lohn geben", "Hand a month to the payroll"), Counter: "takeMonthBack",
-		About: "Mails a month to who runs the payroll (the address in getRules), with the files and what is new, and closes it for changes by the staff. Without an address it only closes the month and the files are downloaded."},
+		About: "Mails a month to who runs the payroll (the address in getRules), with the files and what is new, and closes it for changes by the staff. Best once the month is over; says names what is still open. Without an address it only closes the month and the files are downloaded."},
 		func(d *hr.Do, in send) (hr.Month, error) {
 			s, err := d.Settings()
 			if err != nil {
@@ -1306,6 +1306,7 @@ func (h *HR) month() {
 				return m, err
 			}
 			store.Note(d.Ctx, ref("month", m.First.String()[:7]), m.First.String()[:7])
+			mind(d, m.Says)
 			return m, h.mailMonth(d, s, m, in.Note)
 		}, op.Card(func(ctx context.Context, in send) (string, string) {
 			m := hr.MonthOf(in.Month)

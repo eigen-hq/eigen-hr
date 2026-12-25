@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/hr"
 	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/op"
@@ -64,6 +65,7 @@ func TestWhatGoesOutIsReadBeforeTheYes(t *testing.T) {
 		{"keepClosing", m{"first": "2027-08-02", "last": "2027-08-06"}, []string{"Mails gehen hinaus, an: Ali Demir", "Eine davon:", "bleiben dir noch"}, ""},
 		{"forgetPerson", m{"person": nele, "tell": true}, []string{"Für immer weg:", "Danach geht eine Mail an Nele Friedrich"}, ""},
 		{"giveBriefing", m{"title": "Hausordnung", "words": "Die Hintertür bleibt zu."}, []string{"Die Hintertür bleibt zu."}, ""},
+		{"handOverMonth", m{"month": civil.On(s.h.Clock()).MonthStart()}, []string{"läuft noch bis zum ", "Arbeitstage sind noch nicht bestätigt: "}, ""},
 	} {
 		raw, _ := json.Marshal(c.in)
 		ask := func(ctx context.Context) op.Question {
@@ -90,7 +92,8 @@ func TestWhatGoesOutIsReadBeforeTheYes(t *testing.T) {
 	if n := mails(); n != before {
 		t.Errorf("only asking lined up %d mails", n-before)
 	}
-	if _, err := s.k.R.Run(op.Asking(ctx, "", true), "remindAbout", json.RawMessage(`{"topic":"hours"}`)); fault.Of(err).Code != "nobody-to-remind" {
+	nobody, _ := json.Marshal(m{"topic": "hours", "person": s.id("Klara Busch")})
+	if _, err := s.k.R.Run(op.Asking(ctx, "", true), "remindAbout", nobody); fault.Of(err).Code != "nobody-to-remind" || !strings.Contains(fault.Of(err).Say("de").Detail, "Von Klara Busch fehlt nichts.") {
 		t.Errorf("a reminder to nobody: %v", err)
 	}
 }
