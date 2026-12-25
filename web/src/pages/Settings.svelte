@@ -72,6 +72,10 @@
             </ul>
             <select class="in" value="" disabled={doing.now} aria-label={t("Jemanden dazunehmen", "Add someone")} onchange={(e) => (e.currentTarget.value && void keep({ hr: [...s!.hr, e.currentTarget.value] }), (e.currentTarget.value = ""))}><option value="">{t("Jemanden dazunehmen", "Add someone")}</option>{#each here.filter((p) => !s!.hr.includes(p.id)) as p (p.id)}<option value={p.id}>{p.name}</option>{/each}</select>
           </section>
+          <section class="card" id="talks">
+            <h2 class="ct"><Icon name="chat" />{t("Gespräche", "Talks")}</h2>
+            <div class="sw-row"><div><b>{t("Einmal im Jahr in Ruhe reden", "Talk in peace once a year")}</b><small>{t("Ich erinnere jede Leitung zur passenden Zeit an ein Gespräch mit ihren Leuten, ohne Noten und ohne Bogen. Was die beiden besprechen, bleibt bei ihnen.", "I remind every lead at a good time to talk with their people, without grades or a form. What the two talk about stays with them.")}</small></div><button class="sw" role="switch" aria-checked={s.talks} aria-label={t("Einmal im Jahr in Ruhe reden", "Talk in peace once a year")} disabled={doing.now} onclick={() => keep({ talks: !s!.talks })}></button></div>
+          </section>
         </div>
         <div>
           {#if me.more.hr}<TradeCard />{/if}

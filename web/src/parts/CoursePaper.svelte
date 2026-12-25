@@ -2,18 +2,23 @@
   // The paper that says the state recognizes a course: one photo. What the
   // course is called is read off it.
   import Icon from "@cell/ui/Icon.svelte";
-  import { Doing, fileURL, t, upload } from "@cell/app";
+  import { onDestroy } from "svelte";
+  import { Doing, t, upload } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import { api } from "../api.ts";
   let { file = $bindable(), title = $bindable("") }: { file?: number; title?: string } = $props();
   const doing = new Doing();
+  // Shown from the phone itself: nobody opens a file on the server before it
+  // belongs to a wish.
   let shot = $state("");
+  const show = (x?: File) => (URL.revokeObjectURL(shot), (shot = x?.type.startsWith("image/") ? URL.createObjectURL(x) : ""));
+  onDestroy(() => URL.revokeObjectURL(shot));
   const take = (e: Event) => {
     const box = e.currentTarget as HTMLInputElement, x = box.files?.[0];
     if (!x) return;
     void doing.do(async () => {
       const id = (await upload(x)).id;
-      shot = x.type.startsWith("image/") ? fileURL(id) : "";
+      show(x);
       file = id;
       // Nothing hangs on it: without a model the name is typed.
       if (!title) title ||= (await api.readProof({ file: id, kind: "training" }).catch(() => undefined))?.title ?? "";

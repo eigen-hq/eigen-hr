@@ -9,7 +9,7 @@
   import { openAccount, type Handover } from "../account.ts";
   import type { Act, Paper, Wait } from "../api.ts";
   import { done } from "../said.ts";
-  import { iso } from "../words.ts";
+  import { iso, longDay } from "../words.ts";
   import AccountSheet from "./AccountSheet.svelte";
   import Answer from "./Answer.svelte";
   let { waits, again }: { waits: Wait[]; again: () => void } = $props();
@@ -55,6 +55,9 @@
     confirmThings: () => t("Danke.", "Thank you."),
     handOutThings: () => t("Eingetragen. Es wird mit einem Klick bestätigt.", "Entered. It is confirmed with one press."),
     takeThingsBack: () => t("Eingetragen, alles ist zurück.", "Entered, everything is back."),
+    proposeOneOnOne: (out) => t(`${first(out.name)} weiß Bescheid. Ihr sprecht am ${longDay(out.day)}.`, `${first(out.name)} knows. You talk on ${longDay(out.day)}.`),
+    moveOneOnOne: (out) => t(`Ihr sprecht am ${longDay(out.day)}. Die Mail ist unterwegs.`, `You talk on ${longDay(out.day)}. The mail is on its way.`),
+    tickAgreement: () => t("Schön, das ist geschafft.", "Good, that is done."),
     closeAccount: () => t("Das Konto schließt am letzten Tag von selbst.", "The account closes by itself on the last day."),
   };
   async function press(a: Act, w: Wait, value?: string) {
@@ -104,6 +107,8 @@
           <form class="acts" onsubmit={(e) => (e.preventDefault(), press(asks!, w, word))}>
             {#if asks.asks === "doctorTo"}
               <label class="field"><span>{t("Krankgeschrieben bis", "Signed off until")}</span><input type="date" bind:value={word} required /></label>
+            {:else if asks.asks === "day"}
+              <label class="field"><span>{t("Welcher Tag?", "Which day?")}</span><input type="date" bind:value={word} min={iso(new Date())} required /></label>
             {:else}
               <!-- svelte-ignore a11y_autofocus -->
               <input class="in" bind:value={word} autofocus placeholder={asks.op === "decideWish" ? t("Der Grund, am besten mit einem Vorschlag", "The reason, best with a suggestion") : t("Ein Satz dazu, wenn du magst", "A sentence with it, if you like")} required={asks.op === "decideWish"} aria-label={t("Ein Satz dazu", "A sentence with it")} />

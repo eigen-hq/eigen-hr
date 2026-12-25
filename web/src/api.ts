@@ -59,4 +59,6 @@ export type Slips = Out<"/api/getPayslips">;
 export type Slip = Slips["slips"][number];
 export type Confirmation = Out<"/api/getConfirmation">;
 export type HouseRule = Out<"/api/listHouseRules">["rules"][number];
+export type OneOnOne = Out<"/api/getOneOnOne">;
+export type Point = OneOnOne["points"][number];
 export type PayRound = Out<"/api/getPayRound">;

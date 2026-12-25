@@ -4878,8 +4878,8 @@ export interface operations {
                             change?: string;
                             /** @description what they would like to learn or do next */
                             next?: string;
-                            /** @description the other one may read it before the talk; false: only they do */
-                            shared: boolean;
+                            /** @description the other one may read it before the talk; left out: only they do */
+                            shared?: boolean;
                         };
                         /** @description what the other one lets them read */
                         theirs?: {
@@ -4889,8 +4889,8 @@ export interface operations {
                             change?: string;
                             /** @description what they would like to learn or do next */
                             next?: string;
-                            /** @description the other one may read it before the talk; false: only they do */
-                            shared: boolean;
+                            /** @description the other one may read it before the talk; left out: only they do */
+                            shared?: boolean;
                         };
                         /** @description what was agreed */
                         points: {
@@ -4909,11 +4909,15 @@ export interface operations {
                             kind: string;
                             big: string;
                             text: string;
-                            /** @description agreed: it is done */
-                            done?: boolean;
+                            /** @description agreed: the day it was done */
+                            done?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
                         }[];
+                        /** @description where the asker is to pick a day: the first quiet one that suits both */
+                        suggest?: string;
+                        /** @description who reads what of it */
+                        says?: null | string;
                     };
                 };
             };
@@ -5960,8 +5964,8 @@ export interface operations {
                             change?: string;
                             /** @description what they would like to learn or do next */
                             next?: string;
-                            /** @description the other one may read it before the talk; false: only they do */
-                            shared: boolean;
+                            /** @description the other one may read it before the talk; left out: only they do */
+                            shared?: boolean;
                         };
                         /** @description what the other one lets them read */
                         theirs?: {
@@ -5971,8 +5975,8 @@ export interface operations {
                             change?: string;
                             /** @description what they would like to learn or do next */
                             next?: string;
-                            /** @description the other one may read it before the talk; false: only they do */
-                            shared: boolean;
+                            /** @description the other one may read it before the talk; left out: only they do */
+                            shared?: boolean;
                         };
                         /** @description what was agreed */
                         points: {
@@ -5991,11 +5995,15 @@ export interface operations {
                             kind: string;
                             big: string;
                             text: string;
-                            /** @description agreed: it is done */
-                            done?: boolean;
+                            /** @description agreed: the day it was done */
+                            done?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
                         }[];
+                        /** @description where the asker is to pick a day: the first quiet one that suits both */
+                        suggest?: string;
+                        /** @description who reads what of it */
+                        says?: null | string;
                     };
                 };
             };
@@ -7150,8 +7158,8 @@ export interface operations {
                             change?: string;
                             /** @description what they would like to learn or do next */
                             next?: string;
-                            /** @description the other one may read it before the talk; false: only they do */
-                            shared: boolean;
+                            /** @description the other one may read it before the talk; left out: only they do */
+                            shared?: boolean;
                         };
                         /** @description what the other one lets them read */
                         theirs?: {
@@ -7161,8 +7169,8 @@ export interface operations {
                             change?: string;
                             /** @description what they would like to learn or do next */
                             next?: string;
-                            /** @description the other one may read it before the talk; false: only they do */
-                            shared: boolean;
+                            /** @description the other one may read it before the talk; left out: only they do */
+                            shared?: boolean;
                         };
                         /** @description what was agreed */
                         points: {
@@ -7181,11 +7189,15 @@ export interface operations {
                             kind: string;
                             big: string;
                             text: string;
-                            /** @description agreed: it is done */
-                            done?: boolean;
+                            /** @description agreed: the day it was done */
+                            done?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
                         }[];
+                        /** @description where the asker is to pick a day: the first quiet one that suits both */
+                        suggest?: string;
+                        /** @description who reads what of it */
+                        says?: null | string;
                     };
                 };
             };
@@ -9007,8 +9019,8 @@ export interface operations {
                             change?: string;
                             /** @description what they would like to learn or do next */
                             next?: string;
-                            /** @description the other one may read it before the talk; false: only they do */
-                            shared: boolean;
+                            /** @description the other one may read it before the talk; left out: only they do */
+                            shared?: boolean;
                         };
                         /** @description what the other one lets them read */
                         theirs?: {
@@ -9018,8 +9030,8 @@ export interface operations {
                             change?: string;
                             /** @description what they would like to learn or do next */
                             next?: string;
-                            /** @description the other one may read it before the talk; false: only they do */
-                            shared: boolean;
+                            /** @description the other one may read it before the talk; left out: only they do */
+                            shared?: boolean;
                         };
                         /** @description what was agreed */
                         points: {
@@ -9038,11 +9050,15 @@ export interface operations {
                             kind: string;
                             big: string;
                             text: string;
-                            /** @description agreed: it is done */
-                            done?: boolean;
+                            /** @description agreed: the day it was done */
+                            done?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
                         }[];
+                        /** @description where the asker is to pick a day: the first quiet one that suits both */
+                        suggest?: string;
+                        /** @description who reads what of it */
+                        says?: null | string;
                     };
                 };
             };
@@ -9112,8 +9128,8 @@ export interface operations {
                                 change?: string;
                                 /** @description what they would like to learn or do next */
                                 next?: string;
-                                /** @description the other one may read it before the talk; false: only they do */
-                                shared: boolean;
+                                /** @description the other one may read it before the talk; left out: only they do */
+                                shared?: boolean;
                             };
                             /** @description what the other one lets them read */
                             theirs?: {
@@ -9123,8 +9139,8 @@ export interface operations {
                                 change?: string;
                                 /** @description what they would like to learn or do next */
                                 next?: string;
-                                /** @description the other one may read it before the talk; false: only they do */
-                                shared: boolean;
+                                /** @description the other one may read it before the talk; left out: only they do */
+                                shared?: boolean;
                             };
                             /** @description what was agreed */
                             points: {
@@ -9143,11 +9159,15 @@ export interface operations {
                                 kind: string;
                                 big: string;
                                 text: string;
-                                /** @description agreed: it is done */
-                                done?: boolean;
+                                /** @description agreed: the day it was done */
+                                done?: string;
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 day?: string;
                             }[];
+                            /** @description where the asker is to pick a day: the first quiet one that suits both */
+                            suggest?: string;
+                            /** @description who reads what of it */
+                            says?: null | string;
                         }[];
                         /** @description what was, the newest first */
                         before: {
@@ -9173,8 +9193,8 @@ export interface operations {
                                 change?: string;
                                 /** @description what they would like to learn or do next */
                                 next?: string;
-                                /** @description the other one may read it before the talk; false: only they do */
-                                shared: boolean;
+                                /** @description the other one may read it before the talk; left out: only they do */
+                                shared?: boolean;
                             };
                             /** @description what the other one lets them read */
                             theirs?: {
@@ -9184,8 +9204,8 @@ export interface operations {
                                 change?: string;
                                 /** @description what they would like to learn or do next */
                                 next?: string;
-                                /** @description the other one may read it before the talk; false: only they do */
-                                shared: boolean;
+                                /** @description the other one may read it before the talk; left out: only they do */
+                                shared?: boolean;
                             };
                             /** @description what was agreed */
                             points: {
@@ -9204,11 +9224,15 @@ export interface operations {
                                 kind: string;
                                 big: string;
                                 text: string;
-                                /** @description agreed: it is done */
-                                done?: boolean;
+                                /** @description agreed: the day it was done */
+                                done?: string;
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 day?: string;
                             }[];
+                            /** @description where the asker is to pick a day: the first quiet one that suits both */
+                            suggest?: string;
+                            /** @description who reads what of it */
+                            says?: null | string;
                         }[];
                         open: {
                             id?: string;
@@ -11780,8 +11804,8 @@ export interface operations {
                             change?: string;
                             /** @description what they would like to learn or do next */
                             next?: string;
-                            /** @description the other one may read it before the talk; false: only they do */
-                            shared: boolean;
+                            /** @description the other one may read it before the talk; left out: only they do */
+                            shared?: boolean;
                         };
                         /** @description what the other one lets them read */
                         theirs?: {
@@ -11791,8 +11815,8 @@ export interface operations {
                             change?: string;
                             /** @description what they would like to learn or do next */
                             next?: string;
-                            /** @description the other one may read it before the talk; false: only they do */
-                            shared: boolean;
+                            /** @description the other one may read it before the talk; left out: only they do */
+                            shared?: boolean;
                         };
                         /** @description what was agreed */
                         points: {
@@ -11811,11 +11835,15 @@ export interface operations {
                             kind: string;
                             big: string;
                             text: string;
-                            /** @description agreed: it is done */
-                            done?: boolean;
+                            /** @description agreed: the day it was done */
+                            done?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
                         }[];
+                        /** @description where the asker is to pick a day: the first quiet one that suits both */
+                        suggest?: string;
+                        /** @description who reads what of it */
+                        says?: null | string;
                     };
                 };
             };
@@ -12766,8 +12794,8 @@ export interface operations {
                     change?: string;
                     /** @description what they would like to learn or do next */
                     next?: string;
-                    /** @description the other one may read it before the talk; false: only they do */
-                    shared: boolean;
+                    /** @description the other one may read it before the talk; left out: only they do */
+                    shared?: boolean;
                 };
             };
         };
@@ -12801,8 +12829,8 @@ export interface operations {
                             change?: string;
                             /** @description what they would like to learn or do next */
                             next?: string;
-                            /** @description the other one may read it before the talk; false: only they do */
-                            shared: boolean;
+                            /** @description the other one may read it before the talk; left out: only they do */
+                            shared?: boolean;
                         };
                         /** @description what the other one lets them read */
                         theirs?: {
@@ -12812,8 +12840,8 @@ export interface operations {
                             change?: string;
                             /** @description what they would like to learn or do next */
                             next?: string;
-                            /** @description the other one may read it before the talk; false: only they do */
-                            shared: boolean;
+                            /** @description the other one may read it before the talk; left out: only they do */
+                            shared?: boolean;
                         };
                         /** @description what was agreed */
                         points: {
@@ -12832,11 +12860,15 @@ export interface operations {
                             kind: string;
                             big: string;
                             text: string;
-                            /** @description agreed: it is done */
-                            done?: boolean;
+                            /** @description agreed: the day it was done */
+                            done?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
                         }[];
+                        /** @description where the asker is to pick a day: the first quiet one that suits both */
+                        suggest?: string;
+                        /** @description who reads what of it */
+                        says?: null | string;
                     };
                 };
             };
@@ -14861,8 +14893,8 @@ export interface operations {
                             change?: string;
                             /** @description what they would like to learn or do next */
                             next?: string;
-                            /** @description the other one may read it before the talk; false: only they do */
-                            shared: boolean;
+                            /** @description the other one may read it before the talk; left out: only they do */
+                            shared?: boolean;
                         };
                         /** @description what the other one lets them read */
                         theirs?: {
@@ -14872,8 +14904,8 @@ export interface operations {
                             change?: string;
                             /** @description what they would like to learn or do next */
                             next?: string;
-                            /** @description the other one may read it before the talk; false: only they do */
-                            shared: boolean;
+                            /** @description the other one may read it before the talk; left out: only they do */
+                            shared?: boolean;
                         };
                         /** @description what was agreed */
                         points: {
@@ -14892,11 +14924,15 @@ export interface operations {
                             kind: string;
                             big: string;
                             text: string;
-                            /** @description agreed: it is done */
-                            done?: boolean;
+                            /** @description agreed: the day it was done */
+                            done?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
                         }[];
+                        /** @description where the asker is to pick a day: the first quiet one that suits both */
+                        suggest?: string;
+                        /** @description who reads what of it */
+                        says?: null | string;
                     };
                 };
             };
@@ -15929,8 +15965,8 @@ export interface operations {
                             change?: string;
                             /** @description what they would like to learn or do next */
                             next?: string;
-                            /** @description the other one may read it before the talk; false: only they do */
-                            shared: boolean;
+                            /** @description the other one may read it before the talk; left out: only they do */
+                            shared?: boolean;
                         };
                         /** @description what the other one lets them read */
                         theirs?: {
@@ -15940,8 +15976,8 @@ export interface operations {
                             change?: string;
                             /** @description what they would like to learn or do next */
                             next?: string;
-                            /** @description the other one may read it before the talk; false: only they do */
-                            shared: boolean;
+                            /** @description the other one may read it before the talk; left out: only they do */
+                            shared?: boolean;
                         };
                         /** @description what was agreed */
                         points: {
@@ -15960,11 +15996,15 @@ export interface operations {
                             kind: string;
                             big: string;
                             text: string;
-                            /** @description agreed: it is done */
-                            done?: boolean;
+                            /** @description agreed: the day it was done */
+                            done?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
                         }[];
+                        /** @description where the asker is to pick a day: the first quiet one that suits both */
+                        suggest?: string;
+                        /** @description who reads what of it */
+                        says?: null | string;
                     };
                 };
             };
