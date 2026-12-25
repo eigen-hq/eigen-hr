@@ -166,7 +166,7 @@ func (d *Do) Today() (Today, error) {
 // Waits is what needs the asker, the most pressing first.
 func (d *Do) Waits() ([]Wait, error) {
 	out := []Wait{}
-	for _, f := range []func() ([]Wait, error){d.waitSetup, d.waitSick, d.waitLeave, d.waitPapers, d.waitSteps, d.waitApplicants, d.waitDays, d.waitPay, d.waitTerms, d.waitPeople} {
+	for _, f := range []func() ([]Wait, error){d.waitSetup, d.waitSick, d.waitClosing, d.waitLeave, d.waitPapers, d.waitSteps, d.waitApplicants, d.waitDays, d.waitPay, d.waitTerms, d.waitPeople} {
 		w, err := f()
 		if err != nil {
 			return out, err
@@ -204,7 +204,7 @@ func (d *Do) waitSick() ([]Wait, error) {
 }
 
 func (d *Do) waitLeave() ([]Wait, error) {
-	asked, err := list(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE state = 'asked' ORDER BY first`)
+	asked, err := list(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE state = 'asked' AND closing = '' ORDER BY first`)
 	if err != nil {
 		return nil, err
 	}
@@ -218,13 +218,21 @@ func (d *Do) waitLeave() ([]Wait, error) {
 		if err != nil {
 			return nil, err
 		}
-		// Who looks after people steps in only where the lead does not answer.
-		if !ok || p.Lead != "" && p.Lead != d.By.ID && a.First.Sub(d.today()) > 7 && a.Asked >= d.Now.AddDate(0, 0, -5).UTC().Format("2006-01-02") {
+		who, err := d.answers(p)
+		if err != nil {
+			return nil, err
+		}
+		// Who else may decide steps in only where nobody answers.
+		if !ok || who != d.By.ID && p.Lead != d.By.ID && (who != "" || !d.By.HR) && a.First.Sub(d.today()) > 7 && a.Asked >= d.Now.AddDate(0, 0, -5).UTC().Format("2006-01-02") {
 			continue
 		}
 		w, err := d.adviseLeave(p, a)
 		if err != nil {
 			return nil, err
+		}
+		if who == d.By.ID && p.Lead != d.By.ID {
+			lead := d.Name(p.Lead)
+			w.Why = Text{"Du antwortest für " + lead + ", solange " + First(lead) + " weg ist. " + w.Why.DE, "You answer for " + lead + " while " + First(lead) + " is away. " + w.Why.EN}
 		}
 		out = append(out, w)
 	}
@@ -247,7 +255,7 @@ func (d *Do) adviseLeave(p Person, a Absence) (Wait, error) {
 	yes := Act{Op: "decideLeave", Label: Text{"Zusagen", "Say yes"}, In: map[string]any{"id": a.ID, "yes": true}}
 	no := Act{Op: "decideLeave", Label: Text{"Absagen", "Say no"}, In: map[string]any{"id": a.ID, "yes": false}, Asks: "answer"}
 	// Look again: what stood in the way when it was asked may be gone.
-	look, lookErr := d.LookAtLeave(Ask{Person: p.ID, Kind: a.Kind, First: a.First, Last: a.Last, Half: a.Half, again: a})
+	look, lookErr := d.LookAtLeave(Ask{Person: p.ID, Kind: a.Kind, First: a.First, Last: a.Last, Half: a.Half, Part: a.Part, Occasion: a.Occasion, again: a})
 	if lookErr != nil {
 		look = Look{Snags: a.Waits}
 	}
@@ -323,14 +331,14 @@ func (d *Do) waitPapers() ([]Wait, error) {
 				Why: Text{"Lies ihn in Ruhe. Mit deinem Ja gilt er, und du findest ihn immer in deiner Akte.", "Take your time to read it. Your yes makes it hold, and it stays in your file."}, Do: &Act{Label: Text{"Lesen", "Read it"}, Page: page}, Page: page})
 		case x.Person == d.By.ID:
 			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Title: Text{x.Title + " braucht deine Unterschrift auf Papier", x.Title + " needs your signature on paper"},
-				Why: Text{"Ein befristeter Vertrag gilt nur, wenn beide ihn vor dem ersten Arbeitstag von Hand unterschreiben.", "A fixed term only holds when both sign it by hand before the first day."}, Do: &Act{Label: Text{"Lesen und drucken", "Read and print"}, Page: page}, Page: page})
+				Why: Text{"Unterschreibt ihn beide von Hand, bevor der erste Arbeitstag beginnt. Erst dann gilt er so, wie er dasteht.", "Sign it by hand, both of you, before the first day of work. Only then it holds as it is written."}, Do: &Act{Label: Text{"Lesen und drucken", "Read and print"}, Page: page}, Page: page})
 		case d.By.HR && x.OnPaper:
 			p, err := d.person(x.Person)
 			if err != nil {
 				return nil, err
 			}
 			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Name: p.Name, Title: Text{"Ist der Vertrag mit " + p.Name + " unterschrieben?", "Is the contract with " + p.Name + " signed?"},
-				Why: Text{"Er ist befristet. Ohne beide Unterschriften auf Papier vor dem ersten Tag gilt er als unbefristet.", "It is for a fixed term. Without both signatures on paper before the first day it counts as open ended."},
+				Why: Text{"Vor dem ersten Tag muss er auf Papier unterschrieben sein. Hat er ein Ende, gilt das sonst nicht.", "It has to be signed on paper before the first day. If it has an end, that does not hold otherwise."},
 				Do:  &Act{Op: "agreePaper", Label: Text{"Ja, von beiden", "Yes, by both"}, In: map[string]any{"id": x.ID}}, Page: page})
 		}
 	}
@@ -345,6 +353,8 @@ var StepText = map[string]struct{ Title, Why Text }{
 	"in/account":    {Text{"Konto anlegen", "Create the account"}, Text{"Damit am ersten Tag alle Apps da sind. Die Einladung geht an die private Adresse.", "So every app is there on the first day. The invitation goes to the private address."}},
 	"in/computer":   {Text{"Computer vorbereiten", "Prepare a computer"}, Text{"Beim ersten Anmelden richtet er sich selbst ein.", "It sets itself up at the first sign-in."}},
 	"in/firstday":   {Text{"Den ersten Tag planen", "Plan the first day"}, Text{"Wer holt ab, wer zeigt alles, was gibt es zu tun? Eine Stunde Vorbereitung entscheidet, wie jemand ankommt.", "Who picks them up, who shows them around, what is there to do? An hour of preparation decides how someone arrives."}},
+	"in/chamber":    {Text{"Ausbildung bei der Kammer eintragen lassen", "Register the apprenticeship with the chamber"}, Text{"Schick der Kammer den Vertrag und den Ausbildungsplan, am besten gleich nach dem Unterschreiben. Ohne den Eintrag gibt es später keine Prüfung.", "Send the chamber the contract and the training plan, best right after signing. Without it there is no exam later."}},
+	"in/health":     {Text{"Ärztliche Bescheinigung zeigen lassen", "Ask for the doctor's certificate"}, Text{"Wer noch keine 18 ist, darf erst anfangen, wenn die Bescheinigung über die erste Untersuchung da ist. Sie darf höchstens 14 Monate alt sein.", "Nobody under 18 may start before the certificate of the first examination is there. It may be 14 months old at most."}},
 	"in/hello":      {Text{"Das Team begrüßt", "The team says hello"}, Text{"Ich sage am Tag vorher allen im Team Bescheid.", "I tell everyone in the team the day before."}},
 	"in/trial":      {Text{"Bleibt es dabei?", "Is it a keeper?"}, Text{"Die Probezeit endet in einem Monat. Danach gelten längere Fristen, also sprecht vorher miteinander.", "The trial period ends in a month. Longer notice holds after it, so talk before."}},
 	"out/notice":    {Text{"Kündigung oder Vereinbarung ablegen", "File the notice or agreement"}, Text{"Sie gilt nur auf Papier mit Unterschrift. Heb das Original auf.", "It only holds on paper with a signature. Keep the original."}},

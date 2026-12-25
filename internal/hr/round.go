@@ -2,7 +2,6 @@ package hr
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
@@ -46,7 +45,7 @@ type Letter struct {
 // round can run again at any time. What has to go is in Due.
 func (d *Do) Round() ([]Letter, error) {
 	r := &round{Do: d, day: d.today()}
-	for _, f := range []func() error{r.leaveWord, r.cleared, r.waiting, r.openDays, r.jobSeeking, r.hello, r.steps} {
+	for _, f := range []func() error{r.leaveWord, r.closings, r.cleared, r.waiting, r.openDays, r.jobSeeking, r.hello, r.steps} {
 		if err := f(); err != nil {
 			return r.out, err
 		}
@@ -73,15 +72,6 @@ func (r *round) once(n Note, l *Letter) error {
 
 func (r *round) here() ([]Person, error) {
 	return list(r.Do, scanPerson, `SELECT `+personCols+` FROM people WHERE start <> '' AND start <= ? AND (end = '' OR end >= ?) ORDER BY name`, r.day, r.day)
-}
-
-func (r *round) hr() ([]Person, error) {
-	s, err := r.Settings()
-	if err != nil {
-		return nil, err
-	}
-	all, err := list(r.Do, scanPerson, `SELECT `+personCols+` FROM people WHERE active = 1`)
-	return slices.DeleteFunc(all, func(p Person) bool { return !slices.Contains(s.HR, p.ID) }), err
 }
 
 // leaveWord tells everyone how much leave they have and until when they can
@@ -193,7 +183,7 @@ func leaveLetter(p Person, y LeaveYear, gone civil.Date) Text {
 // week back, or the team grew. It is the rule that would have said yes at
 // once, had it been like this when they asked.
 func (r *round) cleared() error {
-	l, err := list(r.Do, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE state = 'asked' AND first > ? ORDER BY asked`, r.day)
+	l, err := list(r.Do, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE state = 'asked' AND closing = '' AND first > ? ORDER BY asked`, r.day)
 	if err != nil {
 		return err
 	}
@@ -209,7 +199,7 @@ func (r *round) cleared() error {
 		if err != nil {
 			return err
 		}
-		x, err := r.look(p, c, Ask{Person: p.ID, Kind: a.Kind, First: a.First, Last: a.Last, Half: a.Half, again: a})
+		x, err := r.look(p, c, Ask{Person: p.ID, Kind: a.Kind, First: a.First, Last: a.Last, Half: a.Half, Part: a.Part, Occasion: a.Occasion, again: a})
 		if err != nil || len(x.Snags) > 0 {
 			continue // still open, or they are off then anyway: a person looks at it
 		}
@@ -235,7 +225,7 @@ func (r *round) cleared() error {
 
 // waiting reminds who decides of a leave they have not answered.
 func (r *round) waiting() error {
-	l, err := list(r.Do, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE state = 'asked' AND asked < ?`, r.Now.UTC().Add(-48*time.Hour).Format(time.RFC3339))
+	l, err := list(r.Do, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE state = 'asked' AND closing = '' AND asked < ?`, r.Now.UTC().Add(-48*time.Hour).Format(time.RFC3339))
 	if err != nil {
 		return err
 	}
@@ -244,15 +234,19 @@ func (r *round) waiting() error {
 		if err != nil {
 			return err
 		}
-		if p.Lead == "" {
+		who, err := r.answers(p)
+		if err != nil {
+			return err
+		}
+		if who == "" {
 			continue
 		}
-		lead, err := r.person(p.Lead)
+		lead, err := r.person(who)
 		if err != nil {
 			return err
 		}
 		at := stretch(a.First, a.Last)
-		if err := r.once(Note{Key: "waits-" + a.ID, Person: lead.ID, About: p.ID, Kind: "leave-waits", Words: Text{"An den Antrag von " + p.Name + " erinnert", "Reminded you of the request by " + p.Name}},
+		if err := r.once(Note{Key: "waits-" + a.ID + "-" + lead.ID, Person: lead.ID, About: p.ID, Kind: "leave-waits", Words: Text{"An den Antrag von " + p.Name + " erinnert", "Reminded you of the request by " + p.Name}},
 			&Letter{To: lead, Subject: Text{first(p.Name) + " wartet auf deine Antwort", first(p.Name) + " is waiting for your answer"}, Page: "/", Button: Text{"Antworten", "Answer"},
 				Body: Text{fmt.Sprintf("Hallo %s,\n\n%s hat %s um freie Tage gebeten und wartet seit zwei Tagen auf eine Antwort. Was dafür und dagegen spricht, steht dabei.", first(lead.Name), p.Name, at.DE), fmt.Sprintf("Hello %s,\n\n%s asked for time off %s and has been waiting for an answer for two days. What speaks for and against it is next to it.", first(lead.Name), p.Name, at.EN)}}); err != nil {
 			return err
@@ -357,7 +351,7 @@ func (r *round) steps() error {
 	if err != nil {
 		return err
 	}
-	hr, err := r.hr()
+	hr, err := r.people()
 	if err != nil {
 		return err
 	}
@@ -376,8 +370,16 @@ func (r *round) steps() error {
 		switch {
 		case s.Who == "person":
 			who = []Person{p}
-		case s.Who == "lead" && p.Lead != "":
-			lead, err := r.person(p.Lead)
+		case s.Who == "lead":
+			id, err := r.answers(p)
+			if err != nil {
+				return err
+			}
+			if id == "" {
+				who = hr
+				break
+			}
+			lead, err := r.person(id)
 			if err != nil {
 				return err
 			}

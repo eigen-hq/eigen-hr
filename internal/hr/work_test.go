@@ -60,6 +60,33 @@ func TestContract(t *testing.T) {
 	her.By = Actor{ID: f.Person.ID}
 	_, err = her.AgreePaper(c.ID)
 	refused(t, err, "by-hand")
+	// An internship needs it too, and an apprentice under 18 the parents. An
+	// apprenticeship has words of its own.
+	for _, x := range []struct {
+		in      NewTerms
+		born    string
+		title   string
+		onPaper bool
+		words   []string
+	}{
+		{NewTerms{Kind: "intern", Pay: ptr(int64(60000))}, "2005-01-01", "Praktikumsvertrag", true, []string{"Ziele des Praktikums", "auf Papier vereinbart"}},
+		{NewTerms{Kind: "trainee", Until: day("2030-07-31"), Pay: ptr(int64(90000))}, "2010-05-01", "Ausbildungsvertrag", true,
+			[]string{"den Beruf Bäcker", "bis zum 30.11.2027", "900,00 Euro im ersten Ausbildungsjahr, 1.063,00 Euro im zweiten, 1.215,00 Euro im dritten.", "höchstens acht Stunden am Tag", "aus einem wichtigen Grund", "vier Wochen", "Gesetzliche Vertreter"}},
+		{NewTerms{Kind: "trainee", Until: day("2030-07-31"), Pay: ptr(int64(90000))}, "2005-01-01", "Ausbildungsvertrag", false, []string{"Ausbildungsplan"}},
+	} {
+		x.in.Hours, x.in.Days = 40, 5
+		f = must(hr.Hire(Hire{NewTerms: x.in, Name: "Kim Klein", Title: "Bäcker", Start: day("2027-08-01"), Born: day(x.born), Street: "Weg 2", Town: "Berlin"}))(t)
+		c, lacks, err = hr.Contract(f.Person.ID)
+		if err != nil || len(lacks) > 0 || c.Title != x.title || c.OnPaper != x.onPaper {
+			t.Errorf("%s born %s: %s, on paper %v, lacks %v, %v", x.in.Kind, x.born, c.Title, c.OnPaper, lacks, err)
+		}
+		for _, want := range x.words {
+			if !strings.Contains(c.Words, want) {
+				t.Errorf("%q is missing in\n%s", want, c.Words)
+			}
+		}
+		must(hr.SendPaper(c.ID))(t)
+	}
 }
 
 func TestJobs(t *testing.T) {
@@ -199,7 +226,7 @@ func TestAWishThatWorksNow(t *testing.T) {
 	if x := must(o.as("mia").absence(b.ID))(t); x.State != "asked" {
 		t.Fatal("agreed while tom is still away")
 	}
-	must(o.as("tom").CancelAbsence(a.ID))(t)
+	must(o.as("tom").CancelAbsence(Back{ID: a.ID}))(t)
 	l := must(o.app().Round())(t)
 	if x := must(o.as("mia").absence(b.ID))(t); x.State != "yes" || x.DecidedBy != "rule" {
 		t.Errorf("%+v", x)
@@ -279,7 +306,7 @@ func TestAdvice(t *testing.T) {
 		t.Error(string(raw))
 	}
 	// The way clears by itself: the advice changes.
-	must(o.as("ali").CancelAbsence(must(o.as("ali").File("me"))(t).Absences[0].ID))(t)
+	must(o.as("ali").CancelAbsence(Back{ID: must(o.as("ali").File("me"))(t).Absences[0].ID}))(t)
 	w = must(o.as("lena").Waits())(t)
 	if len(w) == 0 || w[0].Do.In["yes"] != true {
 		t.Fatalf("%+v", w[0])

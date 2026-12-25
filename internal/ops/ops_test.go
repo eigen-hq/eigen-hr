@@ -140,6 +140,26 @@ func TestWhoSeesWhat(t *testing.T) {
 	if _, body = s.as("rita.sommer", "getPerson", m{"person": mia}, nil); !strings.Contains(body, "268000") {
 		t.Error("who looks after people does not see the pay")
 	}
+	// A disability, what a special leave is for and who lacks days for closing
+	// days are nobody's business but theirs and of who looks after people.
+	s.as("mia.novak", "keepSevereDisability", m{"since": "2020-01-01"}, &m{})
+	s.as("mia.novak", "askLeave", m{"kind": "special", "occasion": "death", "first": "2031-03-03"}, &m{})
+	for user, sees := range map[string]bool{"mia.novak": true, "rita.sommer": true, "lena.vogt": false} {
+		_, body := s.as(user, "getPerson", m{"person": mia}, nil)
+		for _, word := range []string{`"severe"`, `"extra"`, `"death"`} {
+			if strings.Contains(body, word) != sees {
+				t.Errorf("%s reads %s: %v", user, word, !sees)
+			}
+		}
+	}
+	for _, c := range []struct {
+		op string
+		in m
+	}{{"keepSevereDisability", m{"person": mia, "since": "2020-01-01"}}, {"lookAtClosing", m{"first": "2031-12-24", "last": "2031-12-31"}}, {"keepClosing", m{"first": "2031-12-24", "last": "2031-12-31"}}, {"keepStandIn", m{"person": mia}}, {"lookAtTerms", m{"person": mia}}} {
+		if got, body := s.as("lena.vogt", c.op, c.in, nil); got != 403 {
+			t.Errorf("a lead may %s: %d %s", c.op, got, body)
+		}
+	}
 	// Someone sick is only away to colleagues.
 	if _, body = s.as("tom.brandt", "listAway", m{"from": "2026-01-01", "to": "2099-01-01"}, nil); strings.Contains(body, `"sick"`) {
 		t.Error("colleagues read who is sick")

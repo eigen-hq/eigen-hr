@@ -130,7 +130,7 @@ func TestLeave(t *testing.T) {
 		t.Errorf("a no needs a reason: %v", err)
 	}
 	must(lena.DecideLeave(b.ID, true, ""))(t)
-	if _, err := lena.CancelAbsence(b.ID); code(err) != "binding" {
+	if _, err := lena.CancelAbsence(Back{ID: b.ID}); code(err) != "binding" {
 		t.Errorf("a yes binds: %v", err)
 	}
 	if a := must(tom.AskLeave(Ask{Kind: "leave", First: day("2027-01-14")}))(t); snags(a) != "soon " {

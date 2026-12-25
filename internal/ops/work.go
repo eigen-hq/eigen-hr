@@ -273,23 +273,39 @@ func (h *HR) drop(ctx context.Context, g hr.Gone) error {
 // proposals come from their habits.
 func (h *HR) events(*hr.Do, string) map[civil.Date][]dayplan.Event { return nil }
 
+// tellAll writes to each of them but the asker, who knows it already.
+func (h *HR) tellAll(d *hr.Do, key string, who []hr.Person, write func(hr.Person) hr.Letter) error {
+	for i, x := range who {
+		if x.ID == d.By.ID {
+			continue
+		}
+		if i > 0 {
+			key += "-" + strconv.Itoa(i)
+		}
+		l := write(x)
+		l.To = x
+		if err := h.letter(d, key, d.Lang(), l); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (h *HR) tellAsked(d *hr.Do, a hr.Absence) error {
 	if a.State != "asked" {
 		return nil
 	}
-	p, lead, err := d.Lead(a.Person)
-	if err != nil || lead.ID == "" || lead.ID == d.By.ID {
-		return err
-	}
-	s, err := d.Settings()
+	p, who, err := d.WhoAnswers(a.Person)
 	if err != nil {
 		return err
 	}
 	at := hr.Stretch(a.First, a.Last)
-	return h.letter(d, "asked-"+a.ID, s.Lang, hr.Letter{To: lead, Page: "/", Button: hr.Text{DE: "Ansehen und antworten", EN: "Look and answer"},
-		Subject: hr.Text{DE: hr.First(p.Name) + " möchte " + at.DE + " frei", EN: hr.First(p.Name) + " would like time off " + at.EN},
-		Body: hr.Text{DE: "Hallo " + hr.First(lead.Name) + ",\n\n" + p.Name + " möchte " + at.DE + " frei. Es gibt etwas abzuwägen, deshalb entscheidest du. Was dagegen spricht und was ich empfehle, steht dabei.",
-			EN: "Hello " + hr.First(lead.Name) + ",\n\n" + p.Name + " would like time off " + at.EN + ". There is something to weigh, so you decide. What speaks against it and what I recommend is next to it."}})
+	return h.tellAll(d, "asked-"+a.ID, who, func(lead hr.Person) hr.Letter {
+		return hr.Letter{Page: "/", Button: hr.Text{DE: "Ansehen und antworten", EN: "Look and answer"},
+			Subject: hr.Text{DE: hr.First(p.Name) + " möchte " + at.DE + " frei", EN: hr.First(p.Name) + " would like time off " + at.EN},
+			Body: hr.Text{DE: "Hallo " + hr.First(lead.Name) + ",\n\n" + p.Name + " möchte " + at.DE + " frei. Es gibt etwas abzuwägen, deshalb entscheidest du. Was dagegen spricht und was ich empfehle, steht dabei.",
+				EN: "Hello " + hr.First(lead.Name) + ",\n\n" + p.Name + " would like time off " + at.EN + ". There is something to weigh, so you decide. What speaks against it and what I recommend is next to it."}}
+	})
 }
 
 func (h *HR) tellDecision(d *hr.Do, a hr.Absence) error {
@@ -318,11 +334,7 @@ func (h *HR) tellDecision(d *hr.Do, a hr.Absence) error {
 }
 
 func (h *HR) tellSick(d *hr.Do, x hr.SickState) error {
-	p, lead, err := d.Lead(x.Person)
-	if err != nil || lead.ID == "" || lead.ID == d.By.ID {
-		return err
-	}
-	s, err := d.Settings()
+	p, who, err := d.WhoAnswers(x.Person)
 	if err != nil {
 		return err
 	}
@@ -331,10 +343,12 @@ func (h *HR) tellSick(d *hr.Do, x hr.SickState) error {
 		at := hr.Stretch(x.First, x.Last)
 		de, en = "Eingetragen ist "+at.DE+".", "Entered is "+at.EN+"."
 	}
-	return h.letter(d, "sick-"+x.ID, s.Lang, hr.Letter{To: lead, Page: "/team", Button: hr.Text{DE: "Wer ist da", EN: "Who is here"},
-		Subject: hr.Text{DE: p.Name + " ist krank", EN: p.Name + " is sick"},
-		Body: hr.Text{DE: "Hallo " + hr.First(lead.Name) + ",\n\n" + p.Name + " hat sich krankgemeldet. " + de + " Alle anderen sehen nur, dass " + hr.First(p.Name) + " nicht da ist.",
-			EN: "Hello " + hr.First(lead.Name) + ",\n\n" + p.Name + " called in sick. " + en + " Everyone else only sees that " + hr.First(p.Name) + " is away."}})
+	return h.tellAll(d, "sick-"+x.ID, who, func(lead hr.Person) hr.Letter {
+		return hr.Letter{Page: "/team", Button: hr.Text{DE: "Wer ist da", EN: "Who is here"},
+			Subject: hr.Text{DE: p.Name + " ist krank", EN: p.Name + " is sick"},
+			Body: hr.Text{DE: "Hallo " + hr.First(lead.Name) + ",\n\n" + p.Name + " hat sich krankgemeldet. " + de + " Alle anderen sehen nur, dass " + hr.First(p.Name) + " nicht da ist.",
+				EN: "Hello " + hr.First(lead.Name) + ",\n\n" + p.Name + " called in sick. " + en + " Everyone else only sees that " + hr.First(p.Name) + " is away."}}
+	})
 }
 
 func (h *HR) tellPaper(d *hr.Do, x hr.Paper) error {

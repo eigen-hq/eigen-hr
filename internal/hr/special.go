@@ -2,6 +2,7 @@ package hr
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 )
@@ -17,6 +18,24 @@ type Occasion struct {
 
 func occasions() []Occasion {
 	return []Occasion{{ID: "wedding", Days: 1}, {ID: "birth", Days: 1}, {ID: "death", Days: 2}, {ID: "move", Days: 1}}
+}
+
+// tidy keeps the list in order: every occasion of the company's own has a name
+// and an id by which a wish finds it, also once it is called something else.
+func tidy(l []Occasion) []Occasion {
+	out := []Occasion{}
+	for _, o := range l {
+		o.Name, o.Days = strings.TrimSpace(o.Name), min(max(o.Days, 0), 30)
+		usual := slices.ContainsFunc(occasions(), func(u Occasion) bool { return u.ID == o.ID })
+		if !usual && o.Name == "" || slices.ContainsFunc(out, func(x Occasion) bool { return o.ID != "" && x.ID == o.ID }) {
+			continue
+		}
+		if o.ID == "" {
+			o.ID = newID("o")
+		}
+		out = append(out, o)
+	}
+	return out
 }
 
 // fits says whether a wish keeps to the days the company gives for its

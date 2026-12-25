@@ -289,11 +289,7 @@ func (d *Do) adviseYear(p Person, l []Terms) ([]Advice, error) {
 			if day.Sub(today) > 42 || day.Before(today.Add(-60)) || !t.Since.Before(day) || !p.End.IsZero() && p.End.Before(day) {
 				continue
 			}
-			// The pay has to rise every year (section 17 (1) BBiG): by the
-			// same share as the law's own steps, unless the company knows
-			// better.
-			least := law.LeastTrainee(from, day)
-			pay := max(least, (t.Pay*least/law.LeastTrainee(from, day.Add(-1))+50)/100*100)
+			least, pay := law.LeastTrainee(from, day), payOfYear(t.Pay, from, day.Add(-1), day)
 			n := [...]Text{{"zweite", "second"}, {"dritte", "third"}, {"vierte", "fourth"}}[y-1]
 			title := Text{"Am " + short(day).DE + " beginnt für " + p.Name + " das " + n.DE + " Ausbildungsjahr", "On " + short(day).EN + " the " + n.EN + " year of " + p.Name + "'s apprenticeship begins"}
 			if !day.After(today) {

@@ -53,6 +53,8 @@ type Do struct {
 	In  *time.Location // the company's zone
 	// Company is its name as the platform has it, until the rules say another.
 	Company string
+
+	answer map[string]string // who answers for a lead today, see answers
 }
 
 func (d *Do) today() civil.Date {
@@ -248,6 +250,7 @@ func (d *Do) KeepSettings(s Settings) (Settings, error) {
 	}
 	s.Away = min(max(s.Away, 0), 100)
 	s.DoctorOn = min(max(s.DoctorOn, 1), 4)
+	s.Special = tidy(s.Special)
 	return s, d.exec(`INSERT INTO settings (key, value) VALUES ('company', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value`, asJSON(s))
 }
 

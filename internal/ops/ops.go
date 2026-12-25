@@ -174,6 +174,7 @@ func (h *HR) Setup(k *app.Kit) error {
 	h.people()
 	h.lists()
 	h.away()
+	h.law()
 	h.time()
 	h.papers()
 	h.jobs()
@@ -310,6 +311,9 @@ func (h *HR) people() {
 		Adviser  *string      `json:"adviser,omitempty" jsonschema:"mail address of who runs the payroll"`
 		Payroll  *string      `json:"payroll,omitempty" jsonschema:"what goes to the payroll beside the table: table (nothing more), lodas or lug (DATEV)"`
 		DATEV    *datev       `json:"datev,omitempty"`
+
+		Assumption *bool         `json:"assumption,omitempty" jsonschema:"only in Bavaria: August 15 is a public holiday in the company's town, as in most of them"`
+		Special    []hr.Occasion `json:"special,omitempty" jsonschema:"the occasions the company gives paid days off for, and how many each; replaces the list. The ids wedding, birth, death and move are there to begin with; one without an id is new and needs a name"`
 	}
 	add(h, op.Op{Name: "keepRules", Kind: op.Write, Title: t("Regeln geändert", "Changed the rules"),
 		About: "Changes the company's rules; only what is given changes. For who looks after people and for admins. Who looks after people is named with nameHR, where the payroll goes with namePayroll."},
@@ -340,6 +344,10 @@ func (h *HR) people() {
 			set(&s.Lang, in.Lang)
 			set(&s.Adviser, in.Adviser)
 			set(&s.Payroll, in.Payroll)
+			set(&s.Assumption, in.Assumption)
+			if in.Special != nil {
+				s.Special = in.Special
+			}
 			if in.HR != nil {
 				s.HR = in.HR
 			}
@@ -465,7 +473,7 @@ func (h *HR) about(d *hr.Do, id string) {
 
 func (h *HR) away() {
 	add(h, op.Op{Name: "lookAtLeave", Kind: op.Read, Title: t("Freie Tage prüfen", "Check days off"),
-		About: "Answers whether someone could take these days off, without asking for them: what they cost, what is left then, what stands in the way (few-days, unsure: nobody has said how much they had taken before, team, soon, ask), and days close by that would be clear."},
+		About: "Answers whether someone could take these days off, without asking for them: what they cost, what is left then, what stands in the way (few-days, unsure: nobody has said how much they had taken before, team, soon, ask), days close by that would be clear, for a special leave how many days the company gives for it, and who decides where a person has to."},
 		func(d *hr.Do, in hr.Ask) (hr.Look, error) { return d.LookAtLeave(in) })
 	add(h, op.Op{Name: "askLeave", Kind: op.Write, Title: t("Freie Tage genommen", "Asked for time off"),
 		About: "Asks for time off. A clear wish is agreed on at once (state yes); the rest waits for who leads the person (state asked), with the reasons in waits. Say which of the two it was."},
@@ -496,9 +504,9 @@ func (h *HR) away() {
 			return a, h.tellDecision(d, a)
 		})
 	add(h, op.Op{Name: "cancelAbsence", Kind: op.Write, Title: t("Freie Tage zurückgegeben", "Took time off back"),
-		About: "Takes a request, a leave or a wrong sick note back. Agreed leave holds for both sides: only the person gives it back."},
-		func(d *hr.Do, in byID) (hr.Absence, error) {
-			a, err := d.CancelAbsence(in.ID)
+		About: "Takes a request, a leave or a wrong sick note back, all of it or some of its days (first, last). Agreed leave holds for both sides: only the person gives it back."},
+		func(d *hr.Do, in hr.Back) (hr.Absence, error) {
+			a, err := d.CancelAbsence(in)
 			h.about(d, a.Person)
 			return a, err
 		})
@@ -729,7 +737,7 @@ func (h *HR) papers() {
 		func(d *hr.Do, in byID) (hr.Paper, error) { return d.Paper(in.ID) })
 	type draft struct {
 		hr.Paper
-		Lacks []string `json:"lacks" jsonschema:"what is missing before it can go out: company, companyAddress, address, title, pay"`
+		Lacks []string `json:"lacks" jsonschema:"what is missing before it can go out: company, companyAddress, address, title, pay, until"`
 	}
 	add(h, op.Op{Name: "draftContract", Kind: op.Write, Title: t("Vertrag entworfen", "Drafted a contract"),
 		About: "Writes the contract, or the change of it, for someone's latest terms, with everything the law wants in it. Calling again fills the same draft anew. lacks says what is missing: enter it with changePerson, setTerms or keepRules."},
@@ -990,7 +998,7 @@ func (h *HR) jobs() {
 			return f, err
 		})
 	op.Add(h.k.R, op.Op{Name: "deleteApplicant", Kind: op.Final, Title: t("Bewerbung gelöscht", "Deleted an application"), Lasting: "Gelöscht ist gelöscht, so will es der Datenschutz. Deleted for good, as data protection wants it.",
-		About: "Deletes an application and everything about it for good, when the applicant asks for it. Old ones go by themselves six months after a no."},
+		About: "Deletes an application and everything about it for good, when the applicant asks for it. Old ones go by themselves eight months after a no."},
 		func(ctx context.Context, in byID) (done, error) {
 			g, err := Look(ctx, h, func(d *hr.Do) (hr.Gone, error) { return d.DropApplicant(in.ID) })
 			if err != nil {

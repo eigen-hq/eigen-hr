@@ -63,7 +63,8 @@ func (d *Do) person(id string) (Person, error) {
 	return p, err
 }
 
-// leads says whether the asker leads p, directly or as the lead of their lead.
+// leads says whether the asker leads p: directly, as the lead of their lead,
+// or for now, in place of a lead who is away.
 func (d *Do) leads(p Person) (bool, error) {
 	if d.By.ID == "" {
 		return false, nil
@@ -80,7 +81,9 @@ func (d *Do) leads(p Person) (bool, error) {
 		}
 		at = next
 	}
-	return false, nil
+	// While a lead is away, their stand-in stands where they do.
+	who, err := d.answers(p)
+	return err == nil && who == d.By.ID && p.ID != d.By.ID, err
 }
 
 // may reads someone the asker may act for: themself, who they lead, or
@@ -324,6 +327,7 @@ func missing(p Person, t []Terms, f PayFacts) []string {
 	add(p.Street == "" || p.Town == "", "address")
 	add(p.Born.IsZero(), "born")
 	add(len(t) > 0 && t[len(t)-1].Pay == 0, "pay")
+	add(len(t) > 0 && t[len(t)-1].Kind == "trainee" && t[len(t)-1].Until.IsZero(), "until")
 	add(f.IBAN == "", "iban")
 	add(f.TaxID == "", "taxId")
 	add(f.SocialNo == "", "socialNo")

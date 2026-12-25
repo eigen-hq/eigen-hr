@@ -17,7 +17,7 @@
   let lacks = $state.raw<string[]>([]);
   // A draft knows what it still lacks only when it is drawn up; ask once.
   $effect(() => {
-    if (hr && p?.state === "draft" && p.kind === "contract") void api.getPerson({ person: p.person }).then((f) => (lacks = f.missing.filter((m) => ["address", "title", "pay", "terms", "start", "born"].includes(m)))).catch(() => {});
+    if (hr && p?.state === "draft" && p.kind === "contract") void api.getPerson({ person: p.person }).then((f) => (lacks = f.missing.filter((m) => ["address", "title", "pay", "until", "terms", "start", "born"].includes(m)))).catch(() => {});
   });
   let editing = $state(false), words = $state(""), title = $state("");
   const doing = new Doing();

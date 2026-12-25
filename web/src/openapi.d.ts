@@ -84,6 +84,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/answerClosing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answered about closing days
+         * @description The person's word on days of a closing their leave does not cover: whether they take them without pay. Without a yes the company pays. Only when they said which.
+         */
+        post: operations["answerClosing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/askLeave": {
         parameters: {
             query?: never;
@@ -115,9 +135,29 @@ export interface paths {
         put?: never;
         /**
          * Took time off back
-         * @description Takes a request, a leave or a wrong sick note back. Agreed leave holds for both sides: only the person gives it back.
+         * @description Takes a request, a leave or a wrong sick note back, all of it or some of its days (first, last). Agreed leave holds for both sides: only the person gives it back.
          */
         post: operations["cancelAbsence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cancelClosing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Took closing days back
+         * @description Opens the company again on days it was to be closed: everyone gets the days back that are still to come, and a mail. The id is in listClosings.
+         */
+        post: operations["cancelClosing"];
         delete?: never;
         options?: never;
         head?: never;
@@ -295,7 +335,7 @@ export interface paths {
         put?: never;
         /**
          * Deleted an application
-         * @description Deletes an application and everything about it for good, when the applicant asks for it. Old ones go by themselves six months after a no.
+         * @description Deletes an application and everything about it for good, when the applicant asks for it. Old ones go by themselves eight months after a no.
          */
         post: operations["deleteApplicant"];
         delete?: never;
@@ -624,6 +664,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/getStandIn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See the stand-in
+         * @description Who answers for a lead while they are away: the stand-in they named, else who leads them, else who looks after people. leads says how many people it is about; none: they need no stand-in.
+         */
+        post: operations["getStandIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/getTalk": {
         parameters: {
             query?: never;
@@ -738,6 +798,26 @@ export interface paths {
          * @description Enters what people bring along from the time before this app, or corrects it: the days of leave they still have this year and the hours on their time account, both as of today.
          */
         post: operations["keepBalances"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/keepClosing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entered closing days
+         * @description Closes the company, or some teams, from a day to a day: enters the leave for everyone it concerns, leaves out who is away anyway, holidays and free days, and mails each of them what it means for their account. Who starts later gets the days too. For who looks after people. Days for a single person off are askLeave, a day off as a gift is keepFreeDay.
+         */
+        post: operations["keepClosing"];
         delete?: never;
         options?: never;
         head?: never;
@@ -864,6 +944,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/keepSevereDisability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entered a severe disability
+         * @description Notes since when somebody has a severe disability (a degree of 50 or more), and to when their card holds: the law then gives them a week more leave. Only they and who looks after people know it. Never ask anyone about it; only enter it when they brought it up. Answers their leave account.
+         */
+        post: operations["keepSevereDisability"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/keepStandIn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Named a stand-in
+         * @description Names who answers wishes for time off, and what else waits for a lead, while the lead is away for more than two days. The stand-in sees what the lead sees for that time, no pay, and nothing before or after. For the lead themselves and who looks after people.
+         */
+        post: operations["keepStandIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/listApplicants": {
         parameters: {
             query?: never;
@@ -898,6 +1018,26 @@ export interface paths {
          * @description Who is away between two days, and the public holidays. Why someone is away only shows to them, who leads them and who looks after people: say "away" to everyone else.
          */
         post: operations["listAway"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listClosings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See the closing days
+         * @description The days on which the company, or some teams, will be closed.
+         */
+        post: operations["listClosings"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1084,6 +1224,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lookAtClosing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check closing days
+         * @description Answers what it would mean to close the company from a day to a day, for everyone or some teams: how many days of leave it costs each person, who has too few and what is best for them (comp: overtime covers it; unpaid: they are asked and it takes their yes; paid: a gift), who is away anyway, whether it is short notice (soon) and whether it takes more of the year's leave than courts allow (much). Changes nothing. Always show it before keepClosing.
+         */
+        post: operations["lookAtClosing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lookAtLeave": {
         parameters: {
             query?: never;
@@ -1095,7 +1255,7 @@ export interface paths {
         put?: never;
         /**
          * Check days off
-         * @description Answers whether someone could take these days off, without asking for them: what they cost, what is left then, what stands in the way (few-days, unsure: nobody has said how much they had taken before, team, soon, ask), and days close by that would be clear.
+         * @description Answers whether someone could take these days off, without asking for them: what they cost, what is left then, what stands in the way (few-days, unsure: nobody has said how much they had taken before, team, soon, ask), days close by that would be clear, for a special leave how many days the company gives for it, and who decides where a person has to.
          */
         post: operations["lookAtLeave"];
         delete?: never;
@@ -1118,6 +1278,26 @@ export interface paths {
          * @description Answers when someone's last day would be and what leave is left, without ending anything: by the law and the contract. A notice itself only holds on paper with a signature by hand.
          */
         post: operations["lookAtLeaving"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lookAtTerms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check terms of work
+         * @description Answers what new terms of work would be before anyone agrees on them: the trial period and the leave that follow, the least the law lets them earn, and what does not hold like this (a fixed term that is too long, extended too often or after an earlier job here, a trial period too long for it, a Minijob over its limit, an apprentice who earns too little), each with the one change that mends it. Changes nothing. Use it before setTerms.
+         */
+        post: operations["lookAtTerms"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1964,7 +2144,7 @@ export interface operations {
             };
         };
     };
-    askLeave: {
+    answerClosing: {
         parameters: {
             query?: never;
             header?: never;
@@ -1974,18 +2154,10 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description whose time off; left out: the person asking */
-                    person?: string;
-                    /** @description leave: holiday from the account; special: a wedding, a funeral, moving; unpaid; comp: overtime taken as time off; training; parental; maternity; child: at home with a sick child. For sickness use saySick */
-                    kind: string;
-                    /** @description the first day off */
-                    first: string;
-                    /** @description the last day off, left out for a single day */
-                    last?: string;
-                    /** @description only half of that one day */
-                    half?: boolean;
-                    /** @description a word for who decides */
-                    note?: string;
+                    /** @description the days without pay, from getToday */
+                    id: string;
+                    /** @description true: they take the days without pay; false: the company pays them */
+                    yes: boolean;
                 };
             };
         };
@@ -2020,7 +2192,90 @@ export interface operations {
                         answer?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorTo?: string;
+                        closing?: string;
+                        part?: string;
+                        occasion?: string;
                         days: number;
+                        answers?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    askLeave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description whose time off; left out: the person asking */
+                    person?: string;
+                    /** @description leave: holiday from the account; special: a wedding, a funeral, moving; unpaid; comp: overtime taken as time off; training; parental; maternity; child: at home with a sick child. For sickness use saySick */
+                    kind: string;
+                    /** @description the first day off */
+                    first: string;
+                    /** @description the last day off, left out for a single day */
+                    last?: string;
+                    /** @description only half of that one day */
+                    half?: boolean;
+                    /** @description with half: which half is off, morning or afternoon */
+                    part?: string;
+                    /** @description a word for who decides */
+                    note?: string;
+                    /** @description with special: what for, an id of the settings' list: wedding (their own), birth (of their child), death (of someone close), move, or one the company added. When it is on the list and short enough it is agreed on at once */
+                    occasion?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        kind: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        first: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        last?: string;
+                        half?: boolean;
+                        state: string;
+                        note?: string;
+                        asked: string;
+                        waits?: {
+                            code: string;
+                            left?: number;
+                            who?: string[];
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day?: string;
+                        }[];
+                        decided?: string;
+                        decidedBy?: string;
+                        answer?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        doctorTo?: string;
+                        closing?: string;
+                        part?: string;
+                        occasion?: string;
+                        days: number;
+                        answers?: string;
                     };
                 };
             };
@@ -2046,6 +2301,10 @@ export interface operations {
             content: {
                 "application/json": {
                     id: string;
+                    /** @description the first day to give back; left out: all of it, or what is still to come */
+                    first?: string;
+                    /** @description the last day to give back; left out with first: only that day */
+                    last?: string;
                 };
             };
         };
@@ -2080,7 +2339,72 @@ export interface operations {
                         answer?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorTo?: string;
+                        closing?: string;
+                        part?: string;
+                        occasion?: string;
                         days: number;
+                        answers?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    cancelClosing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        closing: {
+                            id?: string;
+                            /** @description what people here call it, such as Christmas; left out: closing days */
+                            name?: string;
+                            /** @description the first day the company is shut */
+                            first: string;
+                            /** @description the last day it is shut */
+                            last: string;
+                            /** @description only these teams; left out: everyone */
+                            teams?: string[];
+                            /** @description for who has too few days of leave, by their id: comp (time in lieu from the hours account), unpaid (they are asked first) or paid (a gift of the company). Left out: what lookAtClosing recommends */
+                            fill?: {
+                                [key: string]: string;
+                            };
+                        };
+                        people: {
+                            person: string;
+                            name: string;
+                            days: number;
+                            left: number;
+                            short?: number;
+                            /** @description what covers the short days: comp, unpaid or paid */
+                            fill?: string;
+                            away?: boolean;
+                        }[];
                     };
                 };
             };
@@ -2567,7 +2891,11 @@ export interface operations {
                         answer?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorTo?: string;
+                        closing?: string;
+                        part?: string;
+                        occasion?: string;
                         days: number;
+                        answers?: string;
                     };
                 };
             };
@@ -2729,7 +3057,7 @@ export interface operations {
                         sent?: string;
                         agreed?: string;
                         seen: boolean;
-                        /** @description what is missing before it can go out: company, companyAddress, address, title, pay */
+                        /** @description what is missing before it can go out: company, companyAddress, address, title, pay, until */
                         lacks: string[];
                     };
                 };
@@ -2870,6 +3198,7 @@ export interface operations {
                             notice: number;
                             noticeSame: boolean;
                             why?: string;
+                            reason?: string;
                         }[];
                         payFacts?: {
                             iban: string;
@@ -2878,14 +3207,24 @@ export interface operations {
                             insurer: string;
                             privateInsured: boolean;
                         };
+                        severe?: {
+                            /** @description whose; left out: the person asking */
+                            person?: string;
+                            /** @description the first day it holds, as on the card; left out: it does not hold any more or was entered by mistake, so it is deleted */
+                            since?: string;
+                            /** @description the last day the card holds; left out: it has no end */
+                            until?: string;
+                        };
                         leave: {
                             year: number;
                             days: number;
                             byLaw: number;
+                            extra?: number;
                             carried: number;
                             lapsed: number;
                             /** @description a day, such as 2026-12-24; empty: none */
                             lapses?: string;
+                            going?: number;
                             why?: string;
                             taken: number;
                             planned: number;
@@ -2918,7 +3257,11 @@ export interface operations {
                             answer?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             doctorTo?: string;
+                            closing?: string;
+                            part?: string;
+                            occasion?: string;
                             days: number;
+                            answers?: string;
                         }[];
                         papers: {
                             id: string;
@@ -2987,7 +3330,7 @@ export interface operations {
                         kind?: string;
                         /** @description the last day of a fixed term */
                         until?: string;
-                        /** @description the last day of the trial period, six months at most; left out on a first contract: six months */
+                        /** @description the last day of the trial period; left out on a first contract: six months, a quarter of a fixed term, four months in an apprenticeship */
                         trialTo?: null | string;
                         /** @description hours a week, spread evenly over the days */
                         hours?: number;
@@ -3005,6 +3348,8 @@ export interface operations {
                         notice?: null | number;
                         /** @description what changed and why, for the file */
                         why?: string;
+                        /** @description why the job has an end, if there is a reason the law knows: standing in for somebody who is away, work there is only for a time, a try. With one, the limits of two years and three extensions do not hold */
+                        reason?: null | string;
                         name?: string;
                         /** @description their private address, for the time before the first day */
                         ownMail?: string;
@@ -3414,10 +3759,12 @@ export interface operations {
                         year: number;
                         days: number;
                         byLaw: number;
+                        extra?: number;
                         carried: number;
                         lapsed: number;
                         /** @description a day, such as 2026-12-24; empty: none */
                         lapses?: string;
+                        going?: number;
                         why?: string;
                         taken: number;
                         planned: number;
@@ -3559,6 +3906,7 @@ export interface operations {
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 to: string;
                                 half?: boolean;
+                                ask?: boolean;
                             }[];
                         }[];
                         news: {
@@ -3768,6 +4116,7 @@ export interface operations {
                             notice: number;
                             noticeSame: boolean;
                             why?: string;
+                            reason?: string;
                         }[];
                         payFacts?: {
                             iban: string;
@@ -3776,14 +4125,24 @@ export interface operations {
                             insurer: string;
                             privateInsured: boolean;
                         };
+                        severe?: {
+                            /** @description whose; left out: the person asking */
+                            person?: string;
+                            /** @description the first day it holds, as on the card; left out: it does not hold any more or was entered by mistake, so it is deleted */
+                            since?: string;
+                            /** @description the last day the card holds; left out: it has no end */
+                            until?: string;
+                        };
                         leave: {
                             year: number;
                             days: number;
                             byLaw: number;
+                            extra?: number;
                             carried: number;
                             lapsed: number;
                             /** @description a day, such as 2026-12-24; empty: none */
                             lapses?: string;
+                            going?: number;
                             why?: string;
                             taken: number;
                             planned: number;
@@ -3816,7 +4175,11 @@ export interface operations {
                             answer?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             doctorTo?: string;
+                            closing?: string;
+                            part?: string;
+                            occasion?: string;
                             days: number;
+                            answers?: string;
                         }[];
                         papers: {
                             id: string;
@@ -3983,6 +4346,12 @@ export interface operations {
                                 holiday: string;
                                 night: string;
                             };
+                            assumption: boolean;
+                            special: {
+                                id: string;
+                                name?: string;
+                                days: number;
+                            }[];
                         };
                         free: {
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -3990,6 +4359,50 @@ export interface operations {
                             name: string;
                             share: number;
                         }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    getStandIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description their id from listStaff; left out: the person asking */
+                    person?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        person: string;
+                        leads: number;
+                        /** @description who they named; empty: nobody, so it goes to who leads them or who looks after people */
+                        standIn?: string;
+                        /** @description who answers while they are away, by name; empty: who looks after people */
+                        answers?: string;
+                        now?: boolean;
                     };
                 };
             };
@@ -4157,10 +4570,12 @@ export interface operations {
                             year: number;
                             days: number;
                             byLaw: number;
+                            extra?: number;
                             carried: number;
                             lapsed: number;
                             /** @description a day, such as 2026-12-24; empty: none */
                             lapses?: string;
+                            going?: number;
                             why?: string;
                             taken: number;
                             planned: number;
@@ -4195,11 +4610,16 @@ export interface operations {
                             answer?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             doctorTo?: string;
+                            closing?: string;
+                            part?: string;
+                            occasion?: string;
                             days: number;
+                            answers?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             doctorBy?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             paidTo?: string;
+                            atMost?: boolean;
                             back?: {
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 from: string;
@@ -4233,7 +4653,11 @@ export interface operations {
                             answer?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             doctorTo?: string;
+                            closing?: string;
+                            part?: string;
+                            occasion?: string;
                             days: number;
+                            answers?: string;
                         };
                         waits: {
                             id: string;
@@ -4357,6 +4781,7 @@ export interface operations {
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 to: string;
                                 half?: boolean;
+                                ask?: boolean;
                             }[];
                         }[];
                         news: {
@@ -4425,7 +4850,7 @@ export interface operations {
                     kind?: string;
                     /** @description the last day of a fixed term */
                     until?: string;
-                    /** @description the last day of the trial period, six months at most; left out on a first contract: six months */
+                    /** @description the last day of the trial period; left out on a first contract: six months, a quarter of a fixed term, four months in an apprenticeship */
                     trialTo?: null | string;
                     /** @description hours a week, spread evenly over the days */
                     hours?: number;
@@ -4443,6 +4868,8 @@ export interface operations {
                     notice?: null | number;
                     /** @description what changed and why, for the file */
                     why?: string;
+                    /** @description why the job has an end, if there is a reason the law knows: standing in for somebody who is away, work there is only for a time, a try. With one, the limits of two years and three extensions do not hold */
+                    reason?: null | string;
                     name?: string;
                     /** @description their private address, for the time before the first day */
                     ownMail?: string;
@@ -4515,6 +4942,7 @@ export interface operations {
                             notice: number;
                             noticeSame: boolean;
                             why?: string;
+                            reason?: string;
                         }[];
                         payFacts?: {
                             iban: string;
@@ -4523,14 +4951,24 @@ export interface operations {
                             insurer: string;
                             privateInsured: boolean;
                         };
+                        severe?: {
+                            /** @description whose; left out: the person asking */
+                            person?: string;
+                            /** @description the first day it holds, as on the card; left out: it does not hold any more or was entered by mistake, so it is deleted */
+                            since?: string;
+                            /** @description the last day the card holds; left out: it has no end */
+                            until?: string;
+                        };
                         leave: {
                             year: number;
                             days: number;
                             byLaw: number;
+                            extra?: number;
                             carried: number;
                             lapsed: number;
                             /** @description a day, such as 2026-12-24; empty: none */
                             lapses?: string;
+                            going?: number;
                             why?: string;
                             taken: number;
                             planned: number;
@@ -4563,7 +5001,11 @@ export interface operations {
                             answer?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             doctorTo?: string;
+                            closing?: string;
+                            part?: string;
+                            occasion?: string;
                             days: number;
+                            answers?: string;
                         }[];
                         papers: {
                             id: string;
@@ -4631,7 +5073,7 @@ export interface operations {
                     kind?: string;
                     /** @description the last day of a fixed term */
                     until?: string;
-                    /** @description the last day of the trial period, six months at most; left out on a first contract: six months */
+                    /** @description the last day of the trial period; left out on a first contract: six months, a quarter of a fixed term, four months in an apprenticeship */
                     trialTo?: null | string;
                     /** @description hours a week, spread evenly over the days */
                     hours?: number;
@@ -4649,6 +5091,8 @@ export interface operations {
                     notice?: null | number;
                     /** @description what changed and why, for the file */
                     why?: string;
+                    /** @description why the job has an end, if there is a reason the law knows: standing in for somebody who is away, work there is only for a time, a try. With one, the limits of two years and three extensions do not hold */
+                    reason?: null | string;
                     name?: string;
                     /** @description their private address, for the time before the first day */
                     ownMail?: string;
@@ -4723,6 +5167,7 @@ export interface operations {
                             notice: number;
                             noticeSame: boolean;
                             why?: string;
+                            reason?: string;
                         }[];
                         payFacts?: {
                             iban: string;
@@ -4731,14 +5176,24 @@ export interface operations {
                             insurer: string;
                             privateInsured: boolean;
                         };
+                        severe?: {
+                            /** @description whose; left out: the person asking */
+                            person?: string;
+                            /** @description the first day it holds, as on the card; left out: it does not hold any more or was entered by mistake, so it is deleted */
+                            since?: string;
+                            /** @description the last day the card holds; left out: it has no end */
+                            until?: string;
+                        };
                         leave: {
                             year: number;
                             days: number;
                             byLaw: number;
+                            extra?: number;
                             carried: number;
                             lapsed: number;
                             /** @description a day, such as 2026-12-24; empty: none */
                             lapses?: string;
+                            going?: number;
                             why?: string;
                             taken: number;
                             planned: number;
@@ -4771,7 +5226,11 @@ export interface operations {
                             answer?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             doctorTo?: string;
+                            closing?: string;
+                            part?: string;
+                            occasion?: string;
                             days: number;
+                            answers?: string;
                         }[];
                         papers: {
                             id: string;
@@ -4850,6 +5309,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": Record<string, never>;
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    keepClosing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id?: string;
+                    /** @description what people here call it, such as Christmas; left out: closing days */
+                    name?: string;
+                    /** @description the first day the company is shut */
+                    first: string;
+                    /** @description the last day it is shut */
+                    last: string;
+                    /** @description only these teams; left out: everyone */
+                    teams?: string[];
+                    /** @description for who has too few days of leave, by their id: comp (time in lieu from the hours account), unpaid (they are asked first) or paid (a gift of the company). Left out: what lookAtClosing recommends */
+                    fill?: {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        closing: {
+                            id?: string;
+                            /** @description what people here call it, such as Christmas; left out: closing days */
+                            name?: string;
+                            /** @description the first day the company is shut */
+                            first: string;
+                            /** @description the last day it is shut */
+                            last: string;
+                            /** @description only these teams; left out: everyone */
+                            teams?: string[];
+                            /** @description for who has too few days of leave, by their id: comp (time in lieu from the hours account), unpaid (they are asked first) or paid (a gift of the company). Left out: what lookAtClosing recommends */
+                            fill?: {
+                                [key: string]: string;
+                            };
+                        };
+                        people: {
+                            person: string;
+                            name: string;
+                            days: number;
+                            left: number;
+                            short?: number;
+                            /** @description what covers the short days: comp, unpaid or paid */
+                            fill?: string;
+                            away?: boolean;
+                        }[];
+                    };
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -4968,6 +5500,12 @@ export interface operations {
                                 holiday: string;
                                 night: string;
                             };
+                            assumption: boolean;
+                            special: {
+                                id: string;
+                                name?: string;
+                                days: number;
+                            }[];
                         };
                         free: {
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -5243,6 +5781,14 @@ export interface operations {
                         holiday?: string;
                         night?: string;
                     };
+                    /** @description only in Bavaria: August 15 is a public holiday in the company's town, as in most of them */
+                    assumption?: null | boolean;
+                    /** @description the occasions the company gives paid days off for, and how many each; replaces the list. The ids wedding, birth, death and move are there to begin with; one without an id is new and needs a name */
+                    special?: {
+                        id: string;
+                        name?: string;
+                        days: number;
+                    }[];
                 };
             };
         };
@@ -5279,6 +5825,12 @@ export interface operations {
                                 holiday: string;
                                 night: string;
                             };
+                            assumption: boolean;
+                            special: {
+                                id: string;
+                                name?: string;
+                                days: number;
+                            }[];
                         };
                         free: {
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -5286,6 +5838,109 @@ export interface operations {
                             name: string;
                             share: number;
                         }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    keepSevereDisability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description whose; left out: the person asking */
+                    person?: string;
+                    /** @description the first day it holds, as on the card; left out: it does not hold any more or was entered by mistake, so it is deleted */
+                    since?: string;
+                    /** @description the last day the card holds; left out: it has no end */
+                    until?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        year: number;
+                        days: number;
+                        byLaw: number;
+                        extra?: number;
+                        carried: number;
+                        lapsed: number;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        lapses?: string;
+                        going?: number;
+                        why?: string;
+                        taken: number;
+                        planned: number;
+                        asked: number;
+                        left: number;
+                        told?: string;
+                        unsure?: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    keepStandIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the lead; left out: the person asking */
+                    person?: string;
+                    /** @description the id of who answers for them; empty: nobody any more, so it goes to who leads them */
+                    standIn?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        person: string;
+                        leads: number;
+                        /** @description who they named; empty: nobody, so it goes to who leads them or who looks after people */
+                        standIn?: string;
+                        /** @description who answers while they are away, by name; empty: who looks after people */
+                        answers?: string;
+                        now?: boolean;
                     };
                 };
             };
@@ -5414,6 +6069,7 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             last: string;
                             half?: boolean;
+                            part?: string;
                             open?: boolean;
                             kind?: string;
                             state: string;
@@ -5423,6 +6079,55 @@ export interface operations {
                             day: string;
                             name: string;
                             share: number;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    listClosings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        closings: {
+                            id?: string;
+                            /** @description what people here call it, such as Christmas; left out: closing days */
+                            name?: string;
+                            /** @description the first day the company is shut */
+                            first: string;
+                            /** @description the last day it is shut */
+                            last: string;
+                            /** @description only these teams; left out: everyone */
+                            teams?: string[];
+                            /** @description for who has too few days of leave, by their id: comp (time in lieu from the hours account), unpaid (they are asked first) or paid (a gift of the company). Left out: what lookAtClosing recommends */
+                            fill?: {
+                                [key: string]: string;
+                            };
                         }[];
                     };
                 };
@@ -5928,6 +6633,81 @@ export interface operations {
             };
         };
     };
+    lookAtClosing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id?: string;
+                    /** @description what people here call it, such as Christmas; left out: closing days */
+                    name?: string;
+                    /** @description the first day the company is shut */
+                    first: string;
+                    /** @description the last day it is shut */
+                    last: string;
+                    /** @description only these teams; left out: everyone */
+                    teams?: string[];
+                    /** @description for who has too few days of leave, by their id: comp (time in lieu from the hours account), unpaid (they are asked first) or paid (a gift of the company). Left out: what lookAtClosing recommends */
+                    fill?: {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        closing: {
+                            id?: string;
+                            /** @description what people here call it, such as Christmas; left out: closing days */
+                            name?: string;
+                            /** @description the first day the company is shut */
+                            first: string;
+                            /** @description the last day it is shut */
+                            last: string;
+                            /** @description only these teams; left out: everyone */
+                            teams?: string[];
+                            /** @description for who has too few days of leave, by their id: comp (time in lieu from the hours account), unpaid (they are asked first) or paid (a gift of the company). Left out: what lookAtClosing recommends */
+                            fill?: {
+                                [key: string]: string;
+                            };
+                        };
+                        people: {
+                            person: string;
+                            name: string;
+                            days: number;
+                            left: number;
+                            short?: number;
+                            /** @description what covers the short days: comp, unpaid or paid */
+                            fill?: string;
+                            away?: boolean;
+                        }[];
+                        soon?: boolean;
+                        much?: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     lookAtLeave: {
         parameters: {
             query?: never;
@@ -5948,8 +6728,12 @@ export interface operations {
                     last?: string;
                     /** @description only half of that one day */
                     half?: boolean;
+                    /** @description with half: which half is off, morning or afternoon */
+                    part?: string;
                     /** @description a word for who decides */
                     note?: string;
+                    /** @description with special: what for, an id of the settings' list: wedding (their own), birth (of their child), death (of someone close), move, or one the company added. When it is on the list and short enough it is agreed on at once */
+                    occasion?: string;
                 };
             };
         };
@@ -5976,6 +6760,8 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             to: string;
                         }[];
+                        gives?: number;
+                        answers?: string;
                     };
                 };
             };
@@ -6027,6 +6813,115 @@ export interface operations {
                         court?: string;
                         leave: number;
                         payOut: number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    lookAtTerms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description whose terms */
+                    person?: string;
+                    /** @description from this day on; left out: today, or the first day of work */
+                    since?: string;
+                    /** @description open (no end), fixed, mini (Minijob), student, trainee or intern */
+                    kind?: string;
+                    /** @description the last day of a fixed term */
+                    until?: string;
+                    /** @description the last day of the trial period; left out on a first contract: six months, a quarter of a fixed term, four months in an apprenticeship */
+                    trialTo?: null | string;
+                    /** @description hours a week, spread evenly over the days */
+                    hours?: number;
+                    /** @description days of work a week */
+                    days?: number;
+                    /** @description minutes per weekday from Sunday to Saturday, instead of hours and days, for an uneven week */
+                    week?: number[];
+                    /** @description days of leave a year */
+                    leave?: null | number;
+                    /** @description gross pay in cents */
+                    pay?: null | number;
+                    /** @description month or hour */
+                    payPer?: string;
+                    /** @description agreed notice in months to the end of a month; 0: as the law says */
+                    notice?: null | number;
+                    /** @description what changed and why, for the file */
+                    why?: string;
+                    /** @description why the job has an end, if there is a reason the law knows: standing in for somebody who is away, work there is only for a time, a try. With one, the limits of two years and three extensions do not hold */
+                    reason?: null | string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description the terms as they would be entered, with what the app fills in, such as the trial period */
+                        terms: {
+                            id: string;
+                            person: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            since: string;
+                            kind: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            until?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            trialTo?: string;
+                            week: number[];
+                            leave: number;
+                            pay: number;
+                            payPer: string;
+                            notice: number;
+                            noticeSame: boolean;
+                            why?: string;
+                            reason?: string;
+                        };
+                        /** @description the least the law lets them earn on these terms, in cents for the hour or the month */
+                        leastPay?: number;
+                        advice: {
+                            code: string;
+                            title: string;
+                            why: string;
+                            /** @description the call that mends it, ready to go */
+                            do: {
+                                op: string;
+                                label: string;
+                                in?: {
+                                    [key: string]: unknown;
+                                };
+                                asks?: string;
+                                page?: string;
+                            };
+                            other?: {
+                                op: string;
+                                label: string;
+                                in?: {
+                                    [key: string]: unknown;
+                                };
+                                asks?: string;
+                                page?: string;
+                            };
+                        }[];
                     };
                 };
             };
@@ -6268,6 +7163,12 @@ export interface operations {
                                 holiday: string;
                                 night: string;
                             };
+                            assumption: boolean;
+                            special: {
+                                id: string;
+                                name?: string;
+                                days: number;
+                            }[];
                         };
                         free: {
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -6337,6 +7238,12 @@ export interface operations {
                                 holiday: string;
                                 night: string;
                             };
+                            assumption: boolean;
+                            special: {
+                                id: string;
+                                name?: string;
+                                days: number;
+                            }[];
                         };
                         free: {
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -6804,7 +7711,7 @@ export interface operations {
                                 kind?: string;
                                 /** @description the last day of a fixed term */
                                 until?: string;
-                                /** @description the last day of the trial period, six months at most; left out on a first contract: six months */
+                                /** @description the last day of the trial period; left out on a first contract: six months, a quarter of a fixed term, four months in an apprenticeship */
                                 trialTo?: null | string;
                                 /** @description hours a week, spread evenly over the days */
                                 hours?: number;
@@ -6822,6 +7729,8 @@ export interface operations {
                                 notice?: null | number;
                                 /** @description what changed and why, for the file */
                                 why?: string;
+                                /** @description why the job has an end, if there is a reason the law knows: standing in for somebody who is away, work there is only for a time, a try. With one, the limits of two years and three extensions do not hold */
+                                reason?: null | string;
                                 name?: string;
                                 /** @description their private address, for the time before the first day */
                                 ownMail?: string;
@@ -6930,11 +7839,16 @@ export interface operations {
                         answer?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorTo?: string;
+                        closing?: string;
+                        part?: string;
+                        occasion?: string;
                         days: number;
+                        answers?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorBy?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         paidTo?: string;
+                        atMost?: boolean;
                         back?: {
                             /** @description a day, such as 2026-12-24; empty: none */
                             from: string;
@@ -7090,11 +8004,16 @@ export interface operations {
                         answer?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorTo?: string;
+                        closing?: string;
+                        part?: string;
+                        occasion?: string;
                         days: number;
+                        answers?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorBy?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         paidTo?: string;
+                        atMost?: boolean;
                         back?: {
                             /** @description a day, such as 2026-12-24; empty: none */
                             from: string;
@@ -7184,7 +8103,7 @@ export interface operations {
                     kind?: string;
                     /** @description the last day of a fixed term */
                     until?: string;
-                    /** @description the last day of the trial period, six months at most; left out on a first contract: six months */
+                    /** @description the last day of the trial period; left out on a first contract: six months, a quarter of a fixed term, four months in an apprenticeship */
                     trialTo?: null | string;
                     /** @description hours a week, spread evenly over the days */
                     hours?: number;
@@ -7202,6 +8121,8 @@ export interface operations {
                     notice?: null | number;
                     /** @description what changed and why, for the file */
                     why?: string;
+                    /** @description why the job has an end, if there is a reason the law knows: standing in for somebody who is away, work there is only for a time, a try. With one, the limits of two years and three extensions do not hold */
+                    reason?: null | string;
                 };
             };
         };
@@ -7229,6 +8150,7 @@ export interface operations {
                         notice: number;
                         noticeSame: boolean;
                         why?: string;
+                        reason?: string;
                     };
                 };
             };
@@ -7584,6 +8506,7 @@ export interface operations {
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 to: string;
                                 half?: boolean;
+                                ask?: boolean;
                             }[];
                         }[];
                         news: {
