@@ -22,7 +22,7 @@
   // A mail or the start page asked for one: its sheet stands open.
   $effect(() => {
     const kind = at.query.get("proof");
-    if (kind && v && !sheet) sheet = { kind, title: v.proofs.find((n) => n.id === at.query.get("for"))?.title };
+    if (kind && v && !sheet) sheet = { kind, title: v.proofs?.find((n) => n.id === at.query.get("for"))?.title };
   });
   const close = () => {
     sheet = undefined;
@@ -44,7 +44,7 @@
     <h2 class="ct"><Icon name="shield" />{t("Nachweise und Ausgegebenes", "Proofs and things handed out")}{#if (hr || mine) && !gone}<button class="lk end" onclick={() => enter()}>{t("Nachweis dazu", "Add a proof")}</button>{/if}</h2>
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
     {#if !hr && !mine && v.may.length}<div class="acts tags">{#each v.may as x (x)}<span class="tag"><Icon name="check" size={12} />{x}</span>{/each}</div>{/if}
-    {#if v.proofs.length}
+    {#if v.proofs?.length}
       <ul>
         {#each v.proofs as n (n.topic + n.id + n.title)}
           <li>

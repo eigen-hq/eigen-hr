@@ -205,9 +205,9 @@ type Terms struct {
 	Until      civil.Date  `json:"until,omitzero"`
 	TrialTo    civil.Date  `json:"trialTo,omitzero"`
 	Week       law.Pattern `json:"week"`
-	Leave      float64     `json:"leave"`
-	Pay        int64       `json:"pay"`
-	PayPer     string      `json:"payPer"`
+	Leave      float64     `json:"leave,omitzero"`
+	Pay        int64       `json:"pay,omitzero"`
+	PayPer     string      `json:"payPer,omitempty"`
 	Notice     int         `json:"notice"`
 	NoticeSame bool        `json:"noticeSame"`
 	Why        string      `json:"why,omitempty"`
@@ -296,7 +296,8 @@ type File struct {
 	Absences []Absence `json:"absences"`
 	Papers   []Paper   `json:"papers"`
 	Steps    []Step    `json:"steps"`
-	Missing  []string  `json:"missing"` // what the payroll or a contract still lacks
+	Missing  []string  `json:"missing,omitempty" jsonschema:"what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise"`
+	Hidden   Text      `json:"hidden,omitzero" jsonschema:"what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing"`
 	// Ends are the days something about the job ends by itself.
 	Ends []End `json:"ends"`
 	Says Text  `json:"says,omitzero" jsonschema:"after a change: what came with it, and what it leaves to do"`
@@ -329,6 +330,12 @@ func endsOf(p Person, l []Terms, today civil.Date) []End {
 	return out
 }
 
+// onlyFor says once what a lead does not get to see. It is the same whatever
+// stands there, so that it tells nothing by itself.
+func onlyFor(p Person, what Text) Text {
+	return Text{what.DE + ", das sehen nur " + first(p.Name) + " selbst und wer sich um Personal kümmert.", what.EN + ": only " + first(p.Name) + " and who looks after people see that."}
+}
+
 // File opens someone's file. Who leads them sees neither pay nor what the
 // payroll needs; that is between the person and who looks after people.
 func (d *Do) File(id string) (File, error) {
@@ -337,7 +344,7 @@ func (d *Do) File(id string) (File, error) {
 		return File{}, err
 	}
 	full := d.By.HR || p.ID == d.By.ID
-	f := File{Person: p, Stage: p.Stage(d.today()), Missing: []string{}, Ends: []End{}}
+	f := File{Person: p, Stage: p.Stage(d.today()), Ends: []End{}}
 	if f.Terms, err = d.terms(p.ID); err != nil {
 		return f, err
 	}
@@ -362,8 +369,9 @@ func (d *Do) File(id string) (File, error) {
 		for i := range f.Terms {
 			// Without the days of the contract nobody can tell that a disability
 			// adds some.
-			f.Terms[i].Pay, f.Terms[i].Why, f.Terms[i].Reason, f.Terms[i].Leave = 0, "", "", 0
+			f.Terms[i].Pay, f.Terms[i].PayPer, f.Terms[i].Why, f.Terms[i].Reason, f.Terms[i].Leave = 0, "", "", "", 0
 		}
+		f.Hidden = onlyFor(p, Text{"Gehalt, vereinbarte Urlaubstage, private Adresse, Papiere und was dem Lohnbüro noch fehlt", "Pay, the agreed days of leave, the private address, papers and what the payroll office still lacks"})
 		f.Person.OwnMail, f.Person.Street, f.Person.Town, f.Person.Number = "", "", "", ""
 	}
 	f.Ends = endsOf(p, f.Terms, d.today())

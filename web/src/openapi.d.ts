@@ -8725,9 +8725,9 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             trialTo?: string;
                             week: number[];
-                            leave: number;
-                            pay: number;
-                            payPer: string;
+                            leave?: number;
+                            pay?: number;
+                            payPer?: string;
                             notice: number;
                             noticeSame: boolean;
                             why?: string;
@@ -8752,7 +8752,7 @@ export interface operations {
                         leave: {
                             year: number;
                             days: number;
-                            byLaw: number;
+                            byLaw?: number;
                             extra?: number;
                             carried: number;
                             lapsed: number;
@@ -8852,7 +8852,10 @@ export interface operations {
                             doneBy?: string;
                             said?: string;
                         }[];
-                        missing: string[];
+                        /** @description what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise */
+                        missing?: string[];
+                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+                        hidden?: string;
                         ends: {
                             kind: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -10052,6 +10055,8 @@ export interface operations {
                             all: number;
                             paid: number;
                         };
+                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+                        hidden?: string;
                     };
                 };
             };
@@ -10377,7 +10382,7 @@ export interface operations {
                     "application/json": {
                         year: number;
                         days: number;
-                        byLaw: number;
+                        byLaw?: number;
                         extra?: number;
                         carried: number;
                         lapsed: number;
@@ -11356,9 +11361,9 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             trialTo?: string;
                             week: number[];
-                            leave: number;
-                            pay: number;
-                            payPer: string;
+                            leave?: number;
+                            pay?: number;
+                            payPer?: string;
                             notice: number;
                             noticeSame: boolean;
                             why?: string;
@@ -11383,7 +11388,7 @@ export interface operations {
                         leave: {
                             year: number;
                             days: number;
-                            byLaw: number;
+                            byLaw?: number;
                             extra?: number;
                             carried: number;
                             lapsed: number;
@@ -11483,7 +11488,10 @@ export interface operations {
                             doneBy?: string;
                             said?: string;
                         }[];
-                        missing: string[];
+                        /** @description what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise */
+                        missing?: string[];
+                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+                        hidden?: string;
                         ends: {
                             kind: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -11528,7 +11536,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        proofs: {
+                        /** @description left out: none, unless hidden says otherwise */
+                        proofs?: {
                             /** @description the kind of proof, or the briefing's id */
                             topic: string;
                             /** @description proof, read (a text to confirm) or held (a briefing in person) */
@@ -11555,6 +11564,8 @@ export interface operations {
                             seen?: boolean;
                             key?: string;
                         }[];
+                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+                        hidden?: string;
                         briefs: {
                             /** @description the kind of proof, or the briefing's id */
                             topic: string;
@@ -12047,10 +12058,10 @@ export interface operations {
                             lang: string;
                             hours: number;
                             atOnce: boolean;
-                            adviser: string;
+                            adviser?: string;
                             payroll: string;
                             swaps: string;
-                            datev: {
+                            datev?: {
                                 adviser: string;
                                 client: string;
                                 hours: string;
@@ -12077,6 +12088,8 @@ export interface operations {
                         }[];
                         study?: string;
                         hrNames?: string[];
+                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+                        hidden?: string;
                     };
                 };
             };
@@ -12393,7 +12406,7 @@ export interface operations {
                         leave: {
                             year: number;
                             days: number;
-                            byLaw: number;
+                            byLaw?: number;
                             extra?: number;
                             carried: number;
                             lapsed: number;
@@ -13119,9 +13132,9 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             trialTo?: string;
                             week: number[];
-                            leave: number;
-                            pay: number;
-                            payPer: string;
+                            leave?: number;
+                            pay?: number;
+                            payPer?: string;
                             notice: number;
                             noticeSame: boolean;
                             why?: string;
@@ -13146,7 +13159,7 @@ export interface operations {
                         leave: {
                             year: number;
                             days: number;
-                            byLaw: number;
+                            byLaw?: number;
                             extra?: number;
                             carried: number;
                             lapsed: number;
@@ -13246,7 +13259,10 @@ export interface operations {
                             doneBy?: string;
                             said?: string;
                         }[];
-                        missing: string[];
+                        /** @description what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise */
+                        missing?: string[];
+                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+                        hidden?: string;
                         ends: {
                             kind: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -13375,9 +13391,9 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             trialTo?: string;
                             week: number[];
-                            leave: number;
-                            pay: number;
-                            payPer: string;
+                            leave?: number;
+                            pay?: number;
+                            payPer?: string;
                             notice: number;
                             noticeSame: boolean;
                             why?: string;
@@ -13402,7 +13418,7 @@ export interface operations {
                         leave: {
                             year: number;
                             days: number;
-                            byLaw: number;
+                            byLaw?: number;
                             extra?: number;
                             carried: number;
                             lapsed: number;
@@ -13502,7 +13518,10 @@ export interface operations {
                             doneBy?: string;
                             said?: string;
                         }[];
-                        missing: string[];
+                        /** @description what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise */
+                        missing?: string[];
+                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+                        hidden?: string;
                         ends: {
                             kind: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -14016,10 +14035,10 @@ export interface operations {
                             lang: string;
                             hours: number;
                             atOnce: boolean;
-                            adviser: string;
+                            adviser?: string;
                             payroll: string;
                             swaps: string;
-                            datev: {
+                            datev?: {
                                 adviser: string;
                                 client: string;
                                 hours: string;
@@ -14046,6 +14065,8 @@ export interface operations {
                         }[];
                         study?: string;
                         hrNames?: string[];
+                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+                        hidden?: string;
                     };
                 };
             };
@@ -14604,10 +14625,10 @@ export interface operations {
                             lang: string;
                             hours: number;
                             atOnce: boolean;
-                            adviser: string;
+                            adviser?: string;
                             payroll: string;
                             swaps: string;
-                            datev: {
+                            datev?: {
                                 adviser: string;
                                 client: string;
                                 hours: string;
@@ -14634,6 +14655,8 @@ export interface operations {
                         }[];
                         study?: string;
                         hrNames?: string[];
+                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+                        hidden?: string;
                     };
                 };
             };
@@ -14677,7 +14700,7 @@ export interface operations {
                     "application/json": {
                         year: number;
                         days: number;
-                        byLaw: number;
+                        byLaw?: number;
                         extra?: number;
                         carried: number;
                         lapsed: number;
@@ -17133,9 +17156,9 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             trialTo?: string;
                             week: number[];
-                            leave: number;
-                            pay: number;
-                            payPer: string;
+                            leave?: number;
+                            pay?: number;
+                            payPer?: string;
                             notice: number;
                             noticeSame: boolean;
                             why?: string;
@@ -17796,10 +17819,10 @@ export interface operations {
                             lang: string;
                             hours: number;
                             atOnce: boolean;
-                            adviser: string;
+                            adviser?: string;
                             payroll: string;
                             swaps: string;
-                            datev: {
+                            datev?: {
                                 adviser: string;
                                 client: string;
                                 hours: string;
@@ -17826,6 +17849,8 @@ export interface operations {
                         }[];
                         study?: string;
                         hrNames?: string[];
+                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+                        hidden?: string;
                     };
                 };
             };
@@ -17880,10 +17905,10 @@ export interface operations {
                             lang: string;
                             hours: number;
                             atOnce: boolean;
-                            adviser: string;
+                            adviser?: string;
                             payroll: string;
                             swaps: string;
-                            datev: {
+                            datev?: {
                                 adviser: string;
                                 client: string;
                                 hours: string;
@@ -17910,6 +17935,8 @@ export interface operations {
                         }[];
                         study?: string;
                         hrNames?: string[];
+                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+                        hidden?: string;
                     };
                 };
             };
@@ -20659,9 +20686,9 @@ export interface operations {
                         /** @description a day, such as 2026-12-24; empty: none */
                         trialTo?: string;
                         week: number[];
-                        leave: number;
-                        pay: number;
-                        payPer: string;
+                        leave?: number;
+                        pay?: number;
+                        payPer?: string;
                         notice: number;
                         noticeSame: boolean;
                         why?: string;

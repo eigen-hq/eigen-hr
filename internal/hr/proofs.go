@@ -233,7 +233,8 @@ func (s *shelf) stuck(n Duty) bool {
 
 // Holding is what the file of a person shows of all this.
 type Holding struct {
-	Proofs []Duty  `json:"proofs"`
+	Proofs []Duty  `json:"proofs,omitempty" jsonschema:"left out: none, unless hidden says otherwise"`
+	Hidden Text    `json:"hidden,omitzero" jsonschema:"what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing"`
 	Briefs []Duty  `json:"briefs"`
 	Things []Thing `json:"things"`
 	May    []Text  `json:"may" jsonschema:"what they may do, for who leads them: drive, lift with the forklift, first aid"`
@@ -243,7 +244,7 @@ type Holding struct {
 // Holding is one person's part. Who leads them sees what they may do, what
 // they were told and what they were handed, not the papers behind it.
 func (d *Do) Holding(id string) (Holding, error) {
-	out := Holding{Proofs: []Duty{}, Briefs: []Duty{}, Things: []Thing{}, May: []Text{}}
+	out := Holding{Briefs: []Duty{}, Things: []Thing{}, May: []Text{}}
 	p, err := d.may(id)
 	if err != nil {
 		return out, err
@@ -260,6 +261,8 @@ func (d *Do) Holding(id string) (Holding, error) {
 	}
 	if d.By.HR || p.ID == d.By.ID {
 		out.Proofs = shown
+	} else {
+		out.Hidden = onlyFor(p, Text{"Welche Nachweise da sind und welche fehlen", "Which proofs are there and which are missing"})
 	}
 	for _, n := range shown {
 		if m, ok := mayText[n.Topic]; ok && n.State != "late" {

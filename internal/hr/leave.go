@@ -158,7 +158,7 @@ func (d *Do) absencesOf(p Person) ([]Absence, error) {
 type LeaveYear struct {
 	Year    int        `json:"year"`
 	Days    float64    `json:"days"` // for this year
-	ByLaw   float64    `json:"byLaw"`
+	ByLaw   float64    `json:"byLaw,omitzero"`
 	Extra   float64    `json:"extra,omitempty"` // of these for a severe disability
 	Carried float64    `json:"carried"`
 	Lapsed  float64    `json:"lapsed"`

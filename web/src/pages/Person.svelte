@@ -41,7 +41,7 @@
   const f = $derived(file.value);
   const p = $derived(f?.person);
   titled(() => p?.name);
-  const mine = $derived(id === me.more.id), hr = $derived(!!me.more.hr);
+  const mine = $derived(id === me.more.id), hr = $derived(!!me.more.hr), lacks = $derived(f?.missing ?? []);
   const lead = $derived(staff.value?.people.find((x) => x.id === p?.lead));
   const now = $derived(f?.terms.findLast((x) => daysTo(x.since) <= 0) ?? f?.terms[0]);
   const later = $derived(f?.terms.filter((x) => x !== now && daysTo(x.since) > 0) ?? []);
@@ -132,11 +132,11 @@
       </div>
     </header>
 
-    {#if f.missing.length && (hr || mine) && f.stage !== "left"}
+    {#if lacks.length && (hr || mine) && f.stage !== "left"}
       <section class="card need miss">
-        <div><p class="t-title">{mine && !hr ? t("Für dein Gehalt fehlt noch etwas", "Your pay still needs something") : t("Hier fehlt noch etwas", "Something is missing here")}</p><p class="says">{t(`Für Vertrag und Lohn: ${list(f.missing.map(word))}.`, `For contract and payroll: ${list(f.missing.map(word))}.`)}</p></div>
+        <div><p class="t-title">{mine && !hr ? t("Für dein Gehalt fehlt noch etwas", "Your pay still needs something") : t("Hier fehlt noch etwas", "Something is missing here")}</p><p class="says">{t(`Für Vertrag und Lohn: ${list(lacks.map(word))}.`, `For contract and payroll: ${list(lacks.map(word))}.`)}</p></div>
         <div class="acts">
-          <button class="b p l" onclick={() => (sheet = f!.missing.some((m) => ["terms", "pay"].includes(m)) && hr ? "terms" : f!.missing.some((m) => ["iban", "taxId", "socialNo", "insurer"].includes(m)) && !f!.missing.some((m) => ["address", "born", "title", "start"].includes(m)) ? "facts" : "edit")}>{t("Eintragen", "Enter it")}</button>
+          <button class="b p l" onclick={() => (sheet = lacks.some((m) => ["terms", "pay"].includes(m)) && hr ? "terms" : lacks.some((m) => ["iban", "taxId", "socialNo", "insurer"].includes(m)) && !lacks.some((m) => ["address", "born", "title", "start"].includes(m)) ? "facts" : "edit")}>{t("Eintragen", "Enter it")}</button>
         </div>
       </section>
     {/if}
@@ -230,6 +230,7 @@
         {#if mine && !hr}<House {me} />{/if}
       </div>
     </div>
+    {#if f.hidden}<p class="says small">{f.hidden}</p>{/if}
     {#if hr}<details class="card"><summary>{t("Was in dieser Akte passiert ist", "What happened in this file")}</summary>{#if !mine}<p class="acts lk0"><button class="b" onclick={() => (sheet = "looks")}>{t("Wer hineingesehen hat", "Who looked in")}</button></p>{/if}<div class="lg"><Log ref="person/{id}" limit={20} tables={["people", "terms", "absences", "papers", "proofs", "things"]} /></div></details>{/if}
   {/if}
 </div>
