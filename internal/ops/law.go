@@ -68,7 +68,7 @@ func (h *HR) law() {
 		About: "Answers what it would mean to close the company from a day to a day, for everyone or some teams: how many days of leave it costs each person, who has too few and what is best for them (comp: overtime covers it; unpaid: they are asked and it takes their yes; paid: a gift), who is away anyway, whether it is short notice (soon) and whether it takes more of the year's leave than courts allow (much). Changes nothing. Always show it before keepClosing."},
 		func(d *hr.Do, in hr.Closing) (hr.ClosingLook, error) { return d.LookAtClosing(in) })
 	title := func(ctx context.Context, c hr.Closing, people int, de, en string) string {
-		at := hr.Stretch(c.First, c.Last)
+		at, _ := Look(ctx, h, func(d *hr.Do) (hr.Text, error) { return d.Stretch(c.First, c.Last), nil })
 		return t(fmt.Sprintf(de, at.DE, people), fmt.Sprintf(en, at.EN, people)).In(who.From(ctx).Lang)
 	}
 	add(h, op.Op{Name: "keepClosing", Kind: op.Reach, Rare: true, Counter: "cancelClosing", Title: t("Betriebsferien eingetragen", "Entered closing days"), Does: t("Betriebsferien eintragen", "Enter closing days"),
@@ -78,7 +78,7 @@ func (h *HR) law() {
 			if err != nil {
 				return c, err
 			}
-			store.Note(d.Ctx, ref("closing", c.Closing.ID), hr.Stretch(in.First, c.Closing.Last).DE)
+			store.Note(d.Ctx, ref("closing", c.Closing.ID), d.Stretch(in.First, c.Closing.Last).DE)
 			return c, h.letters(d, "closing-"+c.Closing.ID, l)
 		}, op.Card(func(ctx context.Context, in hr.Closing) (string, string) {
 			x, err := Look(ctx, h, func(d *hr.Do) (hr.ClosingLook, error) { return d.LookAtClosing(in) })
@@ -94,14 +94,13 @@ func (h *HR) law() {
 			if err != nil {
 				return c, err
 			}
-			store.Note(d.Ctx, ref("closing", c.Closing.ID), hr.Stretch(c.Closing.First, c.Closing.Last).DE)
+			store.Note(d.Ctx, ref("closing", c.Closing.ID), d.Stretch(c.Closing.First, c.Closing.Last).DE)
 			return c, h.letters(d, "open-"+c.Closing.ID, l)
 		}, op.Card(func(ctx context.Context, in byID) (string, string) {
 			l, _ := Look(ctx, h, func(d *hr.Do) ([]hr.Closing, error) { return d.Closings() })
 			for _, c := range l {
 				if c.ID == in.ID {
-					at := hr.Stretch(c.First, c.Last)
-					return t("Betriebsferien "+at.DE+" zurücknehmen und allen schreiben", "Take back the closing days "+at.EN+" and write to everyone").In(who.From(ctx).Lang), ""
+					return title(ctx, c, 0, "Betriebsferien %[1]s zurücknehmen und allen schreiben", "Take back the closing days %[1]s and write to everyone"), ""
 				}
 			}
 			return "", ""

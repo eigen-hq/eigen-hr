@@ -15,6 +15,15 @@ func First(name string) string { return first(name) }
 // Stretch is a span of days in words: from 3 to 7 March.
 func Stretch(a, b civil.Date) Text { return stretch(a, b) }
 
+// Stretch names the year too where it is not this one.
+func (d *Do) Stretch(a, b civil.Date) Text {
+	x, last := stretch(a, b), civil.Max(a, b)
+	if y := last.Year(); y != d.today().Year() {
+		x.DE, x.EN = x.DE+itoa(y), x.EN+" "+itoa(y)
+	}
+	return x
+}
+
 // Reach is the address mail to someone goes to: their work address, or the
 // private one while they have no account or have none any more.
 func (p Person) Reach() string {

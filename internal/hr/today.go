@@ -262,7 +262,7 @@ func (d *Do) adviseLeave(p Person, a Absence) (Wait, error) {
 		return Wait{}, err
 	}
 	a.Days = c.days(a, a.span(d.today()))
-	n, at, kind := daysText(a.Days), stretch(a.First, a.Last), kindText[a.Kind]
+	n, at, kind := daysText(a.Days), d.Stretch(a.First, a.Last), kindText[a.Kind]
 	w := Wait{ID: a.ID, Kind: "leave", Person: p.ID, Name: p.Name, Page: "/people/" + p.ID}
 	w.Title = Text{fmt.Sprintf("%s möchte %s %s (%s)", first(p.Name), at.DE, "Urlaub", n.DE), fmt.Sprintf("%s would like leave %s (%s)", first(p.Name), at.EN, n.EN)}
 	if a.Kind != "leave" {

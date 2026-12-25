@@ -64,7 +64,7 @@ func TestWhatGoesOutIsReadBeforeTheYes(t *testing.T) {
 		{"mailApplicant", m{"id": applicant("talk"), "subject": "Deine Bewerbung", "words": "Danke dir.", "no": true}, []string{"Der Termin fällt weg, auch in beiden Kalendern: ", "löscht sich am ", "Danke dir."}, ""},
 		{"openJob", m{"id": draft}, []string{"Freude am Umgang mit Gästen", "30 Stunden"}, ""},
 		{"tellPayroll", m{"person": mia}, []string{"Betreff: Anmeldung: Mia Novak", "IBAN: …2051"}, "DE02"},
-		{"keepClosing", m{"first": "2027-08-02", "last": "2027-08-06"}, []string{"Mails gehen hinaus, an: Ali Demir", "Eine davon:", "bleiben dir noch"}, ""},
+		{"keepClosing", m{"first": "2027-08-02", "last": "2027-08-06"}, []string{"Mails gehen hinaus, an: Ali Demir", "Eine davon:", "bleiben dir noch", "vom 2.8. bis 6.8.2027"}, ""},
 		{"forgetPerson", m{"person": nele, "tell": true}, []string{"Für immer weg:", "Danach geht eine Mail an Nele Friedrich"}, ""},
 		{"giveBriefing", m{"title": "Hausordnung", "words": "Die Hintertür bleibt zu."}, []string{"Die Hintertür bleibt zu."}, ""},
 		{"handOverMonth", m{"month": civil.On(s.h.Clock()).MonthStart()}, []string{"läuft noch bis zum ", "Arbeitstage sind noch nicht bestätigt: "}, ""},

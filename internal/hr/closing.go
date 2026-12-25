@@ -314,7 +314,7 @@ func (d *Do) shutFor(c Closing, p Person) (ClosedFor, Letter, error) {
 			return x, Letter{}, err
 		}
 	}
-	return x, closingLetter(c, p, x), nil
+	return x, closingLetter(d.Stretch(c.First, c.Last), c, p, x), nil
 }
 
 // stillShut enters closing days for somebody who gives back a leave that lay
@@ -339,8 +339,7 @@ func (d *Do) stillShut(person string, back civil.Span) error {
 	return nil
 }
 
-func closingLetter(c Closing, p Person, x ClosedFor) Letter {
-	at := stretch(c.First, c.Last)
+func closingLetter(at Text, c Closing, p Person, x ClosedFor) Letter {
 	l := Letter{To: p, Page: "/leave", Button: Text{"Mein Urlaub", "My leave"}, Subject: Text{"Wir haben " + at.DE + " geschlossen", "We are closed " + at.EN}}
 	de := fmt.Sprintf("Hallo %s,\n\n%s haben wir geschlossen", first(p.Name), at.DE)
 	en := fmt.Sprintf("Hello %s,\n\nwe are closed %s", first(p.Name), at.EN)
@@ -395,7 +394,7 @@ func (d *Do) CancelClosing(id string) (Closed, []Letter, error) {
 	if err != nil {
 		return out, nil, err
 	}
-	at := stretch(civil.Max(c.First, d.today()), c.Last)
+	at := d.Stretch(civil.Max(c.First, d.today()), c.Last)
 	for _, a := range l {
 		if err := d.cut(&a, civil.Span{From: civil.Max(a.First, d.today()), To: a.Last}); err != nil {
 			return out, nil, err
@@ -438,7 +437,7 @@ func (d *Do) answerClosing(a *Absence, yes bool, by string) error {
 		return d.saveAbsence(*a)
 	}
 	a.Kind = "special"
-	at, name := stretch(a.First, a.Last), d.Name(a.Person)
+	at, name := d.Stretch(a.First, a.Last), d.Name(a.Person)
 	if err := d.note(Note{Key: "closing-paid-" + a.ID, About: a.Person, Kind: "closing", Words: Text{name + " hat " + at.DE + " bezahlt frei, unbezahlt war nicht recht", name + " is off with pay " + at.EN + ", without pay was not agreed on"}}); err != nil {
 		return err
 	}
@@ -461,7 +460,7 @@ func (d *Do) waitClosing() ([]Wait, error) {
 	}
 	out := []Wait{}
 	for _, a := range l {
-		at, n := stretch(a.First, a.Last), daysText(c.days(a, a.span(d.today())))
+		at, n := d.Stretch(a.First, a.Last), daysText(c.days(a, a.span(d.today())))
 		out = append(out, Wait{ID: "closing-" + a.ID, Kind: "leave", Person: p.ID, Page: "/leave", Due: a.First,
 			Title: Text{"Nimmst du " + n.DE + " unbezahlt frei?", "Do you take " + n.EN + " off without pay?"},
 			Why:   Text{"Wir haben zu, und " + at.DE + " reicht dein Urlaub nicht mehr. Unbezahlt ist es nur mit deinem Ja. Sagst du Nein oder nichts, wird die Zeit bezahlt.", "We are closed, and your leave does not cover it " + at.EN + ". It is only unpaid with your yes. If you say no, or nothing, the time is paid."},
@@ -499,7 +498,7 @@ func (r *round) closings() error {
 			if x.Days == 0 {
 				continue
 			}
-			at := stretch(c.First, c.Last)
+			at := r.Stretch(c.First, c.Last)
 			if err := r.once(Note{Key: "closing-" + c.ID + "-" + p.ID, Person: p.ID, About: p.ID, Kind: "closing", Words: Text{"Dir die Betriebsferien " + at.DE + " eingetragen", "Entered the closing days " + at.EN + " for you"}}, &letter); err != nil {
 				return err
 			}

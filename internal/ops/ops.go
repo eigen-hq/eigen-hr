@@ -643,7 +643,7 @@ func (h *HR) away() {
 				return a, err
 			}
 			h.about(d, a.Person)
-			at, name := hr.Stretch(a.First, a.Last), d.Name(a.Person)
+			at, name := d.Stretch(a.First, a.Last), d.Name(a.Person)
 			if err := agreed(d, in.Yes, t(name+" hat "+at.DE+" frei: zusagen", "Say yes: "+name+" is off "+at.EN), t(name+" möchte "+at.DE+" frei haben: absagen", "Say no: "+name+" would like to be off "+at.EN), in.Answer); err != nil {
 				return a, err
 			}

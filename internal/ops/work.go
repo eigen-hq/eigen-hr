@@ -325,7 +325,7 @@ func (h *HR) tellAsked(d *hr.Do, a hr.Absence) error {
 	if err != nil {
 		return err
 	}
-	at := hr.Stretch(a.First, a.Last)
+	at := d.Stretch(a.First, a.Last)
 	return h.tellAll(d, "asked-"+a.ID, who, func(lead hr.Person) hr.Letter {
 		return hr.Letter{Page: "/", Button: hr.Text{DE: "Ansehen und antworten", EN: "Look and answer"},
 			Subject: hr.Text{DE: hr.First(p.Name) + " möchte " + at.DE + " frei", EN: hr.First(p.Name) + " would like time off " + at.EN},
@@ -343,7 +343,7 @@ func (h *HR) tellDecision(d *hr.Do, a hr.Absence) error {
 	if err != nil {
 		return err
 	}
-	at := hr.Stretch(a.First, a.Last)
+	at := d.Stretch(a.First, a.Last)
 	l := hr.Letter{To: p, Page: "/leave", Button: hr.Text{DE: "Mein Urlaub", EN: "My leave"},
 		Subject: hr.Text{DE: "Ja, du hast " + at.DE + " frei", EN: "Yes, you are off " + at.EN},
 		Body:    hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\n" + d.By.Name + " hat zugesagt: Du hast " + at.DE + " frei. Es steht schon im Kalender.", EN: "Hello " + hr.First(p.Name) + ",\n\n" + d.By.Name + " said yes: you are off " + at.EN + ". It is in the calendar already."}}
@@ -366,7 +366,7 @@ func (h *HR) tellSick(d *hr.Do, x hr.SickState) error {
 	}
 	de, en := "Wie lange, ist noch offen.", "How long is open."
 	if !x.Last.IsZero() {
-		at := hr.Stretch(x.First, x.Last)
+		at := d.Stretch(x.First, x.Last)
 		de, en = "Eingetragen ist "+at.DE+".", "Entered is "+at.EN+"."
 	}
 	return h.tellAll(d, "sick-"+x.ID, who, func(lead hr.Person) hr.Letter {
