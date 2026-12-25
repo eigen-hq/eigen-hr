@@ -175,8 +175,23 @@ func TestCarriedLeave(t *testing.T) {
 	if y.Carried != 6 || !y.Lapses.IsZero() || y.Why != law.KeepNotTold || y.Left != 36 {
 		t.Errorf("nobody told Tom, so it stays: %+v", y)
 	}
+	o.at = time.Date(2027, 11, 2, 9, 0, 0, 0, time.UTC)
+	if y = must(o.as("tom").LeaveOf("me", 2027))(t); y.Going != 0 || y.Says.DE != "Was Ende 2027 übrig ist, geht mit ins neue Jahr und verfällt bisher nicht." {
+		t.Errorf("not told in November: %+v", y)
+	}
 	// Told in 2027: what is left of it lapses in March 2028.
 	hr.exec(`INSERT INTO told (person, year, at, days, words) VALUES (?, 2027, '2027-10-01T08:00:00Z', 36, '')`, o.id["tom"])
+	// The year it is left over from says so too, and what is planned before that day is out of it.
+	must(o.as("tom").AskLeave(Ask{Kind: "leave", First: day("2028-03-27"), Last: day("2028-03-29")}))(t)
+	goes := "Was Ende 2027 übrig ist, geht mit ins neue Jahr. 33 Tage davon musst du bis zum 31. März 2028 nehmen, sonst verfallen sie. Was bis dahin geplant ist, ist schon abgezogen."
+	if y = must(o.as("tom").LeaveOf("me", 2027))(t); y.Says.DE != goes {
+		t.Errorf("in November: %q", y.Says.DE)
+	}
+	if y = must(o.as("lena").LeaveOf(o.id["tom"], 2028))(t); y.Says.EN != "Tom has to take 33 days from earlier years by 31 March 2028, or they lapse. What is planned until then is already counted." {
+		t.Errorf("for who leads him: %q", y.Says.EN)
+	}
+	a := must(o.as("tom").File("me"))(t).Absences
+	must(o.as("tom").CancelAbsence(Back{ID: a[len(a)-1].ID}))(t)
 	o.at = time.Date(2028, 2, 1, 9, 0, 0, 0, time.UTC)
 	y = must(o.as("rita").LeaveOf(o.id["tom"], 2028))(t)
 	if y.Carried != 36 || y.Lapses != day("2028-03-31") || y.Left != 66 {

@@ -395,7 +395,7 @@ export interface paths {
         put?: never;
         /**
          * Ask for time off
-         * @description Asks for time off. A clear wish is agreed on at once (state yes); the rest waits for who leads the person (state asked), with the reasons in waits, a sentence each (says), and who decides in answers (without a name: whoever looks after people). Say which of the two it was, why it waits and for whom. A cure or rehab (kind cure) is a right once it is approved: enter it at once; told again with other days it moves.
+         * @description Asks for time off. A clear wish is agreed on at once (state yes); the rest waits for who leads the person (state asked), with the reasons in waits, a sentence each (says), and who decides in answers (without a name: whoever looks after people). Say which of the two it was, why it waits and for whom. A cure or rehab (kind cure) is a right once it is approved: enter it at once; told again with other days it moves. cancelAbsence takes it back.
          */
         post: operations["askLeave"];
         delete?: never;
@@ -1575,7 +1575,7 @@ export interface paths {
         put?: never;
         /**
          * See the leave account
-         * @description Someone's leave account of a year: days, carried over, taken, planned, asked for, left (what is asked for is still in it), free (left once all of that is agreed), and when what lapses. Say what stands in says.
+         * @description Someone's leave account of a year: days, carried over, taken, planned, asked for, left (what is asked for is still in it), free (left once all of that is agreed), and when what lapses. Say what stands in says: it names what goes when and what saves it. Without left nobody knows yet how much it is.
          */
         post: operations["getLeave"];
         delete?: never;

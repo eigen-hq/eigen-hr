@@ -256,7 +256,12 @@ func (h *HR) people() {
 			l, err := d.People()
 			return staff{l}, err
 		})
-	add(h, op.Op{Name: "getPerson", Kind: op.Read, Title: t("Akte öffnen", "Open a file"),
+	add(h, op.Op{Name: "getPerson", Kind: op.Read, Brief: op.Short(func(_ context.Context, f hr.File) any {
+		return struct {
+			hr.File
+			Leave briefLeave `json:"leave"`
+		}{f, leaveInBrief(f.Leave)}
+	}), Title: t("Akte öffnen", "Open a file"),
 		About: "Someone's file: contact, terms of work over time (pay in cents, only for the person and who looks after people), leave account, time off, papers, the steps of coming or going, what is missing for the payroll, and what ends when. Without a person: the asker's own."},
 		func(d *hr.Do, in byPerson) (hr.File, error) {
 			f, err := d.File(in.Person)
@@ -764,8 +769,8 @@ func (h *HR) away() {
 		Person string `json:"person,omitempty"`
 		Year   int    `json:"year,omitempty" jsonschema:"left out: this year"`
 	}
-	add(h, op.Op{Name: "getLeave", Kind: op.Read, Title: t("Urlaubskonto ansehen", "See the leave account"),
-		About: "Someone's leave account of a year: days, carried over, taken, planned, asked for, left (what is asked for is still in it), free (left once all of that is agreed), and when what lapses. Say what stands in says."},
+	add(h, op.Op{Name: "getLeave", Kind: op.Read, Brief: op.Short(func(_ context.Context, y hr.LeaveYear) any { return leaveInBrief(y) }), Title: t("Urlaubskonto ansehen", "See the leave account"),
+		About: "Someone's leave account of a year: days, carried over, taken, planned, asked for, left (what is asked for is still in it), free (left once all of that is agreed), and when what lapses. Say what stands in says: it names what goes when and what saves it. Without left nobody knows yet how much it is."},
 		func(d *hr.Do, in year) (hr.LeaveYear, error) {
 			if in.Year == 0 {
 				in.Year = d.Day().Year()

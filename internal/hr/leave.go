@@ -201,8 +201,8 @@ type LeaveYear struct {
 	Says Text `json:"says,omitzero"`
 }
 
-// words says what of the account is still open.
-func (d *Do) words(p Person, y LeaveYear) Text {
+// words says what of the account is still open, and what lapses when.
+func (d *Do) words(p Person, y LeaveYear) (Text, error) {
 	hat, has := "hat "+first(p.Name), first(p.Name)+" has"
 	if p.ID == d.By.ID {
 		hat, has = "hast du", "you have"
@@ -218,7 +218,71 @@ func (d *Do) words(p Person, y LeaveYear) Text {
 		}
 		x = also(x, also(Text{"Übrig " + hat + " noch " + left.DE + ". Angefragt " + hat + " schon " + asked.DE + ".", strings.ToUpper(has[:1]) + has[1:] + " " + left.EN + " left. Asked for already: " + asked.EN + "."}, after))
 	}
-	return x
+	l, err := d.lapseSays(p, y)
+	return also(x, l), err
+}
+
+// lapseSays says what of the days from before goes when unless it is taken, and from October on, as for a year that is
+// over, what becomes of what is left of the year itself.
+func (d *Do) lapseSays(p Person, y LeaveYear) (x Text, err error) {
+	must, has := "muss "+first(p.Name), first(p.Name)+" has"
+	if p.ID == d.By.ID {
+		must, has = "musst du", "you have"
+	}
+	gone := func(y LeaveYear, old, before string) {
+		if y.Lapsed <= 0 {
+			return
+		}
+		n, on, sind, have := daysText(y.Lapsed), Text{}, " sind", " have lapsed"
+		if y.Lapsed <= 1 {
+			n.DE, sind, have = strings.Replace(n.DE, "einen", "ein", 1), " ist", " has lapsed"
+		}
+		if y.Going == 0 { // else the day is the next one's
+			on, have = Text{" am " + long(y.Lapses).DE, " on " + long(y.Lapses).EN}, " lapsed"
+		}
+		x = also(x, Text{upper(n.DE) + old + sind + on.DE + " verfallen.", upper(n.EN) + before + have + on.EN + "."})
+	}
+	goes := func(y LeaveYear, old, before string) {
+		if y.Going <= 0 || y.Lapses.Before(d.today()) {
+			return
+		}
+		n, to, sonst, or := daysText(y.Going), long(y.Lapses), "verfallen sie", "they lapse"
+		if y.Going <= 1 {
+			sonst, or = "verfällt er", "it lapses"
+		}
+		x = also(x, Text{upper(n.DE) + old + " " + must + " bis zum " + to.DE + " nehmen, sonst " + sonst + ". Was bis dahin geplant ist, ist schon abgezogen.",
+			upper(has) + " to take " + n.EN + before + " by " + to.EN + ", or " + or + ". What is planned until then is already counted."})
+	}
+	today, end, next := d.today(), civil.YearEnd(y.Year), LeaveYear{}
+	// In the year of a last day what is left is paid out.
+	if y.Left > 0 && !today.Before(civil.Of(y.Year, 10, 1)) && (p.End.IsZero() || p.End.After(end)) {
+		if next, err = d.leaveOf(p, y.Year+1); err != nil {
+			return x, err
+		}
+	}
+	gone(y, " aus früheren Jahren", " from earlier years")
+	if next.Going == 0 || next.Lapses != y.Lapses { // else all of it is named at once below
+		goes(y, " aus früheren Jahren", " from earlier years")
+	}
+	if next.Carried <= 0 {
+		return x, nil
+	}
+	n := itoa(y.Year)
+	over := Text{"Was Ende " + n + " übrig ist, geht mit ins neue Jahr", "What is left at the end of " + n + " moves into the new year"}
+	if end.Before(today) {
+		over = Text{"Was Ende " + n + " übrig war, ging mit ins neue Jahr", "What was left at the end of " + n + " moved into the new year"}
+	}
+	switch {
+	case next.Going > 0 || next.Lapsed > 0:
+		x = also(x, Text{over.DE + ".", over.EN + "."})
+		gone(next, " davon", " of it")
+		goes(next, " davon", " of it")
+	case next.Why == law.KeepNotTold:
+		x = also(x, Text{over.DE + " und verfällt bisher nicht.", over.EN + " and does not lapse so far."})
+	default:
+		x = also(x, Text{over.DE + ". Es ist alles schon verplant, davon verfällt nichts.", over.EN + ". All of it is planned already, none of it lapses."})
+	}
+	return x, nil
 }
 
 // LeaveOf works out the account of a year. What is left of the year before
@@ -234,14 +298,17 @@ func (d *Do) LeaveOf(id string, year int) (LeaveYear, error) {
 	if !d.By.HR && p.ID != d.By.ID {
 		y.ByLaw, y.Extra, y.Why, y.Says = 0, 0, "", Text{}
 	}
+	if err != nil {
+		return y, err
+	}
 	if y.Unsure {
 		y.Says = Text{"Was " + itoa(year) + " genommen wurde, bevor es diese App gab, hat noch niemand eingetragen. Wie viel übrig ist, weiß ich deshalb nicht.", "Nobody has entered yet what was taken in " + itoa(year) + " before this app. So I do not know how much is left."}
 		if year < d.today().Year() {
 			y.Says = Text{itoa(year) + " war diese App noch neu oder nicht da. Was damals genommen wurde, steht hier nicht.", "In " + itoa(year) + " this app was new or not there yet. What was taken then is not in here."}
 		}
 	}
-	if err == nil && !y.Unsure {
-		y.Says = d.words(p, y)
+	if !y.Unsure {
+		y.Says, err = d.words(p, y)
 	}
 	return y, err
 }
@@ -343,6 +410,9 @@ func (d *Do) leaveWithout(p Person, year int, sick, on civil.Date) (out LeaveYea
 		if rests = y.Rests; unsure(n) {
 			rests = nil
 		}
+	}
+	if y.Lapses.IsZero() {
+		y.Going = 0 // it stays
 	}
 	return LeaveYear{Says: partly(c.job, year), Year: year, Days: y.Days, ByLaw: y.Law, Extra: y.Extra, Carried: y.Carried, Lapsed: y.Lapsed, Lapses: y.Lapses, Going: y.Going, Why: y.Why,
 		Taken: y.Taken, Planned: y.Planned, Asked: y.Asked, Left: y.Left(), Free: y.Left() - y.Asked, Told: told[year], Unsure: unsure(year)}, nil
@@ -647,7 +717,10 @@ func (d *Do) look(p Person, c calendar, k Ask) (Look, error) {
 			if n := daysText(acc.Asked); acc.Asked > 0 && !acc.Unsure {
 				out.Says = &Text{"Dabei ist schon abgezogen, was sonst noch auf ein Ja wartet: " + n.DE + ".", "This already counts what else waits for a yes: " + n.EN + "."}
 			}
-			if out.Left = &left; left < 0 {
+			if out.Left = &left; acc.Unsure {
+				out.Left = nil // what was taken before the app is missing in it
+			}
+			if left < 0 {
 				out.Snags = append(out.Snags, Snag{Code: "few-days", Left: had, Day: civil.YearStart(y)})
 			}
 			less = max(0, acc.Left) - max(0, left)

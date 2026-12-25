@@ -256,6 +256,8 @@ func (y Year) Settle(today civil.Date, rests []Rest, used func(civil.Span) float
 	next := func(r Rest) {
 		if r.Days > 0 && y.Going == 0 {
 			y.Lapses, y.Going, y.Why = r.Lapses, r.Days, r.Why
+		} else if r.Days > 0 && r.Lapses == y.Lapses { // of two years, on one day
+			y.Going += r.Days
 		}
 	}
 	for i, r := range rests {

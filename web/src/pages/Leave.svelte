@@ -55,8 +55,7 @@
       <h1 class="headline">{!y ? " " : !y.days ? t("Hier steht bald dein Urlaub.", "Your leave will stand here soon.") : y.unsure ? t(`Höchstens noch ${days(left)}.`, `At most ${days(left)} left.`) : left ? t(`Noch ${days(left)} frei.`, `${days(left)} still free.`) : t("Alles verplant.", "All planned.")}</h1>
       {#if y && !y.days}<p class="lead">{t("Sobald dein erster Tag und deine Stunden eingetragen sind, rechne ich ihn aus.", "I work it out as soon as your first day and hours are entered.")}</p>
       {:else if y?.unsure}<p class="lead">{t("Was du vor dieser App schon genommen hast, fehlt noch. Fragen kannst du trotzdem, dann entscheidet ein Mensch.", "What you took before this app is still missing. You can ask all the same, a person then decides.")}</p>
-      {:else if y?.lapses && y.going}<p class="lead">{t(`${days(y.going)} von früher ${y.going === 1 ? "verfällt" : "verfallen"} am ${longDay(y.lapses)}. ${y.going === 1 ? "Nimm den" : "Nimm die"} zuerst.`, `${days(y.going)} from before ${y.going === 1 ? "lapses" : "lapse"} on ${longDay(y.lapses)}. Take ${y.going === 1 ? "it" : "those"} first.`)}</p>
-      {:else if y && left > 0 && year === current && new Date().getMonth() >= 9}<p class="lead">{t("Was am Jahresende übrig ist, kommt mit ins nächste Jahr, wenn es nicht verfällt. Ich sage dir rechtzeitig Bescheid.", "What is left at the end of the year moves into the next one unless it lapses. I will tell you in time.")}</p>{/if}
+      {:else if y?.says}<p class="lead">{y.says}</p>{/if}
     </div>
     <div class="acts">
       <a class="b round" href="/leave?year={year - 1}" aria-label={t("Jahr davor", "Year before")}><Icon name="back" size={14} /></a>

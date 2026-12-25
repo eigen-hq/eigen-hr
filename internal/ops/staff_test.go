@@ -6,10 +6,12 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/eigen-hq/eigen-hr/internal/hr"
+	"github.com/eigen-hq/eigen-kit/who"
 )
 
 // heard is a model that says the same to everything and keeps what it was told.
@@ -132,6 +134,15 @@ func TestAStaffList(t *testing.T) {
 	s.as("rita.sommer", "listOpenBalances", m{}, &o)
 	if len(o.People) != 1 || o.People[0].Name != "Kim Klein" {
 		t.Fatalf("%+v", o)
+	}
+	// Until then an assistant hears that nobody knows, and no number that looks like it.
+	rita := bakery[slices.IndexFunc(bakery, func(p who.Person) bool { return p.Username == "rita.sommer" })]
+	rita.Via, rita.Lang = who.Assistant, "de"
+	for op, in := range map[string]string{"getLeave": `{"person":"` + o.People[0].ID + `"}`, "getPerson": `{"person":"` + o.People[0].ID + `"}`} {
+		_, b, err := s.k.R.Tell(who.With(t.Context(), rita), op, []byte(in))
+		if err != nil || !strings.Contains(string(b), "weiß ich deshalb nicht") || strings.Contains(string(b), `"left"`) || strings.Contains(string(b), `"taken"`) {
+			t.Errorf("%s: %v %s", op, err, b)
+		}
 	}
 	s.as("rita.sommer", "keepBalances", m{"people": []m{{"person": o.People[0].ID, "left": 0}}}, &struct{}{})
 	if s.as("rita.sommer", "listOpenBalances", m{}, &o); len(o.People) != 0 {

@@ -83,6 +83,24 @@ func inBrief(d hr.Day) briefDay {
 
 func briefTold(_ context.Context, d hr.Day) any { return inBrief(d) }
 
+// briefLeave has no numbers that only look like an answer: while nobody has said what was taken before the app, what is
+// left is not known, and says stands for it.
+type briefLeave struct {
+	hr.LeaveYear
+	Carried *float64 `json:"carried,omitempty"`
+	Taken   *float64 `json:"taken,omitempty"`
+	Left    *float64 `json:"left,omitempty"`
+	Free    *float64 `json:"free,omitempty"`
+}
+
+func leaveInBrief(y hr.LeaveYear) briefLeave {
+	x := briefLeave{LeaveYear: y}
+	if !y.Unsure {
+		x.Carried, x.Taken, x.Left, x.Free = &y.Carried, &y.Taken, &y.Left, &y.Free
+	}
+	return x
+}
+
 type briefProject struct {
 	hr.Project
 	Source   string   `json:"source,omitempty"`
@@ -119,9 +137,10 @@ func (h *HR) briefToday(ctx context.Context, t hr.Today) any {
 	}
 	out := struct {
 		hr.Today
-		Day   briefDay `json:"day"`
-		Cards []card   `json:"proposals,omitempty"`
-	}{Today: t, Day: inBrief(t.Day)}
+		Day   briefDay   `json:"day"`
+		Leave briefLeave `json:"leave"`
+		Cards []card     `json:"proposals,omitempty"`
+	}{Today: t, Day: inBrief(t.Day), Leave: leaveInBrief(t.Leave)}
 	out.Waits = append([]hr.Wait{}, t.Waits...)
 	for i, w := range out.Waits {
 		if w.Do != nil && w.Do.Op != "" {

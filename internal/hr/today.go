@@ -121,7 +121,7 @@ func (d *Do) Today() (Today, error) {
 				return out, err
 			}
 			out.Day, out.Open, out.Bal = s.Days[0], s.Open, s.Balance
-			if out.Leave, err = d.leaveOf(p, today.Year()); err != nil {
+			if out.Leave, err = d.LeaveOf(p.ID, today.Year()); err != nil {
 				return out, err
 			}
 			if out.Shift, err = d.nextShift(p); err != nil {
