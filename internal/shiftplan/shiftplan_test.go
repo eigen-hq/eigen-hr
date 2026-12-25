@@ -27,7 +27,7 @@ func at(day int, from, to float64, who ...string) Shift {
 
 func worker(id string, hours, days int) Person {
 	p := Person{ID: id, Title: "Verkäuferin", Limits: law.LimitsOf(false), Week: law.Even(hours*h, days), Due: map[civil.Date]int{}, Away: map[civil.Date]bool{}, Begin: -1}
-	for w := range 5 {
+	for w := -2; w < 5; w++ {
 		p.Due[mon.Add(7*w)] = hours * h
 	}
 	return p
@@ -41,6 +41,13 @@ func TestCheck(t *testing.T) {
 			out = append(out, at(d, from, to, "p"))
 		}
 		return out
+	}
+	before := func(told bool, l ...Block) func(*Person) {
+		return func(p *Person) { p.Limits, p.Cannot = p.Limits.BeforeBirth(told), l }
+	}
+	all := []Shift{} // the hours of every week of the month
+	for w := -2; w < 3; w++ {
+		all = append(all, week(8, 16.5, 7*w, 7*w+1, 7*w+2, 7*w+3, 7*w+4)...)
 	}
 	for _, c := range []struct {
 		name string
@@ -63,9 +70,9 @@ func TestCheck(t *testing.T) {
 		{"37 Sundays a year and no more", func(p *Person) { p.Sundays = 37 }, nil, at(6, 8, 12), []Reason{Sundays}},
 		{"away", func(p *Person) { p.Away[mon] = true }, nil, at(0, 8, 12), []Reason{Away}},
 		{"a night into a day away", func(p *Person) { p.Away[mon.Add(1)] = true }, nil, at(0, 22, 30), []Reason{Away}},
-		{"not after two on Mondays", func(p *Person) { p.Cannot = []Block{{time.Monday, 14 * h, 24 * h}} }, nil, at(0, 9, 14.5), []Reason{Cannot}},
-		{"until two is fine", func(p *Person) { p.Cannot = []Block{{time.Monday, 14 * h, 24 * h}} }, nil, at(0, 9, 14), nil},
-		{"Tuesday morning blocks the night before", func(p *Person) { p.Cannot = []Block{{time.Tuesday, 0, 8 * h}} }, nil, at(0, 22, 30), []Reason{Cannot}},
+		{"not after two on Mondays", func(p *Person) { p.Cannot = []Block{{Weekday: time.Monday, From: 14 * h, To: 24 * h}} }, nil, at(0, 9, 14.5), []Reason{Cannot}},
+		{"until two is fine", func(p *Person) { p.Cannot = []Block{{Weekday: time.Monday, From: 14 * h, To: 24 * h}} }, nil, at(0, 9, 14), nil},
+		{"Tuesday morning blocks the night before", func(p *Person) { p.Cannot = []Block{{Weekday: time.Tuesday, From: 0, To: 8 * h}} }, nil, at(0, 22, 30), []Reason{Cannot}},
 		{"more than agreed", nil, week(8, 16.5, 0, 1, 2, 3, 4), at(5, 8, 13), []Reason{OverTime}},
 		{"under 18: eight hours", young, nil, at(0, 8, 17.25), []Reason{Long}},
 		{"under 18: twelve hours of rest", young, []Shift{at(0, 12, 20, "p")}, at(1, 7, 12), []Reason{Rest}},
@@ -73,6 +80,14 @@ func TestCheck(t *testing.T) {
 		{"under 18: not after eight", young, nil, at(0, 15, 20.5), []Reason{Time}},
 		{"under 18: no Sundays", young, nil, at(6, 8, 12), []Reason{Sunday}},
 		{"under 18: five days", young, week(8, 12, 0, 1, 2, 3, 4), at(5, 8, 12), []Reason{Days}},
+		{"not on this one day", func(p *Person) { p.Cannot = []Block{{Day: mon.Add(2), To: 24 * h}} }, nil, at(2, 8, 12), []Reason{Cannot}},
+		{"but in the week after", func(p *Person) { p.Cannot = []Block{{Day: mon.Add(2), To: 24 * h}} }, nil, at(9, 8, 12), nil},
+		{"the night before that day", func(p *Person) { p.Cannot = []Block{{Day: mon.Add(2), To: 8 * h}} }, nil, at(1, 22, 30), []Reason{Cannot}},
+		{"before a birth, and it is known", before(true), nil, at(0, 4, 12), []Reason{Birth}},
+		{"not known: no more than that", before(false), nil, at(0, 4, 12), []Reason{Quiet}},
+		{"not known: one reason, the one everybody can have", before(false, Block{Weekday: time.Monday, To: 6 * h, Firm: true}), nil, at(0, 4, 12), []Reason{Cannot}},
+		{"before a birth: no more hours than agreed in the month", before(true), all, at(5, 8, 13), []Reason{Birth}},
+		{"but more in a week that others make up for", before(true), week(8, 16.5, 0, 1, 2, 3, 4), at(5, 8, 13), []Reason{OverTime}},
 	} {
 		p := worker("p", 40, 5)
 		if c.set != nil {
@@ -159,7 +174,7 @@ func TestFillKeepsAndFinds(t *testing.T) {
 	// b is the only one who can Monday late. The first look gives b the early
 	// shift that a could take as well only if nothing is moved.
 	a, b := worker("a", 20, 5), worker("b", 20, 5)
-	a.Cannot = []Block{{time.Monday, 13 * h, 24 * h}}
+	a.Cannot = []Block{{Weekday: time.Monday, From: 13 * h, To: 24 * h}}
 	hand := at(1, 6.5, 13, "a")
 	open := at(2, 6.5, 13)
 	open.Hand = true // left open on purpose
@@ -197,6 +212,37 @@ func TestCover(t *testing.T) {
 	got := team.Cover(at(0, 8, 14))
 	if got[0].Person != "b" || !got[0].Free() || got[0].Over != 0 || got[1].Person != "a" || !got[1].Free() || got[1].Over != 6*h || got[2].Free() || got[2].Hits[0].Reason != Away {
 		t.Errorf("%+v", got)
+	}
+
+	// Nobody can at four: the time closest to it at which somebody could.
+	a.Cannot, a.Due[mon] = []Block{{Weekday: time.Monday, To: 6 * h}}, 60*h
+	early := at(0, 4, 12.5)
+	if s, ok := New([]Person{a, b}, nil).Near("a", early); !ok || s.From != 6*h || s.To != 870 {
+		t.Errorf("%+v, %v", s, ok)
+	}
+	if s, ok := New([]Person{c}, nil).Near("c", early); ok {
+		t.Errorf("away, and yet %+v", s)
+	}
+	mum := worker("m", 40, 5)
+	mum.Limits = mum.Limits.BeforeBirth(false)
+	if s, ok := New([]Person{mum}, nil).Near("m", at(0, 7, 17)); !ok || s.From != 7*h || s.To != 16*h {
+		t.Errorf("a day that is too long: %+v, %v", s, ok)
+	}
+
+	// Or somebody comes over from another shift: one beside the need first,
+	// else one that a third can take.
+	b.Title = "Konditorin"
+	open, cake, plain := at(0, 4, 12.5), at(0, 6, 14.5, "b"), at(0, 8, 14, "a")
+	open.Skill, plain.Extra = "Konditor", true
+	d := worker("d", 30, 5)
+	team = New([]Person{a, b, c, d}, []Shift{cake, plain})
+	if who, from, fill, ok := team.Step(open); !ok || who != "b" || from.ID != cake.ID || fill != "d" {
+		t.Errorf("%s from %+v, %q instead, %v", who, from, fill, ok)
+	}
+	open.Skill, a.Cannot = "", nil
+	team = New([]Person{a, b, c}, []Shift{cake, plain})
+	if who, from, fill, ok := team.Step(open); !ok || who != "a" || from.ID != plain.ID || fill != "" || team.Planned("a", mon) != 6*h || team.Planned("b", mon) != 8*h {
+		t.Errorf("%s from %+v, %q instead, %v", who, from, fill, ok)
 	}
 }
 

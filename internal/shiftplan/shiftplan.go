@@ -50,11 +50,25 @@ func (s Shift) Minutes(minor bool) int {
 	return s.To - s.From - max(s.Break, law.BreakFor(s.To-s.From, minor))
 }
 
-// Block is a time of the week someone cannot work.
+// Block is a time someone cannot work: every week, or on a single day.
 type Block struct {
 	Weekday time.Weekday `json:"weekday" jsonschema:"0 is Sunday, 6 is Saturday"`
 	From    int          `json:"from" jsonschema:"minutes from midnight"`
 	To      int          `json:"to" jsonschema:"minutes from midnight, the whole day is 0 to 1440"`
+	Day     civil.Date   `json:"day,omitzero" jsonschema:"only on this day, not every week"`
+	// Firm: who plans can neither change it nor plan over it.
+	Firm bool `json:"firm,omitempty" jsonschema:"who leads the team cannot change it"`
+}
+
+// on says whether it is about a day.
+func (b Block) on(day civil.Date) bool {
+	return b.Day == day || b.Day.IsZero() && b.Weekday == day.Weekday()
+}
+
+// Hits says whether a shift reaches into it; after midnight a night shift is
+// on the next day.
+func (b Block) Hits(day civil.Date, from, to int) bool {
+	return b.on(day) && from < b.To && to > b.From || b.on(day.Add(1)) && from-1440 < b.To && to-1440 > b.From
 }
 
 // Person is what the plan knows of someone.
@@ -114,6 +128,8 @@ type Hit struct {
 	Must   int
 	// Law: not even by hand.
 	Law bool
+	// Once: they cannot on this one day.
+	Once bool
 	// Firm: with these hours it matters that they stay as agreed.
 	Firm bool
 }
@@ -210,11 +226,14 @@ func (m *member) check(s Shift, quick bool) (out []Hit) {
 		return quick
 	}
 	l := m.Limits
-	// Before a birth the numbers would say what only she says.
-	before := Quiet
+	no, cannot := m.cannot(s)
+	// Before a birth the numbers would say what only she says. What the times
+	// she cannot work say already is said once.
+	before := Hit{Reason: Quiet, Law: true}
 	if l.Told {
-		before = Birth
+		before.Reason = Birth
 	}
+	said := cannot && no.Law && !l.Told
 	if m.Quiet[s.Day] && add(Hit{Reason: Quiet, Law: true}) {
 		return out
 	}
@@ -226,7 +245,7 @@ func (m *member) check(s Shift, quick bool) (out []Hit) {
 	}
 	n := s.Minutes(l.Minor)
 	if l.Expecting && (n > l.Day || s.From < l.Begin || s.To > l.End) {
-		if add(Hit{Reason: before, Law: true}) {
+		if !said && add(before) {
 			return out
 		}
 	} else if n > l.Day && add(Hit{Reason: Long, Is: n, Must: l.Day, Law: true}) {
@@ -253,8 +272,10 @@ func (m *member) check(s Shift, quick bool) (out []Hit) {
 		if l.FreeSundays && add(Hit{Reason: Sunday, Law: true}) {
 			return out
 		}
-		if l.Expecting && !l.FreeSundays && add(Hit{Reason: before}) {
-			return out // unless she wants to, says the law
+		// Only if she wants to, says the law. Who plans asks her when they know
+		// of it, and otherwise she says it by taking the shift.
+		if h := (Hit{Reason: before.Reason, Law: !l.Told}); l.Expecting && !l.FreeSundays && !said && add(h) {
+			return out
 		}
 		if m.sundays >= law.SundaysAYear && add(Hit{Reason: Sundays, Is: m.sundays, Must: law.SundaysAYear, Law: true}) {
 			return out
@@ -267,7 +288,7 @@ func (m *member) check(s Shift, quick bool) (out []Hit) {
 	if sum := m.planned[mon] + n; sum > l.Week {
 		h := Hit{Reason: Week, Is: sum, Must: l.Week, Law: l.Minor}
 		if l.Expecting {
-			h = Hit{Reason: before, Law: true}
+			h = before
 		}
 		if add(h) {
 			return out
@@ -289,20 +310,8 @@ func (m *member) check(s Shift, quick bool) (out []Hit) {
 	if row > law.DaysInARow && add(Hit{Reason: Row, Is: row, Must: law.DaysInARow}) {
 		return out
 	}
-	for _, b := range m.Cannot {
-		from, to := s.From, s.To
-		if b.Weekday != s.Day.Weekday() {
-			if b.Weekday != s.Day.Add(1).Weekday() {
-				continue
-			}
-			from, to = from-1440, to-1440 // the part after midnight
-		}
-		if from < b.To && to > b.From {
-			if add(Hit{Reason: Cannot, Is: b.From, Must: b.To}) {
-				return out
-			}
-			break
-		}
+	if cannot && add(no) {
+		return out
 	}
 	if !Can(m.Title, s.Skill) && add(Hit{Reason: Skill}) {
 		return out
@@ -316,9 +325,40 @@ func (m *member) check(s Shift, quick bool) (out []Hit) {
 		due = m.Due[mon] - n/2
 	}
 	if m.planned[mon]+n/2 > due {
-		out = append(out, Hit{Reason: OverTime, Is: m.planned[mon] + n, Must: m.Due[mon], Firm: m.Strict})
+		h := Hit{Reason: OverTime, Is: m.planned[mon] + n, Must: m.Due[mon], Firm: m.Strict}
+		if l.Expecting && m.month(s.Day)+n > 0 {
+			h = before // no more than agreed on the average of the month (section 4 (1) MuSchG)
+		}
+		out = append(out, h)
 	}
+	// What can be said comes before what cannot.
+	slices.SortStableFunc(out, func(a, b Hit) int {
+		if a.Reason == b.Reason || a.Reason != Quiet && b.Reason != Quiet {
+			return 0
+		} else if b.Reason == Quiet {
+			return -1
+		}
+		return 1
+	})
 	return out
+}
+
+// cannot is what they said about the time of a shift, the firmest first.
+func (m *member) cannot(s Shift) (h Hit, ok bool) {
+	for _, b := range m.Cannot {
+		if b.Hits(s.Day, s.From, s.To) && (!ok || b.Firm && !h.Law) {
+			h, ok = Hit{Reason: Cannot, Is: b.From, Must: b.To, Law: b.Firm, Once: !b.Day.IsZero()}, true
+		}
+	}
+	return h, ok
+}
+
+// month is how far the weeks of a month are over what is due, below zero under it.
+func (m *member) month(day civil.Date) (n int) {
+	for mon := day.MonthStart().Monday(); !mon.After(day.MonthEnd()); mon = mon.Add(7) {
+		n += m.planned[mon] - m.Due[mon]
+	}
+	return n
 }
 
 // Can says whether a job title covers what a shift asks for: Konditor covers
@@ -582,6 +622,65 @@ type Candidate struct {
 	// Over is how far it takes them beyond the hours agreed for the week.
 	Over int
 	cost int
+}
+
+// Near is the time closest to a shift at which nothing speaks against somebody,
+// no longer than they may work and at most half of it off, in quarters of an
+// hour.
+func (t *Team) Near(person string, s Shift) (Shift, bool) {
+	m := t.byID[person]
+	if m == nil {
+		return s, false
+	}
+	x := s
+	if most := m.Limits.Day; s.Minutes(m.Limits.Minor) > most {
+		x.Break = max(s.Break, law.BreakFor(most+law.BreakFor(most, m.Limits.Minor), m.Limits.Minor))
+		x.To = s.From + most + x.Break
+	}
+	for step := 0; step <= (s.To-s.From)/2; step += 15 {
+		for _, by := range []int{step, -step} {
+			o := x
+			o.From, o.To = x.From+by, x.To+by
+			if o.From >= 0 && o.From < 1440 && (o.From != s.From || o.To != s.To) && len(m.check(o, true)) == 0 {
+				return o, true
+			}
+		}
+	}
+	return s, false
+}
+
+// Step finds a way to fill a shift over somebody who works that day already:
+// they come over, and their own shift was beside the need, or fill takes it.
+func (t *Team) Step(s Shift) (mover string, from Shift, fill string, ok bool) {
+	best := 0
+	for _, m := range t.members {
+		o, has := m.on[s.Day]
+		if !has || o.ID == s.ID || !o.Extra && o.From == s.From && o.To == s.To && o.Skill == s.Skill {
+			continue
+		}
+		t.Take(o)
+		if len(m.check(s, true)) == 0 {
+			c, by := m.cost(s), ""
+			if !o.Extra {
+				c += 10000 // a second person has to come
+				mine := s
+				mine.Person = m.ID
+				t.Put(mine)
+				for _, k := range t.Cover(o) {
+					if k.Person != m.ID && len(k.Hits) == 0 {
+						by = k.Person
+						break
+					}
+				}
+				t.Take(mine)
+			}
+			if (o.Extra || by != "") && (!ok || c < best) {
+				mover, from, fill, ok, best = m.ID, o, by, true, c
+			}
+		}
+		t.Put(o)
+	}
+	return mover, from, fill, ok
 }
 
 // Free says whether nothing speaks against it but more hours than agreed.

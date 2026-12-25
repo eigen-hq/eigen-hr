@@ -1,8 +1,10 @@
 package hr
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
@@ -65,7 +67,8 @@ func (d *Do) sweep(person string, expects bool) error {
 					return err
 				}
 			}
-			s.Person, s.Was, s.Offered, s.Wish, s.why = "", append(s.Was, person), false, "", ""
+			s.settle()
+			s.Person, s.Was = "", append(s.Was, person)
 		case s.Person == "" && !off && last >= 0 && s.Was[last] == person:
 			s.Person, s.Was, s.askedAt, s.Wish = person, s.Was[:last], "", ""
 			if err := d.exec(`DELETE FROM x_asks WHERE shift = ?`, s.ID); err != nil {
@@ -98,6 +101,16 @@ func (r *round) shifts() error {
 	for _, id := range l {
 		if err == nil {
 			err = r.sweep(id, false)
+		}
+	}
+	if err != nil {
+		return err
+	}
+	// A single day somebody could not work is over: nobody needs to know it any more.
+	past, err := list(r.Do, scanTimes, `SELECT person, times FROM cannot WHERE EXISTS (SELECT 1 FROM json_each(times) WHERE value ->> 'day' < ?)`, r.day)
+	for _, p := range past {
+		if err == nil {
+			err = r.keepTimes(p.id, ahead(p.v, r.day))
 		}
 	}
 	return err
@@ -173,10 +186,13 @@ func (s Shift) propose(p dayplan.Plan, minor bool) dayplan.Plan {
 	return p
 }
 
-// Cover is who can take a shift.
+// Cover is who can take a shift. Where nobody can, the shift's why names the
+// best way there is.
 type Cover struct {
 	Shift  Shift         `json:"shift"`
-	People []CoverPerson `json:"people"` // who can comes first, who fits best before the others
+	People []CoverPerson `json:"people"` // who can comes first, then who could at another time
+	// Swap fills it over two people, where nobody can just come.
+	Swap *CoverSwap `json:"swap,omitempty"`
 	// Ask are the ones to ask now: the best three, or everybody who can when
 	// it is less than a day away.
 	Ask []string `json:"ask"`
@@ -187,60 +203,180 @@ type CoverPerson struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
 	Can   bool   `json:"can"`
-	Asked bool   `json:"asked,omitempty"`
-	Says  Text   `json:"says"`
+	Asked bool   `json:"asked,omitempty"` // and no answer yet
+	// From and To are the times closest to the shift at which they could.
+	From int  `json:"from,omitempty"`
+	To   int  `json:"to,omitempty"`
+	Says Text `json:"says"`
+	// over: it takes them beyond the hours agreed.
+	over bool
+}
+
+// CoverSwap is a way over two people: one comes over from their own shift that
+// day, and Fill takes that one, unless it was beside the need.
+type CoverSwap struct {
+	Person   string `json:"person"`
+	Name     string `json:"name"`
+	Fill     string `json:"fill,omitempty"`
+	FillName string `json:"fillName,omitempty"`
+	Says     Text   `json:"says"`
 }
 
 // begins says how many minutes there are until a shift.
 func (d *Do) begins(s Shift) int { return s.Day.Sub(d.today())*1440 + s.From - d.minute() }
 
-func (r *crew) cover(s Shift) Cover {
-	c := Cover{Shift: r.seen(s, true), People: []CoverPerson{}, Ask: []string{}}
+// hours says from when to when, the way it stands in a sentence.
+func (s Shift) hours() Text {
+	return Text{"von " + hhmm(s.From) + " bis " + hhmm(s.To), "from " + hhmm(s.From) + " to " + hhmm(s.To)}
+}
+
+// stand is everybody but who has the shift, who can first, and what speaks for
+// or against each: the one place where that is worked out.
+func (r *crew) stand(s Shift) []CoverPerson {
 	x := r.plan(s)
 	if s.Person != "" {
 		r.put.Take(x)
 		defer r.put.Put(x)
 		x.Person = ""
 	}
-	most := 3
-	if r.begins(s) < 1440 {
-		most = len(r.people)
-	}
+	out := []CoverPerson{}
 	for _, k := range r.put.Cover(x) {
 		p, _ := r.who(k.Person)
 		if p.ID == s.Person {
 			continue
 		}
-		n := CoverPerson{ID: p.ID, Name: p.Name, Can: k.Free()}
-		is := r.put.Planned(p.ID, s.Day.Monday()) + x.Minutes(r.jobs[p.ID].MinorOn(s.Day))
-		n.Says = Text{"Kann. Es wären dann " + clock(is) + " in der Woche, vereinbart sind " + clock(r.due(p, s.Day.Monday())) + ".", "Can. That would make " + clock(is) + " in the week, " + clock(r.due(p, s.Day.Monday())) + " are agreed."}
-		if !n.Can {
+		n := CoverPerson{ID: p.ID, Name: p.Name, Can: k.Free(), over: k.Over > 0}
+		if !n.Can && !r.knows(p.ID) {
+			// Her hours are kept more strictly than those of others, and who
+			// plans does not know: so they read what they read of everybody.
+			_, expects := r.births[p.ID]
+			n.Can = expects && !slices.ContainsFunc(k.Hits, func(h shiftplan.Hit) bool { return h.Reason != shiftplan.OverTime })
+		}
+		if n.Can {
+			is, due := clock(r.put.Planned(p.ID, s.Day.Monday())+x.Minutes(r.jobs[p.ID].MinorOn(s.Day))), clock(r.due(p, s.Day.Monday()))
+			n.Says = Text{"Kann. Es wären dann " + is + " in der Woche, vereinbart sind " + due + ".", "Can. That would make " + is + " in the week, " + due + " are agreed."}
+		} else {
 			i := slices.IndexFunc(k.Hits, func(h shiftplan.Hit) bool { return h.Reason != shiftplan.OverTime || h.Firm })
-			n.Says = hitText(k.Hits[i], first(p.Name), s)
+			n.Says = r.against(p, k.Hits[i], s)
+			if o, ok := r.put.Near(p.ID, x); ok {
+				n.From, n.To = o.From, o.To
+				at := Shift{From: o.From, To: o.To}.hours()
+				says := Text{"Könnte " + at.DE + ".", "Could " + at.EN + "."}
+				if k.Hits[i].Reason != shiftplan.Quiet {
+					says = Text{n.Says.DE + " " + says.DE, n.Says.EN + " " + says.EN}
+				}
+				n.Says = says
+			}
 		}
 		for _, a := range r.asked[s.ID] {
-			if a.person != p.ID {
-				continue
-			}
-			if n.Asked = true; a.no {
-				n.Can, n.Says = false, Text{first(p.Name) + " kann diesmal nicht.", first(p.Name) + " cannot this time."}
-			} else if n.Can {
-				n.Says = Text{"Gefragt, noch keine Antwort.", "Asked, no answer yet."}
+			switch {
+			case a.person != p.ID:
+			case a.no:
+				n = CoverPerson{ID: p.ID, Name: p.Name, Says: hitText(shiftplan.Hit{Reason: shiftplan.Quiet}, first(p.Name), s)}
+			case n.Can:
+				n.Asked, n.Says = true, Text{"Gefragt, noch keine Antwort.", "Asked, no answer yet."}
 			}
 		}
-		if n.Can && !n.Asked && p.ID != r.By.ID && len(c.Ask) < most {
+		out = append(out, n)
+	}
+	rank := func(p CoverPerson) int {
+		switch {
+		case p.Can:
+			return 0
+		case p.To > 0:
+			return 1
+		}
+		return 2
+	}
+	slices.SortStableFunc(out, func(a, b CoverPerson) int { return rank(a) - rank(b) })
+	return out
+}
+
+// against says what speaks against somebody taking a shift.
+func (r *crew) against(p Person, h shiftplan.Hit, s Shift) Text {
+	if h.Reason == shiftplan.Away && s.Day.Before(p.Start) {
+		return Text{first(p.Name) + " fängt erst am " + long(p.Start).DE + " an.", first(p.Name) + " only starts on " + long(p.Start).EN + "."}
+	}
+	return hitText(h, first(p.Name), s)
+}
+
+// step is the way over two people to fill a shift.
+func (r *crew) step(s Shift) *CoverSwap {
+	x := r.plan(s)
+	x.Person = ""
+	id, from, fill, ok := r.put.Step(x)
+	if !ok {
+		return nil
+	}
+	p, _ := r.who(id)
+	q, _ := r.who(fill)
+	at := Shift{From: from.From, To: from.To}.hours()
+	c := &CoverSwap{Person: p.ID, Name: p.Name, Fill: q.ID, FillName: q.Name}
+	c.Says = Text{first(p.Name) + " könnte kommen: Die eigene Schicht " + at.DE + " ist an dem Tag mehr als nötig.", first(p.Name) + " could come: their own shift " + at.EN + " is more than needed that day."}
+	if fill != "" {
+		c.Says = Text{first(p.Name) + " könnte kommen, wenn " + first(q.Name) + " dafür die Schicht " + at.DE + " übernimmt.", first(p.Name) + " could come if " + first(q.Name) + " takes the shift " + at.EN + " instead."}
+	}
+	return c
+}
+
+// gap says who could still fill an open shift, the best way first, and whether
+// there is one at all. Without one it says what speaks against everybody.
+func (r *crew) gap(s Shift) (Text, bool) {
+	var can, over, other []string
+	var why, at Text
+	for _, p := range r.stand(s) {
+		n := first(p.Name)
+		switch {
+		case p.Can && p.over:
+			over = append(over, n)
+		case p.Can:
+			can = append(can, n)
+		case p.To > 0 && len(other) == 0:
+			other, at = append(other, n), Shift{From: p.From, To: p.To}.hours()
+		}
+		if !p.Can && len(why.DE) < 160 {
+			why = Text{why.DE + " " + p.Says.DE, why.EN + " " + p.Says.EN}
+		}
+	}
+	if len(can) > 0 {
+		return Text{and(can, "und") + " " + many(len(can), "könnte", "könnten") + " noch.", and(can, "and") + " still could."}, true
+	}
+	if c := r.step(s); c != nil {
+		return c.Says, true
+	}
+	if len(over) > 0 {
+		return Text{and(over, "und") + many(len(over), " könnte, käme", " könnten, kämen") + " aber über die vereinbarten Stunden.", and(over, "and") + " could, but beyond the hours agreed."}, true
+	}
+	if len(other) > 0 {
+		return Text{"Zu dieser Zeit kann niemand. " + other[0] + " könnte " + at.DE + ".", "Nobody can at this time. " + other[0] + " could " + at.EN + "."}, true
+	}
+	return Text{strings.TrimSpace(why.DE), strings.TrimSpace(why.EN)}, false
+}
+
+// many picks the word for one or for several.
+func many(n int, one, more string) string {
+	if n == 1 {
+		return one
+	}
+	return more
+}
+
+func (r *crew) cover(s Shift) Cover {
+	c := Cover{Shift: r.seen(s, true), People: r.stand(s), Ask: []string{}}
+	most := 3
+	if r.begins(s) < 1440 {
+		most = len(r.people)
+	}
+	free := false
+	for _, p := range c.People {
+		free = free || p.Can && !p.over
+		if p.Can && !p.Asked && p.ID != r.By.ID && len(c.Ask) < most {
 			c.Ask = append(c.Ask, p.ID)
 		}
-		c.People = append(c.People, n)
 	}
-	slices.SortStableFunc(c.People, func(a, b CoverPerson) int {
-		if a.Can == b.Can {
-			return 0
-		} else if a.Can {
-			return -1
-		}
-		return 1
-	})
+	if s.Person == "" && !free {
+		c.Swap = r.step(s)
+	}
 	return c
 }
 
@@ -266,6 +402,7 @@ func (d *Do) AskForCover(ids, people []string) (Plan, []Letter, error) {
 	var r *crew
 	lines, asked := map[string][]Shift{}, []Person{}
 	var first1 Shift
+	why := Text{"Die Schicht ist schon vergeben.", "The shift is taken already."}
 	for _, id := range ids {
 		x, s, err := d.planShift(id)
 		if err != nil {
@@ -290,6 +427,9 @@ func (d *Do) AskForCover(ids, people []string) (Plan, []Letter, error) {
 				}
 			}
 		}
+		if len(ask) == 0 {
+			why = x.nobody(s, c, people)
+		}
 		for _, p := range ask {
 			if err := d.exec(`INSERT INTO x_asks (shift, person, at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING`, s.ID, p, d.stamp()); err != nil {
 				return Plan{}, nil, err
@@ -307,7 +447,7 @@ func (d *Do) AskForCover(ids, people []string) (Plan, []Letter, error) {
 		}
 	}
 	if len(lines) == 0 {
-		return Plan{}, nil, fault(409, "nobody", Text{"Es ist niemand übrig, den ich fragen könnte.", "There is nobody left I could ask."}, Text{"Wer kann, ist schon gefragt. Bei den anderen spricht etwas dagegen.", "Who can has been asked already. Something speaks against the others."}, Text{"Schau, woran es liegt, oder streich die Schicht.", "See what it is, or take the shift out."}, "findCover")
+		return Plan{}, nil, fault(409, "nobody", Text{"Es ist niemand übrig, den ich fragen könnte.", "There is nobody left I could ask."}, why, Text{"Schau, was sonst geht, oder streich die Schicht.", "See what else works, or take the shift out."}, "findCover")
 	}
 	letters := []Letter{}
 	for _, p := range asked {
@@ -322,6 +462,23 @@ func (d *Do) AskForCover(ids, people []string) (Plan, []Letter, error) {
 	}
 	p, err := d.Plan(r.team, first1.Day)
 	return p, letters, err
+}
+
+// nobody says why there is nobody to ask for a shift: what speaks against who
+// was named, that everybody is asked, or what way there is instead.
+func (r *crew) nobody(s Shift, c Cover, people []string) (why Text) {
+	for _, p := range c.People {
+		switch {
+		case slices.Contains(people, p.ID):
+			why = also(why, p.Says)
+		case len(people) == 0 && p.Asked:
+			return Text{"Wer kann, ist schon gefragt.", "Who can has been asked already."}
+		}
+	}
+	if why.DE == "" {
+		why, _ = r.gap(s)
+	}
+	return why
 }
 
 // ownPlan finds a shift in the plan of the asker's team.
@@ -340,6 +497,9 @@ func (d *Do) ownPlan(id string) (*crew, Shift, Person, error) {
 	return r, s, me, nil
 }
 
+// settle ends what was still open about a shift.
+func (s *Shift) settle() { s.why, s.Offered, s.Wish, s.askedAt, s.Swap = "", false, "", "", "" }
+
 // learn keeps what somebody knows of their week after they took a shift or
 // gave one away themselves: that is no news to tell them.
 func (r *crew) learn(person string, s Shift, has bool) error {
@@ -347,7 +507,11 @@ func (r *crew) learn(person string, s Shift, has bool) error {
 	if err := r.expect(person, mon); err != nil {
 		return err
 	}
-	said := slices.DeleteFunc(slices.Clone(r.told[person+mon.String()].Said), func(x string) bool { return x == s.said() })
+	t, _, err := one(r.Do, scanTold, `SELECT `+toldCols+` FROM planned WHERE person = ? AND monday = ?`, person, mon)
+	if err != nil {
+		return err
+	}
+	said := slices.DeleteFunc(t.Said, func(x string) bool { return x == s.said() })
 	if has {
 		said = append(said, s.said())
 		slices.Sort(said)
@@ -362,15 +526,15 @@ func (d *Do) TakeShift(id string) (Shift, []Letter, error) {
 	if err != nil {
 		return s, nil, err
 	}
+	if o, ok := r.other(s); ok && o.Person == me.ID {
+		return d.agreeSwap(r, s, o, me)
+	}
 	asked := slices.ContainsFunc(r.asked[s.ID], func(a ask) bool { return a.person == me.ID })
 	if s.Person != "" && !s.Offered || s.Person == me.ID || s.Wish != "" && s.Wish != me.ID && !asked {
 		return s, nil, fault(409, "settled", Text{"Die Schicht ist schon vergeben.", "The shift is taken already."}, Text{"Jemand war schneller.", "Somebody was faster."}, Text{"Danke, dass du geholfen hättest. Du musst nichts weiter tun.", "Thank you for offering. There is nothing left to do."}, "")
 	}
-	for _, h := range r.put.Check(me.ID, r.plan(s)) {
-		own := h.Reason == shiftplan.OverTime || h.Reason == shiftplan.Cannot || h.Reason == shiftplan.Birth && !h.Law
-		if !own { // more hours, a time they do not like, a Sunday before a birth: their word counts
-			return s, nil, fault(409, "not-allowed", Text{"Diese Schicht geht bei dir leider nicht.", "This shift does not work for you, sadly."}, hitText(h, "", s), Text{"Sag deiner Leitung Bescheid, dass du sonst gekonnt hättest.", "Tell who leads you that you could have otherwise."}, "")
-		}
+	if h, no := r.bars(me.ID, s); no {
+		return s, nil, fault(409, "not-allowed", Text{"Diese Schicht geht bei dir leider nicht.", "This shift does not work for you, sadly."}, hitText(h, "", s), Text{"Sag deiner Leitung Bescheid, dass du sonst gekonnt hättest.", "Tell who leads you that you could have otherwise."}, "")
 	}
 	if _, _, no := d.planShift(id); r.set.Swaps == "lead" && !asked && no != nil {
 		s.Wish = me.ID
@@ -386,6 +550,18 @@ func (d *Do) TakeShift(id string) (Shift, []Letter, error) {
 	return r.seen(s, false), letters, err
 }
 
+// bars says what keeps somebody from taking a shift although they want to.
+// More hours, a time they do not like, a Sunday before a birth: there their
+// word counts.
+func (r *crew) bars(person string, s Shift) (shiftplan.Hit, bool) {
+	for _, h := range r.put.Check(person, r.plan(s)) {
+		if h.Reason != shiftplan.OverTime && h.Reason != shiftplan.Cannot && (h.Reason != shiftplan.Birth || h.Law) {
+			return h, true
+		}
+	}
+	return shiftplan.Hit{}, false
+}
+
 // hand gives a shift to somebody who said yes, and tells who has to know.
 func (r *crew) hand(s Shift, to Person) ([]Letter, error) {
 	giver, given := r.who(s.Person)
@@ -394,7 +570,8 @@ func (r *crew) hand(s Shift, to Person) ([]Letter, error) {
 			return nil, err
 		}
 	}
-	s.Person, s.Offered, s.Wish, s.askedAt, s.why = to.ID, false, "", "", ""
+	s.settle()
+	s.Person = to.ID
 	if err := r.learn(to.ID, s, true); err != nil {
 		return nil, err
 	}
@@ -431,22 +608,30 @@ func (r *crew) hand(s Shift, to Person) ([]Letter, error) {
 }
 
 // PassShift is a no, or takes a wish back. It needs no reason, and tomorrow
-// nobody knows of it.
-func (d *Do) PassShift(id string) error {
-	_, s, me, err := d.ownPlan(id)
+// nobody knows of it. Who asked for a swap hears of the no: nobody else can
+// say yes to it.
+func (d *Do) PassShift(id string) ([]Letter, error) {
+	r, s, me, err := d.ownPlan(id)
 	if err != nil {
-		return err
+		return nil, err
+	}
+	if o, ok := r.other(s); ok && o.Person == me.ID {
+		giver, _ := r.who(s.Person)
+		s.Wish, s.Swap = "", ""
+		return []Letter{{To: giver, Page: "/plan?week=" + s.Day.Monday().String(), Button: Text{"Meine Schichten", "My shifts"}, Subject: Text{"Der Tausch geht nicht: " + s.When().DE, "The swap does not work: " + s.When().EN},
+			Body: Text{"Hallo " + first(giver.Name) + ",\n\n" + first(me.Name) + " kann nicht tauschen. Deine Schicht bleibt deine: " + s.When().DE + ". Du kannst sie allen anbieten oder jemand anderen fragen.",
+				"Hello " + first(giver.Name) + ",\n\n" + first(me.Name) + " cannot swap. Your shift stays yours: " + s.When().EN + ". You can offer it to everybody or ask somebody else."}}}, d.saveShift(s)
 	}
 	if s.Wish == me.ID {
 		s.Wish = ""
-		return d.saveShift(s)
+		return nil, d.saveShift(s)
 	}
-	return d.exec(`INSERT INTO x_asks (shift, person, at, no) VALUES (?, ?, ?, 1) ON CONFLICT (shift, person) DO UPDATE SET no = 1, at = excluded.at`, s.ID, d.By.ID, d.stamp())
+	return nil, d.exec(`INSERT INTO x_asks (shift, person, at, no) VALUES (?, ?, ?, 1) ON CONFLICT (shift, person) DO UPDATE SET no = 1, at = excluded.at`, s.ID, d.By.ID, d.stamp())
 }
 
-// OfferShift offers one's own shift to the others, or takes that back. Until
-// somebody takes it, it stays one's own.
-func (d *Do) OfferShift(id string, back bool) (Shift, []Letter, error) {
+// OfferShift offers one's own shift to the others, or for one of a
+// colleague's, or takes that back. Until somebody takes it, it stays one's own.
+func (d *Do) OfferShift(id, swap string, back bool) (Shift, []Letter, error) {
 	r, s, me, err := d.ownPlan(id)
 	if err != nil {
 		return s, nil, err
@@ -454,7 +639,10 @@ func (d *Do) OfferShift(id string, back bool) (Shift, []Letter, error) {
 	if s.Person != me.ID {
 		return s, nil, fault(409, "not-yours", Text{"Das ist nicht deine Schicht.", "This is not your shift."}, Text{"Anbieten kann sie nur, wer sie hat.", "Only who has it can offer it."}, Text{"Schau in deine eigenen Schichten.", "Look at your own shifts."}, "getShifts")
 	}
-	s.Offered, s.Wish = !back, ""
+	if swap != "" && !back {
+		return d.askSwap(r, s, swap, me)
+	}
+	s.Offered, s.Wish, s.Swap = !back, "", ""
 	letters := []Letter{}
 	if !back {
 		c := r.cover(s)
@@ -483,8 +671,24 @@ func (d *Do) DecideShift(id string, yes bool) (Plan, []Letter, error) {
 	}
 	var letters []Letter
 	if yes {
-		if err := r.fits(p.ID, s, true); err != nil {
-			return Plan{}, nil, err // something came up since they said so
+		o, swap := r.other(s)
+		_, no, err := d.barred(r.team, p.ID, s, o)
+		if err == nil && swap && !no {
+			_, no, err = d.barred(r.team, s.Person, o, s)
+		}
+		if err != nil {
+			return Plan{}, nil, err
+		}
+		if no {
+			n := first(p.Name)
+			return Plan{}, nil, fault(409, "not-allowed", Text{"Das geht mit " + n + " inzwischen nicht mehr.", "This does not work with " + n + " any more."}, Text{"Seit dem Wunsch ist etwas dazugekommen.", "Something came up since the wish."}, Text{"Sag Nein, und such jemand anderen.", "Say no, and look for somebody else."}, "findCover")
+		}
+		if swap {
+			if letters, err = r.exchange(s, o); err != nil {
+				return Plan{}, nil, err
+			}
+			plan, err := d.Plan(r.team, s.Day)
+			return plan, letters, err
 		}
 		if letters, err = r.hand(s, p); err != nil {
 			return Plan{}, nil, err
@@ -492,7 +696,12 @@ func (d *Do) DecideShift(id string, yes bool) (Plan, []Letter, error) {
 		letters = append(letters, Letter{To: p, Page: "/plan?week=" + s.Day.Monday().String(), Button: Text{"Meine Schichten", "My shifts"}, Subject: Text{"Ja, du übernimmst: " + s.When().DE, "Yes, you take it: " + s.When().EN},
 			Body: Text{"Hallo " + first(p.Name) + ",\n\n" + d.By.Name + " hat zugesagt: Die Schicht " + s.When().DE + " ist jetzt deine.", "Hello " + first(p.Name) + ",\n\n" + d.By.Name + " said yes: the shift " + s.When().EN + " is yours now."}})
 	} else {
-		s.Wish = ""
+		if _, swap := r.other(s); swap {
+			g, _ := r.who(s.Person)
+			letters = append(letters, Letter{To: g, Page: "/plan", Button: Text{"Zum Plan", "To the plan"}, Subject: Text{"Der Tausch geht nicht: " + s.When().DE, "The swap does not work: " + s.When().EN},
+				Body: Text{"Hallo " + first(g.Name) + ",\n\n" + d.By.Name + " möchte den Plan an der Stelle nicht ändern. Du behältst deine Schicht: " + s.When().DE + ".", "Hello " + first(g.Name) + ",\n\n" + d.By.Name + " would rather not change the plan there. You keep your shift: " + s.When().EN + "."}})
+		}
+		s.Wish, s.Swap = "", ""
 		letters = append(letters, Letter{To: p, Page: "/plan", Button: Text{"Zum Plan", "To the plan"}, Subject: Text{"Die Schicht bleibt, wie sie ist: " + s.When().DE, "The shift stays as it is: " + s.When().EN},
 			Body: Text{"Hallo " + first(p.Name) + ",\n\n" + d.By.Name + " möchte den Plan an der Stelle nicht ändern. Danke, dass du einspringen wolltest.", "Hello " + first(p.Name) + ",\n\n" + d.By.Name + " would rather not change the plan there. Thank you for wanting to step in."}})
 		if err := d.saveShift(s); err != nil {
@@ -513,9 +722,27 @@ type MyShift struct {
 type MyShifts struct {
 	Shifts []MyShift         `json:"shifts"` // from today on
 	Free   []Shift           `json:"free"`   // open or offered, and they could take it, or wish to and wait for a yes
-	Cannot []shiftplan.Block `json:"cannot"` // the times they said they cannot
+	Cannot []shiftplan.Block `json:"cannot"` // the times they said they cannot, and single days
+	Says   *Text             `json:"says,omitempty"`
 	To     civil.Date        `json:"to,omitzero"`
 	Swaps  string            `json:"swaps"`
+	Trades []Shift           `json:"trades,omitempty"` // colleagues' shifts that fit for the one asked about
+}
+
+// Trades are the shifts of colleagues that would fit for one of the asker's.
+func (d *Do) Trades(id string) (MyShifts, error) {
+	r, s, me, err := d.ownPlan(id)
+	if err != nil {
+		return MyShifts{}, err
+	}
+	out, err := d.Shifts(me.ID)
+	if err != nil || s.Person != me.ID {
+		return out, err
+	}
+	if out.Trades = r.trades(me, s); len(out.Trades) == 0 {
+		out.Says = &Text{"Zum Tauschen passt gerade keine Schicht der anderen. Du kannst deine allen anbieten.", "None of the others' shifts fits for a swap right now. You can offer yours to everybody."}
+	}
+	return out, nil
 }
 
 // Shifts are somebody's own shifts of the weeks that are out.
@@ -530,8 +757,11 @@ func (d *Do) Shifts(person string) (MyShifts, error) {
 		return out, err
 	}
 	out.Swaps = r.set.Swaps
-	if l := r.cannot[p.ID]; l != nil {
-		out.Cannot = l
+	for _, b := range r.cannot[p.ID] {
+		// A day off in a plan nobody has seen is news for later.
+		if plans := d.By.HR || d.By.ID != p.ID; plans || b.Firm || b.Day.IsZero() {
+			out.Cannot = append(out.Cannot, b)
+		}
 	}
 	for mon := range r.out {
 		out.To = civil.Max(out.To, mon.Add(6))
@@ -569,29 +799,106 @@ func (r *crew) could(person string, s Shift) bool {
 }
 
 // KeepTimes keeps when in the week somebody cannot work. The plan goes around
-// it; why is nobody's business.
+// it; why is nobody's business. What somebody said themselves only they take
+// back, and who looks after people.
 func (d *Do) KeepTimes(person string, times []shiftplan.Block) (MyShifts, error) {
+	return d.keepBlocks(person, times, func(b shiftplan.Block) bool { return b.Day.IsZero() })
+}
+
+// KeepDay keeps that somebody cannot work on a single day, or at some hours of
+// it. It costs no leave: the hours stay due. No times: the day works after all.
+func (d *Do) KeepDay(person string, day civil.Date, times []shiftplan.Block) (MyShifts, error) {
+	if day.Before(d.today()) || day.Sub(d.today()) > 366 {
+		return MyShifts{}, bad("day", Text{"Für diesen Tag kann ich nichts merken.", "I cannot keep anything for that day."}, Text{"Es geht um Tage von heute an, höchstens ein Jahr voraus.", "It is about days from today on, a year ahead at most."}, Text{"Wähle einen anderen Tag.", "Pick another day."})
+	}
+	times = slices.Clone(times)
+	for i := range times {
+		times[i].Day, times[i].Weekday = day, day.Weekday()
+	}
+	return d.keepBlocks(person, times, func(b shiftplan.Block) bool { return b.Day == day })
+}
+
+func scanBlocks(r scanner) (l []shiftplan.Block, err error) {
+	return l, r.Scan(js[[]shiftplan.Block]{&l})
+}
+
+// keepBlocks puts times in the place of those that about names.
+func (d *Do) keepBlocks(person string, times []shiftplan.Block, about func(shiftplan.Block) bool) (MyShifts, error) {
 	p, err := d.may(person)
 	if err != nil {
 		return MyShifts{}, err
 	}
+	had, _, err := one(d, scanBlocks, `SELECT times FROM cannot WHERE person = ?`, p.ID)
+	if err != nil {
+		return MyShifts{}, err
+	}
+	seen, err := d.Shifts(p.ID)
+	if err != nil {
+		return MyShifts{}, err
+	}
+	self := d.By.ID == p.ID
+	next := slices.DeleteFunc(ahead(had, d.today()), func(b shiftplan.Block) bool { return about(b) && (self || d.By.HR || !b.Firm) })
 	for _, b := range times {
 		if b.Weekday < 0 || b.Weekday > 6 || b.From < 0 || b.To <= b.From || b.To > 1440 {
 			return MyShifts{}, bad("times", Text{"Diese Uhrzeiten passen nicht zusammen.", "These hours do not fit together."}, Text{"Es braucht einen Wochentag und ein Ende nach dem Beginn.", "It takes a weekday and an end after the begin."}, Text{"Schau noch einmal auf Beginn und Ende.", "Check begin and end once more."})
 		}
+		if b.Firm = true; !self { // what stands there firmly stays as it is, and is not theirs to say again
+			if firm := slices.Contains(seen.Cannot, b); firm && !d.By.HR {
+				continue
+			} else if !firm {
+				b.Firm = false
+			}
+		}
+		if about(b) {
+			next = append(next, b)
+		}
 	}
-	slices.SortFunc(times, func(a, b shiftplan.Block) int {
-		return (int(a.Weekday)+6)%7*1440 + a.From - (int(b.Weekday)+6)%7*1440 - b.From
-	})
-	if len(times) == 0 {
-		err = d.exec(`DELETE FROM cannot WHERE person = ?`, p.ID)
-	} else {
-		err = d.exec(`INSERT INTO cannot (person, times) VALUES (?, ?) ON CONFLICT (person) DO UPDATE SET times = excluded.times`, p.ID, asJSON(times))
-	}
-	if err != nil {
+	if err := d.keepTimes(p.ID, next); err != nil {
 		return MyShifts{}, err
 	}
-	return d.Shifts(p.ID)
+	out, err := d.Shifts(p.ID)
+	if err != nil {
+		return out, err
+	}
+	out.Says, err = d.stillOn(p, next)
+	return out, err
+}
+
+func (d *Do) keepTimes(person string, times []shiftplan.Block) error {
+	if len(times) == 0 {
+		return d.exec(`DELETE FROM cannot WHERE person = ?`, person)
+	}
+	slices.SortFunc(times, func(a, b shiftplan.Block) int {
+		return cmp.Or(a.Day.Sub(b.Day), (int(a.Weekday)+6)%7*1440+a.From-(int(b.Weekday)+6)%7*1440-b.From)
+	})
+	return d.exec(`INSERT INTO cannot (person, times) VALUES (?, ?) ON CONFLICT (person) DO UPDATE SET times = excluded.times`, person, asJSON(times))
+}
+
+// stillOn names the shifts somebody still has at times they cannot work: a plan
+// the team knows does not change by itself.
+func (d *Do) stillOn(p Person, times []shiftplan.Block) (*Text, error) {
+	l, err := list(d, scanShift, `SELECT `+shiftCols+` FROM shifts WHERE person = ? AND day >= ? AND (hand OR `+isOut+`) AND NOT gone ORDER BY day, begins`, p.ID, d.today())
+	l = slices.DeleteFunc(l, func(s Shift) bool {
+		return !slices.ContainsFunc(times, func(b shiftplan.Block) bool { return b.Hits(s.Day, s.From, s.To) })
+	})
+	if err != nil || len(l) == 0 {
+		return nil, err
+	}
+	var at Text
+	for i, s := range l[:min(3, len(l))] {
+		if i > 0 {
+			at.DE, at.EN = at.DE+"; ", at.EN+"; "
+		}
+		at.DE, at.EN = at.DE+s.When().DE, at.EN+s.When().EN
+	}
+	if n := len(l) - 3; n > 0 {
+		at.DE, at.EN = fmt.Sprintf("%s; und noch %d", at.DE, n), fmt.Sprintf("%s; and %d more", at.EN, n)
+	}
+	if p.ID == d.By.ID {
+		return &Text{"Da stehst du aber schon im Plan: " + at.DE + ". Das ändert sich nicht von selbst. Biete die Schicht den anderen an, oder sprich mit deiner Leitung.", "But you are in the plan then already: " + at.EN + ". That does not change by itself. Offer the shift to the others, or talk to who leads you."}, nil
+	}
+	n := first(p.Name)
+	return &Text{"Da steht " + n + " aber schon im Plan: " + at.DE + ". Das ändert sich nicht von selbst. Gib die Schicht jemand anderem.", "But " + n + " is in the plan then already: " + at.EN + ". That does not change by itself. Give the shift to somebody else."}, nil
 }
 
 // Plans says whether the asker has anything to do with a plan: they make one,
@@ -682,6 +989,10 @@ func (d *Do) waitShifts() ([]Wait, error) {
 
 func (r *crew) waitAsked(me Person) (out []Wait) {
 	for _, s := range r.rows {
+		if o, ok := r.other(s); ok && o.Person == me.ID && s.Wish == "" && r.begins(s) >= 0 {
+			out = append(out, r.waitSwap(s, o))
+			continue
+		}
 		if _, ok := r.out[s.Day.Monday()]; !ok || s.Day.Before(r.today()) || !r.could(me.ID, s) {
 			continue
 		}
@@ -721,6 +1032,10 @@ func (r *crew) waitLead() (out []Wait) {
 				Do:  &Act{Op: "decideShift", Label: Text{"Ja, gern", "Yes, please"}, In: map[string]any{"shift": s.ID, "yes": true}}, Other: []Act{{Op: "decideShift", Label: Text{"Lieber nicht", "Rather not"}, In: map[string]any{"shift": s.ID, "yes": false}}}}
 			if g, ok := r.who(s.Person); ok {
 				w.Title = Text{first(p.Name) + " möchte " + at.DE + " für " + first(g.Name) + " kommen", first(p.Name) + " would like to come for " + first(g.Name) + " " + at.EN}
+				if o, ok := r.other(s); ok {
+					w.Title = Text{first(g.Name) + " und " + first(p.Name) + " möchten tauschen", first(g.Name) + " and " + first(p.Name) + " would like to swap"}
+					w.Why = also(swapText(p, g, s, o), Text{"Ruhezeit, Stunden und Können passen.", "Rest, hours and skills fit."})
+				}
 			}
 			out = append(out, w)
 			continue
@@ -885,7 +1200,12 @@ func (r *crew) waitOpen(who string, l []Shift) (Wait, bool) {
 		w.Why = Text{w.Why.DE + "Von den anderen kann gerade niemand, du könntest aber selbst.", w.Why.EN + "None of the others can right now, but you could yourself."}
 		w.Do, w.Other = &Act{Op: "takeShift", Label: Text{"Selbst übernehmen", "Take it myself"}, In: map[string]any{"shift": mine[0]}}, []Act{look}
 	default:
-		w.Why = Text{w.Why.DE + "Von den anderen kann gerade niemand. Bei wem was dagegen spricht, steht an der Schicht.", w.Why.EN + "None of the others can right now. The shift says what speaks against whom."}
+		w.Why = Text{w.Why.DE + "Von den anderen kann gerade niemand.", w.Why.EN + "None of the others can right now."}
+		if why, way := r.gap(s); way {
+			w.Why = also(w.Why, why)
+		} else {
+			w.Why = also(w.Why, Text{"Bei wem was dagegen spricht, steht an der Schicht.", "The shift says what speaks against whom."})
+		}
 	}
 	if r.By.HR {
 		w.Title = Text{r.team + ": " + w.Title.DE, r.team + ": " + w.Title.EN}

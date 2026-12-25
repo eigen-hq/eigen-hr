@@ -65,7 +65,7 @@ func TestPlanFromTheFirstYes(t *testing.T) {
 	}
 	must(lena.KeepNeed("", need.Needs))(t)
 	p := must(lena.Plan("", civil.Date{}))(t)
-	if p.Monday != day("2027-01-18") || p.State != "draft" || p.TellBy != day("2027-01-13") || len(p.Shifts) != 20 || p.People[0].Due != 40*60 || p.People[0].Planned != 40*60 || p.Shifts[0].Why == nil {
+	if p.Monday != day("2027-01-18") || p.State != "draft" || p.TellBy != day("2027-01-13") || len(p.Shifts) != 20 || p.People[0].Due != 40*60 || *p.People[0].Planned != 40*60 || p.Shifts[0].Why == nil {
 		t.Errorf("next week, by itself: %s %s %d %+v", p.Monday, p.State, len(p.Shifts), p.People)
 	}
 	if p := must(tom.Plan("", day("2027-01-18")))(t); len(p.Shifts) > 0 || p.Lead {
@@ -85,9 +85,13 @@ func TestPlanFromTheFirstYes(t *testing.T) {
 	if err != nil || !slices.Equal(to(letters), []string{"ali", "mia", "tom"}) || !strings.Contains(letters[0].Body.DE, "Montag, 18.1., 4:00 bis 12:30") {
 		t.Fatalf("everyone hears of it once: %v %v", to(letters), err)
 	}
+	must(0, lena.exec(`UPDATE people SET sub = '', mail = '', own_mail = '' WHERE id = ?`, o.id["ali"]))(t)
+	if p := must(lena.Plan("", day("2027-01-18")))(t); p.Says == nil || !strings.HasPrefix(p.Says.DE, "ali hat weder ein Konto noch eine Mailadresse") {
+		t.Errorf("nobody told Ali: %+v", p.Says)
+	}
 	p = must(tom.Plan("", day("2027-01-18")))(t)
 	x := of(p, o.id["tom"], "2027-01-18")
-	if x == nil || x.Why != nil || p.People[0].Due != 0 || p.People[0].Planned != 0 {
+	if x == nil || x.Why != nil || p.People[0].Due != 0 || p.People[0].Planned != nil {
 		t.Errorf("Tom sees when, not why or whose hours: %+v %+v", x, p.People)
 	}
 	if s := must(tom.Shifts(""))(t); len(s.Shifts) != 5 || !slices.Equal(s.Shifts[0].With, []string{"ali", "lena", "mia"}) {
@@ -127,6 +131,11 @@ func TestPlanByHand(t *testing.T) {
 			t.Errorf("one change upsets the others: %s %s", x.Day, x.Name)
 		}
 	}
+	// It went to somebody else, which says nothing about who had it: they may
+	// still step in that day.
+	if late.Person == "" || slices.ContainsFunc(p.People, func(q PlanPerson) bool { return len(q.Cannot) > 0 }) {
+		t.Errorf("%s gave a shift away and counts as off: %+v", late.Name, p.People)
+	}
 	s := of(p, tom, "2027-01-18")
 	if s == nil || s.From != 900 || !s.Hand || of(p, tom, "2027-01-19") != nil {
 		t.Fatalf("Tom late on Monday, and so not at four on Tuesday: %+v", s)
@@ -158,6 +167,44 @@ func TestPlanByHand(t *testing.T) {
 	if _, err := lena.MoveShift(ShiftMove{Shift: p.Shifts[i].ID, Person: o.id["ali"]}); code(err) != "better-not" || !strings.Contains(err.Error(), "ali cannot work on Wednesdays") {
 		t.Errorf("said so once: %v", err)
 	}
+	// Whoever is taken off a day is off that day: their hours lie on others, and
+	// they come back by hand only once somebody heard so.
+	thursday, ali := day("2027-01-21"), o.id["ali"]
+	mine := of(p, ali, thursday.String())
+	q = must(lena.MoveShift(ShiftMove{Shift: mine.ID, Open: true}))(t)
+	if back := of(q, ali, thursday.String()); back != nil {
+		t.Errorf("Ali is off on Thursday, and the plan puts him back: %+v", back)
+	}
+	if c := must(lena.FindCover(mine.ID))(t); slices.ContainsFunc(c.People, func(p CoverPerson) bool { return p.ID == ali && (p.Can || p.Says.DE != "ali hat an dem Tag frei.") }) {
+		t.Errorf("nor is he looked at for it: %+v", c.People)
+	}
+	if _, err := lena.MoveShift(ShiftMove{Shift: mine.ID, Person: ali}); code(err) != "better-not" {
+		t.Errorf("back again: %v", err)
+	}
+	q = must(lena.MoveShift(ShiftMove{Shift: mine.ID, Person: ali, Anyway: true}))(t)
+	if i := slices.IndexFunc(q.People, func(p PlanPerson) bool { return p.ID == ali }); of(q, ali, thursday.String()) == nil || len(q.People[i].Cannot) != 1 {
+		t.Errorf("he comes after all, and only Wednesdays stay: %+v", q.People[i])
+	}
+	// "I cannot on Friday" costs no leave, names what stands in the way and ends
+	// by itself; what somebody said themselves only they take back.
+	friday := day("2027-01-22")
+	all := []shiftplan.Block{{To: 1440}}
+	must(lena.MoveShift(ShiftMove{Shift: of(q, ali, friday.String()).ID, Person: ali, Anyway: true}))(t)
+	if s := must(o.as("ali").KeepDay("", friday, all))(t); s.Says == nil || !strings.Contains(s.Says.DE, "Freitag, 22.1., 4:00 bis 12:30") {
+		t.Errorf("he is down for it by hand: %+v", s.Says)
+	}
+	if s := must(lena.KeepTimes(ali, nil))(t); len(s.Cannot) != 1 || !s.Cannot[0].Firm || s.Cannot[0].Day != friday {
+		t.Errorf("Lena takes back what she said, not what he did: %+v", s.Cannot)
+	}
+	if _, err := lena.MoveShift(ShiftMove{Shift: of(q, tom, friday.String()).ID, Person: ali, Anyway: true}); code(err) != "not-allowed" || !strings.Contains(saysDE(err), "am besten selbst") {
+		t.Errorf("over his own word: %v", saysDE(err))
+	}
+	o.at = o.at.AddDate(0, 0, 10)
+	must(0, (&round{Do: o.as("lena"), day: o.as("lena").today()}).shifts())(t)
+	if n, _, _ := one(lena, count, `SELECT count(*) FROM cannot`); n != 0 {
+		t.Errorf("the day is over, and %d are still kept", n)
+	}
+	o.at = o.at.AddDate(0, 0, -10)
 	// On a holiday nobody is needed, unless somebody says so for that day.
 	n := must(lena.Need(""))(t).Needs
 	n[0].Days = map[string]int{"2027-03-08": 1}
@@ -268,6 +315,12 @@ func TestCoverFindsItself(t *testing.T) {
 	if len(open) != 2 || open[0].Day != day("2027-01-22") || len(p.Tell) > 0 {
 		t.Fatalf("today and tomorrow, as nobody knows how long, and no news to her: %+v %v", open, p.Tell)
 	}
+	// What becomes of a shift she is off for is no news to her either.
+	for _, from := range []int{open[0].From + 60, open[0].From} {
+		if p := must(o.as("lena").MoveShift(ShiftMove{Shift: open[0].ID, From: from, To: from + open[0].To - open[0].From}))(t); len(p.Tell) > 0 {
+			t.Errorf("a mail to who is ill: %v", p.Tell)
+		}
+	}
 	w := must(o.as("lena").Waits())(t)
 	if w[0].Do == nil || w[0].Do.Op != "askForCover" || !strings.HasPrefix(w[0].Title.DE, "mia fehlt: 2 Schichten") {
 		t.Fatalf("one card, one press: %+v", w[0])
@@ -282,7 +335,7 @@ func TestCoverFindsItself(t *testing.T) {
 	if w := must(tom.Waits())(t); w[0].Do.Op != "takeShift" {
 		t.Errorf("Tom is asked: %+v", w[0])
 	}
-	must(0, tom.PassShift(sat))(t)
+	must(tom.PassShift(sat))(t)
 	if w := must(tom.Waits())(t); len(w) > 0 && w[0].Kind == "shift" {
 		t.Errorf("asked again after a no: %+v", w[0])
 	}
@@ -303,11 +356,49 @@ func TestCoverFindsItself(t *testing.T) {
 		t.Errorf("Mia's shifts: %+v", p.Shifts)
 	}
 	must(o.as("mia").SaySick(Sick{}))(t)
-	must(0, tom.PassShift(open[0].ID))(t)
+	must(tom.PassShift(open[0].ID))(t)
 	o.at = o.at.AddDate(0, 0, 1)
 	must(0, o.as("lena").ForgetAsks())(t)
 	if n, _, _ := one(o.as("lena"), count, `SELECT count(*) FROM x_asks`); n != 0 {
 		t.Errorf("%d answers kept", n)
+	}
+}
+
+// Nobody can just come, and yet there is a way: over two people, or at another
+// time. What the plan says and what the search for cover says is the same.
+func TestCoverHasAWay(t *testing.T) {
+	o := newOffice(t)
+	lena, mon := o.as("lena"), day("2027-01-18")
+	must(lena.KeepNeed("", []Need{{From: 240, To: 750, Week: [7]int{0, 1, 0, 0, 0, 0, 0}}}))(t)
+	must(o.as("mia").AskLeave(Ask{Kind: "leave", First: mon}))(t)
+	must(lena.KeepTimes(o.id["tom"], []shiftplan.Block{{Weekday: time.Monday, To: 360}}))(t)
+	add := func(who string, from int) Shift {
+		return *of(must(lena.AddShift(NewShift{Day: mon, From: from, To: from + 510, Person: o.id[who], Anyway: true}))(t), o.id[who], mon.String())
+	}
+	add("lena", 240)
+	late := add("ali", 720)
+	p := must(lena.Plan("", mon))(t)
+	if _, _, err := lena.PublishPlan("", mon); err != nil {
+		t.Fatal(err)
+	}
+	open := of(p, "", mon.String())
+	c := must(lena.FindCover(open.ID))(t)
+	if first := c.People[0]; first.ID != o.id["tom"] || first.Can || first.From != 360 || first.To != 870 {
+		t.Errorf("Tom could from six: %+v", c.People)
+	}
+	way := "ali könnte kommen, wenn tom dafür die Schicht von 12:00 bis 20:30 übernimmt."
+	if c.Swap == nil || c.Swap.Says.DE != way || c.Shift.Why.DE != way {
+		t.Fatalf("over two people: %+v, %v", c.Swap, c.Shift.Why)
+	}
+	if w := must(lena.Waits())(t); !strings.Contains(w[0].Why.DE, way) {
+		t.Errorf("and the card says so: %+v", w[0])
+	}
+	if _, _, err := lena.AskForCover([]string{open.ID}, nil); code(err) != "nobody" || !strings.Contains(saysDE(err), way) || strings.Contains(saysDE(err), "schon gefragt") {
+		t.Errorf("nobody was asked: %v", saysDE(err))
+	}
+	p = must(lena.MoveShift(ShiftMove{Shift: open.ID, Person: o.id["ali"], Fill: o.id["tom"]}))(t)
+	if x, y := of(p, o.id["ali"], mon.String()), of(p, o.id["tom"], mon.String()); x.ID != open.ID || y.ID != late.ID || of(p, "", mon.String()) != nil || !slices.Equal(p.Tell, []string{"ali", "tom"}) {
+		t.Errorf("done in one step: %+v", p.Shifts)
 	}
 }
 
@@ -338,7 +429,7 @@ func TestGiveAway(t *testing.T) {
 	if _, _, err := o.as("ali").TakeShift(s.ID); code(err) != "settled" {
 		t.Errorf("taken without being offered: %v", err)
 	}
-	_, letters, err := o.as("tom").OfferShift(s.ID, false)
+	_, letters, err := o.as("tom").OfferShift(s.ID, "", false)
 	if err != nil || !slices.Equal(to(letters), []string{"ali", "lena", "mia"}) {
 		t.Errorf("who can take it hears of it: %v %v", to(letters), err)
 	}
@@ -364,6 +455,68 @@ func TestGiveAway(t *testing.T) {
 	p, letters, err := lena.DecideShift(s.ID, true)
 	if err != nil || of(p, o.id["ali"], "2027-01-23") == nil || !slices.Equal(to(letters), []string{"ali", "tom"}) || len(p.Tell) > 0 {
 		t.Errorf("%v %v %v", to(letters), p.Tell, err)
+	}
+}
+
+// My shift for yours: one asks, the other says yes, and the rules hold for
+// both. Nobody else sees that they talk about it.
+func TestSwap(t *testing.T) {
+	o := newOffice(t)
+	lena, tom, ali, mia := o.as("lena"), o.as("tom"), o.as("ali"), o.as("mia")
+	add := func(who, on string, from int) Shift {
+		return *of(must(lena.AddShift(NewShift{Day: day(on), From: from, To: from + 300, Person: o.id[who], Anyway: true}))(t), o.id[who], on)
+	}
+	mine, his, early, hers := add("tom", "2027-01-21", 720), add("ali", "2027-01-22", 720), add("ali", "2027-01-20", 480), add("mia", "2027-01-23", 720)
+	late := add("tom", "2027-01-19", 1080)
+	if _, _, err := lena.PublishPlan("", day("2027-01-18")); err != nil {
+		t.Fatal(err)
+	}
+	must(mia.KeepTimes("", []shiftplan.Block{{Weekday: time.Thursday, To: 1440}}))(t)
+	ids := []string{}
+	for _, s := range must(tom.Trades(mine.ID))(t).Trades {
+		ids = append(ids, s.ID)
+	}
+	if !slices.Equal(ids, []string{his.ID}) {
+		t.Errorf("Mia cannot on Thursdays, and Wednesday morning is too soon after Tuesday night: %v", ids)
+	}
+	if _, _, err := tom.OfferShift(mine.ID, early.ID, false); code(err) != "not-allowed" || !strings.Contains(saysDE(err), "9:00 h Ruhe") {
+		t.Errorf("nor by hand: %v", saysDE(err))
+	}
+	if _, _, err := ali.OfferShift(early.ID, late.ID, false); err != nil {
+		t.Errorf("Ali on Tuesday evening, Tom on Wednesday: %v", saysDE(err))
+	}
+	if _, _, err := tom.OfferShift(mine.ID, hers.ID, false); err != nil {
+		t.Errorf("he may ask her all the same, it is hers to say: %v", saysDE(err))
+	}
+	if l := must(mia.PassShift(mine.ID))(t); !slices.Equal(to(l), []string{"tom"}) {
+		t.Errorf("Tom hears of the no: %v", to(l))
+	}
+	_, letters, err := tom.OfferShift(mine.ID, his.ID, false)
+	if err != nil || !slices.Equal(to(letters), []string{"ali"}) || !strings.Contains(letters[0].Body.DE, "Du kommst: Donnerstag, 21.1., 12:00 bis 17:00\ntom kommt dafür: Freitag, 22.1.") {
+		t.Fatalf("only Ali is asked: %v %v", letters, err)
+	}
+	if x := of(must(mia.Plan("", day("2027-01-18")))(t), o.id["tom"], "2027-01-21"); x.Swap != "" {
+		t.Error("Mia sees that they want to swap")
+	}
+	if _, _, err := mia.TakeShift(mine.ID); code(err) != "settled" {
+		t.Errorf("Mia takes what was meant for Ali: %v", err)
+	}
+	w := must(ali.Waits())(t)
+	if w[0].Title.DE != "tom möchte mit dir tauschen" || w[0].Do.Op != "takeShift" {
+		t.Fatalf("Ali's card: %+v", w[0])
+	}
+	rules := must(o.as("rita").Settings())(t)
+	rules.Swaps = "lead"
+	must(o.as("rita").KeepSettings(rules))(t)
+	if _, letters, err := ali.TakeShift(mine.ID); err != nil || !slices.Equal(to(letters), []string{"lena"}) {
+		t.Errorf("Lena decides: %v %v", to(letters), err)
+	}
+	if w := must(lena.Waits())(t); w[0].Do.Op != "decideShift" || w[0].Title.DE != "tom und ali möchten tauschen" {
+		t.Errorf("Lena's card: %+v", w[0])
+	}
+	p, letters, err := lena.DecideShift(mine.ID, true)
+	if err != nil || of(p, o.id["ali"], "2027-01-21") == nil || of(p, o.id["tom"], "2027-01-22") == nil || of(p, o.id["tom"], "2027-01-21") != nil || !slices.Equal(to(letters), []string{"ali", "tom"}) || len(p.Tell) > 0 {
+		t.Errorf("both have the other's, and both know: %v %v %v", to(letters), p.Tell, err)
 	}
 }
 
@@ -423,7 +576,7 @@ func TestPlanBeforeABirth(t *testing.T) {
 		free = *of(p, o.id["tom"], x)
 	}
 	_, err := lena.MoveShift(ShiftMove{Shift: free.ID, Person: o.id["mia"]})
-	if text := saysDE(err); code(err) != "not-allowed" || !strings.Contains(text, "kann da nicht eingeteilt werden") {
+	if text := saysDE(err); code(err) != "not-allowed" || !strings.Contains(text, "mia kann montags vor 6:00 nicht.") {
 		t.Errorf("by hand: %v", text)
 	}
 	if _, err := hr.MoveShift(ShiftMove{Shift: free.ID, Person: o.id["mia"]}); !strings.Contains(saysDE(err), "nicht") {
@@ -455,5 +608,57 @@ func TestPlanBeforeABirth(t *testing.T) {
 	must(mia.TellChild(TellChild{Due: day("2027-03-24")}))(t)
 	if of(week(lena, "2027-01-18"), o.id["mia"], sunday.Day.String()) == nil {
 		t.Error("the Sunday she took is gone")
+	}
+}
+
+// Whatever a lead tries with somebody who told only who looks after people,
+// they read what they read of a colleague who said that early mornings and
+// Sundays do not work.
+func TestALeadCannotTell(t *testing.T) {
+	o := newOffice(t)
+	lena := o.as("lena")
+	must(lena.KeepNeed("", []Need{{From: 240, To: 750, Week: [7]int{0, 1, 1, 1, 1, 1, 1}}, {From: 480, To: 990, Week: [7]int{1, 0, 0, 0, 0, 0, 0}}}))(t)
+	must(o.as("mia").TellChild(TellChild{Role: "mother", Due: day("2027-05-24")}))(t)
+	own := []shiftplan.Block{{Weekday: 0, To: 1440}}
+	for wd := time.Monday; wd <= time.Saturday; wd++ {
+		own = append(own, shiftplan.Block{Weekday: wd, To: 360})
+	}
+	must(o.as("tom").KeepTimes("", own))(t)
+	needed := func(on string) Shift {
+		p := must(lena.Plan("", day(on)))(t)
+		return p.Shifts[slices.IndexFunc(p.Shifts, func(s Shift) bool { return s.Day == day(on) && !s.Extra })]
+	}
+	draft, sunday, out := needed("2027-01-30"), needed("2027-01-31"), needed("2027-01-23")
+	if _, _, err := lena.PublishPlan("", day("2027-01-18")); err != nil {
+		t.Fatal(err)
+	}
+	must(lena.MoveShift(ShiftMove{Shift: out.ID, Open: true}))(t)
+	reads := func(name string) string {
+		id, l := o.id[name], []string{}
+		say := func(v any, err error) { l = append(l, code(err)+" "+saysDE(err)+" "+asJSON(v)) }
+		for _, s := range []Shift{draft, sunday, out} {
+			for _, x := range must(lena.FindCover(s.ID))(t).People {
+				if x.ID == id {
+					say(x, nil)
+				}
+			}
+			for _, anyway := range []bool{false, true} {
+				_, err := lena.MoveShift(ShiftMove{Shift: s.ID, Person: id, Anyway: anyway})
+				say(nil, err)
+			}
+		}
+		_, _, err := lena.AskForCover([]string{out.ID}, []string{id})
+		say(nil, err)
+		for _, x := range must(lena.Plan("", day("2027-01-25")))(t).People {
+			if x.ID == id {
+				say(x, nil)
+			}
+		}
+		say(must(lena.Shifts(id))(t), nil)
+		say(must(lena.KeepTimes(id, nil))(t), nil) // Lena takes them back, and they stay
+		return strings.NewReplacer(name, "X", id, "X").Replace(strings.Join(l, "\n"))
+	}
+	if m, x := reads("mia"), reads("tom"); m != x || !strings.Contains(m, "X kann samstags vor 6:00 nicht. Könnte von 6:00 bis 14:30.") {
+		t.Errorf("Lena can tell them apart.\nMia:\n%s\n\nTom:\n%s", m, x)
 	}
 }

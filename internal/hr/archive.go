@@ -134,7 +134,7 @@ const out = `EXISTS (SELECT 1 FROM plans WHERE plans.team = shifts.team AND shif
 
 // others are columns that say something about somebody else, or nothing to anybody.
 var others = map[string]bool{"rid": true, "sub": true, "accidents.open_to": true, "absences.why_wait": true, "courses.absence": true, "courses.silence": true, "payslips.guess": true, "payslips.sums": true, "payslips.file": true, "papers.file": true,
-	"shifts.was": true, "shifts.why": true, "shifts.wish": true, "shifts.asked": true, "shifts.hand": true, "shifts.gone": true}
+	"shifts.was": true, "shifts.why": true, "shifts.wish": true, "shifts.asked": true, "shifts.hand": true, "shifts.gone": true, "shifts.swap": true}
 
 // Taker writes data down for someone to take along.
 type Taker struct {
@@ -506,7 +506,11 @@ func asTimes(k *Taker, v any) string {
 	_ = json.Unmarshal([]byte(asIs(k, v)), &l)
 	out := make([]string, len(l))
 	for i, x := range l {
-		out[i] = weekdays[x.Weekday].In(k.lang) + " " + hhmm(x.From) + Text{" bis ", " to "}.In(k.lang) + hhmm(x.To)
+		on := weekdays[x.Weekday]
+		if !x.Day.IsZero() {
+			on = long(x.Day)
+		}
+		out[i] = on.In(k.lang) + " " + hhmm(x.From) + Text{" bis ", " to "}.In(k.lang) + hhmm(x.To)
 	}
 	return join(out)
 }

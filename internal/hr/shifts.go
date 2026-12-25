@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/law"
@@ -38,6 +39,7 @@ type Shift struct {
 	Hand    bool       `json:"hand,omitempty"`    // a person decided this
 	Extra   bool       `json:"extra,omitempty"`   // beside the need, for someone's hours
 	Offered bool       `json:"offered,omitempty"` // who has it would like to give it away
+	Swap    string     `json:"swap,omitempty" jsonschema:"the colleague's shift they would take for this one, who has not said yes yet"`
 	// For who plans, and nobody else; one's own wish one sees as well.
 	Why    *Text    `json:"why,omitempty"`    // why this person, or why nobody
 	Was    []string `json:"was,omitempty"`    // whose it was, who is away now
@@ -55,10 +57,10 @@ type Shift struct {
 // is away now: nobody is missing.
 func (s Shift) vacant() bool { return s.Extra && s.Person == "" }
 
-const shiftCols = `id, team, day, begins, ends, brk, skill, person, was, hand, extra, gone, why, offered, wish, asked`
+const shiftCols = `id, team, day, begins, ends, brk, skill, person, was, hand, extra, gone, why, offered, wish, asked, swap`
 
 func scanShift(r scanner) (s Shift, err error) {
-	return s, r.Scan(&s.ID, &s.Team, &s.Day, &s.From, &s.To, &s.Break, &s.Skill, &s.Person, js[[]string]{&s.Was}, &s.Hand, &s.Extra, &s.gone, &s.why, &s.Offered, &s.Wish, &s.askedAt)
+	return s, r.Scan(&s.ID, &s.Team, &s.Day, &s.From, &s.To, &s.Break, &s.Skill, &s.Person, js[[]string]{&s.Was}, &s.Hand, &s.Extra, &s.gone, &s.why, &s.Offered, &s.Wish, &s.askedAt, &s.Swap)
 }
 
 func (d *Do) saveShift(s Shift) error {
@@ -66,10 +68,10 @@ func (d *Do) saveShift(s Shift) error {
 	if len(s.Was) > 0 {
 		was = asJSON(s.Was)
 	}
-	return d.exec(`INSERT INTO shifts (`+shiftCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	return d.exec(`INSERT INTO shifts (`+shiftCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (id) DO UPDATE SET day = excluded.day, begins = excluded.begins, ends = excluded.ends, brk = excluded.brk, skill = excluded.skill, person = excluded.person, was = excluded.was, hand = excluded.hand,
-		extra = excluded.extra, gone = excluded.gone, why = excluded.why, offered = excluded.offered, wish = excluded.wish, asked = excluded.asked`,
-		s.ID, s.Team, s.Day, s.From, s.To, s.Break, s.Skill, s.Person, was, s.Hand, s.Extra, s.gone, s.why, s.Offered, s.Wish, s.askedAt)
+		extra = excluded.extra, gone = excluded.gone, why = excluded.why, offered = excluded.offered, wish = excluded.wish, asked = excluded.asked, swap = excluded.swap`,
+		s.ID, s.Team, s.Day, s.From, s.To, s.Break, s.Skill, s.Person, was, s.Hand, s.Extra, s.gone, s.why, s.Offered, s.Wish, s.askedAt, s.Swap)
 }
 
 // outWeek is a week that is out.
@@ -137,6 +139,10 @@ type pair[T any] struct {
 
 func scanPair[T any](r scanner) (p pair[T], err error) { return p, r.Scan(&p.id, &p.v) }
 
+func scanTimes(r scanner) (p pair[[]shiftplan.Block], err error) {
+	return p, r.Scan(&p.id, js[[]shiftplan.Block]{&p.v})
+}
+
 func (d *Do) crew(team string) (r *crew, err error) {
 	r = &crew{Do: d, team: team, jobs: map[string]law.Job{}, kind: map[string]string{}, away: map[string][]Absence{}, cannot: map[string][]shiftplan.Block{}, begin: map[string]int{}, sunday: map[string]int{},
 		out: map[civil.Date]outWeek{}, told: map[string]toldWeek{}, drafts: map[civil.Date][]Shift{}, asked: map[string][]ask{}, hushed: map[string]bool{}, births: map[string]Child{}}
@@ -175,9 +181,7 @@ func (d *Do) crew(team string) (r *crew, err error) {
 	if err := each(d, scanChild, func(c Child) { r.births[c.Person] = c }, `SELECT `+childCols+` FROM children WHERE role = 'mother' AND born = '' AND lost = '' AND person`+in, team); err != nil {
 		return r, err
 	}
-	if err := each(d, func(r scanner) (p pair[[]shiftplan.Block], err error) {
-		return p, r.Scan(&p.id, js[[]shiftplan.Block]{&p.v})
-	}, func(p pair[[]shiftplan.Block]) { r.cannot[p.id] = p.v },
+	if err := each(d, scanTimes, func(p pair[[]shiftplan.Block]) { r.cannot[p.id] = ahead(p.v, today) },
 		`SELECT person, times FROM cannot WHERE person`+in, team); err != nil {
 		return r, err
 	}
@@ -210,8 +214,45 @@ func (d *Do) crew(team string) (r *crew, err error) {
 	if err := each(d, scanAsk, func(a ask) { r.asked[a.shift] = append(r.asked[a.shift], a) }, `SELECT shift, person, at, no FROM x_asks WHERE shift IN (SELECT id FROM shifts WHERE team = ? AND day >= ?)`, team, today); err != nil {
 		return r, err
 	}
+	for id := range r.births {
+		if !r.knows(id) {
+			r.cannot[id] = append(slices.Clone(r.cannot[id]), r.early()...)
+		}
+	}
 	r.write()
 	return r, nil
+}
+
+// knows says whether the asker knows that somebody expects a child.
+func (r *crew) knows(id string) bool {
+	return r.births[id].LeadKnows || r.By.HR || r.By.ID == id
+}
+
+// early are the times of the team's shifts nobody may work before a birth, as
+// times somebody cannot work. Who plans and does not know why reads the same
+// of her as of everybody who said that mornings do not work.
+func (r *crew) early() (out []shiftplan.Block) {
+	l := law.Limits{Day: 1440, End: 2 * 1440}.BeforeBirth(false)
+	for _, wd := range []time.Weekday{1, 2, 3, 4, 5, 6, 0} {
+		block := func(from, to int, needed func(Need) bool) {
+			if slices.ContainsFunc(r.needs, func(n Need) bool { return n.Week[wd] > 0 && needed(n) }) ||
+				slices.ContainsFunc(r.rows, func(s Shift) bool { return s.Day.Weekday() == wd && needed(Need{From: s.From, To: s.To}) }) {
+				out = append(out, shiftplan.Block{Weekday: wd, From: from, To: to, Firm: true})
+			}
+		}
+		if wd == time.Sunday { // only if she wants to, and that she says herself
+			block(0, 1440, func(Need) bool { return true })
+			continue
+		}
+		block(0, l.Begin, func(n Need) bool { return n.From < l.Begin })
+		block(l.End, 1440, func(n Need) bool { return n.To > l.End })
+	}
+	return out
+}
+
+// ahead leaves out the single days that are over.
+func ahead(l []shiftplan.Block, today civil.Date) []shiftplan.Block {
+	return slices.DeleteFunc(slices.Clone(l), func(b shiftplan.Block) bool { return !b.Day.IsZero() && b.Day.Before(today) })
 }
 
 func (d *Do) needs(team string) ([]Need, error) {
@@ -329,9 +370,9 @@ func (r *crew) write() {
 		if r.kind[p.ID] == "student" {
 			x.Limits.Week = law.StudentWeek
 		}
-		if c, ok := r.births[p.ID]; ok {
+		if _, ok := r.births[p.ID]; ok {
 			// Not beyond the hours agreed either (section 4 (1) MuSchG).
-			x.Limits, x.Strict = x.Limits.BeforeBirth(c.LeadKnows || r.By.HR || r.By.ID == p.ID), true
+			x.Limits, x.Strict = x.Limits.BeforeBirth(r.knows(p.ID)), true
 		}
 		if b, ok := r.begin[p.ID]; ok {
 			x.Begin = b
