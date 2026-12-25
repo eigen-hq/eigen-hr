@@ -159,7 +159,7 @@
     }
     .sign {
       display: grid;
-      gap: 18px;
+      gap: 34px;
       margin-top: 28px;
     }
     .sign p {
@@ -169,7 +169,7 @@
       break-inside: avoid;
     }
     .sign span {
-      padding-top: 22px;
+      padding-top: 4px;
       border-top: 1px solid #000;
       font-size: 9pt;
     }
