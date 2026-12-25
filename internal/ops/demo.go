@@ -64,6 +64,9 @@ func (h *HR) demo(ctx context.Context, _ *app.Kit) error {
 	_, err := Work(ctx, h, func(d *hr.Do) (struct{}, error) {
 		return struct{}{}, (&example{Do: d, id: map[string]string{}, now: h.Clock().UTC()}).fill()
 	})
+	if err == nil {
+		err = h.demoPay(ctx)
+	}
 	if err != nil {
 		return err
 	}

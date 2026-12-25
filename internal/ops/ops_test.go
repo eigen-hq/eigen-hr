@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/eigen-hq/eigen-hr/internal/hr"
+	"github.com/eigen-hq/eigen-hr/internal/pdf"
 	"github.com/eigen-hq/eigen-kit/app"
 	"github.com/eigen-hq/eigen-kit/desk"
 	"github.com/eigen-hq/eigen-kit/fault"
@@ -31,11 +32,13 @@ import (
 
 // The PDF reader is this program called with its own word.
 func TestMain(m *testing.M) {
-	if len(os.Args) > 1 && os.Args[1] == scan.Command {
-		if scan.Main(os.Stdin, os.Stdout) != nil {
-			os.Exit(1)
+	if len(os.Args) > 1 {
+		if read := map[string]func(io.Reader, io.Writer) error{scan.Command: scan.Main, pdf.Command: pdf.Main}[os.Args[1]]; read != nil {
+			if read(os.Stdin, os.Stdout) != nil {
+				os.Exit(1)
+			}
+			return
 		}
-		return
 	}
 	os.Exit(m.Run())
 }
@@ -127,6 +130,11 @@ func TestWhoSeesWhat(t *testing.T) {
 		{"lena.vogt", "tellPayroll", m{"person": mia}, 403},
 		{"tom.brandt", "getMonthFiles", m{"month": "2026-11"}, 403},
 		{"rita.sommer", "getPerson", m{"person": mia}, 200},
+		{"lena.vogt", "listPayslips", m{"person": mia}, 403},
+		{"lena.vogt", "getPayslips", m{"month": "2026-11"}, 403},
+		{"lena.vogt", "takePayslips", m{"files": []int{1}}, 403},
+		{"tom.brandt", "handOutPayslips", m{"month": "2026-11"}, 403},
+		{"tom.brandt", "listPayslips", m{}, 200},
 	} {
 		if got, body := s.as(c.user, c.op, c.in, nil); got != c.want {
 			t.Errorf("%s %s: %d instead of %d: %.300s", c.user, c.op, got, c.want, body)

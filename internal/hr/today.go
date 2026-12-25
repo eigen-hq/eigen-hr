@@ -166,7 +166,7 @@ func (d *Do) Today() (Today, error) {
 // Waits is what needs the asker, the most pressing first.
 func (d *Do) Waits() ([]Wait, error) {
 	out := []Wait{}
-	for _, f := range []func() ([]Wait, error){d.waitSetup, d.waitSick, d.waitLeave, d.waitPapers, d.waitSteps, d.waitApplicants, d.waitDays, d.waitPay, d.waitPeople} {
+	for _, f := range []func() ([]Wait, error){d.waitSetup, d.waitSick, d.waitLeave, d.waitPapers, d.waitPayslips, d.waitSteps, d.waitApplicants, d.waitDays, d.waitPay, d.waitPeople} {
 		w, err := f()
 		if err != nil {
 			return out, err

@@ -55,7 +55,7 @@ var pages = template.Must(template.New("").Funcs(template.FuncMap{
 		}
 		return strings.Repeat("•", 4) + " " + s[len(s)-4:]
 	},
-}).ParseFS(public, "public/pages.html"))
+}).ParseFS(public, "public/*.html"))
 
 type view struct {
 	Lang, Title, About, Company, Address, Home string
@@ -65,6 +65,7 @@ type view struct {
 	Hello                                      hr.Hello
 	Missing                                    bool
 	In                                         map[string]string
+	Month                                      string
 	Wrong                                      *fault.Said
 	LD                                         template.JS
 }
@@ -112,6 +113,7 @@ func (h *HR) Public(k *app.Kit, mux *http.ServeMux) {
 	mux.HandleFunc("POST /join/{file}", k.Limit(6, h.apply))
 	mux.HandleFunc("GET /hello/{key}", k.Limit(60, h.hello))
 	mux.HandleFunc("POST /hello/{key}", k.Limit(20, h.hello))
+	h.payslipPages(k, mux)
 }
 
 func (h *HR) view(r *http.Request) view {

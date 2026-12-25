@@ -5,10 +5,12 @@ package main
 import (
 	"embed"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 
 	"github.com/eigen-hq/eigen-hr/internal/ops"
+	"github.com/eigen-hq/eigen-hr/internal/pdf"
 	"github.com/eigen-hq/eigen-kit/app"
 	"github.com/eigen-hq/eigen-kit/scan"
 )
@@ -20,8 +22,10 @@ var dist embed.FS
 var Version = "0.1.0"
 
 func main() {
-	if len(os.Args) > 1 && os.Args[1] == scan.Command {
-		if err := scan.Main(os.Stdin, os.Stdout); err != nil {
+	// What opens a PDF from outside runs as a process of its own.
+	readers := map[string]func(io.Reader, io.Writer) error{scan.Command: scan.Main, pdf.Command: pdf.Main}
+	if len(os.Args) > 1 && readers[os.Args[1]] != nil {
+		if err := readers[os.Args[1]](os.Stdin, os.Stdout); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
