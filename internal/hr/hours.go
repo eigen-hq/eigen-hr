@@ -143,7 +143,7 @@ func (d *Do) HoursAccount(person string) (HoursAccount, error) {
 		m := month(e.Day)
 		m.Entries = append(m.Entries, e)
 	}
-	sent, err := list(d, func(r scanner) (m civil.Date, err error) { return m, r.Scan(&m) }, `SELECT month FROM months`)
+	sent, err := d.handedOver(civil.Date{})
 	if err != nil {
 		return out, err
 	}

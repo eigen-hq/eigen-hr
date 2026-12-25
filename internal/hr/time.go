@@ -35,6 +35,8 @@ type Day struct {
 	State string `json:"state"`
 	// Moves is what the day does to the hours account.
 	Moves int `json:"moves"`
+	// Sent: the payroll has the month already.
+	Sent bool `json:"sent,omitempty"`
 }
 
 // Booking is time on a project.
@@ -116,6 +118,10 @@ func (d *Do) sheet(p Person, span civil.Span, events map[civil.Date][]dayplan.Ev
 		return Sheet{}, err
 	}
 	entered, err := d.entered(p.ID)
+	if err != nil {
+		return Sheet{}, err
+	}
+	sent, err := d.handedOver(span.From)
 	if err != nil {
 		return Sheet{}, err
 	}
@@ -224,6 +230,7 @@ func (d *Do) sheet(p Person, span civil.Span, events map[civil.Date][]dayplan.Ev
 		if !span.Has(day) {
 			continue
 		}
+		x.Sent = slices.Contains(sent, day.MonthStart())
 		if x.State == "open" && len(x.Work) == 0 {
 			plan := dayplan.Propose(day, x.Due, c.job.MinorOn(day), past, events[day], pick)
 			x.Proposed = &plan

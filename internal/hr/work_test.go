@@ -173,6 +173,23 @@ func TestMonth(t *testing.T) {
 	if m = must(hr.Month(day("2027-02-01")))(t); len(m.Late) != 1 || m.Late[0] != "tom" {
 		t.Errorf("late %v", m.Late)
 	}
+	// What matters for the pay goes along with the next month, once.
+	must(hr.TellDay(Tell{Person: o.id["tom"], Day: day("2027-02-25"), Work: []law.Stretch{{From: 1080, To: 1440}}}))(t)
+	next := must(hr.Month(day("2027-03-01")))(t)
+	if len(next.News) != 1 || next.News[0].Kind != "late" || next.News[0].Late.DE != "nachts 4:00 h statt 0:00 h" {
+		t.Errorf("goes along %+v", next.News)
+	}
+	o.at = time.Date(2027, 3, 31, 9, 0, 0, 0, time.UTC)
+	hr = o.as("rita")
+	if next = must(hr.HandOver(day("2027-03-01"), "buero@steuer.test"))(t); len(next.News) != 1 {
+		t.Errorf("the mail lacks it: %+v", next.News)
+	}
+	if m = must(hr.Month(day("2027-02-01")))(t); len(m.Late) != 0 {
+		t.Errorf("told and still late %v", m.Late)
+	}
+	must(hr.TakeBack(day("2027-03-01")))(t)
+	o.at = time.Date(2027, 2, 26, 9, 0, 0, 0, time.UTC)
+	hr = o.as("rita")
 	w := must(hr.Waits())(t)
 	kinds := []string{}
 	for _, x := range w {

@@ -136,6 +136,8 @@ func (n News) Line() Text {
 		return Text{n.Name + " hatte am " + at.DE + " den letzten Tag", "The last day of " + n.Name + " was " + at.EN}
 	case "terms":
 		return Text{n.Name + " arbeitet ab " + at.DE + " zu neuen Bedingungen" + terms.DE, n.Name + " works on new terms from " + at.EN + terms.EN}
+	case "late":
+		return Text{n.Name + ", Nachtrag für " + monthName(n.Day).DE + ": " + n.Late.DE, n.Name + ", late for " + monthName(n.Day).EN + ": " + n.Late.EN}
 	}
 	return Text{n.Name + " hat neue Angaben für das Gehalt (Anschrift, Bank, Steuer oder Kasse)", n.Name + " has new details for the pay (address, bank, tax or insurance)"}
 }
