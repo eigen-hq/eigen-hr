@@ -260,8 +260,12 @@ type Leaving struct {
 // LastDays answers "when would be the last day?" without ending anything.
 type LastDays struct {
 	Last  civil.Date `json:"last"`
-	Court civil.Date `json:"court,omitzero"` // to then the person can go to court
-	Leave float64    `json:"leave"`          // days of leave still to take or to pay out
+	Court civil.Date `json:"court,omitzero" jsonschema:"only when the company gives notice: the last day to go to court about it"`
+	Leave float64    `json:"leave"` // days of leave still to take or to pay out
+	// Going is what comes on top but lapses on the day Lapses, before the end:
+	// it is only worth something taken by then.
+	Going  float64    `json:"going,omitempty" jsonschema:"days more that lapse before the last day unless they are taken by lapses; not in leave and never paid out"`
+	Lapses civil.Date `json:"lapses,omitzero"`
 	// PayOut is what those days are worth in cents, roughly, when they cannot
 	// be taken. The payroll works out the amount.
 	PayOut int64 `json:"payOut,omitempty"`
@@ -303,19 +307,26 @@ func (d *Do) LookAtLeaving(l Leaving) (LastDays, error) {
 		} else if l.Last.Before(least) {
 			return out, bad("too-soon", Text{"Das ist zu früh.", "That is too soon."}, Text{"Die Kündigungsfrist endet erst am " + least.Time().Format("2.1.2006") + ".", "The notice runs to " + least.String() + "."}, Text{"Nimm diesen Tag, oder einigt euch beide auf einen früheren.", "Take that day, or agree on an earlier one together."})
 		}
-		out.Court = law.Court(l.Arrives)
+		if l.By == law.Company {
+			out.Court = law.Court(l.Arrives)
+		}
 	}
 	if out.Last.IsZero() {
 		return out, bad("last-day", Text{"Welcher Tag ist der letzte?", "Which day is the last?"}, Text{"Wenn ihr euch geeinigt habt, gilt euer Tag.", "When both agreed, your day counts."}, Text{"Nenn mir den letzten Arbeitstag.", "Name the last day of work."})
 	}
-	was := p.End
 	p.End = out.Last
-	y, err := d.leaveOf(p, out.Last.Year())
-	p.End = was
+	y, err := d.leaveAtEnd(p)
+	if err != nil {
+		return out, err
+	}
+	yet, err := d.leaveOf(p, out.Last.Year())
 	if err != nil {
 		return out, err
 	}
 	out.Leave = max(0, y.Left)
+	if out.Going = y.Lapsed - yet.Lapsed; out.Going > 0 {
+		out.Lapses = yet.Lapses
+	}
 	if now.PayPer == "month" && (d.By.HR || p.ID == d.By.ID) { // it tells the pay, which a lead does not see
 		out.PayOut = int64(out.Leave * float64(law.PayOut(now.Pay, now.Week.Days())))
 	}

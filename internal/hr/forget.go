@@ -266,7 +266,7 @@ func (d *Do) oldSickness(g *Gone, say func(string, int, Text, Text) error) error
 		if err != nil {
 			return err
 		}
-		without, err := d.leaveWithout(p, today.Year(), keep)
+		without, err := d.leaveWithout(p, today.Year(), keep, today)
 		if err != nil {
 			return err
 		}

@@ -192,7 +192,13 @@ func (d *Do) LeaveOf(id string, year int) (LeaveYear, error) {
 }
 
 func (d *Do) leaveOf(p Person, year int) (LeaveYear, error) {
-	return d.leaveWithout(p, year, civil.Date{})
+	return d.leaveWithout(p, year, civil.Date{}, d.today())
+}
+
+// leaveAtEnd is the account of a job's last year as it stands on its last day:
+// what lapses before that day and was not taken is not paid out either.
+func (d *Do) leaveAtEnd(p Person) (LeaveYear, error) {
+	return d.leaveWithout(p, p.End.Year(), civil.Date{}, civil.Max(p.End, d.today()))
 }
 
 // leaveWithout works the account out as if nothing were known of sickness that
@@ -277,7 +283,7 @@ func (d *Do) leaveWithout(p Person, year int, sick civil.Date) (out LeaveYear, e
 				rests[i].Lapses, rests[i].Why = own.Lapses, own.Why
 			}
 		}
-		y = y.Settle(today, rests, used, own)
+		y = y.Settle(on, rests, used, own)
 		before = 0
 		if rests = y.Rests; unsure(n) {
 			rests = nil

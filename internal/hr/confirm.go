@@ -314,7 +314,7 @@ func (d *Do) writeLeave(c *Confirmation, p Person) error {
 	if p.End.IsZero() {
 		return fault(409, "stays", Text{"Die Urlaubsbescheinigung gibt es zum Abschied.", "The confirmation of leave comes with the farewell."}, Text{"Sie sagt der nächsten Firma, wie viel Urlaub es dieses Jahr schon gab.", "It tells the next company how much leave there was this year."}, Text{"Sobald ein letzter Tag eingetragen ist, schreibe ich sie.", "As soon as a last day is entered I write it."}, "endJob")
 	}
-	y, err := d.leaveOf(p, p.End.Year())
+	y, err := d.leaveAtEnd(p)
 	if err != nil {
 		return err
 	}
