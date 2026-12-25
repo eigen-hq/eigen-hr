@@ -8,7 +8,7 @@
   import { MediaQuery } from "svelte/reactivity";
   import { api, type Plan, type PlanPerson, type Shift } from "../api.ts";
   import { cannotOn, list, short, soon, times, upper } from "../plan.ts";
-  import { clock, dayName, holiday, iso, longDay, weekday } from "../words.ts";
+  import { dayName, holiday, iso, longDay, weekday } from "../words.ts";
   import DayBar, { axis } from "./DayBar.svelte";
   type To = { person?: string; open?: boolean; day: string };
   let { plan, me, onpick, onperson, onadd, onmove }: { plan: Plan; me: Me; onpick?: (s: Shift) => void; onperson?: (p: PlanPerson) => void; onadd?: (day: string, person?: string) => void; onmove?: (s: Shift, to: To) => Promise<unknown> } = $props();
@@ -57,14 +57,16 @@
   const day = $derived(plan.days.some((d) => d.day === picked) ? picked : plan.days.some((d) => d.day === today) ? today : (open[0]?.day ?? plan.days.find((d) => !d.closed)?.day ?? plan.monday));
   const here = $derived(plan.shifts.filter((s) => s.day === day).sort((a, b) => +!!a.person - +!!b.person || a.from - b.from));
   const named = (s: Shift) => (s.person === me.more.id ? t("Du", "You") : (s.name ?? t("Noch offen", "Still open")));
-  const says = (s: Shift) => `${named(s)}, ${dayName(s.day)} ${longDay(s.day)}, ${clock(s.from)} ${t("bis", "to")} ${clock(s.to)}${s.skill ? `, ${s.skill}` : ""}${s.offered ? t(", angeboten", ", offered") : ""}`;
+  /** The word under the bar: what is still to happen with this shift. */
+  const mark = (s: Shift) => (s.offered ? t("angeboten", "offered") : s.person ? "" : s.asked ? t(`${s.asked} gefragt`, `${s.asked} asked`) : (s.skill ?? t("offen", "open")));
+  const says = (s: Shift) => `${named(s)}, ${dayName(s.day)} ${longDay(s.day)}, ${times(s)} ${mark(s)}`;
 </script>
 
 {#snippet block(s: Shift)}
   <button class="s" class:open={!s.person} class:offered={s.offered} class:own={s.person === me.more.id && !plan.lead} class:held={held === s} disabled={!onpick} aria-label={says(s)} title={s.why ?? ""} draggable={may(s.day)} ondragstart={(e) => take(e, s)} ondragend={() => ((held = undefined), (over = ""))} onkeydown={(e) => keys(e, s)} onclick={() => onpick?.(s)}>
     <b>{times(s)}</b>
     <DayBar work={[s]} {range} height={5} idea={!s.person} />
-    {#if s.offered || !s.person}<small>{s.offered ? t("angeboten", "offered") : s.asked ? t(`${s.asked} gefragt`, `${s.asked} asked`) : (s.skill ?? t("offen", "open"))}</small>{/if}
+    {#if mark(s)}<small>{mark(s)}</small>{/if}
   </button>
 {/snippet}
 
@@ -72,14 +74,14 @@
   <div class="strip" role="group" aria-label={t("Tag", "Day")}>
     {#each plan.days as d (d.day)}
       {@const gaps = open.some((s) => s.day === d.day && d.day >= today)}
-      <button aria-pressed={d.day === day} class:rest={d.closed} aria-label="{dayName(d.day)}, {longDay(d.day)}{gaps ? t(', noch jemand gesucht', ', somebody still needed') : ''}" onclick={() => (picked = d.day)}><small>{dayName(d.day, "short")}</small><b>{+d.day.slice(8)}</b><i class:gaps></i></button>
+      <button aria-pressed={d.day === day} class:rest={d.closed} aria-label="{dayName(d.day, 'short')} {+d.day.slice(8)}{gaps ? t(', noch jemand gesucht', ', somebody still needed') : ''}" onclick={() => (picked = d.day)}><small>{dayName(d.day, "short")}</small> <b>{+d.day.slice(8)}</b><i class:gaps></i></button>
     {/each}
   </div>
   <h2 class="dayname">{upper(soon(day).replace(/^(am|on) /, ""))}{#if plan.days.find((d) => d.day === day)?.holiday}<small>{holiday(plan.days.find((d) => d.day === day)?.holiday)}</small>{/if}</h2>
   <ul class="list">
     {#each here as s (s.id)}
       <li>
-        <button class="row" class:gap={!s.person} disabled={!onpick} aria-label={says(s)} onclick={() => onpick?.(s)}>
+        <button class="row" class:gap={!s.person} disabled={!onpick} onclick={() => onpick?.(s)}>
           {#if s.person}<Avatar name={s.name ?? "?"} size={36} />{:else}<span class="who"><Icon name="user" size={16} /></span>{/if}
           <span class="mid"><span class="line"><b>{named(s)}</b><span>{times(s)}</span></span><DayBar work={[s]} {range} height={8} idea={!s.person} />{#if s.offered || s.skill}<small>{s.offered ? t("angeboten", "offered") : s.skill}</small>{/if}</span>
         </button>

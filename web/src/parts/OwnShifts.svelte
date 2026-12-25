@@ -45,7 +45,7 @@
           <li>
             <span class="d"><b>{dayName(s.day, "short")}</b> <small>{+s.day.slice(8)}.</small></span>
             <span class="p"><span class="line"><b>{times(s)}</b><small>{s.with.length ? t(`mit ${list(s.with)}`, `with ${list(s.with)}`) : t("allein", "on your own")}</small></span><DayBar work={[s]} {range} height={8} /></span>
-            <button class="b" disabled={doing.now} aria-label={s.offered ? t(`${dayName(s.day)} doch behalten`, `Keep ${dayName(s.day)} after all`) : t(`${dayName(s.day)}, ${longDay(s.day)}: geht nicht`, `${dayName(s.day)}, ${longDay(s.day)}: does not work`)} onclick={() => (s.offered ? offer(s, true) : (giving = s))}>{s.offered ? t("Doch behalten", "Keep it") : t("Geht nicht", "I cannot")}</button>
+            <button class="b" disabled={doing.now} aria-label={s.offered ? t(`${dayName(s.day)} doch behalten`, `${dayName(s.day)}: keep it`) : t(`${dayName(s.day)}, ${longDay(s.day)}: geht nicht`, `${dayName(s.day)}, ${longDay(s.day)}: I cannot`)} onclick={() => (s.offered ? offer(s, true) : (giving = s))}>{s.offered ? t("Doch behalten", "Keep it") : t("Geht nicht", "I cannot")}</button>
           </li>
         {/each}
       </ul>
@@ -101,7 +101,8 @@
     gap: 16px;
   }
   .d {
-    width: 52px;
+    width: 58px;
+    white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
   .p {
