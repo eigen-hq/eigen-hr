@@ -559,7 +559,7 @@ func (d *Do) stamped(t Tap, kept bool, now time.Time) error {
 		return err
 	}
 	if kept && (last > d.stamp() || x.Confirmed > d.stamp()) {
-		return fault(409, "out-of-order", Text{"Dieser Druck passt nicht mehr.", "This press no longer fits."}, Text{"Für die Zeit danach steht schon etwas.", "There is something for the time after it already."}, Text{"Sag deiner Leitung, wie der Tag war, sie trägt ihn ein.", "Tell your lead how the day was, they enter it."}, "tellDay")
+		return fault(409, "out-of-order", Text{"Dieser Druck passt nicht mehr.", "This press no longer fits."}, Text{"Für die Zeit danach steht schon etwas.", "There is something for the time after it already."}, Text{"Stimmt der Tag so nicht, sag deiner Leitung, wie er war. Sie trägt ihn ein.", "If the day is not right as it is, tell your lead how it was. They enter it."}, "tellDay")
 	}
 	switch t.Do {
 	case "start":

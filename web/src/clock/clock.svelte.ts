@@ -9,8 +9,8 @@ export type Stretch = { from: number; to: number };
 export type Day = { name: string; state: "out" | "in" | "break" | "done"; work: Stretch[]; break: number; due: number; rest?: number; before?: { day: string; work: Stretch[]; break: number; forgot: boolean }; hours?: number };
 export type Press = "look" | "pick" | "start" | "break" | "stop" | "rest" | "end" | "hours";
 type Page = { name: string; company: string; now: string; zone: string; key: string; people: Face[] };
-type Kept = { id: string; person: string; do: Press; at: number; sealed: string };
-type Misfit = { person: string; do: Press; at: number; why: string };
+type Kept = { id: string; person: string; at: number; sealed: string };
+type Misfit = { person: string; at: number; why: string };
 
 const token = location.pathname.split("/")[2] ?? "";
 // One tablet may have had another link before: what it kept for that one stays apart.
@@ -93,7 +93,7 @@ class Clock {
     const at = Date.now() + this.#off;
     const plain = JSON.stringify({ i: id, p: person, n: pin, d: press, t: Math.floor(at / 1000), c: more.proof, y: more.day, e: more.to });
     const sealed = await crypto.subtle.encrypt({ name: "RSA-OAEP" }, key, new TextEncoder().encode(plain));
-    return { id, person, do: press, at, sealed: btoa(String.fromCharCode(...new Uint8Array(sealed))) };
+    return { id, person, at, sealed: btoa(String.fromCharCode(...new Uint8Array(sealed))) };
   }
 
   /**
@@ -134,22 +134,27 @@ class Clock {
   };
   async #sendAll(want?: string): Promise<Day | undefined> {
     let day: Day | undefined;
-    while (this.kept[0]) {
-      const k = this.kept[0];
+    const waits = new Set<string>(); // who has to wait after wrong PINs holds nobody else up
+    for (let k; (k = this.kept.find((k) => !waits.has(k.person))); ) {
+      const { id, person, at } = k, done = () => this.#keep(this.kept.filter((k) => k.id !== id));
       try {
-        const d = this.#know(k.person, await this.#call<Day>("press", { sealed: k.sealed }));
-        if (k.id === want) day = d;
+        const d = this.#know(person, await this.#call<Day>("press", { sealed: k.sealed }));
+        if (id === want) day = d;
+        done();
       } catch (e) {
         const f = e as Fault;
-        // No network, or the person has to wait after wrong PINs: it stays for later.
-        if (f.code === "away" || (f.status === 429 && k.id !== want)) return day;
-        this.#keep(this.kept.slice(1));
-        if (k.id === want) throw f;
-        this.misfits = [...this.misfits.filter((m) => m.at > Date.now() - 3 * 864e5), { person: k.person, do: k.do, at: k.at, why: f.message + " " + f.next }];
+        if (f.code === "away") return day; // it stays for later
+        if (f.status === 429 && id !== want) {
+          if (f.code !== "wait") return day;
+          waits.add(person);
+          continue;
+        }
+        done();
+        if (id === want) throw f;
+        const why = f.code === "wrong" ? t("Die PIN war falsch. Sag deiner Leitung, wie der Tag war. Sie trägt ihn ein.", "The PIN was wrong. Tell your lead how the day was. They enter it.") : f.detail + " " + f.next;
+        this.misfits = [...this.misfits.filter((m) => m.at > Date.now() - 3 * 864e5), { person, at, why }];
         keep("misfits", this.misfits);
-        continue;
       }
-      this.#keep(this.kept.slice(1));
     }
     return day;
   }

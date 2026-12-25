@@ -63,7 +63,8 @@
 <style>
   :global(html),
   :global(body) {
-    height: 100%;
+    min-height: 100%;
+    background: var(--bg-page);
     overscroll-behavior: none;
     touch-action: manipulation;
     user-select: none;
@@ -71,7 +72,6 @@
     -webkit-tap-highlight-color: transparent;
   }
   :global(body) {
-    background: var(--bg-page);
     color: var(--ink);
     font-size: 18px;
   }

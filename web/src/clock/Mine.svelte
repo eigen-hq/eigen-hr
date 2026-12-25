@@ -153,7 +153,7 @@
     <section class="day">
       {#if fault}<p class="fault" role="alert"><b>{fault.what}</b> {fault.next}</p>{/if}
       {#if misfit}
-        <h1>{t(`Ein Druck von ${dayName(iso(new Date(misfit.at)))}, ${clock.time(misfit.at)} Uhr, kam nicht an.`, `A press from ${dayName(iso(new Date(misfit.at)))}, ${clock.time(misfit.at)}, did not get through.`)}</h1>
+        <h1>{t(`Dein Druck von ${dayName(iso(new Date(misfit.at)))}, ${clock.time(misfit.at)} Uhr, zählt nicht.`, `Your press from ${dayName(iso(new Date(misfit.at)))}, ${clock.time(misfit.at)}, does not count.`)}</h1>
         <p class="says">{misfit.why}</p>
         <div class="big"><button class="go" onclick={() => clock.seen(who.id)}>{t("Verstanden", "Understood")}</button></div>
       {:else if ended}
