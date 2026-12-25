@@ -4,7 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 test.describe.configure({ mode: "parallel", timeout: 240_000 });
-const pages = ["/", "/time", "/time?account=1", "/plan", "/leave", "/team", "/people", "/people?view=tree", "/people?list=1", "/people?new=1", "/me", "/proofs", "/proofs?list=1", "/proofs?new=1", "/proofs?add=firstaid", "/read", "/jobs", "/payroll", "/payroll/raise", "/settings", "/join"];
+const pages = ["/", "/time", "/time?account=1", "/plan", "/leave", "/team", "/people", "/people?view=tree", "/people?list=1", "/people?new=1", "/me", "/proofs", "/proofs?list=1", "/proofs?new=1", "/proofs?add=firstaid", "/read", "/accidents", "/jobs", "/payroll", "/payroll/raise", "/settings", "/join"];
 
 for (const tone of ["dark", "light"] as const)
   for (const width of [1440, 390])
@@ -25,7 +25,8 @@ for (const tone of ["dark", "light"] as const)
       const month = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 15).toISOString().slice(0, 7), { slips } = await ask("getPayslips", { month });
       const { confirmations } = await ask("listConfirmations", { person: people.find((p: { name: string }) => p.name === "Sofia Marino").id });
       const { papers } = await ask("getPerson", { person: people.find((p: { name: string }) => p.name === "Tom Brandt").id });
-      const mine = [`/payroll/${month}`, `/payslips/${slips[0].id}`, `/confirmations/${confirmations[0].id}`, `/papers/${papers.find((p: { kind: string }) => p.kind === "certificate").id}`];
+      const { accidents } = await ask("listAccidents", { all: true });
+      const mine = [`/accidents/${accidents[0].id}`, `/payroll/${month}`, `/payslips/${slips[0].id}`, `/confirmations/${confirmations[0].id}`, `/papers/${papers.find((p: { kind: string }) => p.kind === "certificate").id}`];
       for (const path of [...pages, `/settings?clock=${clock.id}`, wall, `/people/${mia.id}`, `/jobs/${job.id}`, `/applicants/${applicants[0].id}`, `/join/${job.slug}`, ...mine]) {
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
