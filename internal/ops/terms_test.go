@@ -2,6 +2,7 @@ package ops
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -136,6 +137,61 @@ func TestNoWholeNumberForAnAssistant(t *testing.T) {
 				t.Errorf("%s gives an assistant the whole %s: %.200s", o.Name, x.name, b)
 			}
 		}
+	}
+}
+
+// A yes is for what the card said. Once the address on it is another one, a new card has its place, an undo included,
+// and with no address left there is nothing to say yes to.
+func TestACardNamesWhereItGoes(t *testing.T) {
+	z := newHouse(t).withJob()
+	z.post(t)
+	ai, ben := z.Assistant("hanna"), z.id["ben"]
+	titles := func() string {
+		l := []string{}
+		for _, c := range z.cards() {
+			l = append(l, c.Title)
+		}
+		slices.Sort(l)
+		return strings.Join(l, " | ")
+	}
+	z.hanna.Must("namePayroll", m{"mail": "pay@office.test"}, nil)
+	ai.Must("handOverMonth", m{"month": "2026-02"}, nil)
+	ai.Must("tellPayroll", m{"person": ben}, nil)
+	old := z.cards()
+	z.hanna.Must("namePayroll", m{"mail": "new@office.test"}, nil)
+	if got := titles(); got != "Hand over the month February 2026 to new@office.test | Write to the payroll office about Ben Berg, at new@office.test" || !strings.Contains(z.cards()[0].Why, "it was pay@office.test") {
+		t.Errorf("the cards say %s", got)
+	}
+	for _, c := range old {
+		if n, b := z.hanna.Call("acceptProposal", m{"id": c.ID}); n != 409 || no(b).Code != "newer" || !strings.Contains(string(b), "new@office.test") {
+			t.Errorf("a yes to the old address: %d %s", n, b)
+		}
+	}
+	z.hanna.Must("undo", m{"act": z.last("namePayroll")}, nil)
+	if got := titles(); got != "Hand over the month February 2026 to pay@office.test | Write to the payroll office about Ben Berg, at pay@office.test" {
+		t.Errorf("after an undo they say %s", got)
+	}
+	z.hanna.Must("namePayroll", m{"mail": ""}, nil)
+	ai.Must("handOverMonth", m{"month": "2026-02"}, nil)
+	if got := titles(); got != "Close the month February 2026" {
+		t.Errorf("with nobody to send it to: %s", got)
+	}
+	z.hanna.Must("namePayroll", m{"mail": "pay@office.test"}, nil)
+	if got := titles(); got != "" || len(z.sent("pay@office.test"))+len(z.sent("new@office.test")) != 0 {
+		t.Errorf("a yes to closing it would mail all pay now: %s", got)
+	}
+
+	nora := z.hire("Nora New", "nora@home.test")
+	ai.Must("openAccount", m{"person": nora}, nil)
+	var d hr.Paper
+	z.hanna.Must("keepRules", m{"company": "Firm", "street": "Main 1", "town": "10115 Berlin"}, nil)
+	z.hanna.Must("changePerson", m{"id": nora, "street": "Way 1", "town": "10115 Berlin", "title": "Baker"}, nil)
+	z.hanna.Must("draftContract", m{"person": nora}, &d)
+	ai.Must("sendPaper", m{"id": d.ID}, nil)
+	ai.Must("mailApplicant", m{"id": z.applicant, "subject": "Hello", "words": "Come by."}, nil)
+	z.hanna.Must("changePerson", m{"id": nora, "ownMail": "nora@new.test"}, nil)
+	if got := titles(); strings.Contains(got, "nora@home.test") || strings.Count(got, "nora@new.test") != 2 {
+		t.Errorf("Nora has another address, the cards say %s", got)
 	}
 }
 

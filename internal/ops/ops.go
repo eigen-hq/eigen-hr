@@ -279,10 +279,7 @@ func (h *HR) people() {
 				return changed{}, needsYes("payTo", t("Auf dieses Konto geht danach das Gehalt.", "From then on the pay goes to this account."))
 			}
 			p, err := h.change(d, in.Change)
-			if err != nil || in.OwnMail == nil {
-				return changed{p, d.Said()}, err
-			}
-			return changed{p, d.Said()}, h.k.Desk.Drop(d.Ctx, ref("person", p.ID), "openAccount") // that card named another address
+			return changed{p, d.Said()}, err
 		})
 	type account struct {
 		Person string `json:"person,omitempty" jsonschema:"their id; left out: the person asking"`
