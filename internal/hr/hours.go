@@ -231,7 +231,7 @@ func (d *Do) advise(p Person, a *HoursAccount) error {
 			pay = max(old, min(over, max(30, round30(over-a.Limit/2))))
 		}
 		month, err := d.payMonth()
-		a.Advice = &HoursAdvice{Kind: "pay", Month: month, Minutes: pay, Why: also(why, Text{"In den nächsten zehn Wochen kann das Team nicht auf freie Tage verzichten.", "The team cannot spare anyone in the next ten weeks."})}
+		a.Advice = &HoursAdvice{Kind: "pay", Month: month, Minutes: pay, Why: also(why, Text{"In den nächsten Wochen kann das Team niemanden entbehren.", "The team cannot spare anyone in the next weeks."})}
 		return err
 	case a.Balance < -a.Limit:
 		// Half an hour a day is what a day can take without breaking a rule.
@@ -289,18 +289,31 @@ func (a HoursAccount) old(today civil.Date) int {
 }
 
 // spare finds two working days beside free ones, two weeks to ten weeks
-// ahead, on which the team can do without the person.
+// ahead, on which the team can do without the person: enough others are there,
+// and where it works by a plan, no shift of theirs stays empty. A plan reaches
+// less far, and what lies behind it nobody can promise.
 func (d *Do) spare(p Person, c calendar, s Settings) (*civil.Span, int, error) {
 	today := d.today()
 	taken, err := list(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND state IN ('yes', 'asked') AND (last = '' OR last >= ?)`, p.ID, today)
 	if err != nil {
 		return nil, 0, err
 	}
-	for first := range (civil.Span{From: today.Add(15), To: today.Add(70)}).Each {
+	r, err := d.staffed(p)
+	if err != nil {
+		return nil, 0, err
+	}
+	till := today.Add(70)
+	if r != nil {
+		till = today.Monday().Add(7*planWeeks - 2)
+	}
+	for first := range (civil.Span{From: today.Add(15), To: till}).Each {
 		x := civil.Span{From: first, To: first.Add(1)}
 		n := c.due(x.From) + c.due(x.To)
 		if c.due(x.From) == 0 || c.due(x.To) == 0 || c.due(x.From.Add(-1)) > 0 && c.due(x.To.Add(1)) > 0 ||
 			slices.ContainsFunc(taken, func(a Absence) bool { _, ok := a.span(today).Cut(x); return ok }) {
+			continue
+		}
+		if _, ok := r.empty(p, x); ok {
 			continue
 		}
 		snag, err := d.crowded(p, c, s, Ask{Person: p.ID, Kind: "comp", First: x.From, Last: x.To})

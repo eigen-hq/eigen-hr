@@ -41,7 +41,7 @@ type Absence struct {
 
 // Snag is something that keeps a leave from being agreed on by itself.
 type Snag struct {
-	Code string  `json:"code"` // few-days, unsure, team, soon, ask
+	Code string  `json:"code"` // few-days, unsure, team, plan, soon, ask
 	Left float64 `json:"left,omitempty"`
 	// Who else is away then, by name.
 	Who []string   `json:"who,omitempty"`
@@ -330,6 +330,7 @@ type Ask struct {
 
 	again Absence // looks at this request once more, as if it were not there
 	along string  // a kind of absence that may already be there and goes on
+	crew  *crew   // the plan of their team, once it is read
 }
 
 // Look says what would become of a wish without asking for it: what it
@@ -398,6 +399,11 @@ func (d *Do) LookAtLeave(k Ask) (Look, error) {
 	p, c, err := d.check(k)
 	if err != nil {
 		return Look{}, err
+	}
+	if k.Kind == "comp" {
+		if k.crew, err = d.staffed(p); err != nil {
+			return Look{}, err
+		}
 	}
 	l, err := d.look(p, c, k)
 	if err != nil || len(l.Snags) == 0 {
@@ -478,6 +484,16 @@ func (d *Do) look(p Person, c calendar, k Ask) (Look, error) {
 	}
 	if snag != nil {
 		out.Snags = append(out.Snags, *snag)
+	} else if k.Kind == "comp" && !k.Half {
+		// Time off for extra hours is there to lie where it leaves no hole.
+		if k.crew == nil {
+			if k.crew, err = d.staffed(p); err != nil {
+				return out, err
+			}
+		}
+		if day, ok := k.crew.empty(p, span); ok {
+			out.Snags = append(out.Snags, Snag{Code: "plan", Day: day})
+		}
 	}
 	// Two weeks off need two weeks' warning, a day off two days'.
 	if ahead := k.First.Sub(d.today()); ahead < max(2, min(span.Days(), 14)) && k.Kind != "education" {

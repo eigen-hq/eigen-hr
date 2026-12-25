@@ -3,6 +3,7 @@ package hr
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -253,7 +254,7 @@ func (r *crew) stand(s Shift) []CoverPerson {
 			n.Can = expects && !slices.ContainsFunc(k.Hits, func(h shiftplan.Hit) bool { return h.Reason != shiftplan.OverTime })
 		}
 		if n.Can {
-			is, due := clock(r.put.Planned(p.ID, s.Day.Monday())+x.Minutes(r.jobs[p.ID].MinorOn(s.Day))), clock(r.due(p, s.Day.Monday()))
+			is, due := clock(r.put.Planned(p.ID, s.Day.Monday())+x.Minutes(r.jobs[p.ID].MinorOn(s.Day))), clock(r.wants(p, s.Day.Monday()))
 			n.Says = Text{"Kann. Es wären dann " + is + " in der Woche, vereinbart sind " + due + ".", "Can. That would make " + is + " in the week, " + due + " are agreed."}
 		} else {
 			i := slices.IndexFunc(k.Hits, func(h shiftplan.Hit) bool { return h.Reason != shiftplan.OverTime || h.Firm })
@@ -351,6 +352,56 @@ func (r *crew) gap(s Shift) (Text, bool) {
 		return Text{"Zu dieser Zeit kann niemand. " + other[0] + " könnte " + at.DE + ".", "Nobody can at this time. " + other[0] + " could " + at.EN + "."}, true
 	}
 	return Text{strings.TrimSpace(why.DE), strings.TrimSpace(why.EN)}, false
+}
+
+// staffed is the crew of somebody whose team has a plan, or nil.
+func (d *Do) staffed(p Person) (*crew, error) {
+	if p.Team == "" {
+		return nil, nil
+	}
+	if _, ok, err := one(d, text, `SELECT team FROM needs WHERE team = ?1 UNION SELECT team FROM plans WHERE team = ?1`, p.Team); err != nil || !ok {
+		return nil, err
+	}
+	return d.crew(p.Team)
+}
+
+// empty is the first day a shift stays empty when somebody takes days off for
+// their extra hours: nobody else can come, or only beyond their own hours. A
+// week that is out stays as it is, so each shift needs somebody; the others are
+// written once more without them. Weeks nobody planned yet say nothing.
+func (r *crew) empty(p Person, span civil.Span) (civil.Date, bool) {
+	if r == nil {
+		return civil.Date{}, false
+	}
+	open := func(r *crew, day civil.Date) (n int) {
+		for _, s := range r.week(day.Monday()) {
+			if s.Day == day && s.Person == "" && !s.Extra {
+				n++
+			}
+		}
+		return n
+	}
+	for mon := span.From.Monday(); !mon.After(span.To); mon = mon.Add(7) {
+		if _, out := r.out[mon]; out {
+			for _, s := range r.week(mon) {
+				if s.Person == p.ID && span.Has(s.Day) && !s.Extra && r.step(s) == nil &&
+					!slices.ContainsFunc(r.stand(s), func(c CoverPerson) bool { return c.Can && !c.over }) {
+					return s.Day, true
+				}
+			}
+			continue
+		}
+		then := *r
+		then.away, then.drafts = maps.Clone(r.away), map[civil.Date][]Shift{}
+		then.away[p.ID] = append(slices.Clone(r.away[p.ID]), Absence{Person: p.ID, Kind: "comp", First: span.From, Last: span.To})
+		then.write(mon)
+		for i := range 7 {
+			if day := mon.Add(i); open(&then, day) > open(r, day) {
+				return day, true
+			}
+		}
+	}
+	return civil.Date{}, false
 }
 
 // many picks the word for one or for several.

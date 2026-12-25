@@ -32,6 +32,9 @@ func (s Snag) words() Text {
 		return Text{join(s.Who[:n]) + " und " + s.Who[n] + " sind dann auch weg.", join(s.Who[:n]) + " and " + s.Who[n] + " are away then too."}
 	case s.Code == "team":
 		return Text{"Dann sind schon viele aus dem Team weg.", "Many of the team are away then already."}
+	case s.Code == "plan":
+		at := dayText(s.Day)
+		return Text{"Am " + at.DE + " bliebe eine Schicht leer: Niemand sonst hat da Zeit und noch Stunden frei.", "A shift on " + at.EN + " would stay empty: nobody else is free then and has hours left."}
 	case s.Code == "soon":
 		return Text{"Das ist sehr kurzfristig.", "That is at very short notice."}
 	}

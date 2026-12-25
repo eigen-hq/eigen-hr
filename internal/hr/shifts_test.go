@@ -418,6 +418,50 @@ func TestEnoughAreThere(t *testing.T) {
 	}
 }
 
+// Days off for extra hours lie where no shift stays empty, by the plan that is
+// out and by the one in the making, and no Saturday makes up for them.
+func TestTimeInLieuLeavesNoHole(t *testing.T) {
+	o := newOffice(t)
+	lena, tom := o.as("lena"), o.as("tom")
+	must(0, o.as("rita").KeepBalance(Balance{Person: o.id["tom"], Overtime: ptr(50.0)}))(t)
+	off := civil.Span{From: day("2027-01-28"), To: day("2027-01-29")}
+	need := func(n int) {
+		l := must(lena.Need(""))(t).Needs
+		if len(l) == 0 {
+			l = []Need{{From: 240, To: 750}}
+		}
+		l[0].Week = [7]int{0, n, n, n, n, n, 0}
+		must(lena.KeepNeed("", l))(t)
+	}
+	for _, c := range []struct {
+		need int
+		out  bool
+		want string
+	}{{4, false, "plan"}, {3, false, ""}, {3, true, ""}, {4, true, "plan"}} {
+		if need(c.need); c.out {
+			must(0, lena.exec(`DELETE FROM plans`))(t)
+			must(0, lena.exec(`DELETE FROM shifts`))(t)
+			_, _, err := lena.PublishPlan("", off.From)
+			must(0, err)(t)
+		}
+		l := must(tom.LookAtLeave(Ask{Kind: "comp", First: off.From, Last: off.To}))(t)
+		if got := snags(Absence{Waits: l.Snags}); strings.TrimSpace(got) != c.want {
+			t.Errorf("%d needed, out %v: %+v", c.need, c.out, l.Snags)
+		}
+		if v := must(tom.HoursAccount(""))(t).Advice; v == nil || (v.Kind == "off" && *v.Days == off) != (c.want == "") {
+			t.Errorf("%d needed, out %v: %+v", c.need, c.out, v)
+		}
+	}
+	must(0, lena.exec(`DELETE FROM plans`))(t)
+	must(0, lena.exec(`DELETE FROM shifts`))(t)
+	need(3)
+	must(tom.AskLeave(Ask{Kind: "comp", First: off.From, Last: off.To}))(t)
+	p := must(lena.Plan("", off.From))(t)
+	if x := p.People[slices.IndexFunc(p.People, func(p PlanPerson) bool { return p.ID == o.id["tom"] })]; x.Due != 24*60 || *x.Planned != 24*60 {
+		t.Errorf("the two days are off, and made up for: %d of %d", *x.Planned, x.Due)
+	}
+}
+
 // A shift given away stays one's own until somebody takes it.
 func TestGiveAway(t *testing.T) {
 	o := newOffice(t)

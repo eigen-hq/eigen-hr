@@ -219,7 +219,7 @@ func (d *Do) crew(team string) (r *crew, err error) {
 			r.cannot[id] = append(slices.Clone(r.cannot[id]), r.early()...)
 		}
 	}
-	r.write()
+	r.write(today.Monday().Add(7 * (planWeeks - 1)))
 	return r, nil
 }
 
@@ -335,8 +335,8 @@ func (r *crew) since(mon civil.Date) civil.Date {
 }
 
 // write puts the people and what is out before the planner and has it write
-// the weeks that are not, one after the other.
-func (r *crew) write() {
+// the weeks that are not, one after the other up to one.
+func (r *crew) write(to civil.Date) {
 	today := r.today()
 	this := today.Monday()
 	last := this.Add(7 * planWeeks)
@@ -355,7 +355,7 @@ func (r *crew) write() {
 		have = append(have, r.plan(s))
 		// Who was away has their hours for it.
 		for _, id := range append([]string{s.Person}, s.Was...) {
-			if s.Day.Before(this) {
+			if s.Day.Before(this) && (id == s.Person || !r.inLieu(id, s.Day)) {
 				done[id] += s.minutes(r.jobs[id].MinorOn(s.Day))
 			}
 		}
@@ -382,7 +382,7 @@ func (r *crew) write() {
 			x.Away[day] = !x.Quiet[day] && r.off(p, day, true)
 		}
 		for mon := this.Add(-28); mon.Before(last); mon = mon.Add(7) {
-			x.Due[mon] = r.due(p, mon)
+			x.Due[mon] = r.wants(p, mon)
 			if _, ok := r.told[p.ID+mon.String()]; ok && mon.Before(this) {
 				x.Carry += x.Due[mon]
 			}
@@ -391,7 +391,7 @@ func (r *crew) write() {
 		people = append(people, x)
 	}
 	r.put = shiftplan.New(people, have)
-	for mon := this; mon.Before(last); mon = mon.Add(7) {
+	for mon := this; !mon.After(to); mon = mon.Add(7) {
 		if _, ok := r.out[mon]; !ok {
 			r.draft(mon)
 		}
@@ -408,6 +408,27 @@ func (r *crew) due(p Person, mon civil.Date) (n int) {
 		n += r.owed(p, day)
 	}
 	return n
+}
+
+// wants is what a week may plan for someone: what is due, less the days they
+// take off for their extra hours. The account counts those as due and goes
+// down; a plan that made up for them on other days would undo that.
+func (r *crew) wants(p Person, mon civil.Date) int {
+	n, day := r.due(p, mon), r.since(mon)
+	if t, ok := r.told[p.ID+mon.String()]; ok {
+		day = t.Since
+	}
+	for ; day.Monday() == mon; day = day.Add(1) {
+		if r.inLieu(p.ID, day) {
+			n -= r.owed(p, day)
+		}
+	}
+	return max(0, n)
+}
+
+// inLieu says whether someone is off all day for their extra hours.
+func (r *crew) inLieu(id string, day civil.Date) bool {
+	return slices.ContainsFunc(r.away[id], func(a Absence) bool { return a.Kind == "comp" && !a.Half && a.span(r.today()).Has(day) })
 }
 
 func (r *crew) plan(s Shift) shiftplan.Shift {

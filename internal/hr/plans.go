@@ -194,7 +194,7 @@ func (r *crew) show(t PlanTeam, all []PlanTeam, mon civil.Date) Plan {
 		}
 		if t.Lead {
 			n := planned[x.ID]
-			l.Planned, l.Due, l.Cannot = &n, r.due(x, mon), r.cannot[x.ID]
+			l.Planned, l.Due, l.Cannot = &n, r.wants(x, mon), r.cannot[x.ID]
 			for i := range 7 {
 				if day := mon.Add(i); r.quiet(x, day) && !r.By.HR {
 					l.Due += r.jobs[x.ID].Due(x.state(r.set), day)
@@ -271,7 +271,7 @@ func (r *crew) reason(s Shift) Text {
 	}
 	n := first(p.Name)
 	mon := s.Day.Monday()
-	is, due := r.put.Planned(p.ID, mon), r.due(p, mon)
+	is, due := r.put.Planned(p.ID, mon), r.wants(p, mon)
 	sum := Text{fmt.Sprintf("In dieser Woche sind es %s, vereinbart sind %s.", clock(is), clock(due)), fmt.Sprintf("That makes %s this week, %s are agreed.", clock(is), clock(due))}
 	if _, out := r.out[mon]; is > due && !out && !s.Hand {
 		sum.DE += " Was zu viel ist, gleichen die Wochen danach aus."
