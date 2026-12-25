@@ -331,10 +331,10 @@ func (h *HR) tellParental(d *hr.Do, person string, x hr.ParentalLook) error {
 	de, en := []string{}, []string{}
 	for _, s := range x.Sections {
 		at := d.Stretch(s.From, s.To)
-		de, en = append(de, at.DE+" "+itoaYear(s.To)), append(en, at.EN+" "+itoaYear(s.To))
+		de, en = append(de, at.DE), append(en, at.EN)
 	}
 	when := t(strings.Join(de, " und "), strings.Join(en, " and "))
-	text := t(p.Name+" nimmt Elternzeit, "+when.De+". Zustimmen muss niemand, die Bescheinigung ist fertig.", p.Name+" takes parental leave "+when.En+". Nobody has to agree, the certificate is ready.")
+	text := t(p.Name+" nimmt Elternzeit, "+hr.NoStop(when.De)+". Zustimmen muss niemand, die Bescheinigung ist fertig.", p.Name+" takes parental leave "+when.En+". Nobody has to agree, the certificate is ready.")
 	if len(x.Wishes) > 0 {
 		text.De += "\n\nFür einen Teil davon braucht es euer Ja. Was ich empfehle, steht dabei."
 		text.En += "\n\nPart of it needs your yes. What I recommend is next to it."
@@ -349,8 +349,6 @@ func (h *HR) tellParental(d *hr.Do, person string, x hr.ParentalLook) error {
 		return t(p.Name+" ist "+when.De+" nicht da. Wie ihr die Zeit überbrückt, habe ich dir aufgeschrieben.", p.Name+" is away "+when.En+". I wrote down how to bridge the time.")
 	})
 }
-
-func itoaYear(d civil.Date) string { return d.Time().Format("2006") }
 
 // tellAway says that someone is away, and not why.
 func (h *HR) tellAway(d *hr.Do, a hr.Absence) error {
