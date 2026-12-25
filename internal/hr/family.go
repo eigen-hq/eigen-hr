@@ -286,8 +286,10 @@ type TellChild struct {
 // Told is the child with what follows, and who has to hear of it now.
 type Told struct {
 	Kid
-	News   bool `json:"news"` // it was not known before
-	ToLead bool `json:"-"`
+	News   bool       `json:"news"` // it was not known before
+	Before civil.Date `json:"before,omitzero" jsonschema:"the expected day until now, when this moved it: name both, so that a slip shows"`
+	Says   Text       `json:"says,omitzero" jsonschema:"what moved, from when to when: tell them"`
+	ToLead bool       `json:"-"`
 }
 
 // expected refuses a day no pregnancy ends on.
@@ -322,7 +324,7 @@ func (d *Do) TellChild(t TellChild) (out Told, err error) {
 	if err != nil {
 		return out, err
 	}
-	today, news, knew := d.today(), !ok || !c.Born.IsZero(), c.LeadKnows
+	today, news, knew, was := d.today(), !ok || !c.Born.IsZero(), c.LeadKnows, c
 	if news {
 		if t.Due.IsZero() {
 			return out, bad("due", Text{"Wie schön. Wann ist es ungefähr so weit?", "How lovely. When will it be, roughly?"}, Text{"Aus dem Termin rechne ich alles Weitere aus.", "I work out everything else from that day."}, Text{"Nenn mir den errechneten Termin. Er darf sich später noch ändern.", "Name the expected day. It may still change later."})
@@ -363,11 +365,76 @@ func (d *Do) TellChild(t TellChild) (out Told, err error) {
 			return out, err
 		}
 	}
+	out = Told{Kid: *kid(c), News: news, ToLead: !knew && c.LeadKnows}
+	if !news && c.Role == was.Role {
+		if out.Says, err = d.shifted(p, *kid(was), out.Kid); err != nil {
+			return out, err
+		}
+		if c.Due != was.Due {
+			out.Before = was.Due
+		}
+	}
 	if err := d.follow(p, c); err != nil {
 		return out, err
 	}
 	// The shifts she may not work any more are open, and she keeps their hours.
-	return Told{Kid: *kid(c), News: news, ToLead: !knew && c.LeadKnows}, d.sweep(p.ID, c.Role == "mother" && (news || t.Role != ""))
+	return out, d.sweep(p.ID, c.Role == "mother" && (news || t.Role != ""))
+}
+
+// shifted takes along what hangs on the expected day and says what moved: the parental leave, the drafts of the letters
+// and what the payroll office was told.
+func (d *Do) shifted(p Person, was, now Kid) (says Text, err error) {
+	dates := []string{german(was.Due), german(now.Due)}
+	if now.Due != was.Due {
+		says = Text{"Erwartet ist das Kind jetzt am " + long(now.Due).DE + ", bisher stand hier der " + long(was.Due).DE + ".", "The child is now expected on " + long(now.Due).EN + ", until now it said " + long(was.Due).EN + "."}
+		if err := d.moveParental(was, now); err != nil {
+			return says, err
+		}
+	}
+	if now.Rests != nil && *now.Rests != *was.Rests {
+		a, b := *was.Rests, *now.Rests
+		dates = append(dates, german(a.From), german(b.From), german(a.To), german(b.To))
+		says = also(says, Text{"Der Mutterschutz geht vom " + long(b.From).DE + " bis zum " + long(b.To).DE + ", bisher war es vom " + long(a.From).DE + " bis zum " + long(a.To).DE + ".",
+			"The protection goes from " + long(b.From).EN + " to " + long(b.To).EN + ", until now it was from " + long(a.From).EN + " to " + long(a.To).EN + "."})
+	}
+	if says.DE == "" {
+		return says, nil
+	}
+	if l, err := d.parentalOf(p.ID); err != nil {
+		return says, err
+	} else if i := slices.IndexFunc(l, func(s civil.Span) bool { return s.From == now.ParentalAt }); i >= 0 && now.ParentalAt != was.ParentalAt {
+		says = also(says, Text{"Die Elternzeit rückt mit, auf den " + long(l[i].From).DE + ".", "The parental leave moves along, to " + long(l[i].From).EN + "."})
+	}
+	// What somebody added to a draft stays, only the days change.
+	drafts, err := list(d, scanPaper, `SELECT `+paperCols+` FROM papers WHERE person = ? AND terms IN ('family/authority', 'family/talk') AND state = 'draft'`, p.ID)
+	if err != nil {
+		return says, err
+	}
+	for _, x := range drafts {
+		x.Words = strings.NewReplacer(dates...).Replace(x.Words)
+		if err := d.savePaper(x); err != nil {
+			return says, err
+		}
+	}
+	told, _, err := one(d, count, `SELECT count(*) FROM steps WHERE person = ? AND plan = 'family' AND key = 'payroll' AND done <> ''`, p.ID)
+	if err != nil {
+		return says, err
+	}
+	if told > 0 {
+		if err := d.exec(`UPDATE steps SET done = '', done_by = '' WHERE person = ? AND plan = 'family' AND key = 'payroll'`, p.ID); err != nil {
+			return says, err
+		}
+	}
+	if !d.By.HR { // the letters are the company's business
+		return says, nil
+	}
+	if len(drafts) > 0 {
+		says = also(says, Text{"In den Briefen, die noch nicht raus sind, stehen die neuen Tage.", "The letters that are not out yet have the new days."})
+	}
+	if told > 0 {
+		says = also(says, Text{"Das Lohnbüro kennt noch die alten. Die Mail mit den neuen liegt für dich bereit.", "The payroll office still has the old ones. The mail with the new ones is ready for you."})
+	}
+	return says, nil
 }
 
 // follow puts everything where the child's dates want it: the protection in

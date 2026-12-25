@@ -4535,7 +4535,7 @@ export interface paths {
         put?: never;
         /**
          * Tell of a child
-         * @description Somebody says that they are having a child, or that the expected day changed. Only when they told it by themselves and want it known here; who only asks for dates gets lookAtChild. Never ask whether someone is pregnant. Be glad with them. It needs the expected day and whether they are having it themselves (role mother) or their partner (parent). Who looks after people learns of it, everyone else does not; ask once whether who leads them may know, and leave leadKnows out if they do not say. Answers with rests (when a mother does not work around the birth) and parentalBy (the last day to ask for parental leave from the first possible day on).
+         * @description Somebody says that they are having a child, or that the expected day changed. Only when they told it by themselves and want it known here; who only asks for dates gets lookAtChild. Never ask whether someone is pregnant. Be glad with them. It needs the expected day and whether they are having it themselves (role mother) or their partner (parent). Who looks after people learns of it, everyone else does not; ask once whether who leads them may know, and leave leadKnows out if they do not say. Answers with rests (when a mother does not work around the birth), parentalBy (the last day to ask for parental leave from the first possible day on) and, for a day that changed, says and before.
          */
         post: operations["tellChild"];
         delete?: never;
@@ -7132,6 +7132,10 @@ export interface operations {
                         /** @description a day, such as 2026-12-24; empty: none */
                         safeTo?: string;
                         news: boolean;
+                        /** @description the expected day until now, when this moved it: name both, so that a slip shows */
+                        before?: string;
+                        /** @description what moved, from when to when: tell them */
+                        says?: string;
                     };
                 };
             };
@@ -23320,6 +23324,10 @@ export interface operations {
                         /** @description a day, such as 2026-12-24; empty: none */
                         safeTo?: string;
                         news: boolean;
+                        /** @description the expected day until now, when this moved it: name both, so that a slip shows */
+                        before?: string;
+                        /** @description what moved, from when to when: tell them */
+                        says?: string;
                     };
                 };
             };
