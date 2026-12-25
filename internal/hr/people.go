@@ -274,6 +274,7 @@ type File struct {
 	Missing  []string  `json:"missing"` // what the payroll or a contract still lacks
 	// Ends are the days something about the job ends by itself.
 	Ends []End `json:"ends"`
+	Says Text  `json:"says,omitzero" jsonschema:"after a change: what came with it, and what it leaves to do"`
 }
 
 // End is a day something runs out: a trial period, a fixed term, the job.
@@ -490,7 +491,8 @@ func (d *Do) ChangePerson(c Change) (Person, error) {
 	return p, d.stepDone(p.ID, "facts", d.By.ID, "")
 }
 
-// moveStart moves the first day, and the first terms with it.
+// moveStart moves the first day, and with it the first terms, the trial period and the plan. Who was told the old day
+// already is to be told again.
 func (d *Do) moveStart(p *Person, start civil.Date) error {
 	t, err := d.terms(p.ID)
 	if err != nil {
@@ -499,16 +501,47 @@ func (d *Do) moveStart(p *Person, start civil.Date) error {
 	if len(t) > 1 && !start.Before(t[1].Since) {
 		return bad("start-late", Text{"So spät geht der Beginn nicht.", "The start cannot be that late."}, Text{"Danach gilt schon ein geänderter Vertrag.", "Changed terms hold from an earlier day."}, Text{"Wähle einen früheren Tag.", "Pick an earlier day."})
 	}
-	if len(t) > 0 {
-		if err := d.exec(`UPDATE terms SET since = ? WHERE id = ?`, start, t[0].ID); err != nil {
-			return err
-		}
-	}
 	if p.TimeFrom.IsZero() || p.TimeFrom == p.Start {
 		p.TimeFrom = civil.Max(start, d.today())
 	}
+	was := p.Start
 	p.Start = start
-	return nil
+	if len(t) == 0 {
+		return nil
+	}
+	trial := law.MoveTrial(was, start, t[0].Until, t[0].TrialTo, t[0].Kind == "trainee")
+	if err := d.exec(`UPDATE terms SET since = ?, trial_to = ? WHERE id = ?`, start, trial, t[0].ID); err != nil {
+		return err
+	}
+	if err := d.savePerson(*p); err != nil { // the plan reads it
+		return err
+	}
+	planned, err := d.replan(*p)
+	if err != nil {
+		return err
+	}
+	with := Text{}
+	switch {
+	case trial != t[0].TrialTo && planned:
+		with = Text{" Die Probezeit geht jetzt bis " + long(trial).DE + ", und der Plan bis dahin ist mitgezogen.", " The trial period now runs to " + long(trial).EN + ", and the plan until then has moved along."}
+	case trial != t[0].TrialTo:
+		with = Text{" Die Probezeit geht jetzt bis " + long(trial).DE + ".", " The trial period now runs to " + long(trial).EN + "."}
+	case planned:
+		with = Text{" Der Plan bis dahin ist mitgezogen.", " The plan until then has moved along."}
+	}
+	// The team hears of the new day too, if I told them the old one.
+	if n, err := d.touched(`UPDATE steps SET done = '', done_by = '' WHERE person = ? AND plan = 'in' AND key = 'hello' AND done <> '' AND ? > ?`, p.ID, start, d.today()); err != nil {
+		return err
+	} else if n {
+		if err := d.exec(`UPDATE notes SET key = key || '-' || ? WHERE about = ? AND kind = 'hello'`, d.stamp(), p.ID); err != nil {
+			return err
+		}
+	}
+	d.tell(Text{"Der erste Tag ist jetzt der " + long(start).DE + "." + with.DE, "The first day is now " + long(start).EN + "." + with.EN})
+	if err := d.outdated(*p, t[0].ID); err != nil {
+		return err
+	}
+	return d.tellAgain(p.ID, "in")
 }
 
 func (d *Do) checkLead(id, lead string) error {

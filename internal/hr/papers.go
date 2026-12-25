@@ -154,12 +154,26 @@ func (d *Do) Contract(person string) (Paper, []string, error) {
 	if len(t) == 0 {
 		return Paper{}, nil, fault(409, "no-terms", Text{"Worauf habt ihr euch geeinigt?", "What did you agree on?"}, Text{"Ohne Stunden, Gehalt und Urlaub gibt es keinen Vertrag.", "There is no contract without hours, pay and leave."}, Text{"Trag die Bedingungen ein.", "Enter the terms."}, "setTerms")
 	}
+	c, lacks, err := d.written(p, t, len(t)-1)
+	if err != nil {
+		return Paper{}, nil, err
+	}
+	// One draft per kind: the new one takes the old one's place.
+	if old, ok, err := one(d, scanPaper, `SELECT `+paperCols+` FROM papers WHERE person = ? AND kind = ? AND state = 'draft'`, p.ID, c.Kind); err != nil {
+		return c, lacks, err
+	} else if ok {
+		c.ID, c.Made = old.ID, old.Made
+	}
+	return c, lacks, d.savePaper(c)
+}
+
+// written is the contract, or the change of it, for the terms at i, and what it lacks.
+func (d *Do) written(p Person, t []Terms, i int) (Paper, []string, error) {
 	s, err := d.Settings()
 	if err != nil {
 		return Paper{}, nil, err
 	}
-	now := t[len(t)-1]
-	lacks := []string{}
+	now, lacks := t[i], []string{}
 	need := func(v, what string) {
 		if v == "" {
 			lacks = append(lacks, what)
@@ -182,17 +196,92 @@ func (d *Do) Contract(person string) (Paper, []string, error) {
 	case "intern":
 		c.Title = "Praktikumsvertrag"
 	}
-	if len(t) > 1 {
+	if i > 0 {
 		c.Kind, c.Title = "change", "Änderung des Vertrags ab "+german(now.Since)
 	}
-	c.Words = contract(s, p, now, len(t) > 1)
-	// One draft per kind: the new one takes the old one's place.
-	if old, ok, err := one(d, scanPaper, `SELECT `+paperCols+` FROM papers WHERE person = ? AND kind = ? AND state = 'draft'`, p.ID, c.Kind); err != nil {
-		return c, lacks, err
-	} else if ok {
-		c.ID, c.Made = old.ID, old.Made
+	c.Words = contract(s, p, now, i > 0)
+	return c, lacks, nil
+}
+
+// drafted is an open draft of a contract as it stands and as it would be written today, which is empty once the terms
+// it was for are gone.
+func (d *Do) drafted(id string) (was, now Paper, err error) {
+	was, _, err = one(d, scanPaper, `SELECT `+paperCols+` FROM papers WHERE id = ?`, id)
+	if err != nil {
+		return was, now, err
 	}
-	return c, lacks, d.savePaper(c)
+	p, err := d.person(was.Person)
+	if err != nil {
+		return was, now, err
+	}
+	t, err := d.terms(p.ID)
+	if err != nil {
+		return was, now, err
+	}
+	i := slices.IndexFunc(t, func(t Terms) bool { return t.ID == was.Terms })
+	if i < 0 {
+		return was, now, nil
+	}
+	now, _, err = d.written(p, t, i)
+	now.ID, now.Made = was.ID, was.Made
+	return was, now, err
+}
+
+// Keeping runs a change to what contracts are written from: a first day, an address, the pay. A draft that stands as
+// the app wrote it is written anew then and answered, what somebody changed by hand is theirs.
+func (d *Do) Keeping(change func() error) (anew []string, err error) {
+	all, err := list(d, text, `SELECT id FROM papers WHERE state = 'draft' AND kind IN ('contract', 'change') AND terms <> ''`)
+	if err != nil {
+		return nil, err
+	}
+	before := map[string]string{}
+	for _, id := range all {
+		_, now, err := d.drafted(id)
+		if err != nil {
+			return nil, err
+		}
+		before[id] = now.Words
+	}
+	if err := change(); err != nil {
+		return nil, err
+	}
+	for _, id := range all {
+		was, now, err := d.drafted(id)
+		if err != nil {
+			return anew, err
+		}
+		if now.Words == "" || now.Words == before[id] || now.Kind != was.Kind {
+			continue
+		}
+		if was.Words != before[id] {
+			if d.By.HR {
+				d.tell(Text{"Den Entwurf „" + was.Title + "“ hat jemand von Hand geändert, darin steht noch der alte Stand.", "Somebody changed the draft “" + was.Title + "” by hand, it still says what held before."})
+			}
+			continue
+		}
+		if err := d.savePaper(now); err != nil {
+			return anew, err
+		}
+		anew = append(anew, id)
+	}
+	if len(anew) > 0 && d.By.HR {
+		d.tell(Text{"Den Entwurf des Vertrags habe ich neu geschrieben.", "I wrote the draft of the contract anew."})
+	}
+	return anew, nil
+}
+
+// outdated says it when the contract for terms that change now is with the person already.
+func (d *Do) outdated(p Person, terms string) error {
+	x, ok, err := one(d, scanPaper, `SELECT `+paperCols+` FROM papers WHERE terms = ? AND kind IN ('contract', 'change') AND state IN ('sent', 'agreed') ORDER BY state = 'agreed' DESC, sent DESC LIMIT 1`, terms)
+	if err != nil || !ok {
+		return err
+	}
+	if x.State == "agreed" {
+		d.tell(Text{first(p.Name) + " hat dem Vertrag mit dem alten Stand schon zugestimmt. Schick einen neuen.", first(p.Name) + " has already agreed to the contract with what held before. Send a new one."})
+		return nil
+	}
+	d.tell(Text{"Der Vertrag, der bei " + first(p.Name) + " liegt, nennt noch den alten Stand. Zieh ihn zurück und schick einen neuen.", "The contract " + first(p.Name) + " has still says what held before. Take it back and send a new one."})
+	return nil
 }
 
 func german(d civil.Date) string { return d.Time().Format("02.01.2006") }

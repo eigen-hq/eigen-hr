@@ -58,6 +58,19 @@ type Do struct {
 	Company string
 
 	answer map[string]string // who answers for a lead today, see answers
+	said   []Text
+}
+
+// tell keeps a sentence for whoever asked for a change: what came with it, or what it leaves to do.
+func (d *Do) tell(x Text) { d.said = append(d.said, x) }
+
+// Said is what the changes so far have to tell.
+func (d *Do) Said() Text {
+	out := Text{}
+	for _, x := range d.said {
+		out.DE, out.EN = strings.TrimSpace(out.DE+" "+x.DE), strings.TrimSpace(out.EN+" "+x.EN)
+	}
+	return out
 }
 
 func (d *Do) today() civil.Date {

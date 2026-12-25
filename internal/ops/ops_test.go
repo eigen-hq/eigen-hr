@@ -562,7 +562,8 @@ func TestThePayrollOfficeHearsOfPeople(t *testing.T) {
 		}
 	}
 	if err := Quiet(t.Context(), &HR{k: s.k, Clock: time.Now}, func(d *hr.Do) error {
-		text, _, err := d.PaySheet(nele)
+		x, err := d.PaySheet(nele)
+		text := x.Lines
 		for _, want := range []string{"Nele Friedrich", "38 Stunden die Woche", "2.890,00 Euro im Monat", "unbefristet", "Probeweg 4, 12047 Berlin", "09.05.1998"} {
 			if !strings.Contains(text.DE, want) {
 				t.Errorf("%q is not in %s", want, text.DE)

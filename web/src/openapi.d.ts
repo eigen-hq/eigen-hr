@@ -495,7 +495,7 @@ export interface paths {
         put?: never;
         /**
          * Change a file
-         * @description Corrects someone's file; only what is given changes. Everyone changes their own address, phone, bank account (iban), tax and social security number and health insurance; name, title, team, lead, region, first day, and personnel number only who looks after people. For hours, pay and leave days use setTerms.
+         * @description Corrects someone's file; only what is given changes. Everyone changes their own address, phone, tax and social security number and health insurance; a bank account goes over payTo; name, title, team, lead, region, first day, and personnel number only who looks after people. A new first day takes the trial period, the plan and the draft of the contract along; says names what is left to do. For hours, pay and leave days use setTerms.
          */
         post: operations["changePerson"];
         delete?: never;
@@ -6606,6 +6606,7 @@ export interface operations {
                     /** @description a day, such as 2026-12-24; empty: none */
                     start?: null | string;
                     number?: null | string;
+                    /** @description only on the page; an assistant takes payTo */
                     iban?: null | string;
                     taxId?: null | string;
                     socialNo?: null | string;
@@ -6647,6 +6648,8 @@ export interface operations {
                         timeBefore?: number;
                         active: boolean;
                         aside?: boolean;
+                        /** @description what came with it, and what it leaves to do */
+                        says?: string;
                     };
                 };
             };
@@ -8831,6 +8834,8 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
                         }[];
+                        /** @description after a change: what came with it, and what it leaves to do */
+                        says?: string;
                     };
                 };
             };
@@ -11443,6 +11448,8 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
                         }[];
+                        /** @description after a change: what came with it, and what it leaves to do */
+                        says?: string;
                     };
                 };
             };
@@ -13184,6 +13191,8 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
                         }[];
+                        /** @description after a change: what came with it, and what it leaves to do */
+                        says?: string;
                     };
                 };
             };
@@ -13435,6 +13444,8 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
                         }[];
+                        /** @description after a change: what came with it, and what it leaves to do */
+                        says?: string;
                     };
                 };
             };
@@ -20512,6 +20523,8 @@ export interface operations {
                         noticeSame: boolean;
                         why?: string;
                         reason?: string;
+                        /** @description what came with it, and what it leaves to do */
+                        says?: string;
                     };
                 };
             };

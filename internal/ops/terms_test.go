@@ -102,3 +102,80 @@ func TestNoWholeNumberForAnAssistant(t *testing.T) {
 		}
 	}
 }
+
+// A new first day takes everything along that hangs on it, and the answer says who still has the old one.
+func TestAFirstDayMoves(t *testing.T) {
+	z := newHouse(t)
+	z.post(t)
+	z.hanna.Must("keepRules", m{"company": "Firm", "street": "Main 1", "town": "10115 Berlin", "adviser": "pay@office.test"}, nil)
+	ai := z.Assistant("hanna")
+	var f hr.File
+	z.hanna.Must("hirePerson", m{"name": "Samira Said", "title": "Baker", "start": "2026-04-01", "hours": 38, "days": 5, "pay": 315000, "kind": "fixed", "until": "2027-12-31", "street": "Way 1", "town": "10115 Berlin", "ownMail": "samira@home.test"}, &f)
+	id := f.Person.ID
+	if f.Leave.Says.In("en") == "" || !strings.Contains(inJSON(f.Leave), "9 of 12 months") {
+		t.Errorf("%v days in the first year and not why: %s", f.Leave.Days, inJSON(f.Leave))
+	}
+	if f.Terms[0].TrialTo != date("2026-08-31") {
+		t.Fatalf("the trial runs to %s", f.Terms[0].TrialTo)
+	}
+	z.hanna.Must("setTerms", m{"person": id, "since": "2026-04-01", "trialTo": "2026-06-30"}, nil)
+	var d hr.Paper
+	z.hanna.Must("draftContract", m{"person": id}, &d)
+	z.hanna.Must("tellPayroll", m{"person": id}, nil)
+	if l := z.sent("pay@office.test"); len(l) != 1 || !strings.Contains(l[0].Subject, "Anmeldung: Samira") || !strings.Contains(l[0].Text, "Es fehlt noch: der Geburtstag, die Bankverbindung") {
+		t.Errorf("a fixed term is registered with %+v", l)
+	}
+	ai.Must("sendPaper", m{"id": d.ID}, nil)
+
+	step := func(key string) hr.Step {
+		z.hanna.Must("getPerson", m{"person": id}, &f)
+		for _, s := range f.Steps {
+			if s.Key == key {
+				return s
+			}
+		}
+		return hr.Step{}
+	}
+	var x struct{ Says string }
+	ai.Must("changePerson", m{"id": id, "start": "2026-04-15"}, &x)
+	for _, w := range []string{"now 15 April 2026", "trial period now runs to 14 July 2026", "the plan", "payroll office still knows it the old way", "the contract anew"} {
+		if !strings.Contains(x.Says, w) {
+			t.Errorf("%q is not in %q", w, x.Says)
+		}
+	}
+	if s := step("trial"); s.Due != date("2026-06-14") || f.Terms[0].Since != date("2026-04-15") {
+		t.Errorf("the talk before the end of the trial is on %s", s.Due)
+	}
+	if s := step("payroll"); s.Done != "" || s.Due != date(houseDay) {
+		t.Errorf("the payroll office is not to be told again: %+v", s)
+	}
+	words := func() string { z.hanna.Must("getPaper", m{"id": d.ID}, &d); return d.Words }
+	if w := words(); !strings.Contains(w, "beginnt am 15.04.2026") || !strings.Contains(w, "14.07.2026") || len(z.cards()) != 0 {
+		t.Errorf("the draft keeps the old day, or a yes to it still waits (%d): %.600s", len(z.cards()), w)
+	}
+	z.hanna.Must("tellPayroll", m{"person": id}, nil)
+	if l := z.sent("pay@office.test"); len(l) == 0 || !strings.Contains(l[len(l)-1].Subject, "neuer Stand") || !strings.Contains(l[len(l)-1].Text, "15.04.2026") {
+		t.Errorf("the payroll office reads %+v", l)
+	}
+	// Other hours before the first day do the same. What somebody wrote by hand stays.
+	z.hanna.Must("keepPaper", m{"id": d.ID, "words": words() + "\n\nHAND"}, nil)
+	x.Says = ""
+	ai.Must("setTerms", m{"person": id, "since": "2026-04-15", "hours": 32}, &x)
+	if w := words(); !strings.Contains(w, "HAND") || !strings.Contains(x.Says, "by hand") || step("payroll").Done != "" {
+		t.Errorf("%q, %.200s", x.Says, w)
+	}
+	x.Says = ""
+	ai.Must("changePerson", m{"id": id, "phone": "030 1"}, &x)
+	if x.Says != "" {
+		t.Errorf("a phone number says %q", x.Says)
+	}
+
+	// The same with a last day.
+	ben := z.id["ben"]
+	z.hanna.Must("endJob", m{"person": ben, "last": "2026-04-30"}, nil)
+	z.hanna.Must("tellPayroll", m{"person": ben}, nil)
+	ai.Must("endJob", m{"person": ben, "last": "2026-05-31"}, &x)
+	if !strings.Contains(x.Says, "payroll office") {
+		t.Errorf("the payroll office has the old last day, and the answer says %q", x.Says)
+	}
+}

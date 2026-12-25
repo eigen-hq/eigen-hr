@@ -255,17 +255,21 @@ func (h *HR) people() {
 	type change struct {
 		hr.Change
 	}
+	type changed struct {
+		hr.Person
+		Says hr.Text `json:"says,omitzero" jsonschema:"what came with it, and what it leaves to do"`
+	}
 	add(h, op.Op{Name: "changePerson", Kind: op.Write, Title: t("Akte geändert", "Changed a file"), Does: t("Akte ändern", "Change a file"),
-		About: "Corrects someone's file; only what is given changes. Everyone changes their own address, phone, tax and social security number and health insurance; a bank account goes over payTo; name, title, team, lead, region, first day, and personnel number only who looks after people. For hours, pay and leave days use setTerms."},
-		func(d *hr.Do, in change) (hr.Person, error) {
+		About: "Corrects someone's file; only what is given changes. Everyone changes their own address, phone, tax and social security number and health insurance; a bank account goes over payTo; name, title, team, lead, region, first day, and personnel number only who looks after people. A new first day takes the trial period, the plan and the draft of the contract along; says names what is left to do. For hours, pay and leave days use setTerms."},
+		func(d *hr.Do, in change) (changed, error) {
 			if v := who.From(d.Ctx).Via; in.IBAN != nil && (v == who.Chat || v == who.Assistant || v == who.Auto) {
-				return hr.Person{}, needsYes("payTo", t("Auf dieses Konto geht danach das Gehalt.", "From then on the pay goes to this account."))
+				return changed{}, needsYes("payTo", t("Auf dieses Konto geht danach das Gehalt.", "From then on the pay goes to this account."))
 			}
 			p, err := h.change(d, in.Change)
 			if err != nil || in.OwnMail == nil {
-				return p, err
+				return changed{p, d.Said()}, err
 			}
-			return p, h.k.Desk.Drop(d.Ctx, ref("person", p.ID), "openAccount") // that card named another address
+			return changed{p, d.Said()}, h.k.Desk.Drop(d.Ctx, ref("person", p.ID), "openAccount") // that card named another address
 		})
 	type account struct {
 		Person string `json:"person,omitempty" jsonschema:"their id; left out: the person asking"`
@@ -317,19 +321,24 @@ func (h *HR) people() {
 			h.about(d, in.Person)
 			return d.KeepAside(in.Person, in.Aside)
 		})
+	type terms struct {
+		hr.Terms
+		Says hr.Text `json:"says,omitzero" jsonschema:"what came with it, and what it leaves to do"`
+	}
 	add(h, op.Op{Name: "setTerms", Kind: op.Write, Rare: true, Title: t("Arbeitsbedingungen geändert", "Changed terms of work"), Does: t("Arbeitsbedingungen ändern", "Change terms of work"),
 		About: "Says on what terms someone works from a day on: hours, days, pay, leave, trial, end. What is left out stays as it was. The past keeps its own terms. Afterwards draftContract writes the paper for it."},
-		func(d *hr.Do, in hr.NewTerms) (hr.Terms, error) {
-			x, err := d.SetTerms(in)
+		func(d *hr.Do, in hr.NewTerms) (terms, error) {
+			var x hr.Terms
+			err := h.keeping(d, func() (err error) { x, err = d.SetTerms(in); return err })
 			h.about(d, x.Person)
 			if err != nil {
-				return x, err
+				return terms{Terms: x}, err
 			}
 			l, err := d.Drafts(x.Person)
 			for _, id := range l {
 				err = errors.Join(err, h.k.Desk.Drop(d.Ctx, ref("paper", id), "")) // a yes to sending it was to the terms before
 			}
-			return x, err
+			return terms{x, d.Said()}, err
 		})
 	type raised struct {
 		People []hr.Person `json:"people" jsonschema:"whose pay went up"`
@@ -469,7 +478,7 @@ func (h *HR) people() {
 				s.DATEV.Adviser, s.DATEV.Client, s.DATEV.Hours, s.DATEV.Extra = in.DATEV.Adviser, in.DATEV.Client, in.DATEV.Hours, in.DATEV.Extra
 				s.DATEV.Sunday, s.DATEV.Holiday, s.DATEV.Night = in.DATEV.Sunday, in.DATEV.Holiday, in.DATEV.Night
 			}
-			if _, err := d.KeepSettings(s); err != nil {
+			if err := h.keeping(d, func() error { _, err := d.KeepSettings(s); return err }); err != nil {
 				return hr.Rules{}, err
 			}
 			return d.Rules()

@@ -173,6 +173,8 @@ type LeaveYear struct {
 	// Unsure: they were here before the app was, and nobody has said yet how
 	// much of this year's leave they had taken by then.
 	Unsure bool `json:"unsure,omitempty"`
+	// Says is why it is not the days of the contract: the year is not a whole one in the job.
+	Says Text `json:"says,omitzero"`
 }
 
 // LeaveOf works out the account of a year. What is left of the year before
@@ -186,7 +188,7 @@ func (d *Do) LeaveOf(id string, year int) (LeaveYear, error) {
 	}
 	y, err := d.leaveOf(p, year)
 	if !d.By.HR && p.ID != d.By.ID {
-		y.ByLaw, y.Extra, y.Why = 0, 0, ""
+		y.ByLaw, y.Extra, y.Why, y.Says = 0, 0, "", Text{}
 	}
 	return y, err
 }
@@ -283,8 +285,30 @@ func (d *Do) leaveWithout(p Person, year int, sick civil.Date) (out LeaveYear, e
 			rests = nil
 		}
 	}
-	return LeaveYear{Year: year, Days: y.Days, ByLaw: y.Law, Extra: y.Extra, Carried: y.Carried, Lapsed: y.Lapsed, Lapses: y.Lapses, Going: y.Going, Why: y.Why,
+	return LeaveYear{Says: partly(c.job, year), Year: year, Days: y.Days, ByLaw: y.Law, Extra: y.Extra, Carried: y.Carried, Lapsed: y.Lapsed, Lapses: y.Lapses, Going: y.Going, Why: y.Why,
 		Taken: y.Taken, Planned: y.Planned, Asked: y.Asked, Left: y.Left(), Told: told[year], Unsure: unsure(year)}, nil
+}
+
+// partly explains the days of a year somebody came or goes in: they are fewer than the contract names, and not simply
+// its share, because the law's part comes whole after six months.
+func partly(j law.Job, year int) Text {
+	e, whole := j.Entitled(year), 0.0
+	for _, t := range j.Terms {
+		if t.From.Year() <= year {
+			whole = t.LeaveDays
+		}
+	}
+	if e.Full || e.Days == 0 || e.Extra != 0 || e.Days >= whole {
+		return Text{}
+	}
+	y := itoa(year)
+	x := Text{"Für ein ganzes Jahr sind es " + daysText(whole).DE + ". " + y + " zählt mit " + itoa(e.Months) + " von 12 Monaten, das macht " + decimal(e.Days) + ".",
+		"For a whole year it is " + daysText(whole).EN + ". " + y + " counts with " + itoa(e.Months) + " of 12 months, which makes " + point(e.Days) + "."}
+	if e.Law >= law.LeastLeave(j.Terms[len(j.Terms)-1].Pattern.Days(), -1) {
+		x = Text{"Für ein ganzes Jahr sind es " + daysText(whole).DE + ". Davon gibt es die " + decimal(e.Law) + " Tage des Gesetzes nach sechs Monaten ganz, der Rest zählt für " + y + " mit " + itoa(e.Months) + " von 12 Monaten. Das macht " + decimal(e.Days) + ".",
+			"For a whole year it is " + daysText(whole).EN + ". The " + point(e.Law) + " days of the law come whole after six months, the rest counts for " + y + " with " + itoa(e.Months) + " of 12 months. That makes " + point(e.Days) + "."}
+	}
+	return x
 }
 
 // facts is what decides how long the leave left over from a year stays.

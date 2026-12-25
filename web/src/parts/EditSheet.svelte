@@ -18,8 +18,8 @@
       // Only what changed goes along, so nobody overwrites what someone else changed meanwhile.
       const change = Object.fromEntries(Object.entries(now).filter(([k, x]) => x !== was[k]));
       if (Object.keys(change).length) {
-        await api.changePerson({ id: p.id, ...change });
-        tell(t("Steht in der Akte.", "It is in the file."), { undo: true });
+        const { says } = await api.changePerson({ id: p.id, ...change });
+        tell(says || t("Steht in der Akte.", "It is in the file."), { undo: true });
         ondone();
       }
       onclose();

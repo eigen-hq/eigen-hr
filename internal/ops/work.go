@@ -484,7 +484,7 @@ func (h *HR) tellPayroll(d *hr.Do, id, note string) (told, error) {
 	if err != nil {
 		return told{}, err
 	}
-	lines, lacks, err := d.PaySheet(id)
+	x, err := d.PaySheet(id)
 	if err != nil {
 		return told{}, err
 	}
@@ -495,18 +495,21 @@ func (h *HR) tellPayroll(d *hr.Do, id, note string) (told, error) {
 	if err := h.canMail(d.Ctx); err != nil {
 		return told{}, err
 	}
-	p, _, err := d.Lead(id)
-	if err != nil {
-		return told{}, err
-	}
-	step, subject, text := "in/payroll", t("Anmeldung: ", "New: "), t("Guten Tag,\n\nbitte melden Sie "+p.Name+" an:\n", "Hello,\n\nplease register "+p.Name+":\n")
-	if !p.End.IsZero() {
-		step, subject, text = "out/payroll", t("Abmeldung: ", "Leaving: "), t("Guten Tag,\n\n"+p.Name+" verlässt uns. Bitte melden Sie ab:\n", "Hello,\n\n"+p.Name+" is leaving us. Please sign them off:\n")
+	subject, text := t("Anmeldung: ", "New: "), t("Guten Tag,\n\nbitte melden Sie "+x.Name+" an:\n", "Hello,\n\nplease register "+x.Name+":\n")
+	switch out := x.Step == "out/payroll"; {
+	case out && x.Again:
+		subject, text = t("Abmeldung, neuer Stand: ", "Leaving, changed: "), t("Guten Tag,\n\nder letzte Tag von "+x.Name+" hat sich geändert. Bitte nehmen Sie diese Angaben:\n", "Hello,\n\nthe last day of "+x.Name+" has changed. Please take these details:\n")
+	case out:
+		subject, text = t("Abmeldung: ", "Leaving: "), t("Guten Tag,\n\n"+x.Name+" verlässt uns. Bitte melden Sie ab:\n", "Hello,\n\n"+x.Name+" is leaving us. Please sign them off:\n")
+	case x.Again:
+		subject, text = t("Anmeldung, neuer Stand: ", "New, changed: "), t("Guten Tag,\n\nbei "+x.Name+" hat sich seit unserer Anmeldung etwas geändert. Bitte nehmen Sie diese Angaben:\n", "Hello,\n\nsomething has changed for "+x.Name+" since we asked you to register them. Please take these details:\n")
 	}
 	var b strings.Builder
-	b.WriteString(text.In(s.Lang) + lines.In(s.Lang))
-	if len(lacks) > 0 {
-		b.WriteString(words1(s.Lang, "\n\nEinige Angaben fehlen noch, sie kommen nach.", "\n\nSome details are still missing and will follow."))
+	b.WriteString(text.In(s.Lang) + x.Lines.In(s.Lang))
+	lacks := hr.Missing(x.Lacks)
+	if lacks.DE != "" {
+		b.WriteString(words1(s.Lang, "\n\nEs fehlt noch: "+lacks.DE+". Das kommt nach.", "\n\nStill missing: "+lacks.EN+". It will follow."))
+		mind(d, hr.Text{DE: "Es fehlt noch: " + lacks.DE + ". Die Mail sagt, dass es nachkommt.", EN: "Still missing: " + lacks.EN + ". The mail says that it will follow."})
 	}
 	if note != "" {
 		b.WriteString("\n\n" + note)
@@ -515,10 +518,10 @@ func (h *HR) tellPayroll(d *hr.Do, id, note string) (told, error) {
 	if s.Company != "" {
 		b.WriteString("\n" + s.Company)
 	}
-	if err := h.post(d, "payroll-"+step+"-"+id, mailOut{To: s.Adviser, Subject: subject.In(s.Lang) + p.Name, Text: b.String()}); err != nil {
+	if err := h.post(d, "payroll-"+x.Step+"-"+id, mailOut{To: s.Adviser, Subject: subject.In(s.Lang) + x.Name, Text: b.String()}); err != nil {
 		return told{}, err
 	}
-	return told{To: s.Adviser, Missing: lacks}, d.StepDone(id, step, "")
+	return told{To: s.Adviser, Missing: x.Lacks}, d.StepDone(id, x.Step, "")
 }
 
 func words1(lang, de, en string) string { return t(de, en).In(lang) }
@@ -550,6 +553,16 @@ func (h *HR) payrollText(d *hr.Do, s hr.Settings, m hr.Month, note, back string)
 	return b.String()
 }
 
+// keeping runs a change to what contracts are written from. A yes to sending a draft that was written anew was to other
+// words.
+func (h *HR) keeping(d *hr.Do, change func() error) error {
+	anew, err := d.Keeping(change)
+	for _, id := range anew {
+		err = errors.Join(err, h.k.Desk.Drop(d.Ctx, ref("paper", id), ""))
+	}
+	return err
+}
+
 // change corrects someone's file. When their pay goes to another account from
 // now on, they hear of it: whoever it was, it does not happen unnoticed.
 func (h *HR) change(d *hr.Do, c hr.Change) (hr.Person, error) {
@@ -557,7 +570,8 @@ func (h *HR) change(d *hr.Do, c hr.Change) (hr.Person, error) {
 	if err != nil {
 		return hr.Person{}, err
 	}
-	p, err := d.ChangePerson(c)
+	var p hr.Person
+	err = h.keeping(d, func() (err error) { p, err = d.ChangePerson(c); return err })
 	store.Note(d.Ctx, ref("person", p.ID), p.Name)
 	if err != nil || c.IBAN == nil {
 		return p, err

@@ -413,11 +413,7 @@ func (d *Do) waitSteps() ([]Wait, error) {
 		}
 		w := Wait{ID: s.ID, Kind: "step", Person: p.ID, Name: p.Name, Page: "/people/" + p.ID}
 		done := Act{Op: "tickStep", Label: Text{"Erledigt", "Done"}, In: map[string]any{"id": s.ID}}
-		if t, ok := StepText[s.Plan+"/"+s.Key]; ok {
-			w.Title, w.Why = t.Title, t.Why
-		} else {
-			w.Title = Text{s.Title, s.Title}
-		}
+		w.Title, w.Why = s.words()
 		if s.Who != "person" {
 			w.Title = Text{p.Name + ": " + w.Title.DE, p.Name + ": " + w.Title.EN}
 		}

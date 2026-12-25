@@ -385,10 +385,7 @@ func (r *round) steps() error {
 		default:
 			who = hr
 		}
-		t := Text{s.Title, s.Title}
-		if x, ok := StepText[s.Plan+"/"+s.Key]; ok {
-			t = x.Title
-		}
+		t, _ := s.words()
 		if s.Who != "person" {
 			t = Text{p.Name + ": " + t.DE, p.Name + ": " + t.EN}
 		}

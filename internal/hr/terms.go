@@ -32,16 +32,36 @@ type NewTerms struct {
 // SetTerms says on what terms someone works from a day on. A change is a new
 // entry, so the past keeps its own hours, leave and pay.
 func (d *Do) SetTerms(n NewTerms) (Terms, error) {
-	p, t, _, err := d.newTerms(n)
+	p, t, all, err := d.newTerms(n)
 	if err != nil {
 		return t, err
 	}
 	if err := d.savePerson(p); err != nil {
 		return t, err
 	}
-	return t, d.exec(`INSERT INTO terms (`+termsCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	if err := d.exec(`INSERT INTO terms (`+termsCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (person, since) DO UPDATE SET kind = excluded.kind, until = excluded.until, trial_to = excluded.trial_to, week = excluded.week, leave = excluded.leave, pay = excluded.pay, pay_per = excluded.pay_per, notice = excluded.notice, notice_same = excluded.notice_same, why = excluded.why, reason = excluded.reason`,
-		t.ID, t.Person, t.Since, t.Kind, t.Until, t.TrialTo, asJSON(t.Week), t.Leave, t.Pay, t.PayPer, t.Notice, t.NoticeSame, t.Why, t.Reason)
+		t.ID, t.Person, t.Since, t.Kind, t.Until, t.TrialTo, asJSON(t.Week), t.Leave, t.Pay, t.PayPer, t.Notice, t.NoticeSame, t.Why, t.Reason); err != nil {
+		return t, err
+	}
+	i := slices.IndexFunc(all, func(x Terms) bool { return x.ID == t.ID })
+	if i < 0 {
+		return t, nil
+	}
+	was := all[i]
+	was.Why = t.Why
+	if was == t {
+		return t, nil
+	}
+	if was.TrialTo != t.TrialTo {
+		if _, err := d.replan(p); err != nil {
+			return t, err
+		}
+	}
+	if err := d.outdated(p, t.ID); err != nil || !p.Start.After(d.today()) {
+		return t, err
+	}
+	return t, d.tellAgain(p.ID, "in") // later changes go out with the month
 }
 
 // newTerms works out what new terms would be, with the person as they would stand
@@ -336,6 +356,7 @@ func (d *Do) End(l Leaving) (File, error) {
 	if err != nil {
 		return File{}, err
 	}
+	moved := !p.End.IsZero() && p.End != x.Last
 	p.End = x.Last
 	if err := d.savePerson(p); err != nil {
 		return File{}, err
@@ -343,5 +364,12 @@ func (d *Do) End(l Leaving) (File, error) {
 	if err := d.planOut(p.ID); err != nil {
 		return File{}, err
 	}
-	return d.File(p.ID)
+	if moved {
+		if err := d.tellAgain(p.ID, "out"); err != nil {
+			return File{}, err
+		}
+	}
+	f, err := d.File(p.ID)
+	f.Says = d.Said()
+	return f, err
 }
