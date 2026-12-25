@@ -21,7 +21,7 @@ var tradeText = map[string]Text{
 var proofText = map[string]struct{ Name, Why, Ask Text }{
 	"hygiene": {Text{"Bescheinigung vom Gesundheitsamt", "Certificate from the health office"},
 		Text{"Wer mit offenen Lebensmitteln arbeitet, braucht sie vor dem ersten Tag. Die Kontrolle fragt danach.", "Whoever works with open food needs it before the first day. The inspector asks for it."},
-		Text{"Das ist das Blatt von der Hygiene-Belehrung. Ein Foto reicht. Findest du es nicht, fragt beim Gesundheitsamt nach einer Zweitschrift.", "It is the sheet from the hygiene instruction. A photo is enough. If you cannot find it, ask the health office for a copy."}},
+		Text{"Das ist das Blatt von der Hygiene-Belehrung. Ein Foto reicht. Findest du es nicht, frag beim Gesundheitsamt nach einer Zweitschrift. Hattest du noch nie eine Belehrung, mach sie dort, bevor du das erste Mal mit Lebensmitteln arbeitest. Oft geht das online. An dem Tag darf das Blatt höchstens drei Monate alt sein.", "It is the sheet from the hygiene instruction. A photo is enough. If you cannot find it, ask the health office for a copy. If you never had the instruction, take it there before you work with food for the first time, often online. The sheet may be three months old at most on that day."}},
 	"measles": {Text{"Masernschutz", "Measles protection"},
 		Text{"In Praxen, Kitas und Heimen braucht ihn vor dem ersten Tag, wer nach 1970 geboren ist.", "In practices, nurseries and homes whoever was born after 1970 needs it before the first day."},
 		Text{"Ein Foto aus dem Impfpass oder ein Zettel vom Arzt reicht. Das sieht nur, wer sich um Personal kümmert.", "A photo of the vaccination record or a doctor's note is enough. Only who looks after people sees it."}},

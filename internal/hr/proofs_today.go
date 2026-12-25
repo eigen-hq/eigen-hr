@@ -554,9 +554,25 @@ func (r *round) asking(p Person, n Duty, now bool) error {
 	if page == "" || n.Topic == "right" && n.ID == "" {
 		page = "/"
 	}
-	if p.Sub == "" { // no account yet, so nowhere to upload it
-		w.Why.DE += "\n\nDu hast hier noch kein Konto. Bring es einfach am ersten Tag mit."
-		w.Why.EN += "\n\nYou have no account here yet. Just bring it on your first day."
+	var reads Person
+	if p.Sub == "" { // no account yet, so nowhere to upload it: the photo comes back by mail, in time for the first day
+		hr, err := r.HRPeople()
+		if err != nil {
+			return err
+		}
+		if i := slices.IndexFunc(hr, func(x Person) bool { return x.ID == r.By.ID }); i > 0 {
+			hr[0], hr[i] = hr[i], hr[0]
+		}
+		by := Text{}
+		if p.Start.After(r.day) {
+			by = Text{" vor deinem ersten Tag " + OnDay(p.Start).DE, " before your first day " + OnDay(p.Start).EN}
+		}
+		how := Text{"Zeig es" + by.DE + " der Person, die sich bei euch um Personal kümmert.", "Show it" + by.EN + " to the person who looks after people."}
+		if len(hr) > 0 && hr[0].Reach() != "" {
+			reads = hr[0]
+			how = Text{"Antworte" + by.DE + " mit dem Foto auf diese Mail, " + first(reads.Name) + " bekommt es dann.", "Answer this mail with the photo" + by.EN + ", " + first(reads.Name) + " gets it then."}
+		}
+		w.Why = Text{w.Why.DE + "\n\nDu hast hier noch kein Konto. " + how.DE, w.Why.EN + "\n\nYou have no account here yet. " + how.EN}
 	}
 	subject := w.Title
 	if n.Topic == "right" && n.ID != "" { // a subject line shows on a locked phone
@@ -564,7 +580,7 @@ func (r *round) asking(p Person, n Duty, now bool) error {
 		w.Why = Text{w.Title.DE + ".\n\n" + w.Why.DE, w.Title.EN + ".\n\n" + w.Why.EN}
 	}
 	return r.once(Note{Key: "proof-" + n.Topic + n.ID + "-" + p.ID + "-" + n.Due.String() + "-" + stage, Person: p.ID, About: p.ID, Kind: "proof", Words: Text{"Dich gebeten: " + w.Title.DE, "Asked you: " + w.Title.EN}},
-		&Letter{To: p, Subject: subject, Page: page, Button: Text{"Ansehen", "Have a look"}, Body: Text{"Hallo " + first(p.Name) + ",\n\n" + w.Why.DE, "Hello " + first(p.Name) + ",\n\n" + w.Why.EN}})
+		&Letter{To: p, Answer: reads, Subject: subject, Page: page, Button: Text{"Ansehen", "Have a look"}, Body: Text{"Hallo " + first(p.Name) + ",\n\n" + w.Why.DE, "Hello " + first(p.Name) + ",\n\n" + w.Why.EN}})
 }
 
 // hours reminds somebody on the fifth day of hours that have to be noted by

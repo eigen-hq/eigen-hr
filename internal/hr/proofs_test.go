@@ -385,6 +385,13 @@ func TestReminders(t *testing.T) {
 	if x := must(o.as("rita").Remind("hygiene", o.id["tom"]))(t); len(x.People) != 0 || x.Says.DE != "tom hat heute schon eine Mail bekommen." {
 		t.Errorf("twice on one day: %+v", x)
 	}
+	// Whoever has no account sends the photo back by mail before the first day, not on it, and reads what to do if there
+	// never was a sheet.
+	nele := must(o.as("rita").Hire(Hire{NewTerms: NewTerms{Hours: 40, Days: 5}, Name: "Nele Neu", OwnMail: "nele@home.test", Title: "Bäckerin", Team: "Backstube", Start: day("2027-02-08")}))(t).Person.ID
+	if x := must(o.as("rita").Remind("hygiene", nele))(t); len(x.Letters) != 1 || x.Letters[0].Answer.ID != o.id["rita"] || !strings.Contains(x.Letters[0].Body.DE, "Antworte vor deinem ersten Tag am Montag, 8. Februar mit dem Foto auf diese Mail, rita bekommt es dann.") ||
+		!strings.Contains(x.Letters[0].Body.DE, "frag beim Gesundheitsamt") || !strings.Contains(x.Letters[0].Body.DE, "noch nie eine Belehrung") {
+		t.Errorf("%+v", x)
+	}
 	must(o.as("tom").SaySick(Sick{}))(t)
 	o.on("2027-02-03")
 	if x := must(o.as("rita").Remind("hygiene", ""))(t); slices.Contains(x.People, "tom") || x.Says.DE != "tom ist heute nicht da." {

@@ -81,6 +81,9 @@ func (h *HR) letter(d *hr.Do, key, lang string, l hr.Letter) error {
 		text += "\n\n" + l.Button.In(lang) + ":\n" + h.url(l.Page)
 	}
 	m := mailOut{To: to, Name: l.To.Name, Subject: l.Subject.In(lang), Text: text}
+	if to := l.Answer.Reach(); to != "" {
+		m.As, m.ReplyTo = h.k.Company(d.Ctx), mail.Who{Name: l.Answer.Name, Address: to}
+	}
 	if l.Calendar != nil {
 		m.enclose(l.Calendar)
 	}

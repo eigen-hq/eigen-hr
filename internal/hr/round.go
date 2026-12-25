@@ -35,7 +35,8 @@ type Letter struct {
 	Button  Text
 	// Calendar is an entry that goes along.
 	Calendar []byte
-	Between  bool // two people: nobody else hears of it, not even that it did not get out
+	Answer   Person // who reads what they answer to the mail; nobody: it is not meant to be answered
+	Between  bool   // two people: nobody else hears of it, not even that it did not get out
 }
 
 // Round is the app's own work once a day: it tells people what they need to
