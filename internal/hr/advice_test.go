@@ -36,7 +36,7 @@ func TestAdviceOnTerms(t *testing.T) {
 		{NewTerms{Why: "ein Wort"}, ""},
 	} {
 		x.in.Person, x.in.Since = carla, day("2027-02-01")
-		if got := must(hr.LookAtTerms(x.in, civil.Date{}))(t).Says.DE; got != x.want {
+		if got := must(hr.LookAtTerms(x.in, "", civil.Date{}))(t).Says.DE; got != x.want {
 			t.Errorf("before it holds:\n%s\nwant\n%s", got, x.want)
 		}
 		d := o.as("rita")
@@ -92,7 +92,7 @@ func TestAdviceOnTerms(t *testing.T) {
 		// 724 euros in 2026 and 18 percent more in the second year.
 		"too little for the third year": {NewTerms{Person: learned, Since: day("2026-08-01"), Pay: ptr(int64(80000))}, "trainee-pay", "Auf 876,00 Euro anheben"},
 	} {
-		look := must(hr.LookAtTerms(c.in, civil.Date{}))(t)
+		look := must(hr.LookAtTerms(c.in, "", civil.Date{}))(t)
 		codes := []string{}
 		for _, a := range look.Advice {
 			codes = append(codes, a.Code)
@@ -124,7 +124,7 @@ func TestAdviceOnTerms(t *testing.T) {
 			if fix.Week != nil {
 				in.Week, in.Hours, in.Days = fix.Week, 0, 0
 			}
-			if l := must(hr.LookAtTerms(in, civil.Date{}))(t); len(l.Advice) > 0 {
+			if l := must(hr.LookAtTerms(in, "", civil.Date{}))(t); len(l.Advice) > 0 {
 				t.Errorf("%s: still wrong after the change: %+v", name, l.Advice)
 			}
 		}
@@ -172,9 +172,25 @@ func TestTermsOfTheYoung(t *testing.T) {
 	o := newOffice(t)
 	hr := o.as("rita")
 	// Before there is a file the same can be asked for somebody new.
-	if x := must(hr.LookAtTerms(NewTerms{Kind: "trainee", Hours: 40, Days: 5, Since: day("2027-08-01"), Until: day("2030-07-31"), Pay: ptr(int64(50000))}, day("2010-05-01")))(t); x.Terms.TrialTo != day("2027-11-30") ||
+	if x := must(hr.LookAtTerms(NewTerms{Kind: "trainee", Hours: 40, Days: 5, Since: day("2027-08-01"), Until: day("2030-07-31"), Pay: ptr(int64(50000))}, "", day("2010-05-01")))(t); x.Terms.TrialTo != day("2027-11-30") ||
 		x.Terms.Leave < 22.5 || len(x.Advice) != 1 || x.Advice[0].Do.Op != "hirePerson" || x.Advice[0].Do.In["person"] != nil {
 		t.Errorf("terms for somebody new: %+v", x)
+	}
+	// What is easily overlooked is said before and with the hiring: August 1, 2027 is a Sunday.
+	young := NewTerms{Kind: "trainee", Hours: 40, Days: 5, Since: day("2027-08-01")}
+	want := "Für den Vertrag fehlt noch: das Gehalt und das Ende der Ausbildung. ali arbeitet schon hier. Ist es derselbe Mensch, ändere dort den Vertrag, statt neu einzustellen. " +
+		"Ali ist dann noch keine 18: Die Eltern unterschreiben den Vertrag mit, auf Papier. Vor dem ersten Tag muss die Bescheinigung über die erste Untersuchung beim Arzt da sein. " +
+		"Erlaubt sind höchstens acht Stunden am Tag und 40 in der Woche, an fünf Tagen. Die meisten Ausbildungen dauern drei Jahre, das wäre bis zum 31. Juli 2030. " +
+		"Im ersten Jahr sind mindestens 764 Euro im Monat nötig. Der 1. August 2027 ist ein Sonntag. Der Vertrag kann da beginnen, zum ersten Mal da ist Ali wohl am Montag, 2. August."
+	if x := must(hr.LookAtTerms(young, "Ali", day("2010-05-01")))(t); x.Says.DE != want {
+		t.Errorf("before the hiring:\n%s\nwant\n%s", x.Says.DE, want)
+	}
+	if f := must(hr.Hire(Hire{NewTerms: young, Name: "Ali", Start: young.Since, Born: day("2010-05-01")}))(t); !strings.Contains(f.Says.DE, "Für den Vertrag fehlt noch: die Stelle, die Anschrift, das Gehalt und das Ende der Ausbildung. ") || !strings.HasSuffix(f.Says.DE, want[strings.Index(want, "ali arbeitet"):]) {
+		t.Errorf("with the hiring: %+v", f.Says)
+	}
+	// Somebody grown up on a plain Monday: nothing to say.
+	if x := must(hr.LookAtTerms(NewTerms{Hours: 40, Days: 5, Since: day("2027-02-01"), Pay: ptr(int64(300000))}, "Nora Neu", civil.Date{}))(t); x.Says.DE != "" {
+		t.Errorf("nothing to look out for: %s", x.Says.DE)
 	}
 	_, err := hr.SetTerms(NewTerms{Hours: 30})
 	refused(t, err, "whom")

@@ -5,7 +5,7 @@
   import { data, Doing, first, go, t, talk, tell } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
-  import { api, type Applicant, type Mate } from "../api.ts";
+  import { api, type Applicant, type Mate, type TermsLook } from "../api.ts";
   import { add, contracts, iso, week, weekLetters } from "../words.ts";
   import { cents, decimal } from "./number.ts";
   let { whom, applicant, title: role = "", team: of = "", lead: by = "", people, more = 0, said = "", onnext, onclose }: { /** Has an account but no file yet. */ whom?: Mate; applicant?: Applicant; title?: string; team?: string; lead?: string; people: Mate[]; /** How many come after this one, when it goes one after the other. */ more?: number; /** What happened with the one before. */ said?: string; onnext?: (id: string, said: string) => void; onclose: () => void } = $props();
@@ -16,13 +16,23 @@
   /** They were here before this year began, so some of the leave may be gone. */
   const before = $derived(!!start && start < iso(new Date()));
   const teams = $derived([...new Set(people.map((p) => p.team).filter(Boolean))]);
+  const terms = $derived.by(() => {
+    const w = Number(hours.replace(",", ".")) || (rules.value?.settings.weekly ?? 2400) / 60, each = Math.round((w * 60) / days.length);
+    return { kind, until: kind === "open" ? undefined : until || undefined, week: [0, 1, 2, 3, 4, 5, 6].map((d) => (days.includes(d) ? each : 0)), pay: cents(pay), payPer: per, leave: Number(leave.replace(",", ".")) || undefined };
+  });
+  /** What to look out for, while one still types: they work here already, nobody works on the first day. */
+  let seen = $state.raw<TermsLook>(), n = 0;
+  $effect(() => {
+    const q = { ...terms, name: name.trim() || undefined, since: start }, mine = ++n;
+    if (whom || !start || !days.length || (kind === "fixed" && !until)) return void (seen = undefined);
+    const wait = setTimeout(() => api.lookAtTerms(q).then((v) => mine === n && (seen = v), () => mine === n && (seen = undefined)), 250);
+    return () => clearTimeout(wait);
+  });
   const doing = new Doing();
   const save = () =>
     doing.do(async () => {
       const who = whom; // by the time it is saved the next one may stand here
-      const h = Number((hours || "").replace(",", ".")) || undefined, w = h ?? (rules.value?.settings.weekly ?? 2400) / 60;
-      const each = Math.round((w * 60) / days.length);
-      const body = { name: name.trim(), start, title: title.trim(), team: team.trim(), lead, kind, until: kind === "fixed" ? until || undefined : undefined, week: [0, 1, 2, 3, 4, 5, 6].map((d) => (days.includes(d) ? each : 0)), pay: cents(pay), payPer: per, leave: Number(leave.replace(",", ".")) || undefined, ownMail: mail.trim() || undefined };
+      const body = { ...terms, name: name.trim(), start, title: title.trim(), team: team.trim(), lead, ownMail: mail.trim() || undefined };
       const f = who ? await api.hirePerson({ ...body, person: who.id, left: before ? decimal(left) : undefined }) : applicant ? await api.hireApplicant({ ...body, id: applicant.id }) : await api.hirePerson({ ...body, left: before ? decimal(left) : undefined });
       if (onnext) return onnext(f.person.id, t(`Die Akte von ${first(f.person.name)} steht.`, `${first(f.person.name)}'s file is set.`));
       tell(who ? t(`Die Akte von ${first(f.person.name)} steht.`, `${first(f.person.name)}'s file is set.`) : t(`${first(f.person.name)} ist dabei. Was bis zum ersten Tag zu tun ist, steht in der Akte.`, `${first(f.person.name)} is in. What to do until the first day stands in the file.`), { undo: true });
@@ -55,7 +65,7 @@
       <label class="field"><span>{t("Team", "Team")}</span><input bind:value={team} list="teams" /></label>
       <label class="field"><span>{t("Leitung", "Lead")}</span><select bind:value={lead}><option value="">{t("Niemand", "Nobody")}</option>{#each people as p (p.id)}<option value={p.id}>{p.name}</option>{/each}</select></label>
       <label class="field"><span>{t("Vertrag", "Contract")}</span><select bind:value={kind}>{#each Object.entries(contracts) as [k, w] (k)}<option value={k}>{t(w.de, w.en)}</option>{/each}</select></label>
-      {#if kind === "fixed"}<label class="field"><span>{t("Befristet bis", "Until")}</span><input type="date" bind:value={until} min={start} required /></label>{/if}
+      {#if kind !== "open"}<label class="field"><span>{t("Endet am", "Ends on")}</span><input type="date" bind:value={until} min={start} required={kind === "fixed"} /></label>{/if}
     </div>
     <datalist id="teams">{#each teams as x (x)}<option value={x}></option>{/each}</datalist>
     <div class="field"><span>{t("Arbeitstage", "Working days")}</span>
@@ -69,6 +79,7 @@
       {#if before && !applicant}<label class="field"><span>{t("Resturlaub heute, in Tagen", "Leave left today, in days")}</span><input inputmode="decimal" bind:value={left} placeholder={t("falls bekannt", "if you know it")} /></label>{/if}
     </div>
     {#if !whom}<label class="field"><span>{t("Private Mailadresse, für alles vor dem ersten Tag", "Private mail address, for everything before the first day")}</span><input type="email" bind:value={mail} /></label>{/if}
+    <div aria-live="polite">{#if seen?.says}<p class="says small">{seen.says}</p>{/if}</div>
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </form>
   {#snippet foot()}

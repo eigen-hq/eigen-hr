@@ -344,7 +344,8 @@ func (d *Do) Hire(h Hire) (File, error) {
 		return File{}, err
 	}
 	h.NewTerms.Person, h.Since = p.ID, h.Start
-	if _, err := d.SetTerms(h.NewTerms); err != nil {
+	t, err := d.SetTerms(h.NewTerms)
+	if err != nil {
 		return File{}, err
 	}
 	if p.Start.After(d.today().Add(-1)) {
@@ -352,7 +353,16 @@ func (d *Do) Hire(h Hire) (File, error) {
 			return File{}, err
 		}
 	}
-	return d.File(p.ID)
+	f, err := d.File(p.ID)
+	if err != nil {
+		return f, err
+	}
+	if f.Stage != "coming" { // else it stands there already
+		f.Says = lacking(f.Missing)
+	}
+	more, err := d.heed(p, t)
+	f.Says = also(f.Says, more)
+	return f, err
 }
 
 // Leaving is an end of a job.

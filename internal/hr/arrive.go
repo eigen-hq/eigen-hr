@@ -1,6 +1,13 @@
 package hr
 
-import "slices"
+import (
+	"cmp"
+	"slices"
+
+	"github.com/eigen-hq/eigen-hr/internal/civil"
+	"github.com/eigen-hq/eigen-hr/internal/law"
+	"github.com/eigen-hq/eigen-hr/internal/roster"
+)
 
 // What a lead has to know when somebody comes, and who takes a team over when
 // its lead goes.
@@ -77,11 +84,88 @@ func (d *Do) arrival(f *File) error {
 		out = also(out, Text{"Bei anderen überfällig: " + listed(late).DE + ".", "Late with others: " + listed(late).EN + "."})
 	}
 	f.Says = out
+	if d.By.HR {
+		f.Says = also(f.Says, lacking(f.Missing))
+	}
 	why, _, err := d.missed(p)
 	if why.DE != "" {
 		f.Away = &why
 	}
 	return err
+}
+
+// lacking names what a contract cannot go out without.
+func lacking(l []string) Text {
+	l = slices.DeleteFunc(slices.Clone(l), func(x string) bool { return !slices.Contains([]string{"title", "address", "pay", "until"}, x) })
+	if len(l) == 0 {
+		return Text{}
+	}
+	m := Missing(l)
+	return Text{"Für den Vertrag fehlt noch: " + m.DE + ".", "The contract still lacks: " + m.EN + "."}
+}
+
+// heed is what is easily overlooked about somebody who is to start: that the name works here already, what holds under
+// 18, what an apprenticeship needs from the beginning, and a first day on which nobody works.
+func (d *Do) heed(p Person, t Terms) (says Text, err error) {
+	name := cmp.Or(first(p.Name), "die neue Person")
+	nameEN := cmp.Or(first(p.Name), "the new person")
+	if p.Name != "" {
+		people, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE id <> ? AND start <> ''`, p.ID)
+		if err != nil {
+			return says, err
+		}
+		if i := slices.IndexFunc(people, func(x Person) bool {
+			return roster.Fold(x.Name) == roster.Fold(p.Name) && x.Stage(d.today()) != "left"
+		}); i >= 0 {
+			x := people[i].Name
+			if people[i].Title != "" {
+				x += " (" + people[i].Title + ")"
+			}
+			says = Text{x + " arbeitet schon hier. Ist es derselbe Mensch, ändere dort den Vertrag, statt neu einzustellen.", x + " works here already. If it is the same person, change the terms there instead of hiring anew."}
+		}
+	}
+	if young(p, t) {
+		// The parents agree and sign (sections 107 and 108 BGB, 11 (2) BBiG), a doctor sees them first (section 32
+		// JArbSchG), and the hours are fewer (sections 8 and 15 JArbSchG).
+		says = also(says, Text{upper(name) + " ist dann noch keine 18: Die Eltern unterschreiben den Vertrag mit, auf Papier.", upper(nameEN) + " is not 18 by then: the parents sign the contract too, on paper."})
+		if !slices.Contains(light, t.Kind) {
+			says = also(says, Text{"Vor dem ersten Tag muss die Bescheinigung über die erste Untersuchung beim Arzt da sein.", "The certificate of the first examination by a doctor has to be there before the first day."})
+		}
+		says = also(says, Text{"Erlaubt sind höchstens acht Stunden am Tag und 40 in der Woche, an fünf Tagen.", "Eight hours a day and 40 a week on five days are the most."})
+	}
+	if t.Kind == "trainee" { // both belong into the contract from the first day on (section 11 (1) BBiG)
+		if t.Until.IsZero() {
+			end := long(t.Since.AddMonths(36).Add(-1))
+			says = also(says, Text{"Die meisten Ausbildungen dauern drei Jahre, das wäre bis zum " + end.DE + ".", "Most apprenticeships take three years, which would be until " + end.EN + "."})
+		}
+		if t.Pay == 0 {
+			least := roundMoney(law.LeastTrainee(t.Since, t.Since))
+			says = also(says, Text{"Im ersten Jahr sind mindestens " + least.DE + " im Monat nötig.", "The first year takes at least " + least.EN + " a month."})
+		}
+	}
+	s, err := d.Settings()
+	if err != nil {
+		return says, err
+	}
+	if at := firstWork(p.Start, t, p.state(s)); at != p.Start {
+		what := Text{"ein " + daysDE[p.Start.Weekday()], "a " + p.Start.Weekday().String()}
+		if civil.Holiday(p.state(s), p.Start) != "" {
+			what = Text{"ein Feiertag", "a public holiday"}
+		}
+		says = also(says, Text{"Der " + long(p.Start).DE + " ist " + what.DE + ". Der Vertrag kann da beginnen, zum ersten Mal da ist " + name + " wohl " + OnDay(at).DE + ".",
+			long(p.Start).EN + " is " + what.EN + ". The contract can begin then, " + nameEN + " will probably come for the first time " + OnDay(at).EN + "."})
+	}
+	return says, nil
+}
+
+// firstWork is the first day of a job that is no holiday and has hours by the contract.
+func firstWork(start civil.Date, t Terms, state civil.State) civil.Date {
+	for at := start; at.Before(start.Add(14)); at = at.Add(1) {
+		if t.Week.On(at) > 0 && civil.Holiday(state, at) == "" {
+			return at
+		}
+	}
+	return start
 }
 
 func listed(l []Text) (out Text) {
@@ -111,6 +195,19 @@ func (d *Do) missed(p Person) (why Text, page string, err error) {
 	for at := day; r != nil && begin.ID == "" && at.Monday() == p.Start.Monday(); at = at.Add(1) {
 		if s, ok := r.on(p.ID, at); ok {
 			day, begin = at, s
+		}
+	}
+	if begin.ID == "" { // no shift yet: a job can begin on a Sunday, the work does not
+		t, err := d.terms(p.ID)
+		if err != nil {
+			return why, "", err
+		}
+		set, err := d.Settings()
+		if err != nil {
+			return why, "", err
+		}
+		if len(t) > 0 {
+			day = firstWork(p.Start, t[0], p.state(set))
 		}
 	}
 	reason, way := Text{}, Text{"Bitte jemanden aus dem Team, " + first(p.Name) + " in Empfang zu nehmen.", "Ask somebody of the team to welcome " + first(p.Name) + "."}
@@ -151,7 +248,11 @@ func (d *Do) missed(p Person) (why Text, page string, err error) {
 	at := Text{"Am ersten Tag", "On the first day"}
 	if day != p.Start {
 		on := OnDay(day)
-		at = Text{"Die erste Schicht ist " + on.DE + ". An dem Tag", "The first shift is " + on.EN + ". On that day"}
+		what := Text{"Die erste Schicht", "The first shift"}
+		if begin.ID == "" {
+			what = Text{"Der erste Arbeitstag", "The first day of work"}
+		}
+		at = Text{what.DE + " ist " + on.DE + ". An dem Tag", what.EN + " is " + on.EN + ". On that day"}
 	}
 	if lead.ID != d.By.ID {
 		return Text{at.DE + " ist " + lead.Name + " nicht da.", at.EN + " " + lead.Name + " is not there."}, page, nil

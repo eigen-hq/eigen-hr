@@ -994,6 +994,7 @@ func (d *Do) HireApplicant(id string, h Hire) (File, error) {
 	if err != nil {
 		return f, err
 	}
+	says := f.Says
 	if err := d.endMeet(&a); err != nil {
 		return f, err
 	}
@@ -1006,7 +1007,9 @@ func (d *Do) HireApplicant(id string, h Hire) (File, error) {
 			return f, err
 		}
 	}
-	return d.File(f.Person.ID)
+	f, err = d.File(f.Person.ID)
+	f.Says = says
+	return f, err
 }
 
 // PublicJob is what anyone may read.

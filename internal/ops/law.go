@@ -17,11 +17,12 @@ import (
 func (h *HR) law() {
 	type look struct {
 		newTerms
+		Name string     `json:"name,omitempty" jsonschema:"for somebody new: their name, to see whether they work here already"`
 		Born civil.Date `json:"born,omitzero" jsonschema:"for somebody new under 18: their birthday"`
 	}
 	add(h, op.Op{Name: "lookAtTerms", Kind: op.Read, Rare: true, Title: t("Bedingungen prüfen", "Check terms of work"),
 		About: "Answers what new terms of work would be before anyone agrees on them: what changes about pay, hours and leave and whether it takes their yes, the trial period and the leave that follow, the least the law lets them earn, and what does not hold like this (a fixed term that is too long, extended too often or after an earlier job here, a trial period too long for it, a Minijob over its limit, an apprentice who earns too little), each with the one change that mends it. Changes nothing. Use it before setTerms, and without a person before hirePerson."},
-		func(d *hr.Do, in look) (hr.TermsLook, error) { return d.LookAtTerms(in.terms(), in.Born) })
+		func(d *hr.Do, in look) (hr.TermsLook, error) { return d.LookAtTerms(in.terms(), in.Name, in.Born) })
 	add(h, op.Op{Name: "keepSevereDisability", Kind: op.Write, Rare: true, Title: t("Schwerbehinderung eingetragen", "Entered a severe disability"), Does: t("Schwerbehinderung eintragen", "Enter a severe disability"),
 		About: "Notes since when somebody has a severe disability (a degree of 50 or more), and to when their card holds: the law then gives them a week more leave. Only they and who looks after people know it. Never ask anyone about it; only enter it when they brought it up. Answers their leave account."},
 		func(d *hr.Do, in hr.Severe) (hr.LeaveYear, error) { return d.KeepSevere(in) })

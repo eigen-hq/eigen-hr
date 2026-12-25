@@ -2175,7 +2175,7 @@ export interface paths {
         put?: never;
         /**
          * Hire
-         * @description Takes someone new in: their file, their terms, the plan for the first day (contract, account, computer, payroll). A name and the first day are enough to begin; ask for hours and pay if they are not said. For an applicant use hireApplicant, for a whole list readStaffList.
+         * @description Takes someone new in: their file, their terms, the plan for the first day (contract, account, computer, payroll). A name and the first day are enough to begin; ask for hours and pay if they are not said. says is what is missing for the contract and what to look out for: tell them. For an applicant use hireApplicant, for a whole list readStaffList.
          */
         post: operations["hirePerson"];
         delete?: never;
@@ -18319,6 +18319,8 @@ export interface operations {
                     reason?: null | string;
                     /** @description gross pay with its currency, 3.200 €, or in whole cents, 320000 */
                     pay?: null | number | string;
+                    /** @description for somebody new: their name, to see whether they work here already */
+                    name?: string;
                     /** @description for somebody new under 18: their birthday */
                     born?: string;
                 };
@@ -18354,7 +18356,7 @@ export interface operations {
                         };
                         /** @description the least the law lets them earn on these terms, in cents for the hour or the month */
                         leastPay?: number;
-                        /** @description what changes about pay, hours and leave, and whether it takes their yes. Say it before anything is entered */
+                        /** @description what changes about pay, hours and leave, and whether it takes their yes; for somebody new what is missing and what to look out for. Say it before anything is entered */
                         says?: string;
                         advice: {
                             code: string;
