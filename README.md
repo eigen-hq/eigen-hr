@@ -33,6 +33,9 @@ The name is a working title. In the code it is only `hr`.
   and turns nobody down: that is yours.
 - **Coming and going.** From the contract to the account, the first day, the reference and the last
   payroll, each step on time.
+- **Ready when someone checks.** Say what the company does, and it knows which proofs, briefings and
+  texts belong to it. It reads the days off a photo, asks each person in time, and one press makes the
+  list to show.
 - **The law in time.** Who falls below the next minimum wage, whose leave is about to lapse, which
   contract ends: it says so weeks before, and does it on a yes.
 - **The month for the payroll office.** Hours, leave and sick days, checked, as a table or as a file

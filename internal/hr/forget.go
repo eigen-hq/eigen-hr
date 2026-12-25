@@ -139,6 +139,9 @@ func (d *Do) Due() (Gone, error) {
 	if err != nil {
 		return g, err
 	}
+	if err := d.goneProofs(&g); err != nil {
+		return g, err
+	}
 	files := 0
 	for _, p := range left {
 		if !law.FileTo(p.End).Before(today) {
@@ -168,7 +171,12 @@ func (d *Do) Due() (Gone, error) {
 			return g, err
 		}
 		g.Files = append(g.Files, papers...)
-		n, tables := 0, []string{"days", "bookings", "told", "papers", "steps", "severe", "children", "wishes", "corrections", "later", "cannot", "planned", "shifts", "confirmations", "questions"}
+		shown, err := list(d, text, `SELECT file FROM proofs WHERE person = ? AND file <> ''`, p.ID)
+		if err != nil {
+			return g, err
+		}
+		g.Files = append(g.Files, shown...)
+		n, tables := 0, []string{"days", "bookings", "told", "papers", "steps", "severe", "children", "wishes", "corrections", "later", "cannot", "planned", "shifts", "confirmations", "questions", "proofs", "confirms", "things"}
 		last := law.PayTo(p.End).Before(today)
 		if last {
 			tables = append(tables, "payfacts", "terms", "absences", "extras")

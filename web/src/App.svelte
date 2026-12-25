@@ -19,6 +19,8 @@
   import People from "./pages/People.svelte";
   import Person from "./pages/Person.svelte";
   import Plan from "./pages/Plan.svelte";
+  import Proofs from "./pages/Proofs.svelte";
+  import Read from "./pages/Read.svelte";
   import Settings from "./pages/Settings.svelte";
   import Team from "./pages/Team.svelte";
   import Time from "./pages/Time.svelte";
@@ -26,7 +28,7 @@
 
   things((ref) => {
     const [kind, id] = ref.split("/");
-    return { person: `/people/${id}`, paper: `/papers/${id}`, job: `/jobs/${id}`, applicant: `/applicants/${id}`, month: `/payroll/${id}`, payslip: `/payslips/${id}`, confirmation: `/confirmations/${id}`, project: "/time", leave: "/leave" }[kind ?? ""];
+    return { person: `/people/${id}`, paper: `/papers/${id}`, job: `/jobs/${id}`, applicant: `/applicants/${id}`, month: `/payroll/${id}`, payslip: `/payslips/${id}`, confirmation: `/confirmations/${id}`, briefing: `/read/${id}`, project: "/time", leave: "/leave" }[kind ?? ""];
   });
   const plain = { card: Plain };
   cards({
@@ -70,6 +72,10 @@
     raisePay: { ...plain, yes: { de: "Anheben", en: "Raise it" }, did: { de: "Angehoben. Die Briefe liegen bereit.", en: "Raised. The letters are ready." } },
     handOutRaises: { ...plain, yes: { de: "Austeilen", en: "Hand out" }, did: { de: "Verteilt.", en: "Handed out." } },
     askPayrollOffice: { ...plain, yes: { de: "Fragen", en: "Ask" }, did: { de: "Ist unterwegs.", en: "On its way." } },
+    giveBriefing: { card: Shown, yes: { de: "Zum Lesen geben", en: "Give it to them" }, did: { de: "Liegt bei allen bereit.", en: "It is there for them." } },
+    keepTrade: { card: Shown, yes: { de: "Ja, kümmere dich darum", en: "Yes, look after it" }, did: { de: "Eingerichtet. Wer etwas braucht, bekommt Bescheid.", en: "Set up. Whoever needs something is told." } },
+    remindAbout: { ...plain, yes: { de: "Erinnern", en: "Remind them" }, did: { de: "Die Mails sind unterwegs.", en: "The mails are on their way." } },
+    confirmBriefing: { card: Shown, yes: { de: "Gelesen und verstanden", en: "Read and understood" }, did: { de: "Danke.", en: "Thank you." } },
     deleteApplicant: { ...plain, yes: { de: "Für immer löschen", en: "Delete for good" } },
   });
 
@@ -99,16 +105,16 @@
   ];
   const on = (a: Area) => {
     const p = "/" + (parts[0] ?? "");
-    const home: Record<string, string> = { "/": "/", "/time": "/time", "/plan": "/time", "/leave": "/leave", "/team": "/leave", "/people": "/people", "/me": "/people", "/papers": "/people", "/payslips": "/people", "/confirmations": "/people", "/jobs": "/jobs", "/applicants": "/jobs", "/payroll": "/payroll" };
+    const home: Record<string, string> = { "/": "/", "/time": "/time", "/plan": "/time", "/leave": "/leave", "/team": "/leave", "/people": "/people", "/me": "/people", "/proofs": "/people", "/read": "/people", "/papers": "/people", "/payslips": "/people", "/confirmations": "/people", "/jobs": "/jobs", "/applicants": "/jobs", "/payroll": "/payroll" };
     return home[p] === a.href;
   };
-  const tabs = $derived(
+  const tabs = $derived((me: Me) =>
     parts[0] === "leave" || parts[0] === "team"
       ? [{ href: "/leave", label: t("Mein Urlaub", "My time off") }, { href: "/team", label: t("Wer ist da", "Who is here") }]
-      : (parts[0] === "people" && !parts[1]) || parts[0] === "me"
-        ? [{ href: "/people", label: t("Alle", "Everyone") }, { href: "/me", label: t("Meine Akte", "My file") }]
+      : (parts[0] === "people" && !parts[1]) || parts[0] === "me" || parts[0] === "proofs"
+        ? [{ href: "/people", label: t("Alle", "Everyone") }, ...(me.more.proofs || parts[0] === "proofs" ? [{ href: "/proofs", label: t("Nachweise", "Proofs") }] : []), { href: "/me", label: t("Meine Akte", "My file") }]
         : parts[0] === "time" || parts[0] === "plan"
-          ? [{ href: "/time", label: t("Meine Zeit", "My time") }, { href: "/plan", label: t("Plan", "Plan") }]
+          ? me.more.plan ? [{ href: "/time", label: t("Meine Zeit", "My time") }, { href: "/plan", label: t("Plan", "Plan") }] : []
           : [],
   );
   const ideas = (me: Me) =>
@@ -116,7 +122,7 @@
       ? [t("Wer hat nächste Woche Urlaub?", "Who is off next week?"), t("Nele fängt am 4. Januar an, ist alles bereit?", "Nele starts on 4 January, is everything ready?"), t("Schreib eine Stelle für den Laden aus", "Write a job ad for the shop"), t("Was fehlt noch für den Lohn?", "What is still missing for the payroll?")]
       : [t("Ich bin krank", "I am ill"), t("Ich möchte Anfang Februar eine Woche frei", "I would like a week off in early February"), t("Gestern war ich bis 17 Uhr da", "Yesterday I was here until 5 pm"), t("Wie viel Urlaub habe ich noch?", "How much leave do I have left?"), t("Ich brauche eine Bescheinigung für meinen Vermieter", "I need a confirmation for my landlord")];
 
-  const today = data(() => api.getToday({}), ["people", "absences", "days", "papers", "steps", "applicants", "jobs", "months", "payslips", "confirmations", "questions", "settings", "terms", "proposal", "notes", "corrections", "extras", "later", "shifts", "plans", "needs"]);
+  const today = data(() => api.getToday({}), ["people", "absences", "days", "papers", "steps", "applicants", "jobs", "months", "payslips", "confirmations", "questions", "settings", "terms", "proposal", "notes", "corrections", "extras", "later", "shifts", "plans", "needs", "proofs", "briefings", "briefing_texts", "confirms", "things"]);
   const made = data(async () => (await call<{ proposals: Proposal[] }>("listProposals", { state: "open" })).proposals.filter((p) => !p.talk), ["proposal"]);
   // An answer that is drafted already stands as its own card, not twice.
   const waits = $derived((today.value?.waits ?? []).filter((w) => !made.value?.some((p) => p.ref === "applicant/" + w.id.replace(/^wrote-/, ""))));
@@ -124,7 +130,7 @@
 
 <Start>
   {#snippet children(me)}
-    <Frame title="HR" {me} areas={areas(me, waits.length + (made.value?.length ?? 0))} tabs={parts[0] === "time" && !me.more.plan ? [] : tabs} {on} {find} ideas={ideas(me)}>
+    <Frame title="HR" {me} areas={areas(me, waits.length + (made.value?.length ?? 0))} tabs={tabs(me)} {on} {find} ideas={ideas(me)}>
       {#key parts.slice(0, 2).join("/")}
         {#if !parts.length}<Today {me} {today} {made} {waits} />
         {:else if parts[0] === "time"}<Time {me} person={at.query.get("person") ?? undefined} />
@@ -134,6 +140,8 @@
         {:else if parts[0] === "me"}<Person {me} id={me.more.id} view={parts[1]} />
         {:else if parts[0] === "people" && parts[1]}<Person {me} id={parts[1] === "me" ? me.more.id : parts[1]} view={parts[2]} />
         {:else if parts[0] === "people"}<People {me} />
+        {:else if parts[0] === "proofs"}<Proofs {me} />
+        {:else if parts[0] === "read"}<Read id={parts[1]} />
         {:else if parts[0] === "papers" && parts[1]}<Paper {me} id={parts[1]} />
         {:else if parts[0] === "payslips" && parts[1]}<Payslip {me} id={parts[1]} />
         {:else if parts[0] === "confirmations" && parts[1]}<Confirmation {me} id={parts[1]} />

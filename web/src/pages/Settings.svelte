@@ -11,6 +11,7 @@
   import Special from "../parts/Special.svelte";
   import Clocks from "../parts/Clocks.svelte";
   import SwapRule from "../parts/SwapRule.svelte";
+  import TradeCard from "../parts/TradeCard.svelte";
   import { dayName, longDay, regions } from "../words.ts";
   import House from "../parts/House.svelte";
   let { me }: { me: Me } = $props();
@@ -58,6 +59,7 @@
           {#if s.region === "BY"}{@const w = t("Am 15. August ist bei euch Feiertag", "August 15 is a public holiday where you are")}<div class="sw-row"><div><b>{w}</b><small>{t("Mariä Himmelfahrt ist in den meisten bayerischen Gemeinden frei, aber nicht in allen.", "Assumption Day is off in most Bavarian towns, but not in all.")}</small></div><button class="sw" role="switch" aria-checked={s.assumption} aria-label={w} disabled={doing.now} onclick={() => keep({ assumption: !s!.assumption })}></button></div>{/if}
         </div>
       </section>
+      {#if me.more.hr}<TradeCard />{/if}
       <section class="card" id="who">
         <h2 class="ct"><Icon name="team" />{t("Wer kümmert sich um das Personal?", "Who looks after people?")}</h2>
         <p class="says small">{t("Diese Menschen sehen alle Akten, auch Gehälter. Solange hier niemand steht, sind es die Admins der Plattform.", "They see every file, pay included. While nobody stands here, the platform's admins do it.")}</p>

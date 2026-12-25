@@ -13,8 +13,10 @@ import (
 
 func span(from, to string) civil.Span { return civil.Span{From: day(from), To: day(to)} }
 
-func (o *office) on(s string) {
+// on moves the clock to a morning.
+func (o *office) on(s string) *office {
 	o.at = day(s).Time().Add(10 * time.Hour)
+	return o
 }
 
 // away are someone's days off as whoever asks reads them.

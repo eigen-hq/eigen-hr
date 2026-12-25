@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/jsonschema-go/jsonschema"
@@ -41,6 +42,8 @@ type HR struct {
 	met   sync.Map   // who has an entry for sure
 	links sync.Map   // when someone was last sent a new link
 	reads sync.Mutex // one at a time empties the mailboxes
+	// linked counts the mailboxes connected here, see collect.
+	linked atomic.Int64
 }
 
 // looking lets a reading operation read and nothing else.
@@ -189,6 +192,7 @@ func (h *HR) Setup(k *app.Kit) error {
 	h.raises()
 	h.confirmations()
 	h.archives()
+	h.proofs()
 	h.work()
 	return nil
 }

@@ -384,8 +384,9 @@ func (h *HR) tellPaper(d *hr.Do, x hr.Paper) error {
 		Body:    hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\nda ist ein Dokument für dich: " + x.Title + ". Du kannst es hier lesen und behalten.", EN: "Hello " + hr.First(p.Name) + ",\n\nthere is a paper for you: " + x.Title + ". You can read and keep it here."}}
 	switch {
 	case (x.Kind == "contract" || x.Kind == "change") && x.OnPaper:
-		l.Body = hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\nhier ist dein Vertrag zum Lesen: " + x.Title + ". Weil er befristet ist, gilt er nur mit eurer beider Unterschrift auf Papier, und zwar vor dem ersten Arbeitstag. Lies ihn in Ruhe, unterschrieben wird bei uns.",
-			EN: "Hello " + hr.First(p.Name) + ",\n\nhere is your contract to read: " + x.Title + ". As it has an end, it only holds with both signatures on paper, before the first day of work. Read it in peace, it is signed at our place."}
+		why := d.HandWhy(x, true)
+		l.Body = hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\nhier ist dein Vertrag zum Lesen: " + x.Title + ". " + why.DE + " Lies ihn in Ruhe, unterschrieben wird bei uns.",
+			EN: "Hello " + hr.First(p.Name) + ",\n\nhere is your contract to read: " + x.Title + ". " + why.EN + " Read it in peace, it is signed at our place."}
 	case x.Kind == "contract" || x.Kind == "change":
 		l.Body = hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\nwir freuen uns auf dich. Hier ist dein Vertrag: " + x.Title + ". Lies ihn in Ruhe durch. Wenn alles passt, sagst du dort mit einem Klick Ja. Stimmt etwas nicht, antworte einfach.",
 			EN: "Hello " + hr.First(p.Name) + ",\n\nwe are looking forward to you. Here is your contract: " + x.Title + ". Read it in peace. If all is well, say yes there with one click. If something is wrong, just answer."}
@@ -630,6 +631,7 @@ var (
 		"keepStandIn", "keepSevereDisability", "answerClosing", "tellChild", "childBorn", "childLost", "takeParentalLeave", "moveReturn", "sickChild", "careForRelative", "askHours", "takeWishBack", "decideWish", "agreeDays", "putOff",
 		"keepNeed", "moveShift", "addShift", "dropShift", "rewritePlan", "passShift", "offerShift", "decideShift", "keepTimes",
 		"askForConfirmation", "closeConfirmation", "askHR", "readAnswer",
+		"keepProof", "dropProof", "giveBriefing", "endBriefing", "holdBriefing", "confirmBriefing", "askAboutBriefing", "answerBriefing", "handOutThings", "confirmThings", "takeThingsBack", "seenLine",
 		"keepProject", "markTimeBilled", "keepJob", "openJob", "closeJob", "readApplicant", "addApplicant", "moveApplicant", "noteApplicant", "changeApplicant", "declineProposal", "postponeProposal"}
 	admins = []string{"keepRules", "nameHR", "namePayroll", "connectJobMail"}
 )

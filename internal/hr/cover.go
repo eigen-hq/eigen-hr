@@ -24,8 +24,9 @@ func scanAsk(r scanner) (a ask, err error) { return a, r.Scan(&a.shift, &a.perso
 
 // sweep lets the plan follow who is there: the shifts of somebody away are
 // open, and come back to them when they are there after all and nobody has
-// taken them. The hours of a shift missed that way stay theirs.
-func (d *Do) sweep(person string) error {
+// taken them. The hours of a shift missed that way stay theirs. expects says
+// that a mother just told: from then on a Sunday is only hers if she takes it.
+func (d *Do) sweep(person string, expects bool) error {
 	rows, err := list(d, scanShift, `SELECT `+shiftCols+` FROM shifts WHERE (person = ?1 OR was LIKE '%"' || ?1 || '"%') AND day >= ?2 AND `+isOut, person, d.today())
 	if err != nil || len(rows) == 0 {
 		return err
@@ -45,10 +46,17 @@ func (d *Do) sweep(person string) error {
 	}
 	early := ok && c.Role == "mother" && c.Born.IsZero()
 	l := law.Limits{Day: 1440, End: 2 * 1440}.BeforeBirth(false)
+	set, err := d.Settings()
+	if err != nil {
+		return err
+	}
 	for _, s := range rows {
 		off, last := r.off(p, s.Day, false), len(s.Was)-1
 		if early && (s.minutes(false) > l.Day || s.From < l.Begin || s.To > l.End) {
 			off = true // not before a birth, and the hours stay theirs (section 18 MuSchG)
+		}
+		if early && (expects || s.Person == "") && (s.Day.Weekday() == time.Sunday || civil.Holiday(p.state(set), s.Day) != "") {
+			off = true // only if she wants to, and that she says by taking it (section 6 (1) MuSchG)
 		}
 		switch {
 		case s.Person == person && off:
@@ -89,7 +97,7 @@ func (r *round) shifts() error {
 	l, err := list(r.Do, text, `SELECT person FROM absences WHERE state = 'yes' AND last = '' UNION SELECT id FROM people WHERE end >= ?`, r.day)
 	for _, id := range l {
 		if err == nil {
-			err = r.sweep(id)
+			err = r.sweep(id, false)
 		}
 	}
 	return err
@@ -358,7 +366,8 @@ func (d *Do) TakeShift(id string) (Shift, []Letter, error) {
 		return s, nil, fault(409, "settled", Text{"Die Schicht ist schon vergeben.", "The shift is taken already."}, Text{"Jemand war schneller.", "Somebody was faster."}, Text{"Danke, dass du geholfen hättest. Du musst nichts weiter tun.", "Thank you for offering. There is nothing left to do."}, "")
 	}
 	for _, h := range r.put.Check(me.ID, r.plan(s)) {
-		if h.Reason != shiftplan.OverTime && h.Reason != shiftplan.Cannot { // more hours, or a time they do not like: their word counts
+		own := h.Reason == shiftplan.OverTime || h.Reason == shiftplan.Cannot || h.Reason == shiftplan.Birth && !h.Law
+		if !own { // more hours, a time they do not like, a Sunday before a birth: their word counts
 			return s, nil, fault(409, "not-allowed", Text{"Diese Schicht geht bei dir leider nicht.", "This shift does not work for you, sadly."}, hitText(h, "", s), Text{"Sag deiner Leitung Bescheid, dass du sonst gekonnt hättest.", "Tell who leads you that you could have otherwise."}, "")
 		}
 	}

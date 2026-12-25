@@ -20,6 +20,7 @@
   import MySlips from "../parts/MySlips.svelte";
   import PaperSheet from "../parts/PaperSheet.svelte";
   import SevereSheet from "../parts/SevereSheet.svelte";
+  import ProofCard from "../parts/ProofCard.svelte";
   import SickSheet from "../parts/SickSheet.svelte";
   import TermsSheet from "../parts/TermsSheet.svelte";
   import TakeSheet from "../parts/TakeSheet.svelte";
@@ -170,6 +171,7 @@
         {/if}
       </section>
 
+      <div class:stack={hr || mine} class:apart={!hr && !mine}>
       <section class="card">
         <h2 class="ct"><Icon name="bk" />{t("Dokumente", "Papers")}{#if hr}<span class="end pa"><label class="lk">{t("Ablegen", "File one")}<input type="file" class="vh" bind:this={box} onchange={add} /></label><button class="lk" onclick={() => (sheet = "paper")}>{t("Schreiben", "Write one")}</button></span>{/if}</h2>
         <div class="rows">
@@ -180,6 +182,8 @@
         </div>
         {#if (hr || mine) && p.start}<Wanted {me} {id} name={p.name} leaves={!!p.end} />{/if}
       </section>
+      <ProofCard {me} {id} name={p.name} />
+      </div>
 
       {#if hr || mine}
         <MySlips {id} />
@@ -206,7 +210,7 @@
       {/if}
       {#if mine && !hr}<House {me} />{/if}
     </div>
-    {#if hr}<details class="card"><summary>{t("Was in dieser Akte passiert ist", "What happened in this file")}</summary><div class="lg"><Log ref="person/{id}" limit={20} tables={["people", "terms", "absences", "papers"]} /></div></details>{/if}
+    {#if hr}<details class="card"><summary>{t("Was in dieser Akte passiert ist", "What happened in this file")}</summary><div class="lg"><Log ref="person/{id}" limit={20} tables={["people", "terms", "absences", "papers", "proofs", "things"]} /></div></details>{/if}
   {/if}
 </div>
 
@@ -224,6 +228,9 @@
 {/if}
 
 <style>
+  .apart {
+    display: contents;
+  }
   .open {
     margin: 14px 0 12px;
   }

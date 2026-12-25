@@ -75,3 +75,30 @@ button.chip.on {
   display: grid;
   gap: var(--s2);
 }
+/* On paper there is no side bar to leave room for, and ink is black in either tone. */
+@page {
+  margin: 16mm;
+}
+@media print {
+  :root {
+    color-scheme: light !important;
+  }
+  .shell {
+    display: block !important;
+    background: none !important;
+  }
+  .headline {
+    color: #000;
+  }
+  .sheet {
+    background: none !important;
+  }
+  .skip,
+  .aur {
+    display: none !important;
+  }
+  .page {
+    max-width: none;
+    padding: 0;
+  }
+}

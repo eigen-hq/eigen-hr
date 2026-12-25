@@ -32,12 +32,13 @@ import (
 func (h *HR) collect(ctx context.Context) error {
 	h.reads.Lock()
 	defer h.reads.Unlock()
+	linked := h.linked.Load()
 	open, err := h.k.Cell.Shared(ctx)
 	if errors.Is(err, cell.ErrOff) {
 		return nil
 	}
 	boxes, lerr := Work(ctx, h, func(d *hr.Do) ([]hr.MailIn, error) {
-		if err == nil {
+		if err == nil && linked == h.linked.Load() { // else someone connected one since, and this list is old
 			if err := d.KeepMailboxes(open); err != nil {
 				return nil, err
 			}
@@ -529,12 +530,7 @@ func (h *HR) mailboxes() {
 	op.Add(h.k.R, op.Op{Name: "connectJobMail", Kind: op.Reach, Title: t("Postfach für Bewerbungen verbunden", "Connected a mailbox for applications"), Lasting: "Das Postfach gehört der Plattform, dort lässt es sich der App wieder nehmen. The mailbox is the platform's, where it can be taken from the app.",
 		About: "Connects a shared mailbox of the company, such as jobs@, and makes it when there is none: applications sent there are taken in by themselves, and answers go out from it. Everyone who may read the mailbox goes on reading it."},
 		func(ctx context.Context, in connect) (connected, error) {
-			boxes, err := Look(ctx, h, func(d *hr.Do) ([]hr.MailIn, error) {
-				if _, err := d.Posts(); err != nil { // only who looks after people
-					return nil, err
-				}
-				return d.Mailboxes()
-			})
+			_, err := Look(ctx, h, func(d *hr.Do) ([]hr.Post, error) { return d.Posts() }) // only who looks after people
 			if err != nil {
 				return connected{}, err
 			}
@@ -568,9 +564,14 @@ func (h *HR) mailboxes() {
 				return out, err
 			}
 			_, err = Work(ctx, h, func(d *hr.Do) (none, error) {
+				h.linked.Add(1)
+				boxes, err := d.Mailboxes()
 				all := []string{out.Address}
 				for _, m := range boxes {
 					all = append(all, m.Address)
+				}
+				if err != nil {
+					return none{}, err
 				}
 				return none{}, d.KeepMailboxes(all)
 			})

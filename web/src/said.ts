@@ -35,6 +35,7 @@ const ways: Record<string, ((out: never) => Promise<unknown>) | null> = {
   askPayrollOffice: null,
   handOutConfirmation: null,
   handOutRaises: null,
+  remindAbout: null,
 };
 
 /** Says that op is done, with the way back it has. out is what it answered. */

@@ -12,25 +12,25 @@ import (
 
 // Paper is a document in someone's file: written here, or brought in.
 type Paper struct {
-	ID      string `json:"id"`
-	Person  string `json:"person"`
-	Kind    string `json:"kind"` // contract, change, raise, certificate, reference, letter, office (to an authority), other
-	Title   string `json:"title"`
-	Words   string `json:"words,omitempty"`
-	File    string `json:"file,omitempty"`
-	State   string `json:"state"` // draft, sent, agreed
-	Terms   string `json:"terms,omitempty"`
-	OnPaper bool   `json:"onPaper,omitempty"` // both have to sign it by hand
-	Made    string `json:"made"`
-	Sent    string `json:"sent,omitempty"`
-	Agreed  string `json:"agreed,omitempty"`
-	Seen    bool   `json:"seen"` // the person may read it
-	Proof   *Proof `json:"proof,omitempty"`
+	ID      string     `json:"id"`
+	Person  string     `json:"person"`
+	Kind    string     `json:"kind"` // contract, change, raise, certificate, reference, letter, office (to an authority), other
+	Title   string     `json:"title"`
+	Words   string     `json:"words,omitempty"`
+	File    string     `json:"file,omitempty"`
+	State   string     `json:"state"` // draft, sent, agreed
+	Terms   string     `json:"terms,omitempty"`
+	OnPaper bool       `json:"onPaper,omitempty"` // both have to sign it by hand
+	Made    string     `json:"made"`
+	Sent    string     `json:"sent,omitempty"`
+	Agreed  string     `json:"agreed,omitempty"`
+	Seen    bool       `json:"seen"` // the person may read it
+	Proof   *Agreement `json:"proof,omitempty"`
 }
 
-// Proof is what the company can show later: which words went where, and how
+// Agreement is what the company can show later: which words went where, and how
 // the yes came.
-type Proof struct {
+type Agreement struct {
 	Sent []SentTo `json:"sent,omitempty"`
 	Way  string   `json:"way,omitempty" jsonschema:"how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people)"`
 	By   string   `json:"by,omitempty" jsonschema:"the account, or the address the link had gone to"`
@@ -53,7 +53,7 @@ func (p Paper) sum() string {
 const paperCols = `id, person, kind, title, words, file, state, terms, on_paper, made, sent, agreed, seen, proof`
 
 func scanPaper(r scanner) (p Paper, err error) {
-	return p, r.Scan(&p.ID, &p.Person, &p.Kind, &p.Title, &p.Words, &p.File, &p.State, &p.Terms, &p.OnPaper, &p.Made, &p.Sent, &p.Agreed, &p.Seen, js[*Proof]{&p.Proof})
+	return p, r.Scan(&p.ID, &p.Person, &p.Kind, &p.Title, &p.Words, &p.File, &p.State, &p.Terms, &p.OnPaper, &p.Made, &p.Sent, &p.Agreed, &p.Seen, js[*Agreement]{&p.Proof})
 }
 
 func (d *Do) papersOf(p Person, full bool) ([]Paper, error) {
@@ -171,7 +171,7 @@ func (d *Do) Contract(person string) (Paper, []string, error) {
 	if now.Kind == "trainee" && now.Until.IsZero() {
 		lacks = append(lacks, "until")
 	}
-	c := Paper{ID: newID("d"), Person: p.ID, Kind: "contract", Title: "Arbeitsvertrag", State: "draft", Terms: now.ID, Made: d.stamp(), Seen: true, OnPaper: onPaper(p, now)}
+	c := Paper{ID: newID("d"), Person: p.ID, Kind: "contract", Title: "Arbeitsvertrag", State: "draft", Terms: now.ID, Made: d.stamp(), Seen: true, OnPaper: onPaper(p, now, s.AtOnce)}
 	switch now.Kind {
 	case "trainee":
 		c.Title = "Ausbildungsvertrag"
@@ -209,7 +209,7 @@ var kindNames = map[string]string{"mini": "eine geringfügige Beschäftigung (Mi
 
 func contract(s Settings, p Person, t Terms, change bool) string {
 	if t.Kind == "trainee" && !change {
-		return apprenticeship(s, p, t) + signatures(p, t, change)
+		return apprenticeship(s, p, t) + signatures(p, t, s.AtOnce, change)
 	}
 	b := &writing{}
 	sec := b.sec
@@ -268,7 +268,10 @@ func contract(s Settings, p Person, t Terms, change bool) string {
 	sec("Urlaub", fmt.Sprintf("(1) Du hast %s Arbeitstage Urlaub im Kalenderjahr.", decimal(t.Leave)), extra)
 	if change {
 		sec("Schluss", "Mündliche Absprachen daneben gibt es nicht.")
-		return b.String() + signatures(p, t, change)
+		return b.String() + signatures(p, t, s.AtOnce, change)
+	}
+	if s.AtOnce { // section 2a (2) SchwarzArbG: told in writing, before the first work
+		sec("Ausweis", "Bei der Arbeit hast du immer deinen Personalausweis, Pass, Passersatz oder Ausweisersatz dabei und zeigst ihn dem Zoll auf Verlangen. Dazu bist du nach § 2a des Schwarzarbeitsbekämpfungsgesetzes verpflichtet.")
 	}
 	sec("Krankheit",
 		"(1) Wenn du nicht arbeiten kannst, sag am selben Tag Bescheid, möglichst vor Arbeitsbeginn, und wie lange es voraussichtlich dauert.",
@@ -290,7 +293,7 @@ func contract(s Settings, p Person, t Terms, change bool) string {
 		"(2) Eine betriebliche Altersversorgung ist nicht vereinbart. Du kannst verlangen, dass ein Teil deines Entgelts dafür verwendet wird.",
 		"(3) Auf das Arbeitsverhältnis sind keine Tarifverträge und keine Betriebsvereinbarungen anzuwenden.")
 	sec("Schluss", "Mündliche Absprachen daneben gibt es nicht. Ist ein Teil dieses Vertrags unwirksam, bleibt der Rest gültig.")
-	return b.String() + signatures(p, t, change)
+	return b.String() + signatures(p, t, s.AtOnce, change)
 }
 
 func doctorWords(on int) string {
@@ -302,9 +305,10 @@ func doctorWords(on int) string {
 
 // signatures is what is signed by hand: a fixed term (section 14 (4) TzBfG),
 // an internship (section 2 (1a) NachwG) and what somebody under 18 agrees on,
-// for whom the parents sign too.
-func signatures(p Person, t Terms, change bool) string {
-	if !onPaper(p, t) {
+// for whom the parents sign too. Some trades want every contract on paper
+// (section 2 (1) sentence 6 NachwG).
+func signatures(p Person, t Terms, trade, change bool) string {
+	if !onPaper(p, t, trade) {
 		return ""
 	}
 	why := "Weil der Vertrag befristet ist, müssen beide ihn vor dem ersten Arbeitstag von Hand auf Papier unterschreiben. Sonst gilt er als unbefristet."
@@ -315,6 +319,10 @@ func signatures(p Person, t Terms, change bool) string {
 		parents = "\n\nGesetzliche Vertreter mit Name, Anschrift und Unterschrift: ________________\n\n________________"
 	case t.Kind == "intern":
 		why = "Ein Praktikum muss vor dem ersten Tag auf Papier vereinbart und unterschrieben sein."
+	case t.Until.IsZero() && change:
+		why = "In dieser Branche will das Gesetz auch Änderungen auf Papier. Beide unterschreiben sie von Hand, spätestens an dem Tag, ab dem sie gelten."
+	case t.Until.IsZero():
+		why = "In dieser Branche will das Gesetz den Vertrag auf Papier. Beide unterschreiben ihn von Hand, spätestens am ersten Arbeitstag."
 	case change:
 		why = "Weil der Vertrag befristet ist, müssen beide das von Hand auf Papier unterschreiben, bevor er ausläuft. Sonst gilt er als unbefristet."
 	}
@@ -325,8 +333,8 @@ func young(p Person, t Terms) bool { return !p.Born.IsZero() && law.Age(p.Born, 
 
 // onPaper says whether a yes in the app would not count. An apprenticeship
 // has an end by law and needs no paper for it (section 11 BBiG).
-func onPaper(p Person, t Terms) bool {
-	return t.Kind == "intern" || young(p, t) || !t.Until.IsZero() && t.Kind != "trainee"
+func onPaper(p Person, t Terms, trade bool) bool {
+	return t.Kind == "intern" || young(p, t) || (trade || !t.Until.IsZero()) && t.Kind != "trainee"
 }
 
 func weekWords(w law.Pattern) string {
@@ -379,7 +387,7 @@ func (d *Do) SendPaper(id string) (Paper, error) {
 		return p, err
 	}
 	if p.Proof == nil {
-		p.Proof = &Proof{}
+		p.Proof = &Agreement{}
 	}
 	p.Proof.Sent = append(p.Proof.Sent, SentTo{To: to.Reach(), At: d.stamp(), Sum: p.sum()})
 	if err := d.savePaper(p); err != nil {
@@ -403,14 +411,14 @@ func (d *Do) AgreePaper(id string) (Paper, error) {
 		return p, fault(409, "draft", Text{"Das ist erst ein Entwurf.", "This is only a draft."}, Text{"Zustimmen kann man erst, wenn er verschickt ist.", "It can be agreed to once it was sent."}, Text{"Schick ihn zuerst.", "Send it first."}, "sendPaper")
 	}
 	if p.OnPaper && !d.By.HR {
-		return p, fault(409, "by-hand", Text{"Dieser Vertrag braucht deine Unterschrift auf Papier.", "This contract needs your signature on paper."}, Text{"So wie er dasteht, gilt er nur, wenn beide ihn von Hand unterschreiben, bevor die Arbeit beginnt.", "It only holds as it is written when both sign it by hand before work begins."}, Text{"Druck ihn aus, unterschreib und gib ihn ab.", "Print it, sign it and hand it in."}, "")
+		return p, fault(409, "by-hand", Text{"Dieser Vertrag braucht deine Unterschrift auf Papier.", "This contract needs your signature on paper."}, d.HandWhy(p, d.By.ID == p.Person), Text{"Druck ihn aus, unterschreib und gib ihn ab.", "Print it, sign it and hand it in."}, "")
 	}
 	if !p.OnPaper && p.Person != d.By.ID {
 		return p, fault(403, "theirs", Text{"Das kann nur der Mensch selbst.", "Only the person can do this."}, Text{"Mit dem Ja bestätigt er, dass er das Dokument bekommen hat und einverstanden ist.", "The yes confirms that they have the document and agree."}, Text{"Bitte ihn, es sich anzusehen.", "Ask them to look at it."}, "")
 	}
 	p.State, p.Agreed = "agreed", d.stamp()
 	if p.Proof == nil {
-		p.Proof = &Proof{}
+		p.Proof = &Agreement{}
 	}
 	p.Proof.Sum = p.sum()
 	switch {

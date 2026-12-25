@@ -211,6 +211,7 @@ type Settings struct {
 	CarePaid int         `json:"carePaid"` // working days the company goes on paying each time a child or a relative needs someone
 	Lang     string      `json:"lang"`     // the language of mails: de, en
 	Hours    int         `json:"hours"`    // how far an hours account may go either way, for a week of forty; 0: any
+	AtOnce   bool        `json:"atOnce"`   // a trade that registers new people before the first hour, see law.Trade
 	Adviser  string      `json:"adviser"`  // mail address of who runs the payroll
 	Payroll  string      `json:"payroll"`  // table, lodas, lug
 	Swaps    string      `json:"swaps"`    // who decides when people swap shifts: free (the rules), lead

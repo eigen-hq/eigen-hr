@@ -157,6 +157,7 @@ func (x *example) fill() error {
 	s.HR = []string{x.id["rita"]}
 	did[hr.Settings](x)(x.as("", back).KeepSettings(s))
 	x.projects(back)
+	x.proofs(today)
 	x.comings(today)
 	x.absences(today)
 	x.law(today)

@@ -1,6 +1,8 @@
 package hr
 
 import (
+	"slices"
+
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/law"
 )
@@ -71,9 +73,19 @@ func (d *Do) planIn(id string) error {
 	if len(t) > 0 && t[0].Kind == "trainee" {
 		steps = append(steps, planned{"chamber", "people", soon(21)}) // section 36 BBiG
 	}
-	if len(t) > 0 && young(p, t[0]) && t[0].Kind != "intern" && t[0].Kind != "mini" {
+	w, err := d.watch()
+	if err != nil {
+		return err
+	}
+	// Where the app looks after proofs, it asks them for it itself.
+	if len(t) > 0 && young(p, t[0]) && !slices.Contains(light, t[0].Kind) && !slices.Contains(w.Proofs, "youth") {
 		steps = append(steps, planned{"health", "people", soon(14)}) // section 32 JArbSchG
 	}
+	more, err := d.stepsIn(p)
+	if err != nil {
+		return err
+	}
+	steps = append(steps, more...)
 	if len(t) > 0 && !t[0].TrialTo.IsZero() {
 		steps = append(steps, planned{"trial", "lead", t[0].TrialTo.Add(-30)})
 	}
@@ -87,7 +99,11 @@ func (d *Do) planOut(id string) error {
 		return err
 	}
 	soon := func(days int) civil.Date { return civil.Max(d.today(), p.End.Add(-days)) }
-	return d.plan(id, "out", []planned{
+	more, err := d.stepsOut(p)
+	if err != nil {
+		return err
+	}
+	return d.plan(id, "out", append([]planned{
 		{"notice", "people", d.today()},
 		{"leave", "lead", soon(30)},
 		{"account", "it", soon(7)},
@@ -95,7 +111,7 @@ func (d *Do) planOut(id string) error {
 		{"reference", "people", soon(7)},
 		{"computer", "lead", p.End},
 		{"payroll", "people", p.End},
-	})
+	}, more...))
 }
 
 // stepDone ticks a step the app knows, wherever it was done.

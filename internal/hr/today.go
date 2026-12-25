@@ -173,7 +173,7 @@ func (d *Do) Today() (Today, error) {
 // Waits is what needs the asker, the most pressing first.
 func (d *Do) Waits() ([]Wait, error) {
 	out := []Wait{}
-	for _, f := range []func() ([]Wait, error){d.waitSetup, d.waitMails, d.waitSick, d.waitShifts, d.waitClosing, d.waitLeave, d.waitWishes, d.waitFamily, d.waitPapers, d.waitPayslips, d.waitConfirmations, d.waitQuestions, d.waitSteps, d.waitApplicants, d.waitPINs, d.waitChanged, d.waitDays, d.waitPay, d.waitTerms, d.waitRaise, d.waitPeople, d.waitHours} {
+	for _, f := range []func() ([]Wait, error){d.waitSetup, d.waitMails, d.waitSick, d.waitShifts, d.waitClosing, d.waitLeave, d.waitWishes, d.waitFamily, d.waitPapers, d.waitPayslips, d.waitConfirmations, d.waitQuestions, d.waitSteps, d.waitApplicants, d.waitPINs, d.waitChanged, d.waitDays, d.waitPay, d.waitTerms, d.waitRaise, d.waitPeople, d.waitProofs, d.waitHours} {
 		w, err := f()
 		if err != nil {
 			return out, err
@@ -342,14 +342,14 @@ func (d *Do) waitPapers() ([]Wait, error) {
 				Why: Text{"Lies ihn in Ruhe. Mit deinem Ja gilt er, und du findest ihn immer in deiner Akte.", "Take your time to read it. Your yes makes it hold, and it stays in your file."}, Do: &Act{Label: Text{"Lesen", "Read it"}, Page: page}, Page: page})
 		case x.Person == d.By.ID:
 			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Title: Text{x.Title + " braucht deine Unterschrift auf Papier", x.Title + " needs your signature on paper"},
-				Why: Text{"Unterschreibt ihn von Hand, bevor der erste Arbeitstag beginnt. Erst dann gilt er so, wie er dasteht.", "Sign it by hand before the first day of work. Only then it holds as it is written."}, Do: &Act{Label: Text{"Lesen und drucken", "Read and print"}, Page: page}, Page: page})
+				Why: d.HandWhy(x, true), Do: &Act{Label: Text{"Lesen und drucken", "Read and print"}, Page: page}, Page: page})
 		case d.By.HR && x.OnPaper:
 			p, err := d.person(x.Person)
 			if err != nil {
 				return nil, err
 			}
 			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Name: p.Name, Title: Text{"Ist der Vertrag mit " + p.Name + " unterschrieben?", "Is the contract with " + p.Name + " signed?"},
-				Why: Text{"Vor dem ersten Tag muss er auf Papier unterschrieben sein. Hat er ein Ende, gilt das sonst nicht.", "It has to be signed on paper before the first day. If it has an end, that does not hold otherwise."},
+				Why: d.HandWhy(x, false),
 				Do:  &Act{Op: "agreePaper", Label: Text{"Ja, von allen", "Yes, by everyone"}, In: map[string]any{"id": x.ID}}, Page: page})
 		}
 	}
@@ -368,6 +368,9 @@ var StepText = map[string]struct{ Title, Why Text }{
 	"in/health":     {Text{"Ärztliche Bescheinigung zeigen lassen", "Ask for the doctor's certificate"}, Text{"Wer noch keine 18 ist, darf erst anfangen, wenn die Bescheinigung über die erste Untersuchung da ist. Sie darf höchstens 14 Monate alt sein.", "Nobody under 18 may start before the certificate of the first examination is there. It may be 14 months old at most."}},
 	"in/hello":      {Text{"Das Team begrüßt", "The team says hello"}, Text{"Ich sage am Tag vorher allen im Team Bescheid.", "I tell everyone in the team the day before."}},
 	"in/trial":      {Text{"Bleibt es dabei?", "Is it a keeper?"}, Text{"Die Probezeit endet in einem Monat. Danach gelten längere Fristen, also sprecht vorher miteinander.", "The trial period ends in a month. Longer notice holds after it, so talk before."}},
+	"in/atonce":     {Text{"Vor der ersten Stunde anmelden", "Register before the first hour"}, Text{"In eurer Branche muss die Sofortmeldung bei der Rentenversicherung sein, bevor die Arbeit beginnt. Frag das Lohnbüro kurz, ob sie raus ist. Der Zoll prüft genau das.", "In your trade the immediate registration has to be with the pension insurance before work begins. Ask the payroll office whether it went out. Customs checks exactly that."}},
+	"in/things":     {Text{"Schlüssel und Kleidung ausgeben", "Hand out keys and clothes"}, Text{"Mit einem Klick steht in der Akte, wer was hat.", "One press, and the file says who has what."}},
+	"out/permit":    {Text{"Der Ausländerbehörde Bescheid geben", "Tell the immigration office"}, Text{"Die Erlaubnis gilt für die Arbeit bei euch, und die endet früher als geplant. Dafür habt ihr vier Wochen. Ein kurzer Brief oder eine Mail genügt.", "The permit is for the work here, and that ends earlier than planned. You have four weeks. A short letter or mail is enough."}},
 	"out/notice":    {Text{"Kündigung oder Vereinbarung ablegen", "File the notice or agreement"}, Text{"Sie gilt nur auf Papier mit Unterschrift. Heb das Original auf.", "It only holds on paper with a signature. Keep the original."}},
 	"out/leave":     {Text{"Resturlaub planen", "Plan the leave that is left"}, Text{"Was bis zum letzten Tag nicht genommen wird, muss ausgezahlt werden.", "What is not taken by the last day has to be paid out."}},
 	"out/account":   {Text{"Konto zum letzten Tag schließen", "Close the account on the last day"}, Text{"Die Plattform sperrt es dann von selbst, übergibt Dateien und sperrt den Computer.", "The platform then locks it by itself, hands over files and locks the computer."}},
@@ -436,6 +439,11 @@ func (d *Do) waitSteps() ([]Wait, error) {
 		case "out/reference":
 			w.Do = &Act{Op: "draftReference", Label: Text{"Entwurf machen", "Draft it"}, In: map[string]any{"person": p.ID}}
 			w.Other = []Act{done}
+		case "in/things", "out/computer":
+			w.Do = &done
+			if err := d.handing(&w, p, s.Plan); err != nil {
+				return nil, err
+			}
 		default:
 			w.Do = &done
 		}

@@ -342,7 +342,8 @@ func (d *Do) File(id string) (File, error) {
 	if f.Steps, err = d.stepsOf(p.ID); err != nil || full {
 		return f, err
 	}
-	f.Steps = slices.DeleteFunc(f.Steps, func(s Step) bool { return s.Plan == "family" })
+	// That somebody expects a child or has a permit is not for who leads them.
+	f.Steps = slices.DeleteFunc(f.Steps, func(s Step) bool { return s.Plan == "family" || s.Key == "permit" })
 	return f, nil
 }
 
@@ -616,6 +617,9 @@ func (d *Do) MayFile(id string) (bool, error) {
 		return n > 0, err
 	}
 	if ok, err := d.MayPayslip(id); err != nil || ok {
+		return ok, err
+	}
+	if ok, err := d.mayProof(id); err != nil || ok {
 		return ok, err
 	}
 	n, _, err := one(d, count, `SELECT count(*) FROM applicants a JOIN jobs j ON j.id = a.job, json_each(a.files) f WHERE f.value ->> 'id' = ? AND j.lead = ? AND j.lead <> ''`, id, d.By.ID)

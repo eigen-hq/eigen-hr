@@ -343,7 +343,7 @@ func (d *Do) TellChild(t TellChild) (out Told, err error) {
 		return out, err
 	}
 	// The shifts she may not work any more are open, and she keeps their hours.
-	return Told{Kid: *kid(c), News: news, ToLead: !knew && c.LeadKnows}, d.sweep(p.ID)
+	return Told{Kid: *kid(c), News: news, ToLead: !knew && c.LeadKnows}, d.sweep(p.ID, c.Role == "mother" && (news || t.Role != ""))
 }
 
 // follow puts everything where the child's dates want it: the protection in

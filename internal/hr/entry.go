@@ -316,6 +316,7 @@ func (d *Do) Unsure() ([]Person, error) {
 func (d *Do) KeepList(file int64) error {
 	return d.exec(`INSERT INTO x_lists (file, at) SELECT ?1, ?2
 		WHERE NOT EXISTS (SELECT 1 FROM papers WHERE file = CAST(?1 AS TEXT)) AND NOT EXISTS (SELECT 1 FROM applicants a, json_each(a.files) f WHERE f.value ->> 'id' = CAST(?1 AS TEXT))
+		AND NOT EXISTS (SELECT 1 FROM proofs WHERE file = CAST(?1 AS TEXT)) AND NOT EXISTS (SELECT 1 FROM briefing_texts WHERE file = CAST(?1 AS TEXT))
 		ON CONFLICT (file) DO NOTHING`, file, d.stamp())
 }
 

@@ -4,7 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 test.describe.configure({ mode: "parallel", timeout: 240_000 });
-const pages = ["/", "/time", "/time?account=1", "/plan", "/leave", "/team", "/people", "/people?view=tree", "/people?list=1", "/people?new=1", "/me", "/jobs", "/payroll", "/payroll/raise", "/settings", "/join"];
+const pages = ["/", "/time", "/time?account=1", "/plan", "/leave", "/team", "/people", "/people?view=tree", "/people?list=1", "/people?new=1", "/me", "/proofs", "/proofs?list=1", "/proofs?new=1", "/proofs?add=firstaid", "/read", "/jobs", "/payroll", "/payroll/raise", "/settings", "/join"];
 
 for (const tone of ["dark", "light"] as const)
   for (const width of [1440, 390])

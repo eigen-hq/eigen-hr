@@ -169,6 +169,9 @@ var secrets = []struct{ name, mark, may string }{
 	{"question", "QUESTION-OF-BEN", ""},
 	{"confirmation", "3.123,99", ""},
 	{"payslip", "SLIP-OF-BEN", ""},
+	{"permit", "2027-08-19", ""},
+	{"question on a text", "QUESTION-ON-THE-TEXT", "lea"},
+	{"thing", "KEY-OF-BEN", "lea"},
 }
 
 type full struct {
@@ -242,6 +245,12 @@ func fullHouse(t *testing.T) *full {
 	z.hanna.Must("keepHouseRule", m{"question": "Dogs?", "answer": "On Fridays"}, &rule)
 	given, waits := z.payslip(ben, "2026-01"), z.payslip(ben, "2026-02")
 	z.hanna.Must("handOutPayslips", m{"month": "2026-01", "slips": []string{given}}, nil)
+	var permit hr.Proof
+	z.hanna.Must("keepProof", m{"person": ben, "kind": "right", "until": "2027-08-19", "file": z.hanna.Upload("permit.txt", []byte("PERMIT-OF-BEN 2027-08-19"))}, &permit)
+	var brief hr.Briefing
+	z.lea.Must("giveBriefing", m{"title": "The oven", "words": "It is hot."}, &brief)
+	z.ben.Must("askAboutBriefing", m{"id": brief.ID, "question": "QUESTION-ON-THE-TEXT"}, nil)
+	z.lea.Must("handOutThings", m{"person": ben, "things": []string{"KEY-OF-BEN"}}, nil)
 	card := z.card()
 	return &full{z, map[string]m{
 		"getPerson": {"person": ben}, "changePerson": {"id": ben, "phone": "1"}, "payTo": {"person": ben, "iban": "GB82WEST12345698765432"}, "hirePerson": {"name": "X", "start": "2026-04-01"}, "setTerms": {"person": ben, "pay": 1, "since": "2026-05-01"},
@@ -271,6 +280,9 @@ func fullHouse(t *testing.T) *full {
 		"askPayrollOffice": {"month": "2026-02", "person": ben, "words": "w"}, "lookAtConfirmation": {"person": ben, "for": "bank"}, "askForConfirmation": {"person": ben, "for": "home"}, "getConfirmation": {"id": letter.ID}, "listConfirmations": {"person": ben}, "handOutConfirmation": {"id": letter.ID}, "closeConfirmation": {"id": letter.ID, "why": "x"},
 		"askHR": {"words": "May I?"}, "answerQuestion": {"id": asks.ID, "answer": "Yes"}, "readAnswer": {"id": asks.ID}, "keepHouseRule": {"question": "Cats?", "answer": "No"}, "dropHouseRule": {"id": rule.ID}, "getArchive": {"person": ben}, "recommendPay": {"title": "Baker"}, "getJobText": {"id": draft.ID},
 		"getPayRound": {"percent": 3}, "raisePay": {"percent": 3}, "handOutRaises": {},
+		"getPersonProofs": {"person": ben}, "keepProof": {"person": ben, "kind": "right", "until": "2028-01-01"}, "dropProof": {"id": permit.ID}, "readProof": {"person": ben, "file": z.cv}, "keepTrade": {"trades": []string{"food"}}, "seenLine": {"line": "x"},
+		"remindAbout": {"topic": brief.ID, "person": ben}, "getBriefing": {"id": brief.ID}, "draftBriefing": {"key": "house"}, "giveBriefing": {"id": brief.ID, "words": "It is cold."}, "endBriefing": {"id": brief.ID}, "holdBriefing": {"id": brief.ID, "people": []string{ben}, "paper": true},
+		"confirmBriefing": {"id": brief.ID}, "askAboutBriefing": {"id": brief.ID, "question": "Why?"}, "answerBriefing": {"id": brief.ID, "person": ben}, "suggestThings": {"person": ben}, "handOutThings": {"person": ben, "things": []string{"Apron"}}, "takeThingsBack": {"person": ben},
 	}}
 }
 
@@ -326,10 +338,10 @@ func (z *house) card() int64 {
 
 // may says who gets through with which operation, at things that are Ben's, Carla's or the company's. Everybody has the first line.
 var may = map[string]string{
-	"all": "getMe getRules getToday agreeDays listAway listClocks listClosings listHoursAccounts listJobs listLog listPeople listProjects listProposals listStaff listTalks listHouseRules listQuestions askHR putOff say stopTalk startWork stopWork",
+	"all": "getMe getReading getRules getToday agreeDays listAway listClocks listClosings listHoursAccounts listJobs listLog listPeople listProjects listProposals listStaff listTalks listHouseRules listQuestions confirmThings askHR putOff say stopTalk startWork stopWork",
 	"ada": "keepRules nameHR namePayroll",
-	"lea": "getPlan getShifts getNeed keepNeed moveShift addShift dropShift rewritePlan publishPlan findCover askForCover takeShift passShift decideShift keepTimes getHoursAccount openClock newClockLink newClockCode closeClock getFamily decideWish sickChild getStandIn getPerson getDays getLeave lookAtLeave lookAtLeaving addStep askLeave confirmDays decideLeave recovered saySick tellDay",
-	"ben": "listPayslips getPayslip lookAtConfirmation askForConfirmation getConfirmation listConfirmations closeConfirmation readAnswer getArchive getPlan getShifts offerShift takeShift passShift keepTimes getHoursAccount newClockCode getFamily lookAtHours askHours lookAtParentalLeave takeParentalLeave moveReturn sickChild careForRelative childBorn childLost takeWishBack tellChild getStandIn keepStandIn keepSevereDisability payTo getPerson getDays getLeave getPaper lookAtLeave lookAtLeaving agreePaper askLeave cancelAbsence changePerson confirmDays recovered saySick tellDay",
+	"lea": "getProofs getPersonProofs remindAbout getBriefing draftBriefing giveBriefing endBriefing holdBriefing answerBriefing suggestThings handOutThings takeThingsBack getPlan getShifts getNeed keepNeed moveShift addShift dropShift rewritePlan publishPlan findCover askForCover takeShift passShift decideShift keepTimes getHoursAccount openClock newClockLink newClockCode closeClock getFamily decideWish sickChild getStandIn getPerson getDays getLeave lookAtLeave lookAtLeaving addStep askLeave confirmDays decideLeave recovered saySick tellDay",
+	"ben": "getPersonProofs keepProof dropProof getBriefing confirmBriefing askAboutBriefing listPayslips getPayslip lookAtConfirmation askForConfirmation getConfirmation listConfirmations closeConfirmation readAnswer getArchive getPlan getShifts offerShift takeShift passShift keepTimes getHoursAccount newClockCode getFamily lookAtHours askHours lookAtParentalLeave takeParentalLeave moveReturn sickChild careForRelative childBorn childLost takeWishBack tellChild getStandIn keepStandIn keepSevereDisability payTo getPerson getDays getLeave getPaper lookAtLeave lookAtLeaving agreePaper askLeave cancelAbsence changePerson confirmDays recovered saySick tellDay",
 	"eve": "",
 	"jo":  "getJobText getApplicant listApplicants addApplicant changeApplicant closeJob openJob keepJob moveApplicant noteApplicant readApplicant deleteApplicant mailApplicant",
 	"max": "listProjectTime keepProject markTimeBilled",

@@ -79,7 +79,7 @@
 {{range .Hello.Papers}}<section class="card"><h2>{{.Title}}</h2>
 {{if .File}}<p><a href="?file={{.File}}">{{$.T "Datei öffnen" "Open the file"}}</a></p>{{else}}<div class="paper words" tabindex="0">{{rich .Words}}</div>{{end}}
 {{if eq .State "agreed"}}<p class="done">{{$.T "Du hast zugesagt, hier liegt dein Exemplar." "You said yes, this is your copy."}}</p>
-{{else if .OnPaper}}<p>{{$.T "Dieser Vertrag gilt nur mit Unterschrift auf Papier, vor dem ersten Arbeitstag. Lies ihn hier, unterschrieben wird bei uns." "This contract only holds signed on paper, before the first day of work. Read it here, it is signed at our place."}}</p>
+{{else if .OnPaper}}<p>{{$.T "Diesen Vertrag unterschreibt ihr auf Papier, vor dem ersten Arbeitstag. Lies ihn hier, unterschrieben wird bei uns." "You both sign this contract on paper, before the first day of work. Read it here, it is signed at our place."}}</p>
 {{else if or (eq .Kind "contract") (eq .Kind "change")}}<form method="post"><input type="hidden" name="agree" value="{{.ID}}"><p class="small">{{$.T "Mit deinem Ja bestätigst du, dass du den Vertrag bekommen hast und einverstanden bist. Stimmt etwas nicht, antworte vorher auf unsere Mail." "With your yes you confirm that you have the contract and agree to it. If something is wrong, answer our mail first."}}</p><button>{{$.T "Ja, ich bin einverstanden" "Yes, I agree"}}</button></form>{{end}}
 </section>{{end}}
 {{if ne .Hello.Stage "left"}}<section class="card" id="facts"><h2>{{.T "Damit dein Gehalt pünktlich kommt" "So your pay arrives in time"}}</h2>

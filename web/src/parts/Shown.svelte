@@ -1,8 +1,8 @@
 <script lang="ts">
   // What goes out with a yes: the words themselves, so nobody says yes to a
-  // title. Used for papers, confirmations and job ads.
+  // title. Used for papers, confirmations, job ads and texts to read.
   import Prose from "@cell/app/Prose.svelte";
-  import { data, t, type CardProps } from "@cell/app";
+  import { data, fileURL, t, type CardProps } from "@cell/app";
   import { api } from "../api.ts";
   let { p, input }: CardProps = $props();
   const ad = $derived(p.op === "openJob");
@@ -16,17 +16,28 @@
         const c = await api.getConfirmation({ id: input.id });
         return { href: `/confirmations/${c.id}`, facts: "", words: input.words || c.words, file: false };
       }
+      if (p.op === "keepTrade") {
+        const x = input.notToday ? undefined : await api.lookAtTrade(input as never);
+        const l = x?.advice.filter((a) => !input.without?.includes(a.key)) ?? [];
+        return { href: "/proofs", facts: "", words: l.map((a) => `- **${a.title}**: ${a.why}`).join("\n"), file: false };
+      }
+      if (p.op === "giveBriefing" || p.op === "confirmBriefing") {
+        const b = input.id ? await api.getBriefing({ id: input.id }) : undefined;
+        const aim = input.aim ?? b?.aim, who = [...(aim?.teams ?? []), ...(aim?.titles ?? [])].join(", ") || t("Alle", "Everyone");
+        const file = input.file ?? b?.file;
+        return { href: b ? `/read/${b.id}` : file ? fileURL(file) : "", facts: p.op === "giveBriefing" ? `${t("Für", "For")}: ${who}` : "", words: input.words ?? b?.words ?? "", file: !!file };
+      }
       const x = await api.getPaper({ id: input.id });
       return { href: `/papers/${x.id}`, facts: "", words: x.words ?? "", file: !!x.file };
     },
-    ["papers", "jobs", "confirmations"],
+    ["papers", "jobs", "confirmations", "briefings", "briefing_texts"],
   );
 </script>
 
 {#if it.value}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -- it scrolls, so the keyboard has to reach it -->
   {#if it.value.words}<div class="w" tabindex="0" role="region" aria-label={ad ? t("Die Anzeige", "The ad") : t("Das Dokument", "The paper")}>{#if it.value.facts}<p class="f">{it.value.facts}</p>{/if}<Prose text={it.value.words} /></div>{/if}
-  <p><a class="lk" href={it.value.href}>{ad ? t("Zur Stelle", "To the job") : it.value.file ? t("Datei ansehen", "See the file") : t("Ganz lesen", "Read all of it")}</a></p>
+  {#if it.value.href}<p><a class="lk" href={it.value.href}>{ad ? t("Zur Stelle", "To the job") : it.value.file ? t("Datei ansehen", "See the file") : t("Ganz lesen", "Read all of it")}</a></p>{/if}
 {/if}
 
 <style>

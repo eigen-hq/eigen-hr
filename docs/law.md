@@ -31,7 +31,7 @@ collective agreement has rules of its own on top, which the app does not know.
 | Minijob | 603 € a month in 2026, 633 € from 2027 (SGB IV 8 (1a)). When a raise, the hours agreed or the hours of the year go over it, the app says so and offers fewer hours or no Minijob any more | `law/numbers.go`, `hr/advice.go` |
 | Notice | By how long the job has lasted (BGB 622), only on paper with a signature by hand (BGB 623). The app enters a last day, it never gives notice | `law/notice.go` |
 | End of a job | Who leaves is told to register as looking for work, three months before or at once (SGB III 38) | `hr/round.go` |
-| A child | At home six weeks before the birth and eight after it, twelve for twins, a child that came early or has a disability; days lost before an early birth are added (MuSchG 3). Until then eight and a half hours a day at most, not between 20 and 6, not on Sundays (MuSchG 4 to 6). The shift plan keeps to that by itself, takes the shifts back that no longer fit and leaves the hours as if worked. The company tells the state's authority at once and offers a talk (MuSchG 10, 27). Leave goes on growing (MuSchG 24). The payroll office works out the top-up and claims it back (MuSchG 20, AAG 1) | `law/family.go`, `hr/family.go` |
+| A child | At home six weeks before the birth and eight after it, twelve for twins, a child that came early or has a disability; days lost before an early birth are added (MuSchG 3). Until then eight and a half hours a day at most, not between 20 and 6, on Sundays only where she takes the shift herself (MuSchG 4 to 6). The shift plan keeps to that by itself, takes the shifts back that no longer fit and leaves the hours as if worked. The company tells the state's authority at once and offers a talk (MuSchG 10, 27). Leave goes on growing (MuSchG 24). The payroll office works out the top-up and claims it back (MuSchG 20, AAG 1) | `law/family.go`, `hr/family.go` |
 | A loss | Two weeks at home from the 13th week, six from the 17th, eight from the 20th, unless she would rather work (MuSchG 3 (5)); from the 24th a birth. The app takes back what it prepared and keeps only the day until which she is protected | `law/family.go`, `hr/family.go` |
 | No notice | In a pregnancy, until four months after the birth and after a loss from the 13th week on (MuSchG 17), around parental leave (BEEG 18) and care leave (PflegeZG 5). `endJob` by the company stops there, unless the authority allowed it | `hr/family.go` |
 | Parental leave | Up to three years for each parent, 24 months of them until the eighth birthday, in three sections; asked seven weeks ahead, thirteen after the third birthday. Nobody has to agree. Asked too late, it holds from the day the notice reaches to (BEEG 15, 16) | `law/family.go` |
@@ -43,6 +43,16 @@ collective agreement has rules of its own on top, which the app does not know.
 | Confirmations | What a letter says is what its purpose needs, not more (GDPR 5); who leaves gets the leave taken this year in writing (BUrlG 6), so the next company does not grant it twice. A reference while the job goes on is a draft for a person to finish (GewO 109) | `hr/confirm.go` |
 | One's own data | A copy of everything about oneself, in a common electronic format, within a month, without what is about others (GDPR 12, 15, 20; BetrVG 83 for the file) | `hr/archive.go` |
 | Job ads | Meant for everyone (AGG 7, 11). The pay or its range before the first talk, and no question about what someone earned before (EU 2023/970, article 5; Germany has not made it a law of its own yet) | `hr/ads.go`, `hr/jobs.go` |
+| Trades with extra duties | Building, hospitality, haulage and logistics, cleaning, security, events, and from 30 December 2025 hairdressing and beauty (SchwarzArbG 2a): new people are registered before their first hour (SGB IV 28a (4)), the terms of work are on paper (NachwG 2 (1) sentence 6), everyone carries an ID and is told so in writing, and hours are noted within seven days (MiLoG 17), as for every minijob anywhere. One switch for all of it | `law/proofs.go`, `hr/trade.go` |
+| Work with open food | The health office's instruction before the first day, at the first job no older than three months; it does not run out. The company repeats it every two years and keeps the proof at the place of work (IfSG 42, 43) | `law/proofs.go` |
+| First aid | One person from two people on; over twenty 5 percent in shops and offices, 10 percent elsewhere. Again after two years (DGUV Vorschrift 1, 26) | `law/proofs.go` |
+| Safety briefing | Before the first work and yearly (ArbSchG 12, DGUV Vorschrift 1, 4), under 18 every half year (JArbSchG 29). Held in person; who was there says that they understood it | `hr/briefings.go` |
+| Permission to work | Everyone new hears the same question. A copy stays while the job lasts; if the job ends before the permit does, the immigration office hears of it within four weeks (AufenthG 4a (5)). An extension applied for in time keeps the old permit alive (AufenthG 81 (4)) | `law/proofs.go`, `hr/proofs_today.go` |
+| Under 18 | The doctor's paper before the first day and a second one within the first year (JArbSchG 32, 33) | `law/proofs.go` |
+| Practices, homes, day nurseries | Proof of measles protection from who was born after 1970 (IfSG 20 (8), (9)) | `law/proofs.go` |
+| Drivers | Who lets someone drive answers for their licence (StVG 21). A look at the original twice a year is custom, not law. Code 95 every five years (BKrFQG 5) | `law/proofs.go` |
+| Telling people | The privacy notice (GDPR 13) and who takes complaints (AGG 12, 13), as texts to read and confirm | `hr/drafts.go` |
+| Headcounts | More than 10: protection against dismissal, part time counts in part (KSchG 23). More than 15: fewer hours, in parental leave too (TzBfG 8, BEEG 15). 20 jobs: one for someone with a severe disability (SGB IX 154 to 163). More than 45: fewer hours for a while (TzBfG 9a). 50: a place for reports (HinSchG 12) and a safety officer (SGB VII 22 as of 29 May 2026). Said once, when a company comes near | `law/proofs.go` |
 | Applicants | No grades, no ranking, no automatic no (EU AI Act annex III, GDPR article 22). Duties for such systems apply from 2 December 2027 | `ops/read.go` |
 | Public holidays | By state. 15 August in Bavaria holds in most towns, not in all: a yes or no in the settings, shown there only. 8 August in Augsburg follows from the town of the company | `civil/holidays.go` |
 
@@ -60,6 +70,8 @@ collective agreement has rules of its own on top, which the app does not know.
 | PINs for the clock | Three days after someone's last day; which presses a clock has sent, three days |
 | Payslips | The end of the eighth year after (AO 147). For who left they go with what the pay rests on: the payroll office keeps the records of the books |
 | Confirmations that were asked for, questions to HR that were answered | A year; the letter itself stays with the file. A house rule stays until someone takes it back |
+| Permission to work, measles, the doctor's paper of someone young | Four weeks after the last day, the last one at 18 (AufenthG 4a (5), JArbSchG 41) |
+| A photo of a proof nobody said yes to | Two days |
 | An uploaded list of staff | Until everyone is entered, at most until the next night |
 
 The app holds no booking receipts, which a company keeps for eight years: they are at the payroll office.
@@ -85,6 +97,7 @@ As of 25 December 2026.
 | Pay transparency | The time the EU gave ran out on 7 June 2026 (directive 2023/970). No public draft; announced for early 2027 | A pay range in every job. Our contracts forbid nobody to talk about their pay |
 | No data protection officer for small companies | The cabinet wants it from 2028; until then the duty holds from 20 people on (BDSG 38) | Nothing here |
 | Pensions | A draft of the ministry of 27 November 2026, being reworked. Contracts name no age | `Retires` in `law/numbers.go` |
+| First aid again after three years instead of two | The new DGUV Vorschrift 1, from about April 2027, one accident insurer after the other | `firstaid` in `law/proofs.go`, once yours has it |
 
 Passed, but not in force yet: part-time sick notes of 25, 50 or 75 percent (SGB V 44c), from 1 January
 2028 and only when the company agrees. The app knows whole days so far.

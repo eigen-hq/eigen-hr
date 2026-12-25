@@ -86,6 +86,12 @@ var parts = []part{
 		{"use", Text{"Für", "For"}, func(k *Taker, v any) string { return uses[asIs(k, v)].In(k.lang) }}, {"asked", Text{"Gefragt", "Asked for"}, asDate}, {"closed", Text{"Erledigt", "Done"}, asDate}, {"answer", Text{"Antwort", "Answer"}, asIs}}},
 	{table: "questions", Text: Text{"Fragen an das Personal", "Questions to HR"}, order: "asked DESC", cols: []column{
 		{"asked", Text{"Gefragt", "Asked"}, asDate}, {"words", Text{"Frage", "Question"}, asIs}, {"answer", Text{"Antwort", "Answer"}, asIs}, {"answered_by", Text{"Von", "By"}, asIs}}},
+	{table: "proofs", Text: Text{"Nachweise", "Proofs"}, order: "at DESC", cols: []column{
+		{"title", Text{"Nachweis", "Proof"}, asIs}, {"issued", Text{"Vom", "Of"}, asDay}, {"until", Text{"Gilt bis", "Holds until"}, asDay}, {"state", Text{"Stand", "State"}, func(k *Taker, v any) string { return proofState[asIs(k, v)].In(k.lang) }}, {"by", Text{"Eingetragen von", "Entered by"}, asRule}}},
+	{table: "confirms", Text: Text{"Gelesen und unterwiesen", "Read and briefed"}, order: "coalesce(nullif(at, ''), held) DESC", cols: []column{
+		{"briefing", Text{"Text", "Text"}, asIs}, {"no", Text{"Fassung", "Version"}, asNum}, {"held", Text{"Besprochen", "Talked through"}, asDay}, {"held_by", Text{"Mit", "With"}, asIs}, {"at", Text{"Bestätigt", "Confirmed"}, asDate}, {"asks", Text{"Offene Frage", "Open question"}, asIs}}},
+	{table: "things", Text: Text{"Ausgegeben", "Handed out"}, order: "given DESC", cols: []column{
+		{"name", Text{"Was", "What"}, asIs}, {"given", Text{"Am", "On"}, asDay}, {"given_by", Text{"Von", "By"}, asIs}, {"said", Text{"Erhalt bestätigt", "Confirmed"}, asDate}, {"wrong", Text{"Stimmt nicht", "Not right"}, asIs}, {"back", Text{"Zurück am", "Back on"}, asDay}}},
 	{table: "steps", Text: Text{"Ankommen und Abschied", "Coming and going"}, order: "plan, pos", cols: []column{
 		{"title", Text{"Schritt", "Step"}, asIs}, {"due", Text{"Bis", "By"}, asDay}, {"done", Text{"Erledigt", "Done"}, asDate}, {"done_by", Text{"Von", "By"}, asRule}, {"said", Text{"Dazu gesagt", "Said with it"}, asIs}}},
 	{table: "applicants", Text: Text{"Bewerbung", "Application"}, order: "came DESC", cols: []column{
@@ -94,6 +100,8 @@ var parts = []part{
 	{table: "remarks", Text: Text{"Briefe zur Bewerbung", "Letters on the application"}, of: "applicant IN (SELECT id FROM applicants WHERE person = ? AND person <> '')", own: "mail = 1", order: "at", cols: []column{
 		{"at", Text{"Wann", "When"}, asTime}, {"by", Text{"Von", "By"}, asRule}, {"words", Text{"Geschrieben", "Written"}, asIs}}},
 }
+
+var proofState = map[string]Text{"kept": {"liegt vor", "there"}, "none": {"nicht nötig", "not needed"}, "lost": {"nicht vorhanden", "none to show"}}
 
 var stateText = map[string]Text{"asked": {"angefragt", "asked for"}, "yes": {"zugesagt", "agreed"}, "no": {"abgesagt", "turned down"}, "off": {"zurückgenommen", "taken back"}}
 
@@ -116,7 +124,7 @@ type Taker struct {
 
 	lang  string
 	in    *time.Location
-	names map[string]string // people and projects by id
+	names map[string]string // people, projects and texts to read by id
 	parts []part
 }
 
@@ -197,7 +205,7 @@ func (d *Do) taker(lang string) (*Taker, error) {
 		k.in = time.UTC
 	}
 	type named struct{ id, name string }
-	names, err := list(d, func(r scanner) (n named, err error) { return n, r.Scan(&n.id, &n.name) }, `SELECT id, name FROM people UNION ALL SELECT id, name FROM projects`)
+	names, err := list(d, func(r scanner) (n named, err error) { return n, r.Scan(&n.id, &n.name) }, `SELECT id, name FROM people UNION ALL SELECT id, name FROM projects UNION ALL SELECT id, title FROM briefings`)
 	if err != nil {
 		return nil, err
 	}
@@ -273,6 +281,9 @@ func (k *Taker) Read(d *Do, n int, person string) (Table, error) {
 		}
 		if known := asIs(k, raw["key"]); p.table == "steps" && known != "" {
 			raw["title"] = StepText[asIs(k, raw["plan"])+"/"+known].Title.In(k.lang)
+		}
+		if p.table == "proofs" && raw["title"] == "" {
+			raw["title"] = ProofName(asIs(k, raw["kind"])).In(k.lang)
 		}
 		e := Line{Docs: k.docs(p, raw)}
 		for _, key := range keys {

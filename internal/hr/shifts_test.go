@@ -440,4 +440,20 @@ func TestPlanBeforeABirth(t *testing.T) {
 	if _, err := lena.MoveShift(ShiftMove{Shift: of(week(lena, "2027-01-25"), o.id["tom"], "2027-01-25").ID, Person: o.id["mia"]}); !strings.Contains(saysDE(err), "erwartet ein Kind") {
 		t.Errorf("and why: %v", saysDE(err))
 	}
+	// A Sunday is hers only if she says so herself, and then it stays hers.
+	i := slices.IndexFunc(week(lena, "2027-01-18").Shifts, func(s Shift) bool { return s.Day.Weekday() == time.Sunday && s.From == 480 })
+	sunday := week(lena, "2027-01-18").Shifts[i]
+	if sunday.Person != "" {
+		sunday = must(lena.MoveShift(ShiftMove{Shift: sunday.ID, Open: true}))(t).Shifts[i]
+	}
+	if _, err := lena.MoveShift(ShiftMove{Shift: sunday.ID, Person: o.id["mia"]}); !strings.Contains(saysDE(err), "wenn sie es selbst will") {
+		t.Errorf("Lena decides for her: %v", err)
+	}
+	if _, _, err := mia.TakeShift(sunday.ID); err != nil {
+		t.Errorf("she wants to: %v", saysDE(err))
+	}
+	must(mia.TellChild(TellChild{Due: day("2027-03-24")}))(t)
+	if of(week(lena, "2027-01-18"), o.id["mia"], sunday.Day.String()) == nil {
+		t.Error("the Sunday she took is gone")
+	}
 }
