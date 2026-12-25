@@ -251,7 +251,7 @@ func (h *HR) people() {
 		People []hr.Card `json:"people"`
 	}
 	add(h, op.Op{Name: "listStaff", Kind: op.Read, Title: t("Menschen ansehen", "See people"),
-		About: "Everyone who works here or starts soon, with id, job, team, who leads them (lead: an id), and to when they are away. Stage new: an account without a file yet; aside: an account of nobody employed here. Use it to find someone's id by name, and for who is who and who leads whom."},
+		About: "Everyone who works here or starts soon, with id, job, team, who leads them (lead: an id), the kind of contract (kind, for who may see it) and to when they are away. Stage new: an account without a file yet; aside: an account of nobody employed here. Use it to find someone's id by name, and for who is who and who leads whom."},
 		func(d *hr.Do, _ none) (staff, error) {
 			l, err := d.People()
 			return staff{l}, err

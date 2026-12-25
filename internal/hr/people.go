@@ -150,6 +150,8 @@ type Card struct {
 	Away civil.Date `json:"away,omitzero"`
 	// Mine: the asker may open the file.
 	Mine bool `json:"mine"`
+	// Kind is for them, for who leads them and for who looks after people, as in the file.
+	Kind string `json:"kind,omitempty" jsonschema:"their contract today: open (no end), fixed, mini (Minijob), student, trainee or intern; left out: not the asker's to see, or nothing is entered"`
 }
 
 // People is everyone who works here or soon will, as colleagues see them.
@@ -169,6 +171,10 @@ func (d *Do) People() ([]Card, error) {
 	if err != nil {
 		return nil, err
 	}
+	terms, err := list(d, scanTerms, `SELECT `+termsCols+` FROM terms WHERE ? OR `+untold+` ORDER BY person, since`, d.By.HR)
+	if err != nil {
+		return nil, err
+	}
 	for _, p := range all {
 		stage := p.Stage(today)
 		mine := d.By.HR || p.ID == d.By.ID
@@ -183,6 +189,10 @@ func (d *Do) People() ([]Card, error) {
 		c := Card{ID: p.ID, Name: p.Name, Title: p.Title, Team: p.Team, Lead: p.Lead, Mail: p.Mail, Stage: stage, Mine: mine}
 		if stage != "here" || mine {
 			c.Start = p.Start
+		}
+		if mine {
+			t, _ := termsOn(terms, p.ID, civil.Max(today, p.Start))
+			c.Kind = t.Kind
 		}
 		for _, a := range away {
 			if a.who == p.ID {

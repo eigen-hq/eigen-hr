@@ -3035,7 +3035,7 @@ export interface paths {
         put?: never;
         /**
          * See people
-         * @description Everyone who works here or starts soon, with id, job, team, who leads them (lead: an id), and to when they are away. Stage new: an account without a file yet; aside: an account of nobody employed here. Use it to find someone's id by name, and for who is who and who leads whom.
+         * @description Everyone who works here or starts soon, with id, job, team, who leads them (lead: an id), the kind of contract (kind, for who may see it) and to when they are away. Stage new: an account without a file yet; aside: an account of nobody employed here. Use it to find someone's id by name, and for who is who and who leads whom.
          */
         post: operations["listStaff"];
         delete?: never;
@@ -17632,6 +17632,8 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             away?: string;
                             mine: boolean;
+                            /** @description their contract today: open (no end), fixed, mini (Minijob), student, trainee or intern; left out: not the asker's to see, or nothing is entered */
+                            kind?: string;
                         }[];
                     };
                 };

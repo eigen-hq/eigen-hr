@@ -366,6 +366,18 @@ func TestWhoSeesWhat(t *testing.T) {
 	if _, body = s.as("paul.winter", "getPlan", m{}, nil); !strings.Contains(body, "Hana Sato") || strings.Contains(body, `"was"`) || strings.Contains(body, `"why"`) || strings.Contains(body, "sick") {
 		t.Errorf("a colleague reads in the plan %s", body)
 	}
+	// Which contract somebody has is for them, for who leads them and for who looks after people.
+	for user, want := range map[string]string{"rita.sommer": "mini open", "lena.vogt": " open", "tom.brandt": " "} {
+		var l struct{ People []hr.Card }
+		s.as(user, "listStaff", m{}, &l)
+		kinds := map[string]string{}
+		for _, c := range l.People {
+			kinds[c.Name] = c.Kind
+		}
+		if got := kinds["Hana Sato"] + " " + kinds["Mia Novak"]; got != want || kinds["Tom Brandt"] != "open" {
+			t.Errorf("%s reads the contracts %q of Hana and Mia, not %q", user, got, want)
+		}
+	}
 	// An open job is public, a draft and who applied are not.
 	if _, body = s.as("tom.brandt", "listJobs", m{}, nil); strings.Contains(body, "Paul zieht") || strings.Contains(body, "stages") {
 		t.Errorf("a colleague sees %s", body)
