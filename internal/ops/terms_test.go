@@ -79,6 +79,30 @@ func TestAPaperIsTakenBack(t *testing.T) {
 		}
 	}
 
+	// Terms that are taken back take their draft along, and the card for it. Those that say something else again leave
+	// it, and it does not go out as it was.
+	z.hanna.Must("setTerms", m{"person": ben, "since": "2026-06-01", "pay": 330000}, nil)
+	z.hanna.Must("draftContract", m{"person": ben}, &d)
+	ai.Must("sendPaper", m{"id": d.ID}, nil)
+	z.hanna.Must("undo", m{"act": z.last("setTerms")}, nil)
+	if n, b := z.hanna.Call("getPaper", m{"id": d.ID}); n != 404 || len(z.cards()) != 0 {
+		t.Errorf("the draft of terms that were taken back: %d %s, %d cards", n, b, len(z.cards()))
+	}
+	z.hanna.Must("setTerms", m{"person": ben, "since": "2026-06-01", "pay": 330000}, nil)
+	z.hanna.Must("setTerms", m{"person": ben, "since": "2026-06-01", "pay": 340000}, nil)
+	z.hanna.Must("draftContract", m{"person": ben}, &d)
+	z.hanna.Must("undo", m{"act": z.last("setTerms")}, nil)
+	n, b = z.hanna.Call("sendPaper", m{"id": d.ID})
+	z.hanna.Must("getPaper", m{"id": d.ID}, &d)
+	if f := no(b); n != 409 || f.Code != "outdated" || f.Op != "draftContract" || !strings.Contains(d.Words, "3.400,00") || !strings.Contains(d.Says.In("en"), "out of date") {
+		t.Errorf("a draft with a pay nobody agreed on: %d %s, read as %q", n, b, d.Says.In("en"))
+	}
+	z.hanna.Must("draftContract", m{"person": ben}, &d)
+	z.hanna.Must("sendPaper", m{"id": d.ID}, nil)
+	if !strings.Contains(d.Words, "3.300,00") {
+		t.Errorf("written anew it says %s", d.Words)
+	}
+
 	// A reference goes out only once somebody wrote what he did, and the card says that a mail is not enough.
 	z.hanna.Must("draftReference", m{"person": ben}, &d)
 	if n, b := ai.Call("sendPaper", m{"id": d.ID}); n == 200 || no(b).Code != "gaps" || no(b).Op != "keepPaper" || len(z.cards()) != 0 {

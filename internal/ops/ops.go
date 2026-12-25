@@ -361,7 +361,8 @@ func (h *HR) people() {
 	add(h, op.Op{Name: "raiseToMinimumWage", Kind: op.Write, Rare: true, Title: t("Auf den Mindestlohn angehoben", "Raised to the minimum wage"), Does: t("Auf den Mindestlohn anheben", "Raise to the minimum wage"),
 		About: "Gives everyone who earns less than the minimum wage, now or from the day it next rises, what the law asks for from that day on. getToday says who that is. For any other pay use setTerms."},
 		func(d *hr.Do, _ none) (raised, error) {
-			l, err := d.RaiseToMinimum()
+			var l []hr.Person
+			err := h.keeping(d, func() (err error) { l, err = d.RaiseToMinimum(); return err })
 			for _, p := range l {
 				h.about(d, p.ID)
 			}
@@ -931,6 +932,7 @@ func (h *HR) papers() {
 		func(d *hr.Do, in byID) (hr.Paper, error) {
 			p, err := d.Paper(in.ID)
 			if err == nil {
+				p.Says = d.Outdated(p)
 				err = errors.Join(h.opened(d, p.ID), h.looked(d, p.Person, "paper"))
 			}
 			return p, err

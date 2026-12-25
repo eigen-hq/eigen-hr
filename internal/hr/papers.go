@@ -31,6 +31,7 @@ type Paper struct {
 	Seen    bool       `json:"seen"` // the person may read it
 	Proof   *Agreement `json:"proof,omitempty"`
 	Says    Text       `json:"says,omitzero" jsonschema:"what else has to happen, such as that it counts only signed by hand"`
+	basis   string     // the sum of what the app had written, see holds
 }
 
 // Agreement is what the company can show later: which words went where, and how
@@ -56,10 +57,10 @@ func (p Paper) sum() string {
 	return hex.EncodeToString(x[:])
 }
 
-const paperCols = `id, person, kind, title, words, file, state, terms, on_paper, made, sent, agreed, seen, proof`
+const paperCols = `id, person, kind, title, words, file, state, terms, on_paper, made, sent, agreed, seen, proof, basis`
 
 func scanPaper(r scanner) (p Paper, err error) {
-	return p, r.Scan(&p.ID, &p.Person, &p.Kind, &p.Title, &p.Words, &p.File, &p.State, &p.Terms, &p.OnPaper, &p.Made, &p.Sent, &p.Agreed, &p.Seen, js[*Agreement]{&p.Proof})
+	return p, r.Scan(&p.ID, &p.Person, &p.Kind, &p.Title, &p.Words, &p.File, &p.State, &p.Terms, &p.OnPaper, &p.Made, &p.Sent, &p.Agreed, &p.Seen, js[*Agreement]{&p.Proof}, &p.basis)
 }
 
 func (d *Do) papersOf(p Person, full bool) ([]Paper, error) {
@@ -91,9 +92,9 @@ func (d *Do) savePaper(p Paper) error {
 	if p.Proof != nil {
 		proof = asJSON(p.Proof)
 	}
-	return d.exec(`INSERT INTO papers (`+paperCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		ON CONFLICT (id) DO UPDATE SET kind = excluded.kind, title = excluded.title, words = excluded.words, file = excluded.file, state = excluded.state, terms = excluded.terms, on_paper = excluded.on_paper, sent = excluded.sent, agreed = excluded.agreed, seen = excluded.seen, proof = excluded.proof`,
-		p.ID, p.Person, p.Kind, p.Title, p.Words, p.File, p.State, p.Terms, p.OnPaper, p.Made, p.Sent, p.Agreed, p.Seen, proof)
+	return d.exec(`INSERT INTO papers (`+paperCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (id) DO UPDATE SET kind = excluded.kind, title = excluded.title, words = excluded.words, file = excluded.file, state = excluded.state, terms = excluded.terms, on_paper = excluded.on_paper, sent = excluded.sent, agreed = excluded.agreed, seen = excluded.seen, proof = excluded.proof, basis = excluded.basis`,
+		p.ID, p.Person, p.Kind, p.Title, p.Words, p.File, p.State, p.Terms, p.OnPaper, p.Made, p.Sent, p.Agreed, p.Seen, proof, p.basis)
 }
 
 // KeepPaper adds a paper to a file or changes a draft. What was sent stays as
@@ -115,6 +116,13 @@ func (d *Do) KeepPaper(p Paper) (Paper, error) {
 		}
 		if p.Words != "" {
 			was.Words = p.Words
+		}
+		if was.basis != "" { // whoever writes in it has read it as it stands today
+			_, now, err := d.drafted(was.ID)
+			if err != nil {
+				return was, err
+			}
+			was.basis = now.basis
 		}
 		return was, d.savePaper(was)
 	}
@@ -206,9 +214,10 @@ func (d *Do) written(p Person, t []Terms, i int) (Paper, []string, error) {
 	if i > 0 {
 		c.Kind, c.Title = "change", "Änderung des Vertrags ab "+german(now.Since)
 		c.Words = amendment(s, p, t[i-1], now)
-		return c, lacks, nil
+	} else {
+		c.Words = contract(s, p, now)
 	}
-	c.Words = contract(s, p, now)
+	c.basis = c.sum()
 	return c, lacks, nil
 }
 
@@ -234,6 +243,33 @@ func (d *Do) drafted(id string) (was, now Paper, err error) {
 	now, _, err = d.written(p, t, i)
 	now.ID, now.Made = was.ID, was.Made
 	return was, now, err
+}
+
+// holds refuses a draft of a contract that says something else than what is agreed now: an undo changes the terms and
+// writes nothing anew.
+func (d *Do) holds(p Paper) error {
+	if p.State != "draft" || p.basis == "" {
+		return nil
+	}
+	_, now, err := d.drafted(p.ID)
+	if err != nil || now.basis == p.basis {
+		return err
+	}
+	next, op := Text{"Lass ihn neu schreiben, und lies ihn dann noch einmal.", "Have it written anew, then read it once more."}, "draftContract"
+	if p.sum() != p.basis {
+		next, op = Text{"Jemand hat ihn von Hand geändert. Trag darin ein, was jetzt gilt, oder lass ihn neu schreiben.", "Somebody changed it by hand. Enter in it what holds now, or have it written anew."}, "keepPaper"
+	}
+	return fault(409, "outdated", Text{"Der Entwurf „" + p.Title + "“ stimmt nicht mehr.", "The draft “" + p.Title + "” is out of date."}, Text{"Seit er geschrieben wurde, hat sich in der Akte etwas geändert, was darin steht.", "Something it names has changed in the file since it was written."}, next, op)
+}
+
+// Outdated is what holds would say of a draft, for whoever reads it before they send it.
+func (d *Do) Outdated(p Paper) Text {
+	f := (*kf.Fault)(nil)
+	if !d.By.HR || !errors.As(d.holds(p), &f) {
+		return Text{}
+	}
+	de, en := f.Say("de"), f.Say("en")
+	return Text{de.Error + " " + de.Detail + " " + de.Next, en.Error + " " + en.Detail + " " + en.Next}
 }
 
 // Keeping runs a change to what contracts are written from: a first day, an address, the pay. A draft that stands as
@@ -536,7 +572,7 @@ func (d *Do) SendPaper(id string) (Paper, error) {
 	if !d.By.HR {
 		return p, errNotYours
 	}
-	if err := d.gaps(p); err != nil {
+	if err := errors.Join(d.holds(p), d.gaps(p)); err != nil {
 		return p, err
 	}
 	switch p.State {
