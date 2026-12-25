@@ -418,7 +418,14 @@ func TestCoverHasAWay(t *testing.T) {
 // Where more are there than it takes, nobody is missing when one falls ill.
 func TestEnoughAreThere(t *testing.T) {
 	o := newOffice(t)
-	must(o.as("lena").KeepNeed("", []Need{{From: 480, To: 990, Week: [7]int{0, 1, 1, 1, 1, 1, 0}}}))(t)
+	must(o.as("lena").KeepNeed("", []Need{{From: 480, To: 1020, Week: [7]int{0, 1, 1, 1, 1, 1, 0}}}))(t)
+	// What goes beyond the hours agreed says why, and when it evens out: only then.
+	for week, says := range map[string]string{"2027-01-18": "Mehr als nötig, sonst wären es für mia nur 34:00 h. In dieser Woche sind es 42:30 h, vereinbart sind 40:00 h. Das gleicht sich bis zum 31.1. aus.", "2027-01-25": "Mehr als nötig, damit mia auf die vereinbarten Stunden kommt. In dieser Woche sind es 34:00 h, vereinbart sind 40:00 h."} {
+		p := must(o.as("lena").Plan("", day(week)))(t)
+		if i := slices.IndexFunc(p.Shifts, func(s Shift) bool { return s.Extra && s.Person == o.id["mia"] }); i < 0 || p.Shifts[i].Why.DE != says {
+			t.Errorf("Mia in the week of %s: %d, %+v", week, i, p.Shifts[max(i, 0)].Why)
+		}
+	}
 	must(0, func() error { _, _, err := o.as("lena").PublishPlan("", day("2027-01-18")); return err }())(t)
 	o.at = time.Date(2027, 1, 22, 5, 0, 0, 0, time.UTC)
 	for i, name := range []string{"mia", "ali", "tom"} {

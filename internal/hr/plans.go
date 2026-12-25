@@ -274,8 +274,13 @@ func (r *crew) reason(s Shift) Text {
 	is, due := r.put.Planned(p.ID, mon), r.wants(p, mon)
 	sum := Text{fmt.Sprintf("In dieser Woche sind es %s, vereinbart sind %s.", clock(is), clock(due)), fmt.Sprintf("That makes %s this week, %s are agreed.", clock(is), clock(due))}
 	if _, out := r.out[mon]; is > due && !out && !s.Hand {
-		sum.DE += " Was zu viel ist, gleichen die Wochen danach aus."
-		sum.EN += " The weeks after it make up for what is too much."
+		if even, ok := r.put.Even(p.ID, mon); ok && even == mon {
+			sum.DE += " In den Wochen davor waren es zu wenig."
+			sum.EN += " The weeks before had too few."
+		} else if ok {
+			sum.DE += " Das gleicht sich bis zum " + short(even.Add(6)).DE + " aus."
+			sum.EN += " That evens out by " + short(even.Add(6)).EN + "."
+		}
 	}
 	say := func(de, en string) Text { return Text{de + " " + sum.DE, en + " " + sum.EN} }
 	switch {
@@ -287,6 +292,11 @@ func (r *crew) reason(s Shift) Text {
 		return say(n+" arbeitet sonst auch um diese Zeit.", n+" usually works at this time.")
 	case s.why == shiftplan.Turn:
 		return say("Die anderen hatten zuletzt mehr Wochenenden.", "The others had more weekends lately.")
+	case s.why == shiftplan.Extra && is > due:
+		if less := is - s.minutes(r.jobs[p.ID].MinorOn(s.Day)); less < due {
+			return say("Mehr als nötig, sonst wären es für "+n+" nur "+clock(less)+".", "More than needed, or "+n+" would have only "+clock(less)+".")
+		}
+		return say("Mehr als nötig, weil "+n+" noch Stunden fehlen.", "More than needed, because "+n+" is still short of hours.")
 	case s.why == shiftplan.Extra:
 		return say("Mehr als nötig, damit "+n+" auf die vereinbarten Stunden kommt.", "More than needed, so "+n+" gets the hours agreed.")
 	case s.why == shiftplan.Hours:

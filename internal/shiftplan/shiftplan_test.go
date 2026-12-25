@@ -189,6 +189,27 @@ func TestFillKeepsAndFinds(t *testing.T) {
 	if len(got) != 6 || na != 18*h || nb != 18*h {
 		t.Errorf("%d shifts, a %d, b %d minutes", len(got), na, nb)
 	}
+	// But only what brings them nearer to it over the weeks, never a long week on
+	// top of a long one, and as far over as short is no nearer.
+	for hours, want := range map[int][]int{21: {24, 16, 24}, 20: {16, 24, 16}} {
+		team := New([]Person{worker("a", hours, 5), worker("b", hours, 5)}, nil)
+		for w, n := range want {
+			week := []Shift{at(7*w, 8, 16.5), at(7*w+1, 8, 16.5), at(7*w+2, 8, 16.5)}
+			for i := range week {
+				week[i].Break = 30
+			}
+			team.Fill(mon.Add(7*w), week, true)
+			if a, b := team.Planned("a", mon.Add(7*w)), team.Planned("b", mon.Add(7*w)); a != n*h || b != n*h {
+				t.Errorf("%d hours agreed, week %d: a %d, b %d minutes", hours, w, a, b)
+			}
+		}
+		if even, ok := team.Even("a", mon); hours == 21 && even != mon.Add(7) || !ok {
+			t.Errorf("%d hours agreed: even by %s, %v", hours, even, ok)
+		}
+	}
+	if _, ok := New([]Person{worker("a", 20, 5)}, []Shift{at(0, 8, 16)}).Even("a", mon); ok {
+		t.Error("a week nobody wrote evens out nothing")
+	}
 	// A gap is filled by moving somebody: c alone knows cakes and stood in the shop.
 	c := worker("c", 8, 1)
 	c.Title = "Konditorin"

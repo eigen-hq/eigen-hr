@@ -140,8 +140,9 @@ type member struct {
 	planned map[civil.Date]int // minutes by Monday
 	days    map[civil.Date]int // days with a shift by Monday
 	carry   int
-	loose   bool // do not hold it against them that earlier weeks were long
-	ends    int  // weekend shifts of the last weeks
+	after   map[civil.Date]int // the carry after each week written
+	loose   bool               // do not hold it against them that earlier weeks were long
+	ends    int                // weekend shifts of the last weeks
 	early   int
 	late    int
 	sundays int
@@ -158,7 +159,7 @@ type Team struct {
 func New(people []Person, have []Shift) *Team {
 	t := &Team{byID: map[string]*member{}}
 	for _, p := range people {
-		m := &member{Person: p, on: map[civil.Date]Shift{}, planned: map[civil.Date]int{}, days: map[civil.Date]int{}, carry: p.Carry, sundays: p.Sundays}
+		m := &member{Person: p, on: map[civil.Date]Shift{}, planned: map[civil.Date]int{}, days: map[civil.Date]int{}, after: map[civil.Date]int{}, carry: p.Carry, sundays: p.Sundays}
 		t.members, t.byID[p.ID] = append(t.members, m), m
 	}
 	slices.SortFunc(t.members, func(a, b *member) int { return cmp.Compare(a.ID, b.ID) })
@@ -207,6 +208,19 @@ func (t *Team) Planned(person string, mon civil.Date) int {
 		return m.planned[mon]
 	}
 	return 0
+}
+
+// Even is the first week written from mon on after which somebody has had no
+// more than agreed over all of them, or false when none of them gets there.
+func (t *Team) Even(person string, mon civil.Date) (civil.Date, bool) {
+	if m := t.byID[person]; m != nil {
+		for ; ; mon = mon.Add(7) {
+			if left, ok := m.after[mon]; !ok || left >= 0 {
+				return mon, ok
+			}
+		}
+	}
+	return mon, false
 }
 
 // Check holds a shift against what the law, the contract and the person say.
@@ -499,6 +513,9 @@ func (t *Team) Fill(mon civil.Date, shifts []Shift, extra bool) []Shift {
 		}
 		gaps = slices.DeleteFunc(gaps, func(i int) bool { return t.shuffle(out, i, map[int]bool{}, 4) })
 	}
+	for _, m := range t.members {
+		m.loose = false // more than is needed never comes on top of a long week
+	}
 	// Beside the need comes last: whoever is needed elsewhere goes there.
 	for _, s := range beside {
 		if stays(s) {
@@ -510,8 +527,8 @@ func (t *Team) Fill(mon civil.Date, shifts []Shift, extra bool) []Shift {
 	}
 	for _, m := range t.members {
 		// What this week gave too little or too much of, the next evens out.
-		m.loose = false
 		m.carry = max(-480, min(480, m.carry+m.Due[mon]-m.planned[mon]))
+		m.after[mon] = m.carry
 	}
 	return out
 }
@@ -597,6 +614,9 @@ func (t *Team) extras(mon civil.Date, out []Shift) []Shift {
 			for i, s := range out {
 				if s.Extra || s.Hand || len(m.check(s, true)) > 0 {
 					continue // only what the team needs is a pattern for more
+				}
+				if n := s.Minutes(m.Limits.Minor); 2*m.planned[mon]+n >= 2*(m.Due[mon]+m.carry) {
+					continue // as far over as it was short before is no nearer
 				}
 				if c := m.cost(s) + 100*at[s.Day]; best < 0 || c < low {
 					best, low = i, c
