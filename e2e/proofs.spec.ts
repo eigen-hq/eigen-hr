@@ -19,7 +19,7 @@ test("a text goes out, a question comes first, and only then the yes", async ({ 
   const sheet = rita.getByRole("dialog");
   await sheet.getByLabel("Titel").fill("Der neue Ofen");
   await sheet.getByLabel("Text", { exact: true }).fill("Er wird um halb vier eingeschaltet. Wer zuerst da ist, macht das.");
-  await sheet.getByRole("radio", { name: "Bestimmte Teams" }).click();
+  await sheet.getByRole("radio", { name: "Teams" }).click();
   await sheet.getByRole("button", { name: "Backstube" }).click();
   await sheet.getByRole("button", { name: "Zum Lesen geben" }).click();
   await expect(rita.getByRole("button", { name: /^Der neue Ofen/ })).toBeVisible();
@@ -79,6 +79,13 @@ test("a paper is read, looked at and kept, and nobody is asked any more", async 
   const rita = await as(browser, "rita.sommer");
   await rita.goto("/proofs");
   await expect(rita.getByRole("button", { name: /^Bescheinigung vom Gesundheitsamt/ })).not.toContainText("Ben");
+  await rita.getByRole("button", { name: "Liste zum Vorzeigen" }).click();
+  await expect(rita.getByText("Nachweise, Bäckerei Krume GmbH")).toBeVisible();
+  await rita.setViewportSize({ width: 800, height: 1100 });
+  await rita.emulateMedia({ media: "print" }); // on paper the list has the whole width, no column is cut off
+  const table = rita.getByRole("table").first();
+  expect((await table.boundingBox())!.width).toBeGreaterThan(700);
+  expect(await table.evaluate((x) => x.parentElement!.scrollWidth - x.parentElement!.clientWidth)).toBeLessThanOrEqual(0);
 });
 
 test("what others with the job have is handed out with one press, and comes back", async ({ browser }) => {

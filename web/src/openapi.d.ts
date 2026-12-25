@@ -4974,6 +4974,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description whose list it is */
+                        company: string;
                         watch: {
                             /** @description what the company does */
                             trades: string[];

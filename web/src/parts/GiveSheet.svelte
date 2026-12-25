@@ -92,8 +92,8 @@
       <div class="field"><span>{t("Für wen?", "For whom?")}</span>
         <div><div class="seg" role="radiogroup" aria-label={t("Für wen?", "For whom?")}>
           <button role="radio" aria-checked={to === "all"} onclick={() => (to = "all")}>{hr ? t("Alle", "Everyone") : t("Mein Team", "My team")}</button>
-          {#if hr}<button role="radio" aria-checked={to === "teams"} onclick={() => ((to = "teams"), (some = []))}>{t("Bestimmte Teams", "Certain teams")}</button>{/if}
-          <button role="radio" aria-checked={to === "titles"} onclick={() => ((to = "titles"), (some = []))}>{t("Bestimmte Aufgaben", "Certain jobs")}</button>
+          {#if hr}<button role="radio" aria-checked={to === "teams"} onclick={() => ((to = "teams"), (some = []))}>{t("Teams", "Teams")}</button>{/if}
+          <button role="radio" aria-checked={to === "titles"} onclick={() => ((to = "titles"), (some = []))}>{t("Aufgaben", "Jobs")}</button>
         </div></div>
       </div>
       {#if to !== "all"}<div class="acts" role="group" aria-label={t("Wer genau?", "Who exactly?")}>{#each choices as x (x)}<button class="chip" aria-pressed={some.includes(x)} onclick={() => flip(x)}>{x}</button>{/each}</div>{/if}
@@ -138,7 +138,7 @@
     line-height: 1.55;
   }
   textarea {
-    min-height: 220px;
+    min-height: 220px !important;
   }
   .stack > .b {
     justify-self: start;

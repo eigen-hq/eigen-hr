@@ -64,7 +64,7 @@
   {#if listing && v && hr}
     <header class="head headrow">
       <div>
-        <p class="eyebrow">{t("Nachweise", "Proofs")}{me.company ? `, ${me.company}` : ""}</p>
+        <p class="eyebrow">{t("Nachweise", "Proofs")}{v.company ? `, ${v.company}` : ""}</p>
         <h1 class="headline">{t(`Stand vom ${exact(iso(new Date()), "long")}`, `As of ${exact(iso(new Date()), "long")}`)}</h1>
       </div>
       <div class="acts off">

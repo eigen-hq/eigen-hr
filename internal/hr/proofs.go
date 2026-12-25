@@ -284,10 +284,11 @@ type Mark struct {
 
 // Overview is the page of proofs.
 type Overview struct {
-	Watch  Watch   `json:"watch"`
-	AtOnce bool    `json:"atOnce" jsonschema:"new people are registered before their first hour, contracts are on paper, hours are noted within seven days"`
-	Topics []Topic `json:"topics"`
-	Things []Kept  `json:"things" jsonschema:"what people have been handed and still have"`
+	Company string  `json:"company" jsonschema:"whose list it is"`
+	Watch   Watch   `json:"watch"`
+	AtOnce  bool    `json:"atOnce" jsonschema:"new people are registered before their first hour, contracts are on paper, hours are noted within seven days"`
+	Topics  []Topic `json:"topics"`
+	Things  []Kept  `json:"things" jsonschema:"what people have been handed and still have"`
 }
 
 // Kept is what one person has been handed.
@@ -332,7 +333,7 @@ func (d *Do) Proofs() (Overview, error) {
 	if err != nil {
 		return out, err
 	}
-	out.Watch, out.AtOnce = s.watch, rules.AtOnce
+	out.Company, out.Watch, out.AtOnce = rules.Company, s.watch, rules.AtOnce
 	at := map[string]int{}
 	add := func(p Person, n Need, t Topic) {
 		key := t.ID + "\x00" + n.Title.DE
