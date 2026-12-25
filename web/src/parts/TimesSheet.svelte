@@ -24,6 +24,8 @@
   const today = iso(new Date());
   const name = (d: number) => dayName(`2024-01-${String(7 + d).padStart(2, "0")}`);
   const kinds: [Kind, string][] = [["free", t("geht immer", "always works")], ["after", t("geht nicht ab", "not from")], ["before", t("geht nicht vor", "not before")], ["span", t("geht nicht von bis", "not from, to")], ["all", t("geht gar nicht", "never works")]];
+  // svelte-ignore state_referenced_locally
+  let paired = $state(!!person?.notAlone);
   const doing = new Doing();
   /** A single day holds at once: it is one word, not a list to fill in. */
   const one = (d: string, works: boolean) =>
@@ -38,7 +40,7 @@
   const save = () =>
     doing.do(async () => {
       const l = rows.filter((r) => r.kind !== "free" && !r.firm).map((r) => ({ weekday: r.weekday, from: r.kind === "all" || r.kind === "before" ? 0 : r.from, to: r.kind === "all" || r.kind === "after" ? 1440 : r.to }));
-      const v = await api.keepTimes({ person: person?.id, times: l });
+      const v = await api.keepTimes({ person: person?.id, times: l, notAlone: person && paired !== !!person.notAlone ? paired : undefined });
       tell(t("Gemerkt. Der nächste Plan richtet sich danach.", "Kept. The next plan goes around it."), { undo: true });
       ondone();
       if (v.says) says = v.says;
@@ -72,6 +74,11 @@
       {/if}
       <div class="add"><input class="in" type="date" min={today} bind:value={day} aria-label={t("Tag, an dem es nicht geht", "Day that does not work")} /><button class="b" disabled={!day || doing.now} onclick={() => one(day, false)}><Icon name="plus" size={13} />{t("Geht nicht", "Does not work")}</button></div>
     </section>
+    {#if person}
+      <section>
+        <label class="check"><input type="checkbox" bind:checked={paired} /><span>{t("Nie allein in einer Schicht", "Never alone in a shift")}<small>{t("Gut für neue Leute, Azubis und alle unter 18: Es ist immer jemand dabei, der allein arbeiten darf.", "Good for new people, apprentices and everyone under 18: somebody who may work alone is always there too.")}</small></span></label>
+      </section>
+    {/if}
     {#if says}<p class="says note" role="status">{says}</p>{/if}
     {#if person}<div class="acts"><a class="b q" href="/time?person={person.id}">{t("Arbeitszeit", "Working time")}</a><a class="b q" href="/people/{person.id}">{t("Akte", "File")}</a></div>{/if}
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
@@ -106,6 +113,10 @@
   }
   h3 {
     margin-bottom: 8px;
+  }
+  .check small {
+    display: block;
+    color: var(--t2);
   }
   .firm {
     display: grid;

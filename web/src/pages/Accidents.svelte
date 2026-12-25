@@ -16,7 +16,7 @@
   const years = $derived([...new Set(l?.map((a) => a.day.slice(0, 4)))]);
   const today = iso(new Date());
   let write = $state(false);
-  const stand = (a: Accident) => (a.reported ? t("gemeldet", "reported") : a.due ? (between(today, a.due) < 0 ? t("jetzt melden", "report it now") : t(`melden bis ${longDay(a.due)}`, `report by ${longDay(a.due)}`)) : "");
+  const stand = (a: Accident) => (a.outside ? t("von außerhalb", "from outside") : a.reported ? t("gemeldet", "reported") : a.due ? (between(today, a.due) < 0 ? t("jetzt melden", "report it now") : t(`melden bis ${longDay(a.due)}`, `report by ${longDay(a.due)}`)) : "");
 </script>
 
 <div class="page">

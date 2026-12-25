@@ -20,7 +20,7 @@
     }, true);
   const flip = (k: string) => (picked = k === "none" ? ["none"] : picked.includes(k) ? picked.filter((y) => y !== k) : [...picked.filter((y) => y !== "none"), k]);
   const skip = () => ((skipped = [...skipped, x!.field]), (word = ""), (picked = []), (doing.fault = undefined));
-  const nobody: Record<string, string> = { witness: t("Niemand", "Nobody"), aid: t("War nicht nötig", "Nobody had to") };
+  const nobody: Record<string, string> = { witness: t("Niemand", "Nobody"), aid: t("War nicht nötig", "Nobody had to"), firm: t("Kundschaft oder Besuch", "A customer or visitor") };
   // The next question takes the place of the last: whoever types goes on typing.
   let first = true;
   function focus(box: HTMLElement) {
@@ -51,7 +51,7 @@
           {:else}<input class="in" bind:value={word} aria-labelledby="ask-{x.field}" autocomplete="off" maxlength="600" />{/if}
           <div class="acts">
             <button class="b p l" disabled={doing.now || !word.trim()}>{t("Eintragen", "Enter it")}</button>
-            {#if nobody[x.field]}<button type="button" class="b l" disabled={doing.now} onclick={() => put(nobody[x!.field])}>{nobody[x.field]}</button>{/if}
+            {#if nobody[x.field]}<button type="button" class="b l" disabled={doing.now} onclick={() => put(x!.field === "firm" ? "none" : nobody[x!.field])}>{nobody[x.field]}</button>{/if}
             <button type="button" class="b q l" onclick={skip}>{t("Weiß ich nicht", "I do not know")}</button>
           </div>
         </form>

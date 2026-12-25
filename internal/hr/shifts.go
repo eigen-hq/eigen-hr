@@ -112,8 +112,9 @@ type crew struct {
 	hushed map[string]bool  // the ones who plans does not know of yet, by absence
 	births map[string]Child // who expects a child
 	cannot map[string][]shiftplan.Block
-	begin  map[string]int // when their day usually begins
-	sunday map[string]int // Sundays worked in the last 52 weeks
+	paired map[string]bool // who is never alone in a shift
+	begin  map[string]int  // when their day usually begins
+	sunday map[string]int  // Sundays worked in the last 52 weeks
 	needs  []Need
 	rows   []Shift
 	asked  map[string][]ask // by shift
@@ -144,7 +145,7 @@ func scanTimes(r scanner) (p pair[[]shiftplan.Block], err error) {
 }
 
 func (d *Do) crew(team string) (r *crew, err error) {
-	r = &crew{Do: d, team: team, jobs: map[string]law.Job{}, kind: map[string]string{}, away: map[string][]Absence{}, cannot: map[string][]shiftplan.Block{}, begin: map[string]int{}, sunday: map[string]int{},
+	r = &crew{Do: d, team: team, jobs: map[string]law.Job{}, kind: map[string]string{}, away: map[string][]Absence{}, cannot: map[string][]shiftplan.Block{}, paired: map[string]bool{}, begin: map[string]int{}, sunday: map[string]int{},
 		out: map[civil.Date]outWeek{}, told: map[string]toldWeek{}, drafts: map[civil.Date][]Shift{}, asked: map[string][]ask{}, hushed: map[string]bool{}, births: map[string]Child{}}
 	today := d.today()
 	from := today.Monday().Add(-28)
@@ -186,6 +187,9 @@ func (d *Do) crew(team string) (r *crew, err error) {
 	}
 	if err := each(d, scanTimes, func(p pair[[]shiftplan.Block]) { r.cannot[p.id] = ahead(p.v, today) },
 		`SELECT person, times FROM cannot WHERE person`+in, team); err != nil {
+		return r, err
+	}
+	if err := each(d, text, func(id string) { r.paired[id] = true }, `SELECT person FROM cannot WHERE paired = 1 AND person`+in, team); err != nil {
 		return r, err
 	}
 	begins := map[string][]int{}
@@ -366,7 +370,7 @@ func (r *crew) write(to civil.Date) {
 	people := []shiftplan.Person{}
 	for _, p := range r.people {
 		j := r.jobs[p.ID]
-		x := shiftplan.Person{ID: p.ID, Title: p.Title, Limits: law.LimitsOf(j.MinorOn(today)), Away: map[civil.Date]bool{}, Quiet: map[civil.Date]bool{}, Cannot: r.cannot[p.ID], Due: map[civil.Date]int{}, Begin: -1, Sundays: r.sunday[p.ID], Strict: r.kind[p.ID] == "mini", Enough: enough[p.ID]}
+		x := shiftplan.Person{ID: p.ID, Title: p.Title, Limits: law.LimitsOf(j.MinorOn(today)), Away: map[civil.Date]bool{}, Quiet: map[civil.Date]bool{}, Cannot: r.cannot[p.ID], Due: map[civil.Date]int{}, Begin: -1, Sundays: r.sunday[p.ID], Strict: r.kind[p.ID] == "mini", Enough: enough[p.ID], Paired: r.paired[p.ID]}
 		if t, ok := j.At(civil.Max(today, p.Start)); ok {
 			x.Week = t.Pattern
 		}

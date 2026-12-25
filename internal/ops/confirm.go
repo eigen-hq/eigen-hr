@@ -129,7 +129,7 @@ func (h *HR) confirmations() {
 				return "", ""
 			}
 			q, say := brief(l[i].Words, 100), brief(in.Answer, 200) // both, for whoever says yes to this line alone
-			return t(l[i].Name+" auf „"+q+"“ antworten: „"+say+"“", "Answer "+l[i].Name+" on “"+q+"”: “"+say+"”").In(who.From(ctx).Lang), ""
+			return t(l[i].Name+" auf „"+q+"“ antworten: „"+say+"“", "Answer "+l[i].Name+" on “"+q+"”: “"+say+"”").In(who.From(ctx).Lang), ref("question", in.ID)
 		}), shows(h, func(d *hr.Do, in answer) (hr.Text, error) {
 			x := hr.Text{}
 			if len([]rune(in.Answer)) > 200 {

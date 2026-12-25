@@ -13,7 +13,7 @@
   <section class="card">
     <h2 class="ct"><Icon name="shield" />{t("Unfälle bei der Arbeit", "Accidents at work")}</h2>
     <div class="rows">
-      {#each own.value.accidents as a (a.id)}<a class="row" href="/accidents/{a.id}"><span class="mid"><b>{longDay(a.day)}</b><small class="cut">{a.what || a.place || (a.way ? t("Auf dem Arbeitsweg", "On the way to or from work") : "")}</small></span>{#if a.reported}<span class="tag">{t("gemeldet", "reported")}</span>{/if}<Icon name="arrow" size={13} /></a>{/each}
+      {#each own.value.accidents as a (a.id)}<a class="row" href="/accidents/{a.id}"><span class="mid"><b>{longDay(a.day)}{#if a.outside}, {a.name}{/if}</b><small class="cut">{a.what || a.place || (a.way ? t("Auf dem Arbeitsweg", "On the way to or from work") : "")}</small></span>{#if a.reported && !a.outside}<span class="tag">{t("gemeldet", "reported")}</span>{/if}<Icon name="arrow" size={13} /></a>{/each}
     </div>
   </section>
 {/if}

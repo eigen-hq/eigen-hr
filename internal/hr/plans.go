@@ -21,18 +21,65 @@ type Plan struct {
 	State string `json:"state"`
 	// Lead: the asker plans this team and sees what goes with it.
 	Lead bool `json:"lead"`
-	// TellBy is the last day to tell people, so that everybody has to come.
+	// TellBy is the last day to tell people of a draft, so that everybody has to come.
 	TellBy civil.Date `json:"tellBy,omitzero"`
 	// Told is when people were told last, Tell who does not know yet what changed.
 	Told string   `json:"told,omitempty"`
 	Tell []string `json:"tell"`
-	// Says names who has shifts in a plan that is out and hears of it from nobody.
+	// Says names who has shifts in a plan that is out and hears of it from nobody; the team it tells when a draft
+	// comes.
 	Says   *Text        `json:"says,omitempty"`
 	Days   []PlanDay    `json:"days"`
 	People []PlanPerson `json:"people"`
 	Shifts []Shift      `json:"shifts"`
+	Added  string       `json:"added,omitempty" jsonschema:"addShift: the id of the new shift"`
+	Left   *Text        `json:"left,omitempty" jsonschema:"askForCover: who was named and is not asked, and why"`
 	First  civil.Date   `json:"first"` // the weeks there are to look at
 	Last   civil.Date   `json:"last"`
+	Ahead  []PlanWeek   `json:"ahead,omitempty" jsonschema:"for who plans the team: this week and the ones to come in short, to see where it gets tight"`
+}
+
+// PlanWeek is a week in short: what is open, and who is half a day or more
+// off the hours agreed.
+type PlanWeek struct {
+	Monday civil.Date `json:"monday"`
+	State  string     `json:"state"`
+	Open   int        `json:"open"`
+	Gaps   []Text     `json:"gaps,omitempty" jsonschema:"when the open shifts are, the first six"`
+	Off    []PlanOff  `json:"off,omitempty" jsonschema:"who is four hours or more over or under what is agreed"`
+}
+
+// PlanOff is somebody whose week is far from the hours agreed, in minutes.
+type PlanOff struct {
+	Name    string `json:"name"`
+	Planned int    `json:"planned"`
+	Due     int    `json:"due"`
+}
+
+// ahead is this week and the ones to come in short.
+func (r *crew) ahead() (out []PlanWeek) {
+	this := r.today().Monday()
+	for mon := this; !mon.After(this.Add(7 * (planWeeks - 1))); mon = mon.Add(7) {
+		w := PlanWeek{Monday: mon, State: "draft"}
+		if _, isOut := r.out[mon]; isOut {
+			w.State = "out"
+		}
+		for _, s := range r.week(mon) {
+			if s.Person != "" || s.vacant() || s.Day.Before(r.today()) {
+				continue
+			}
+			if w.Open++; w.Open <= 6 {
+				w.Gaps = append(w.Gaps, s.When())
+			}
+		}
+		for _, p := range r.people {
+			if is, due := r.put.Planned(p.ID, mon), r.wants(p, mon); is-due >= 240 || due-is >= 240 {
+				w.Off = append(w.Off, PlanOff{p.Name, is, due})
+			}
+		}
+		out = append(out, w)
+	}
+	return out
 }
 
 // PlanTeam is a team one may look at.
@@ -60,6 +107,8 @@ type PlanPerson struct {
 	Due     int               `json:"due,omitempty"`     // minutes the contract asks of the week
 	Away    []civil.Date      `json:"away"`              // never why
 	Cannot  []shiftplan.Block `json:"cannot,omitempty"`
+	// NotAlone: the plan never leaves them alone in a shift.
+	NotAlone bool `json:"notAlone,omitempty"`
 }
 
 // teams are the teams the asker may look at: who looks after people plans
@@ -77,7 +126,7 @@ func (d *Do) teams() ([]PlanTeam, error) {
 	l, err := list(d, func(r scanner) (t PlanTeam, err error) { return t, r.Scan(&t.Name, &t.Lead, &t.Plans, &t.boss) },
 		`WITH RECURSIVE led(id) AS (SELECT id FROM people WHERE lead = ?1 AND lead <> '' UNION SELECT p.id FROM people p JOIN led ON p.lead = led.id)
 		SELECT team, max(?2 OR id IN (SELECT id FROM led)) AS mine, EXISTS (SELECT 1 FROM needs WHERE needs.team = people.team) OR EXISTS (SELECT 1 FROM plans WHERE plans.team = people.team),
-		coalesce((SELECT q.lead FROM people q WHERE q.team = people.team AND q.lead <> '' GROUP BY q.lead ORDER BY count(*) DESC, q.lead IN (SELECT id FROM people i WHERE i.team = people.team) DESC LIMIT 1), '') FROM people
+		coalesce(`+teamLead+`, '') FROM people
 		WHERE team <> '' AND start <> '' AND (end = '' OR end >= ?3) GROUP BY team HAVING mine OR team = ?4 ORDER BY 2 DESC, 3 DESC, team COLLATE NOCASE`, d.By.ID, d.By.HR, d.today(), own)
 	return l, err
 }
@@ -101,11 +150,24 @@ func (d *Do) planTeam(name string) (PlanTeam, []PlanTeam, error) {
 	if name == "" {
 		return PlanTeam{}, l, fault(409, "no-team", Text{"Du bist noch in keinem Team.", "You are in no team yet."}, Text{"Ein Plan gehört zu einem Team.", "A plan belongs to a team."}, Text{"Sag der Personalstelle, wo du arbeitest.", "Tell who looks after people where you work."}, "")
 	}
-	return PlanTeam{}, l, errNotYourPlan
+	return PlanTeam{}, l, d.notYourPlan(name)
 }
 
-var errNotYourPlan = fault(403, "not-your-plan", Text{"Diesen Plan macht jemand anderes.", "Somebody else makes this plan."},
-	Text{"Einen Plan ändert, wer das Team leitet. Ansehen kann ihn das Team.", "Who leads the team changes its plan. The team can look at it."}, Text{"Frag die Leitung des Teams.", "Ask who leads the team."}, "")
+// teamLead is who leads most of a team; notYourPlan names them.
+const teamLead = `(SELECT q.lead FROM people q WHERE q.team = people.team AND q.lead <> '' GROUP BY q.lead ORDER BY count(*) DESC, q.lead IN (SELECT id FROM people i WHERE i.team = people.team) DESC LIMIT 1)`
+
+func (d *Do) notYourPlan(team string) error {
+	next := Text{"Frag die Leitung des Teams.", "Ask who leads the team."}
+	lead, _, err := one(d, text, `SELECT coalesce(`+teamLead+`, '') FROM people WHERE team = ? COLLATE NOCASE LIMIT 1`, team)
+	if err != nil {
+		return err
+	}
+	if n := d.Name(lead); n != "" {
+		next = Text{"Frag " + n + ".", "Ask " + n + "."}
+	}
+	return fault(403, "not-your-plan", Text{"Diesen Plan macht jemand anderes.", "Somebody else makes this plan."},
+		Text{"Einen Plan ändert, wer das Team leitet. Ansehen kann ihn das Team.", "Who leads the team changes its plan. The team can look at it."}, next, "")
+}
 
 // planning opens a team's plan for who may change it.
 func (d *Do) planning(team string) (*crew, error) {
@@ -114,7 +176,7 @@ func (d *Do) planning(team string) (*crew, error) {
 		return nil, err
 	}
 	if !t.Lead {
-		return nil, errNotYourPlan
+		return nil, d.notYourPlan(t.Name)
 	}
 	return d.crew(t.Name)
 }
@@ -149,8 +211,9 @@ func (r *crew) show(t PlanTeam, all []PlanTeam, mon civil.Date) Plan {
 		p.State, p.Told = "out", week.At
 	} else if len(r.needs) == 0 {
 		p.State = "none"
-	} else if t.Lead {
-		p.TellBy = shiftplan.NoticeBy(mon, law.NoticeDays)
+	} else if p.TellBy = shiftplan.NoticeBy(mon, law.NoticeDays); !t.Lead {
+		says := r.comes(mon, t.boss)
+		p.Says = &says
 	}
 	for i := range 7 {
 		x := PlanDay{Day: mon.Add(i), Closed: true}
@@ -168,6 +231,9 @@ func (r *crew) show(t PlanTeam, all []PlanTeam, mon civil.Date) Plan {
 	shifts := r.week(mon)
 	if out && t.Lead {
 		p.Says = r.unreached(shifts)
+	}
+	if t.Lead && len(r.needs) > 0 {
+		p.Ahead = r.ahead()
 	}
 	if !out && !t.Lead {
 		shifts = nil // a plan in the making is nobody's plan yet
@@ -194,7 +260,7 @@ func (r *crew) show(t PlanTeam, all []PlanTeam, mon civil.Date) Plan {
 		}
 		if t.Lead {
 			n := planned[x.ID]
-			l.Planned, l.Due, l.Cannot = &n, r.wants(x, mon), r.cannot[x.ID]
+			l.Planned, l.Due, l.Cannot, l.NotAlone = &n, r.wants(x, mon), r.cannot[x.ID], r.paired[x.ID]
 			for i := range 7 {
 				if day := mon.Add(i); r.quiet(x, day) && !r.By.HR {
 					l.Due += r.jobs[x.ID].Due(x.state(r.set), day)
@@ -204,6 +270,25 @@ func (r *crew) show(t PlanTeam, all []PlanTeam, mon civil.Date) Plan {
 		p.People = append(p.People, l)
 	}
 	return p
+}
+
+// comes tells the team when the plan of a week comes that is not out, and what
+// can still be said about it.
+func (r *crew) comes(mon civil.Date, boss string) Text {
+	at, today, lead := short(mon), r.today(), r.Name(boss)
+	if !mon.After(today) {
+		return Text{"Für die Woche ab " + at.DE + " gibt es keinen Plan.", "There is no plan for the week from " + at.EN + "."}
+	}
+	by := shiftplan.NoticeBy(mon, law.NoticeDays)
+	out := Text{"Der Plan für die Woche ab " + at.DE + " wird noch gemacht. Er soll bis " + dayText(by).DE + " da sein.", "The plan for the week from " + at.EN + " is still being made. It should be here by " + dayText(by).EN + "."}
+	if by.Before(today) {
+		out = Text{"Der Plan für die Woche ab " + at.DE + " wird noch gemacht. Er sollte seit " + dayText(by).DE + " da sein.", "The plan for the week from " + at.EN + " is still being made. It should have been here since " + dayText(by).EN + "."}
+	}
+	out = also(out, Text{"Kannst du an einem Tag nicht, sag es jetzt, dann geht der Plan darum herum.", "If you cannot work on a day, say so now, and the plan goes around it."})
+	if lead != "" {
+		out = also(out, Text{"Alles andere besprichst du am besten jetzt mit " + first(lead) + ".", "Anything else is best talked over with " + first(lead) + " now."})
+	}
+	return out
 }
 
 // unreached are the ones with shifts from today on whom neither a mail nor an
@@ -270,12 +355,20 @@ func (r *crew) reason(s Shift) Text {
 		return why
 	}
 	n := first(p.Name)
+	if r.put.Alone(p.ID, s.Day) {
+		return Text{n + " wäre hier zeitweise allein, und das soll nicht sein.", n + " would be alone here for a while, which is not to be."}
+	}
 	mon := s.Day.Monday()
 	is, due := r.put.Planned(p.ID, mon), r.wants(p, mon)
 	sum := Text{fmt.Sprintf("In dieser Woche sind es %s, vereinbart sind %s.", clock(is), clock(due)), fmt.Sprintf("That makes %s this week, %s are agreed.", clock(is), clock(due))}
 	if _, out := r.out[mon]; is > due && !out && !s.Hand {
-		sum.DE += " Was zu viel ist, gleichen die Wochen danach aus."
-		sum.EN += " The weeks after it make up for what is too much."
+		if even, ok := r.put.Even(p.ID, mon); ok && even == mon {
+			sum.DE += " In den Wochen davor waren es zu wenig."
+			sum.EN += " The weeks before had too few."
+		} else if ok {
+			sum.DE += " Das gleicht sich bis zum " + short(even.Add(6)).DE + " aus."
+			sum.EN += " That evens out by " + short(even.Add(6)).EN + "."
+		}
 	}
 	say := func(de, en string) Text { return Text{de + " " + sum.DE, en + " " + sum.EN} }
 	switch {
@@ -287,6 +380,11 @@ func (r *crew) reason(s Shift) Text {
 		return say(n+" arbeitet sonst auch um diese Zeit.", n+" usually works at this time.")
 	case s.why == shiftplan.Turn:
 		return say("Die anderen hatten zuletzt mehr Wochenenden.", "The others had more weekends lately.")
+	case s.why == shiftplan.Extra && is > due:
+		if less := is - s.minutes(r.jobs[p.ID].MinorOn(s.Day)); is-due < due-less {
+			return say("Mehr als nötig, sonst wären es für "+n+" nur "+clock(less)+".", "More than needed, or "+n+" would have only "+clock(less)+".")
+		}
+		return say("Mehr als nötig, weil es für "+n+" in den Wochen davor zu wenig war.", "More than needed, because "+n+" had too few in the weeks before.")
 	case s.why == shiftplan.Extra:
 		return say("Mehr als nötig, damit "+n+" auf die vereinbarten Stunden kommt.", "More than needed, so "+n+" gets the hours agreed.")
 	case s.why == shiftplan.Hours:
@@ -346,6 +444,8 @@ func hitText(h shiftplan.Hit, name string, s Shift) Text {
 		return Text{v("erwartet", "erwartest") + " ein Kind: höchstens achteinhalb Stunden am Tag, zwischen 6 und 20 Uhr, nicht mehr Stunden als vereinbart, und sonntags und an Feiertagen nur, wenn " + map[bool]string{true: "du es selbst willst.", false: "sie es selbst will."}[me], en("expects", "expect") + " a child: at most eight and a half hours a day, between 6 and 20 o'clock, no more hours than agreed, and on Sundays and public holidays only if " + map[bool]string{true: "you want to.", false: "she wants to."}[me]}
 	case shiftplan.Skill:
 		return Text{"Für diese Schicht braucht es " + s.Skill + ".", "This shift takes " + s.Skill + "."}
+	case shiftplan.Alone:
+		return Text{v("soll", "sollst") + " nie allein arbeiten, und in dieser Schicht wäre nicht die ganze Zeit jemand dabei.", en("is", "are") + " never to work alone, and nobody would be there with " + map[bool]string{true: "you", false: name}[me] + " the whole time."}
 	case shiftplan.Cannot:
 		day := s.Day.Weekday()
 		on := Text{" kann " + weekdays[day].DE, " cannot work on " + day.String() + "s"}
@@ -425,8 +525,10 @@ func (d *Do) planShift(id string) (*crew, Shift, error) {
 	if err != nil {
 		return r, s, err
 	}
-	if t, _, err := d.planTeam(r.team); err != nil || !t.Lead {
-		return r, s, cmp.Or(err, errNotYourPlan)
+	if t, _, err := d.planTeam(r.team); err != nil {
+		return r, s, err
+	} else if !t.Lead {
+		return r, s, d.notYourPlan(t.Name)
 	}
 	if s.Day.Before(d.today()) {
 		return r, s, fault(409, "past", Text{"Dieser Tag ist vorbei.", "That day is over."}, Text{"Der Plan zeigt, wie es gedacht war. Gezählt wird, was jeder als Arbeitszeit bestätigt.", "The plan shows how it was meant. What counts is the time everyone confirms."}, Text{"Ändere die Arbeitszeit des Tages.", "Change the day's working time."}, "tellDay")
@@ -701,7 +803,9 @@ func (d *Do) AddShift(n NewShift) (Plan, error) {
 			return Plan{}, err
 		}
 	}
-	return d.Plan(r.team, s.Day)
+	p, err := d.Plan(r.team, s.Day)
+	p.Added = s.ID
+	return p, err
 }
 
 // DropShift takes a shift out: that day it takes one person less.

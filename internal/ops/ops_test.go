@@ -239,6 +239,13 @@ func TestWhoSeesWhat(t *testing.T) {
 			t.Errorf("%s %s: %d instead of %d: %.300s", c.user, c.op, got, c.want, body)
 		}
 	}
+	// Who is never alone in a shift, and how the next weeks stand, is for who plans.
+	s.as("lena.vogt", "keepTimes", m{"person": mia, "notAlone": true}, nil)
+	for user, want := range map[string]bool{"lena.vogt": true, "tom.brandt": false} {
+		if _, body := s.as(user, "getPlan", m{}, nil); strings.Contains(body, `"notAlone":true`) != want || strings.Contains(body, `"ahead":`) != want {
+			t.Errorf("%s reads in the plan who is kept from being alone, or the weeks ahead: %t expected", user, want)
+		}
+	}
 	// Who leads someone sees no pay.
 	_, body := s.as("lena.vogt", "getPerson", m{"person": mia}, nil)
 	if strings.Contains(body, "268000") || strings.Contains(body, "DE02") {
@@ -716,6 +723,52 @@ func TestSaidAsPeopleDo(t *testing.T) {
 	}
 	if l, err := store.All[string](t.Context(), s.k.DB, `SELECT payload FROM kit_job WHERE kind = 'mail' AND key LIKE 'day-%'`); err != nil || len(l) != 1 || !strings.Contains(l[0], "8:00 bis 16:45 Uhr mit 30 Minuten Pause") {
 		t.Errorf("%v %v", err, l)
+	}
+	// One card per question: asking again about the same shift takes the place of the card that waits. Who is
+	// named and not asked stands on it.
+	sunday := civil.On(time.Now()).Monday().Add(27).String()
+	var plan struct{ Added string }
+	s.as("lena.vogt", "publishPlan", m{"week": sunday}, &m{})
+	s.as("lena.vogt", "addShift", m{"day": sunday, "from": 480, "to": 720}, &plan)
+	var cover struct {
+		Ask    []string
+		People []struct{ ID, Name string }
+	}
+	s.as("lena.vogt", "findCover", m{"shift": plan.Added}, &cover)
+	for _, people := range [][]string{cover.Ask, {cover.Ask[0], s.id("Jonas Reuter")}} {
+		if text, err := says("lena.vogt", "askForCover", m{"shifts": []string{plan.Added}, "people": people}); err != nil {
+			t.Errorf("%v %s", err, text)
+		}
+	}
+	var cards struct {
+		Proposals []struct {
+			ID        int64
+			Op, Title string
+		}
+	}
+	s.as("lena.vogt", "listProposals", m{}, &cards)
+	cards.Proposals = slices.DeleteFunc(cards.Proposals, func(p struct {
+		ID        int64
+		Op, Title string
+	}) bool {
+		return p.Op != "askForCover"
+	})
+	if len(cards.Proposals) != 1 || !strings.Contains(cards.Proposals[0].Title, "einspringen kann: "+cover.People[0].Name+". Sonntag") {
+		t.Fatalf("%+v", cards.Proposals)
+	}
+	if _, text := s.as("lena.vogt", "readCard", m{"id": cards.Proposals[0].ID}, nil); !strings.Contains(text, "Jonas Reuter frage ich nicht. Jonas arbeitet im Team") || !strings.Contains(text, "im Plan ist etwas frei:") {
+		t.Error(text)
+	}
+	// Whoever said yes to a card reads later what came of it, and what they took back themselves.
+	s.as("lena.vogt", "acceptProposal", m{"id": cards.Proposals[0].ID}, &m{})
+	var draft struct{ Undo int64 }
+	text, err = says("lena.vogt", "keepJob", m{"title": "Bäcker (m/w/d)"})
+	if json.Unmarshal([]byte(text), &draft); err != nil || draft.Undo == 0 {
+		t.Fatalf("%v %s", err, text)
+	}
+	s.as("lena.vogt", "undo", m{"act": draft.Undo}, &m{})
+	if _, log := s.as("lena.vogt", "listLog", m{}, nil); strings.Count(log, `"op":"publishPlan"`) != 1 || strings.Count(log, `"op":"askForCover"`) != 1 || strings.Count(log, `"op":"keepJob"`) != 1 || strings.Count(log, `"op":"undo"`) != 1 {
+		t.Error(log)
 	}
 	// Money stands with its currency, so that nobody is hired for 32 euros. A bare number in words is asked for.
 	tom, month := s.id("Tom Brandt"), civil.On(time.Now()).String()[:7]

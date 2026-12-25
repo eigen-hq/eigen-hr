@@ -35,7 +35,7 @@ export interface paths {
         put?: never;
         /**
          * Mark the accident as reported
-         * @description Notes that a person told the accident insurer about an accident, and keeps what the report said on that day. Only when they say they did it: the app cannot report it and does not. The person it is about gets a mail that they may read it.
+         * @description Notes that a person told the accident insurer about an accident, and keeps what the report said on that day; for somebody from outside, that their employer or the liability insurance was told. Only when they say they did it: the app cannot report it and does not. The person it is about gets a mail that they may read it.
          */
         post: operations["accidentReported"];
         delete?: never;
@@ -115,7 +115,7 @@ export interface paths {
         put?: never;
         /**
          * Add a shift
-         * @description Puts one more shift into a week, beside what the team needs. For the same change every week use keepNeed.
+         * @description Puts one more shift into a week, beside what the team needs (added: its id). For the same change every week use keepNeed.
          */
         post: operations["addShift"];
         delete?: never;
@@ -295,7 +295,7 @@ export interface paths {
         put?: never;
         /**
          * Ask who can step in
-         * @description Asks people of the team by mail and on their page whether they can take open shifts. The first yes gets a shift, the others hear that it is settled.
+         * @description Asks people of the team by mail and on their page whether they can take open shifts. The first yes gets a shift, the others hear that it is settled. Who was named and cannot be asked is left out (left): say why.
          */
         post: operations["askForCover"];
         delete?: never;
@@ -1875,7 +1875,7 @@ export interface paths {
         put?: never;
         /**
          * Look at the shift plan
-         * @description A team's shifts in a week: who works when, what is open (a shift without a name), and for who plans the team also why somebody stands there, hours planned against hours due, who does not know yet what changed (tell), and whom it cannot reach (says). A week that is not out (state draft) wrote itself from what the team needs, hours, time off, rest and fairness; only its lead sees it. State none: nobody has said yet what the team needs, see getNeed.
+         * @description A team's shifts in a week: who works when, what is open (a shift without a name), and for who plans the team also why somebody stands there, hours planned against hours due, who does not know yet what changed (tell), whom it cannot reach (says), and where it gets tight in the weeks to come (ahead), so one call is enough for that. A week that is not out (state draft) wrote itself from what the team needs, hours, time off, rest and fairness; only its lead sees it, and the team reads in says when it comes; what they cannot do then is keepTimes with day. State none: nobody has said yet what the team needs, see getNeed.
          */
         post: operations["getPlan"];
         delete?: never;
@@ -1975,7 +1975,7 @@ export interface paths {
         put?: never;
         /**
          * Look at one's shifts
-         * @description Somebody's own shifts from today on with who else is there, open shifts they could take (free), and the times of the week and single days they said they cannot work (cannot). With swap also what they could swap a shift for.
+         * @description Somebody's own shifts from today on with who else is there, open shifts they could take (free), and the times of the week and single days they said they cannot work (cannot), and when the next plan comes (next). With swap also what they could swap a shift for.
          */
         post: operations["getShifts"];
         delete?: never;
@@ -2035,7 +2035,7 @@ export interface paths {
         put?: never;
         /**
          * What is up today
-         * @description The person's start page: their working day, their leave, what waits for them (waits: each with the one recommended step, ready to call, and the day it is due; proposals: cards for their yes, see getProposal), what they wait for from others (asked: with whom it lies and until when), what the app did by itself, who is away and who starts soon. Use it for: what is up, what do I have to do, who is away today, did anybody answer me yet.
+         * @description The person's start page: their working day, their leave, what waits for them (waits: each with the one recommended step, ready to call, and the day it is due; proposals: cards for their yes, see getProposal), what they wait for from others (asked: with whom it lies and, where there is one, the last day for an answer), what the app did by itself, who is away and who starts soon. Use it for: what is up, what do I have to do, who is away today, did anybody answer me yet.
          */
         post: operations["getToday"];
         delete?: never;
@@ -2415,7 +2415,7 @@ export interface paths {
         put?: never;
         /**
          * Say how many it takes
-         * @description Says what a team needs from now on, also other numbers for single days such as Christmas Eve. Every week that is not out writes itself anew from it. For who leads the team.
+         * @description Says what a team needs from now on: kinds of shifts from when to when and how many people each, so two until closing are two in the late shift; also other numbers for single days such as Christmas Eve. That somebody is never alone is keepTimes with notAlone. Every week that is not out writes itself anew from it. For who leads the team.
          */
         post: operations["keepNeed"];
         delete?: never;
@@ -2575,7 +2575,7 @@ export interface paths {
         put?: never;
         /**
          * Say when it does not work
-         * @description Keeps when somebody cannot work, every week or on a single day (day); a plan that is not out goes around it at once. It costs no leave: the hours stay due and lie on other days. Never ask why. says names shifts they still have then. What somebody said themselves (firm) their lead cannot change.
+         * @description Keeps when somebody cannot work, every week or on a single day (day), or that they are never alone in a shift (notAlone); a plan that is not out goes around it at once. It costs no leave: the hours stay due and lie on other days. Never ask why. says names shifts they still have then. What somebody said themselves (firm) their lead cannot change.
          */
         post: operations["keepTimes"];
         delete?: never;
@@ -2895,7 +2895,7 @@ export interface paths {
         put?: never;
         /**
          * Payslips of a file
-         * @description The payslips someone was given, newest first, with the month of each. Without a person: the asker's own. Only the person and who looks after people may.
+         * @description The payslips someone was given, newest first, with the month of each; says tells when the last month is missing and whom to ask. Without a person: the asker's own. Only the person and who looks after people may.
          */
         post: operations["listPayslips"];
         delete?: never;
@@ -3515,7 +3515,7 @@ export interface paths {
         put?: never;
         /**
          * Write down an accident
-         * @description Writes down that somebody got hurt at work or on the way there, a burn or a small cut too. One sentence is enough: call it at once with what they said, and fill in only what is in their words, never a guess. People do it for themselves, a lead for their team, who looks after people for everyone. Then ask what is still open (asks), one question at a time, and call it again with the id and the answer; stop when they do not know or do not want to. Say which doctor to see (says) if they were not at one. Never ask whose fault it was. If it is bad, say first: call 112. If somebody died, is badly hurt, or several people are hurt, tell them to call the accident insurer and the state's safety authority now, by phone: that does not wait for a report, and this app does not do it.
+         * @description Writes down that somebody got hurt at work or on the way there, a burn or a small cut too. One sentence is enough: call it at once with what they said, and fill in only what is in their words, never a guess. People do it for themselves, a lead for their team, who looks after people for everyone. Somebody who does not work here, such as a supplier's driver or a customer, goes into outsider, never down as the asker's own. Then ask what is still open (asks), one question at a time, and call it again with the id and the answer; stop when they do not know or do not want to. Pass on what it says: whose record it is, which doctor to see, who has to be told. Never ask whose fault it was. If it is bad, say first: call 112. If somebody died, is badly hurt, or several people are hurt, tell them to call the accident insurer and the state's safety authority now, by phone: that does not wait for a report, and this app does not do it.
          */
         post: operations["noteAccident"];
         delete?: never;
@@ -4175,7 +4175,7 @@ export interface paths {
         put?: never;
         /**
          * Search
-         * @description Finds people, applications, jobs, papers, projects and how things are done here (kind rule, its answer in text) by a name, a few words or a whole question, each only where the person asking sees it. Every hit has its id for the other tools, and the page that shows it.
+         * @description Finds people, applications, jobs, papers, projects and how things are done here (kind rule, its answer in text) by a name, a few words or a whole question, each only where the person asking sees it. Papers are found by their title, then those written here by their words too, with the line in text; what stands in an uploaded file is not searched. Every hit has its id for the other tools, and the page that shows it.
          */
         post: operations["search"];
         delete?: never;
@@ -4878,6 +4878,10 @@ export interface operations {
                         id: string;
                         person: string;
                         name: string;
+                        /** @description it happened to somebody who does not work here: name is theirs, person is empty */
+                        outside?: boolean;
+                        /** @description who somebody from outside works for; none: a customer or visitor; missing: nobody said */
+                        firm?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         day: string;
                         /** @description when, in minutes from midnight; missing: nobody said */
@@ -5283,6 +5287,7 @@ export interface operations {
                                 /** @description who leads the team cannot change it */
                                 firm?: boolean;
                             }[];
+                            notAlone?: boolean;
                         }[];
                         shifts: {
                             id: string;
@@ -5306,10 +5311,29 @@ export interface operations {
                             asked?: number;
                             cannot?: number;
                         }[];
+                        /** @description addShift: the id of the new shift */
+                        added?: string;
+                        /** @description askForCover: who was named and is not asked, and why */
+                        left?: null | string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         last: string;
+                        /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
+                        ahead?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            monday: string;
+                            state: string;
+                            open: number;
+                            /** @description when the open shifts are, the first six */
+                            gaps?: string[];
+                            /** @description who is four hours or more over or under what is agreed */
+                            off?: {
+                                name: string;
+                                planned: number;
+                                due: number;
+                            }[];
+                        }[];
                     };
                 };
             };
@@ -5938,6 +5962,7 @@ export interface operations {
                                 /** @description who leads the team cannot change it */
                                 firm?: boolean;
                             }[];
+                            notAlone?: boolean;
                         }[];
                         shifts: {
                             id: string;
@@ -5961,10 +5986,29 @@ export interface operations {
                             asked?: number;
                             cannot?: number;
                         }[];
+                        /** @description addShift: the id of the new shift */
+                        added?: string;
+                        /** @description askForCover: who was named and is not asked, and why */
+                        left?: null | string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         last: string;
+                        /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
+                        ahead?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            monday: string;
+                            state: string;
+                            open: number;
+                            /** @description when the open shifts are, the first six */
+                            gaps?: string[];
+                            /** @description who is four hours or more over or under what is agreed */
+                            off?: {
+                                name: string;
+                                planned: number;
+                                due: number;
+                            }[];
+                        }[];
                     };
                 };
             };
@@ -8192,6 +8236,7 @@ export interface operations {
                                 /** @description who leads the team cannot change it */
                                 firm?: boolean;
                             }[];
+                            notAlone?: boolean;
                         }[];
                         shifts: {
                             id: string;
@@ -8215,10 +8260,29 @@ export interface operations {
                             asked?: number;
                             cannot?: number;
                         }[];
+                        /** @description addShift: the id of the new shift */
+                        added?: string;
+                        /** @description askForCover: who was named and is not asked, and why */
+                        left?: null | string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         last: string;
+                        /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
+                        ahead?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            monday: string;
+                            state: string;
+                            open: number;
+                            /** @description when the open shifts are, the first six */
+                            gaps?: string[];
+                            /** @description who is four hours or more over or under what is agreed */
+                            off?: {
+                                name: string;
+                                planned: number;
+                                due: number;
+                            }[];
+                        }[];
                     };
                 };
             };
@@ -9097,6 +9161,7 @@ export interface operations {
                                 /** @description who leads the team cannot change it */
                                 firm?: boolean;
                             }[];
+                            notAlone?: boolean;
                         }[];
                         shifts: {
                             id: string;
@@ -9120,10 +9185,29 @@ export interface operations {
                             asked?: number;
                             cannot?: number;
                         }[];
+                        /** @description addShift: the id of the new shift */
+                        added?: string;
+                        /** @description askForCover: who was named and is not asked, and why */
+                        left?: null | string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         last: string;
+                        /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
+                        ahead?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            monday: string;
+                            state: string;
+                            open: number;
+                            /** @description when the open shifts are, the first six */
+                            gaps?: string[];
+                            /** @description who is four hours or more over or under what is agreed */
+                            off?: {
+                                name: string;
+                                planned: number;
+                                due: number;
+                            }[];
+                        }[];
                     };
                 };
             };
@@ -10001,6 +10085,10 @@ export interface operations {
                         id: string;
                         person: string;
                         name: string;
+                        /** @description it happened to somebody who does not work here: name is theirs, person is empty */
+                        outside?: boolean;
+                        /** @description who somebody from outside works for; none: a customer or visitor; missing: nobody said */
+                        firm?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         day: string;
                         /** @description when, in minutes from midnight; missing: nobody said */
@@ -10068,7 +10156,7 @@ export interface operations {
                         }[];
                         /** @description what else the one who reports it has to know */
                         also?: string[];
-                        /** @description which doctor to see; say it while they have not seen one. For a lead also who is asked about a sick note after it */
+                        /** @description whose record it is and what to do now, such as which doctor to see, for a lead also who is asked about a sick note after it: say it */
                         says?: string;
                         /** @description a sickness after it that nobody asked about yet */
                         link?: {
@@ -12516,6 +12604,7 @@ export interface operations {
                                 /** @description who leads the team cannot change it */
                                 firm?: boolean;
                             }[];
+                            notAlone?: boolean;
                         }[];
                         shifts: {
                             id: string;
@@ -12539,10 +12628,29 @@ export interface operations {
                             asked?: number;
                             cannot?: number;
                         }[];
+                        /** @description addShift: the id of the new shift */
+                        added?: string;
+                        /** @description askForCover: who was named and is not asked, and why */
+                        left?: null | string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         last: string;
+                        /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
+                        ahead?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            monday: string;
+                            state: string;
+                            open: number;
+                            /** @description when the open shifts are, the first six */
+                            gaps?: string[];
+                            /** @description who is four hours or more over or under what is agreed */
+                            off?: {
+                                name: string;
+                                planned: number;
+                                due: number;
+                            }[];
+                        }[];
                     };
                 };
             };
@@ -12643,6 +12751,8 @@ export interface operations {
                                 key?: string;
                             }[];
                         }[];
+                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+                        hidden?: string;
                         /** @description what people have been handed and still have */
                         things: {
                             person: string;
@@ -13058,9 +13168,12 @@ export interface operations {
                             /** @description who leads the team cannot change it */
                             firm?: boolean;
                         }[];
+                        notAlone?: boolean;
                         says?: null | string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         to?: string;
+                        /** @description when the plan of the first week comes that is not out, and what they can still say about it */
+                        next?: null | string;
                         swaps: string;
                         trades?: {
                             id: string;
@@ -13502,7 +13615,7 @@ export interface operations {
                             kind: string;
                             id: string;
                             title: string;
-                            /** @description who answers, by name; left out: who looks after people */
+                            /** @description who answers, by name, several with a comma between */
                             who?: string;
                             /** @description any colleague may answer, such as who takes a shift */
                             all?: boolean;
@@ -16016,6 +16129,8 @@ export interface operations {
                         /** @description until when; 24:00 is the end of the day */
                         to: string | number;
                     }[];
+                    /** @description true: the plan gives them only shifts in which somebody who may be alone is there the whole time, such as for new people, apprentices and minors; false: no longer. Only who leads them says so */
+                    notAlone?: null | boolean;
                 };
             };
         };
@@ -16084,9 +16199,12 @@ export interface operations {
                             /** @description who leads the team cannot change it */
                             firm?: boolean;
                         }[];
+                        notAlone?: boolean;
                         says?: null | string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         to?: string;
+                        /** @description when the plan of the first week comes that is not out, and what they can still say about it */
+                        next?: null | string;
                         swaps: string;
                         trades?: {
                             id: string;
@@ -16233,6 +16351,10 @@ export interface operations {
                         id: string;
                         person: string;
                         name: string;
+                        /** @description it happened to somebody who does not work here: name is theirs, person is empty */
+                        outside?: boolean;
+                        /** @description who somebody from outside works for; none: a customer or visitor; missing: nobody said */
+                        firm?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         day: string;
                         /** @description when, in minutes from midnight; missing: nobody said */
@@ -16320,6 +16442,10 @@ export interface operations {
                         id: string;
                         person: string;
                         name: string;
+                        /** @description it happened to somebody who does not work here: name is theirs, person is empty */
+                        outside?: boolean;
+                        /** @description who somebody from outside works for; none: a customer or visitor; missing: nobody said */
+                        firm?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         day: string;
                         /** @description when, in minutes from midnight; missing: nobody said */
@@ -16406,6 +16532,10 @@ export interface operations {
                             id: string;
                             person: string;
                             name: string;
+                            /** @description it happened to somebody who does not work here: name is theirs, person is empty */
+                            outside?: boolean;
+                            /** @description who somebody from outside works for; none: a customer or visitor; missing: nobody said */
+                            firm?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
                             /** @description when, in minutes from midnight; missing: nobody said */
@@ -17240,6 +17370,7 @@ export interface operations {
                             }[];
                             says?: string;
                         }[];
+                        says?: string;
                     };
                 };
             };
@@ -19057,6 +19188,7 @@ export interface operations {
                                 /** @description who leads the team cannot change it */
                                 firm?: boolean;
                             }[];
+                            notAlone?: boolean;
                         }[];
                         shifts: {
                             id: string;
@@ -19080,10 +19212,29 @@ export interface operations {
                             asked?: number;
                             cannot?: number;
                         }[];
+                        /** @description addShift: the id of the new shift */
+                        added?: string;
+                        /** @description askForCover: who was named and is not asked, and why */
+                        left?: null | string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         last: string;
+                        /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
+                        ahead?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            monday: string;
+                            state: string;
+                            open: number;
+                            /** @description when the open shifts are, the first six */
+                            gaps?: string[];
+                            /** @description who is four hours or more over or under what is agreed */
+                            off?: {
+                                name: string;
+                                planned: number;
+                                due: number;
+                            }[];
+                        }[];
                     };
                 };
             };
@@ -19359,8 +19510,12 @@ export interface operations {
                 "application/json": {
                     /** @description to add to one that is there or put it right: its id, and only what is new */
                     id?: string;
-                    /** @description who got hurt; left out: the person asking */
+                    /** @description who got hurt, if they work here; left out: the person asking */
                     person?: string;
+                    /** @description who got hurt, if they do not work here, such as a supplier's driver or a customer: the name, or what people call them. Then person stays empty */
+                    outsider?: null | string;
+                    /** @description for somebody from outside: the company they work for, or none for a customer or visitor; only if they said it */
+                    firm?: null | string;
                     /** @description what happened, in their own words */
                     what?: null | string;
                     /** @description left out: today */
@@ -19399,6 +19554,10 @@ export interface operations {
                         id: string;
                         person: string;
                         name: string;
+                        /** @description it happened to somebody who does not work here: name is theirs, person is empty */
+                        outside?: boolean;
+                        /** @description who somebody from outside works for; none: a customer or visitor; missing: nobody said */
+                        firm?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         day: string;
                         /** @description when, in minutes from midnight; missing: nobody said */
@@ -19466,7 +19625,7 @@ export interface operations {
                         }[];
                         /** @description what else the one who reports it has to know */
                         also?: string[];
-                        /** @description which doctor to see; say it while they have not seen one. For a lead also who is asked about a sick note after it */
+                        /** @description whose record it is and what to do now, such as which doctor to see, for a lead also who is asked about a sick note after it: say it */
                         says?: string;
                         /** @description a sickness after it that nobody asked about yet */
                         link?: {
@@ -20412,6 +20571,7 @@ export interface operations {
                                 /** @description who leads the team cannot change it */
                                 firm?: boolean;
                             }[];
+                            notAlone?: boolean;
                         }[];
                         shifts: {
                             id: string;
@@ -20435,10 +20595,29 @@ export interface operations {
                             asked?: number;
                             cannot?: number;
                         }[];
+                        /** @description addShift: the id of the new shift */
+                        added?: string;
+                        /** @description askForCover: who was named and is not asked, and why */
+                        left?: null | string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         last: string;
+                        /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
+                        ahead?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            monday: string;
+                            state: string;
+                            open: number;
+                            /** @description when the open shifts are, the first six */
+                            gaps?: string[];
+                            /** @description who is four hours or more over or under what is agreed */
+                            off?: {
+                                name: string;
+                                planned: number;
+                                due: number;
+                            }[];
+                        }[];
                     };
                 };
             };
@@ -20659,8 +20838,12 @@ export interface operations {
                     "application/json": {
                         /** @description to add to one that is there or put it right: its id, and only what is new */
                         id?: string;
-                        /** @description who got hurt; left out: the person asking */
+                        /** @description who got hurt, if they work here; left out: the person asking */
                         person?: string;
+                        /** @description who got hurt, if they do not work here, such as a supplier's driver or a customer: the name, or what people call them. Then person stays empty */
+                        outsider?: null | string;
+                        /** @description for somebody from outside: the company they work for, or none for a customer or visitor; only if they said it */
+                        firm?: null | string;
                         /** @description what happened, in their own words */
                         what?: null | string;
                         /** @description left out: today */
@@ -21520,6 +21703,7 @@ export interface operations {
                                 /** @description who leads the team cannot change it */
                                 firm?: boolean;
                             }[];
+                            notAlone?: boolean;
                         }[];
                         shifts: {
                             id: string;
@@ -21543,10 +21727,29 @@ export interface operations {
                             asked?: number;
                             cannot?: number;
                         }[];
+                        /** @description addShift: the id of the new shift */
+                        added?: string;
+                        /** @description askForCover: who was named and is not asked, and why */
+                        left?: null | string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         last: string;
+                        /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
+                        ahead?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            monday: string;
+                            state: string;
+                            open: number;
+                            /** @description when the open shifts are, the first six */
+                            gaps?: string[];
+                            /** @description who is four hours or more over or under what is agreed */
+                            off?: {
+                                name: string;
+                                planned: number;
+                                due: number;
+                            }[];
+                        }[];
                     };
                 };
             };
@@ -21929,7 +22132,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         results: {
-                            /** @description person, applicant, job, rule (how things are done here), paper or project */
+                            /** @description person, applicant, job, rule (how things are done here), paper, project or accident (of somebody from outside) */
                             kind: string;
                             id: string;
                             title: string;

@@ -99,9 +99,20 @@ func (h *HR) mine(ctx context.Context, _ *app.Kit, ref string) (app.Somebody, er
 
 func plain(x hr.Text) words.T { return t(x.DE, x.EN) }
 
-// periods is how long the app keeps what is its own; the kit adds the talks, the cards and the history.
-func (h *HR) periods(context.Context, *app.Kit) (out []app.Period) {
-	for _, p := range hr.Periods() {
+// periods is how long the app keeps what is its own; the kit adds the talks, the cards and the history. Who looks
+// after people reads first what of it went last and goes next.
+func (h *HR) periods(ctx context.Context, _ *app.Kit) (out []app.Period) {
+	l, err := Look(ctx, h, func(d *hr.Do) ([]hr.Period, error) {
+		p, ok, err := d.Deleted()
+		if !ok {
+			return nil, err
+		}
+		return []hr.Period{p}, nil
+	})
+	if err != nil {
+		h.k.Log.Warn("what was deleted", "error", err)
+	}
+	for _, p := range append(l, hr.Periods()...) {
 		out = append(out, app.Period{What: plain(p.What), Until: plain(p.Until), Why: plain(p.Why)})
 	}
 	return out

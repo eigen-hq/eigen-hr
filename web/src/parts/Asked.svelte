@@ -21,7 +21,7 @@
   <ul>
     {#each whole ? asked : asked.slice(0, 4) as a (a.kind + a.id)}
       <li>
-        {#if a.who}<Avatar name={a.who} size={32} />{:else}<span class="ic"><Icon name={a.kind === "confirmation" ? "files" : a.kind === "question" ? "chat" : "team"} size={15} /></span>{/if}
+        {#if a.who && !a.who.includes(",")}<Avatar name={a.who} size={32} />{:else}<span class="ic"><Icon name={a.kind === "confirmation" ? "files" : a.kind === "question" ? "chat" : "team"} size={15} /></span>{/if}
         <span><a href={a.page}>{a.title}</a><small>{says(a)}</small></span>
       </li>
     {/each}

@@ -114,7 +114,11 @@ func Work[O any](ctx context.Context, h *HR, f func(d *hr.Do) (O, error)) (out O
 func t(de, en string) words.T { return words.T{De: de, En: en} }
 
 // add registers an operation on the app's data.
-func add[I, O any](h *HR, o op.Op, f func(d *hr.Do, in I) (O, error), opts ...op.Option[I]) {
+func add[I, O any](h *HR, o op.Op, does func(d *hr.Do, in I) (O, error), opts ...op.Option[I]) {
+	f := func(d *hr.Do, in I) (O, error) {
+		out, err := does(d, in)
+		return out, d.Named(err)
+	}
 	switch o.Kind { // what an operation says for itself counts more, so it comes later
 	case op.Write:
 		opts = append([]op.Option[I]{tries(h, f)}, opts...)
@@ -251,7 +255,7 @@ func ref(kind, id string) string { return kind + "/" + id }
 
 func (h *HR) people() {
 	add(h, op.Op{Name: "getToday", Kind: op.Read, Brief: op.Short(h.briefToday), Title: t("Was heute ansteht", "What is up today"),
-		About: "The person's start page: their working day, their leave, what waits for them (waits: each with the one recommended step, ready to call, and the day it is due; proposals: cards for their yes, see getProposal), what they wait for from others (asked: with whom it lies and until when), what the app did by itself, who is away and who starts soon. Use it for: what is up, what do I have to do, who is away today, did anybody answer me yet."},
+		About: "The person's start page: their working day, their leave, what waits for them (waits: each with the one recommended step, ready to call, and the day it is due; proposals: cards for their yes, see getProposal), what they wait for from others (asked: with whom it lies and, where there is one, the last day for an answer), what the app did by itself, who is away and who starts soon. Use it for: what is up, what do I have to do, who is away today, did anybody answer me yet."},
 		func(d *hr.Do, _ none) (hr.Today, error) { return d.Today() })
 	type staff struct {
 		People []hr.Card `json:"people"`
@@ -559,7 +563,7 @@ func (h *HR) people() {
 				}
 				return out, nil
 			})
-			return title.In(who.From(ctx).Lang), ""
+			return title.In(who.From(ctx).Lang), ref("settings", "people")
 		}))
 	type adviser struct {
 		Mail string `json:"mail" jsonschema:"mail address of who runs the payroll; empty: nobody"`
@@ -578,9 +582,9 @@ func (h *HR) people() {
 			return d.Rules()
 		}, op.Card(func(ctx context.Context, in adviser) (string, string) {
 			if in.Mail == "" {
-				return t("Gehälter gehen an niemanden mehr", "Pay goes to nobody any more").In(who.From(ctx).Lang), ""
+				return t("Gehälter gehen an niemanden mehr", "Pay goes to nobody any more").In(who.From(ctx).Lang), ref("settings", "payroll")
 			}
-			return t("Alle Gehälter gehen künftig an "+in.Mail, "All pay goes to "+in.Mail+" from now on").In(who.From(ctx).Lang), ""
+			return t("Alle Gehälter gehen künftig an "+in.Mail, "All pay goes to "+in.Mail+" from now on").In(who.From(ctx).Lang), ref("settings", "payroll")
 		}))
 	type free struct {
 		Day   civil.Date `json:"day"`
@@ -1505,7 +1509,7 @@ func (h *HR) month() {
 			if err != nil {
 				return "", ""
 			}
-			return t("Noch einmal an "+m.To+" schicken: "+m.Subject, "Send again to "+m.To+": "+m.Subject).In(who.From(ctx).Lang), ""
+			return t("Noch einmal an "+m.To+" schicken: "+m.Subject, "Send again to "+m.To+": "+m.Subject).In(who.From(ctx).Lang), ref("mail", strconv.FormatInt(in.ID, 10))
 		}), shows(h, func(d *hr.Do, in byMail) (hr.Text, error) {
 			m, err := d.LostMail(in.ID)
 			return same(h.veil(m.Text)), err

@@ -18,8 +18,8 @@ func TestWhatIWaitFor(t *testing.T) {
 	want := map[string][2]string{
 		"leave":        {"Unbezahlt frei am 7.6.", "lena"},
 		"wish":         {"30 Stunden in der Woche, freitags frei, ab dem 1. Juni 2027", "lena"},
-		"question":     {"Deine Frage: Darf ich aus Spanien arbeiten?", ""},
-		"confirmation": {"Bescheinigung für die Wohnung", ""},
+		"question":     {"Deine Frage: Darf ich aus Spanien arbeiten?", "rita"},
+		"confirmation": {"Bescheinigung für die Wohnung", "rita"},
 		"talk":         {"Ein Tag für euer Gespräch", "lena"},
 	}
 	l := must(tom.asked())(t)

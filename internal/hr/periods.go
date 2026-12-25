@@ -1,5 +1,14 @@
 package hr
 
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/eigen-hq/eigen-hr/internal/civil"
+	"github.com/eigen-hq/eigen-hr/internal/law"
+)
+
 // Period is how long something stays, and why.
 type Period struct {
 	What  Text
@@ -22,4 +31,59 @@ func Periods() []Period {
 		{Text{"Aufenthaltstitel, Masernschutz, Arzt bei Jugendlichen", "Permission to stay, measles, the doctor's paper of somebody young"}, Text{"4 Wochen nach dem letzten Tag", "4 weeks after the last day"}, Text{"So lange muss die Ausländerbehörde vom Ende erfahren (§ 4a AufenthG).", "The immigration office has to hear of the end within that time (section 4a AufenthG)."}},
 		{Text{"Wer in eine Akte gesehen hat", "Who looked into a file"}, Text{"1 Jahr", "1 year"}, Text{"Damit jeder nachfragen kann, dem etwas auffällt.", "So everyone who notices something can ask."}},
 	}
+}
+
+// Deleted is what of it went last and what goes next, for who looks after
+// people: everyone else is told only how long things stay.
+func (d *Do) Deleted() (Period, bool, error) {
+	if !d.By.HR {
+		return Period{}, false, nil
+	}
+	out := Period{Text{"Zuletzt gelöscht", "Deleted last"}, Text{"nichts", "nothing"}, Text{"In den letzten 14 Monaten war nichts so alt. Ich sehe jede Nacht nach.", "In the last 14 months nothing was that old. I look every night."}}
+	l, err := list(d, scanNote, `SELECT key, person, about, kind, at, words FROM notes WHERE kind = 'gone' AND date(at) = (SELECT max(date(at)) FROM notes WHERE kind = 'gone') ORDER BY key`)
+	if err != nil {
+		return out, false, err
+	}
+	if len(l) > 0 {
+		at, err := civil.Parse(l[0].At[:10])
+		if err != nil {
+			return out, false, err
+		}
+		out.Until, out.Why = Text{"am " + german(at), "on " + dayEN(at)}, Text{"Ich sehe jede Nacht nach.", "I look every night."}
+		for _, n := range slices.Backward(l) {
+			out.Why = Text{n.Words.DE + ". " + out.Why.DE, n.Words.EN + ". " + out.Why.EN}
+		}
+	}
+	// The oldest of each kind says when the next of it goes, the day after its last.
+	var soonest civil.Date
+	var de, en []string
+	for _, k := range []struct {
+		name  Text
+		query string
+		to    func(civil.Date) civil.Date
+	}{
+		{Text{"Bewerbungen", "applications"}, `SELECT coalesce(min(gone_on), '') FROM applicants WHERE gone_on <> ''`, func(d civil.Date) civil.Date { return d }},
+		{Text{"Arbeitszeiten", "working times"}, `SELECT coalesce(min(day), '') FROM days`, law.TimeTo},
+		{Text{"Krankmeldungen", "sick notes"}, `SELECT coalesce(min(last), '') FROM absences WHERE kind IN ('sick', 'child') AND last <> ''`, law.FileTo},
+		{Text{"Akten von Leuten, die gegangen sind", "files of people who have left"}, `SELECT coalesce(min(end), '') FROM people WHERE end <> '' AND lead <> ''`, law.FileTo},
+	} {
+		old, _, err := one(d, func(r scanner) (x civil.Date, err error) { return x, r.Scan(&x) }, k.query)
+		if err != nil {
+			return out, false, err
+		}
+		if old.IsZero() {
+			continue
+		}
+		at := civil.Max(k.to(old), d.today()).Add(1)
+		if soonest.IsZero() || at.Before(soonest) {
+			soonest, de, en = at, nil, nil
+		}
+		if at == soonest {
+			de, en = append(de, k.name.DE), append(en, k.name.EN)
+		}
+	}
+	if len(de) > 0 {
+		out.Why = also(out.Why, Text{fmt.Sprintf("Als Nächstes sind am %s dran: %s.", german(soonest), strings.Join(de, ", ")), fmt.Sprintf("Next, on %s: %s.", dayEN(soonest), strings.Join(en, ", "))})
+	}
+	return out, true, nil
 }

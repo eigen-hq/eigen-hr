@@ -189,6 +189,27 @@ func TestFillKeepsAndFinds(t *testing.T) {
 	if len(got) != 6 || na != 18*h || nb != 18*h {
 		t.Errorf("%d shifts, a %d, b %d minutes", len(got), na, nb)
 	}
+	// But only what brings them nearer to it over the weeks, never a long week on
+	// top of a long one, and as far over as short is no nearer.
+	for hours, want := range map[int][]int{21: {24, 16, 24}, 20: {16, 24, 16}} {
+		team := New([]Person{worker("a", hours, 5), worker("b", hours, 5)}, nil)
+		for w, n := range want {
+			week := []Shift{at(7*w, 8, 16.5), at(7*w+1, 8, 16.5), at(7*w+2, 8, 16.5)}
+			for i := range week {
+				week[i].Break = 30
+			}
+			team.Fill(mon.Add(7*w), week, true)
+			if a, b := team.Planned("a", mon.Add(7*w)), team.Planned("b", mon.Add(7*w)); a != n*h || b != n*h {
+				t.Errorf("%d hours agreed, week %d: a %d, b %d minutes", hours, w, a, b)
+			}
+		}
+		if even, ok := team.Even("a", mon); hours == 21 && even != mon.Add(7) || !ok {
+			t.Errorf("%d hours agreed: even by %s, %v", hours, even, ok)
+		}
+	}
+	if _, ok := New([]Person{worker("a", 20, 5)}, []Shift{at(0, 8, 16)}).Even("a", mon); ok {
+		t.Error("a week nobody wrote evens out nothing")
+	}
 	// A gap is filled by moving somebody: c alone knows cakes and stood in the shop.
 	c := worker("c", 8, 1)
 	c.Title = "Konditorin"
@@ -202,6 +223,47 @@ func TestFillKeepsAndFinds(t *testing.T) {
 	team.shuffle(out, 1, map[int]bool{}, 4)
 	if out[0].Person != "b" || out[1].Person != "c" {
 		t.Errorf("%+v", out)
+	}
+}
+
+// Whoever is new is never alone in a shift: with two of them, two of them are
+// no company either, and nobody leaves them alone to fill a gap.
+func TestFillLeavesNobodyAlone(t *testing.T) {
+	people := []Person{worker("a", 30, 5), worker("b", 30, 5), worker("n", 30, 5), worker("o", 30, 5)}
+	people[2].Paired, people[3].Paired = true, true
+	team := New(people, nil)
+	all := []Shift{}
+	for w := range 4 {
+		all = append(all, team.Fill(mon.Add(7*w), shop(w, 1, 2), true)...)
+	}
+	with := 0
+	for _, s := range all {
+		if s.Person != "n" && s.Person != "o" {
+			continue
+		}
+		with++
+		for at := s.From; at < s.To; at += 30 {
+			if !slices.ContainsFunc(all, func(x Shift) bool {
+				return x.Day == s.Day && (x.Person == "a" || x.Person == "b") && x.From <= at && x.To > at
+			}) {
+				t.Fatalf("%s is alone at %d on %s", s.Person, at/60, s.Day)
+			}
+		}
+	}
+	if with < 20 {
+		t.Errorf("only %d shifts for the new ones", with)
+	}
+	early := at(28, 6, 14)
+	if hits := team.Check("n", early); len(hits) != 1 || hits[0].Reason != Alone {
+		t.Errorf("alone from six to two: %+v", hits)
+	}
+	team.Put(at(28, 5, 10, "a"))
+	if hits := team.Check("n", early); len(hits) != 1 {
+		t.Errorf("alone from ten to two: %+v", hits)
+	}
+	team.Put(at(28, 9.5, 18, "b"))
+	if hits := team.Check("n", early); len(hits) != 0 {
+		t.Errorf("one after the other is there: %+v", hits)
 	}
 }
 

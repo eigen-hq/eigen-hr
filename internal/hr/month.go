@@ -8,6 +8,7 @@ import (
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/law"
 	"github.com/eigen-hq/eigen-hr/internal/payroll"
+	kf "github.com/eigen-hq/eigen-kit/fault"
 )
 
 // Month is what the payroll gets for a month, and what is still open.
@@ -135,7 +136,7 @@ func (d *Do) StillTheirs(ref string) bool {
 	case "team":
 		var t PlanTeam
 		if t, _, err = d.planTeam(id); err == nil && !t.Lead {
-			err = errNotYourPlan
+			err = errNotYours
 		}
 	case "applicant":
 		_, err = d.Applicant(id)
@@ -143,6 +144,8 @@ func (d *Do) StillTheirs(ref string) bool {
 		var j Job
 		if j, err = d.job1(id); err == nil && !d.fills(j) {
 			err = errNotYours
+		} else if kf.Of(err).Code == "gone" { // as they took it back themselves: that stands in their log too
+			err = nil
 		}
 	}
 	return err == nil

@@ -254,7 +254,7 @@ func (d *Do) waitStuck(s *shelf) []Wait {
 	for _, key := range order {
 		g := by[key]
 		who := names(g.names)
-		w := Wait{ID: "stuck-" + key, Kind: "proof", Due: g.first.Due, Page: "/proofs", Title: Text{g.title.DE + ": es fehlt noch von " + who.DE, g.title.EN + ": still missing from " + who.EN},
+		w := Wait{ID: "stuck-" + g.first.Topic + "-" + slug(g.title.DE), Kind: "proof", Due: g.first.Due, law: slices.Contains([]string{"hygiene", "measles", "youth", "driver", "forklift"}, g.first.Topic), Page: "/proofs", Title: Text{g.title.DE + ": es fehlt noch von " + who.DE, g.title.EN + ": still missing from " + who.EN},
 			Why: Text{proofText[g.first.Topic].Why.DE + " Ich habe schon darum gebeten.", proofText[g.first.Topic].Why.EN + " I have asked for it already."},
 			Do:  &Act{Op: "remindAbout", Label: Text{"Noch einmal erinnern", "Remind once more"}, In: map[string]any{"topic": g.first.Topic}}}
 		if len(g.names) == 1 {
@@ -310,7 +310,7 @@ func lostText(kind, name string) Text {
 // stuckRight says it kindly, and what holds: an extension asked for in time
 // keeps the old permit alive (section 81 (4) AufenthG).
 func stuckRight(p Person, n Duty) Wait {
-	w := Wait{ID: "right-" + p.ID, Kind: "proof", Person: p.ID, Name: p.Name, Due: n.Due, Page: "/people/" + p.ID,
+	w := Wait{ID: "right-" + p.ID, Kind: "proof", Person: p.ID, Name: p.Name, Due: n.Due, law: true, Page: "/people/" + p.ID,
 		Do: &Act{Op: "remindAbout", Label: Text{"Freundlich nachfragen", "Ask kindly"}, In: map[string]any{"topic": "right", "person": p.ID}}}
 	name := first(p.Name)
 	switch {

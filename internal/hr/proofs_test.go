@@ -139,6 +139,9 @@ func TestProofs(t *testing.T) {
 		t.Errorf("a lead sees when papers run out: %q", got)
 	}
 	lena := must(o.as("lena").Proofs())(t)
+	if !strings.HasPrefix(lena.Hidden.DE, "Nicht dabei: ") || !strings.Contains(lena.Hidden.DE, "Bescheinigung vom Gesundheitsamt") || strings.Contains(lena.Hidden.DE, "Führerschein") || must(o.as("rita").Proofs())(t).Hidden.DE != "" {
+		t.Errorf("a lead hears what is left out: %+v", lena.Hidden)
+	}
 	for _, x := range lena.Topics {
 		for _, m := range x.People {
 			if m.State == "soon" && !m.Seen || x.ID == "right" || x.ID == "hygiene" || x.Sort == "proof" && (!m.Until.IsZero() || m.File != "" || !m.On.IsZero()) {
@@ -220,7 +223,11 @@ func TestBriefings(t *testing.T) {
 		}
 	}
 	o.on("2027-01-15")
-	if says := must(o.as("lena").File(nele.Person.ID))(t).Says.DE; !strings.Contains(says, "Bei anderen überfällig: Vertrag schicken (Personalstelle), ") || !strings.Contains(says, "(überfällig seit 13.1.)") {
+	her = must(o.as("lena").File(nele.Person.ID))(t)
+	if i := slices.IndexFunc(her.Steps, func(s Step) bool { return s.Key == "contract" }); her.Steps[i].State != "open" || her.Steps[i].Due != day("2027-01-18") {
+		t.Errorf("the contract is late before the first day: %+v", her.Steps[i])
+	}
+	if says := her.Says.DE; !strings.Contains(says, "Bei anderen fehlt noch: Vertrag schicken (Personalstelle), ") || !strings.Contains(says, "(überfällig seit 13.1.)") {
 		t.Error(says)
 	}
 	o.on("2027-01-13")
@@ -372,7 +379,7 @@ func TestReminders(t *testing.T) {
 		}
 	}
 	w, ok := o.waits("rita", "stuck-hygiene")
-	if !ok || w.Do.Op != "remindAbout" {
+	if !ok || w.Do.Op != "remindAbout" || w.ID != "stuck-hygiene-bescheinigung-vom-gesundheitsamt" {
 		t.Fatalf("%+v", w)
 	}
 	_, err := o.as("lena").Remind("hygiene", o.id["tom"])

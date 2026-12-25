@@ -394,6 +394,37 @@ func TestHireAndLeave(t *testing.T) {
 		t.Errorf("next week: %v", err)
 	}
 	must(hr.End(Leaving{Person: o.id["tom"], Last: day("2027-01-20")}))(t) // both agreed
+
+	// Lena hears in time that Ali goes: the leave that is left, on the last days, and the ad for his place.
+	must(hr.End(Leaving{Person: o.id["ali"], Last: day("2027-03-10")}))(t)
+	must(hr.KeepJob(Job{Title: "Bäcker (m/w/d)", Words: "Komm.", Team: "Backstube", Lead: o.id["lena"]}))(t)
+	find := func(d *Do, title string) (w Wait) {
+		for _, w := range must(d.Waits())(t) {
+			if strings.HasPrefix(w.Title.DE, title) {
+				return w
+			}
+		}
+		return w
+	}
+	w := find(o.as("lena"), "ali geht am 10. März und hat noch ")
+	if w.Do == nil || w.Do.Op != "askLeave" || w.Do.In["last"] != day("2027-03-10") || w.Due != day("2027-02-08") {
+		t.Fatalf("ali's leave: %+v", w)
+	}
+	if ad := find(o.as("lena"), "Die Anzeige für Bäcker ist noch nicht draußen"); !strings.HasPrefix(ad.Why.DE, "tom geht am 20. Januar. ") {
+		t.Errorf("the ad for the place: %+v", ad)
+	}
+	if ad := find(hr, "Die Anzeige"); ad.ID != "" {
+		t.Errorf("it waits for Rita as well: %+v", ad)
+	}
+	must(o.as("lena").AskLeave(Ask{Person: o.id["ali"], Kind: "leave", First: w.Do.In["first"].(civil.Date), Last: day("2027-03-10")}))(t)
+	if w := find(o.as("lena"), "ali geht am 10. März und hat"); w.ID != "" {
+		t.Errorf("planned to the last day: %+v", w)
+	}
+	for _, s := range must(o.as("lena").File(o.id["ali"]))(t).Steps {
+		if s.Key == "leave" && s.State != "done" {
+			t.Errorf("the step stands %+v", s)
+		}
+	}
 	if _, ok := IBAN("DE89 3704 0044 0532 0130 00"); !ok {
 		t.Error("a good IBAN")
 	}

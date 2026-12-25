@@ -15,6 +15,7 @@ async function pdf(browser: Browser, html: string): Promise<Buffer> {
 test("payslips come back, one is wrong, and everyone finds theirs", async ({ as, browser }) => {
   const p = await as("rita.sommer");
   await p.goto("/");
+  await p.getByRole("button", { name: /weitere zeigen/ }).click(); // what the law wants by a day stands before it
   const card = p.locator("article", { hasText: "13 von 14 Abrechnungen" });
   await card.getByRole("button", { name: /13 von 14/ }).click();
   await card.getByRole("button", { name: "Ansehen" }).click();
@@ -42,7 +43,7 @@ test("payslips come back, one is wrong, and everyone finds theirs", async ({ as,
   await expect.poll(() => t.getByRole("img", { name: /Abrechnung/ }).evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBeGreaterThan(1000);
   const lead = await as("lena.vogt");
   await lead.goto(new URL(t.url()).pathname);
-  await expect(lead.getByText("gibt es nicht")).toBeVisible();
+  await expect(lead.getByText("Diese Abrechnung gibt es nicht mehr.", { exact: true })).toBeVisible();
 });
 
 test("a paper for the landlord: said in a sentence, confirmed with one press, read by nobody else", async ({ as }) => {
@@ -59,6 +60,7 @@ test("a paper for the landlord: said in a sentence, confirmed with one press, re
 
   const p = await as("rita.sommer");
   await p.goto("/");
+  await p.getByRole("button", { name: /weitere zeigen/ }).click(); // what the law wants by a day stands before it
   await p.getByRole("button", { name: "Tom Brandt braucht eine Bescheinigung für die Wohnung" }).click();
   await p.getByRole("button", { name: "Lesen" }).click();
   await expect(p.getByText("Er ist nicht gekündigt")).toBeVisible();
@@ -79,6 +81,7 @@ test("a paper for the landlord: said in a sentence, confirmed with one press, re
 test("a question is answered once and is a house rule for the next one", async ({ as }) => {
   const p = await as("rita.sommer");
   await p.goto("/");
+  await p.getByRole("button", { name: /weitere zeigen/ }).click(); // what the law wants by a day stands before it
   await p.getByRole("button", { name: /Carla Weiß fragt/ }).click();
   const box = p.locator("main");
   await box.getByRole("button", { name: "Antworten" }).click();

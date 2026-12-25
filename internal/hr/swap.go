@@ -44,11 +44,29 @@ func (d *Do) barred(team, person string, takes, gives Shift) (shiftplan.Hit, boo
 // both by the rules and by what each said, the closest day first.
 func (r *crew) trades(me Person, s Shift) []Shift {
 	out := []Shift{}
-	mine := r.plan(s)
-	r.put.Take(mine)
-	defer r.put.Put(mine)
-	free := func(p string, s Shift) bool {
-		return !slices.ContainsFunc(r.put.Check(p, r.plan(s)), func(h shiftplan.Hit) bool { return h.Reason != shiftplan.OverTime })
+	r.others(me, s, func(o Shift, mine, theirs shiftplan.Reason) {
+		if mine == "" && theirs == "" {
+			out = append(out, r.seen(o, false))
+		}
+	})
+	away := func(o Shift) int { n := o.Day.Sub(s.Day); return max(n, -n) }
+	slices.SortStableFunc(out, func(a, b Shift) int { return cmp.Compare(away(a), away(b)) })
+	return out[:min(len(out), 12)]
+}
+
+// others goes through the shifts of colleagues one could swap for, with what
+// speaks against it on either side.
+func (r *crew) others(me Person, s Shift, each func(o Shift, mine, theirs shiftplan.Reason)) {
+	had := r.plan(s)
+	r.put.Take(had)
+	defer r.put.Put(had)
+	against := func(p string, s Shift) shiftplan.Reason {
+		for _, h := range r.put.Check(p, r.plan(s)) {
+			if h.Reason != shiftplan.OverTime {
+				return h.Reason
+			}
+		}
+		return ""
 	}
 	for _, o := range r.rows {
 		p, ok := r.who(o.Person)
@@ -57,14 +75,45 @@ func (r *crew) trades(me Person, s Shift) []Shift {
 		}
 		theirs := r.plan(o)
 		r.put.Take(theirs)
-		if free(me.ID, o) && free(p.ID, s) {
-			out = append(out, r.seen(o, false))
-		}
+		each(o, against(me.ID, o), against(p.ID, s))
 		r.put.Put(theirs)
 	}
-	away := func(o Shift) int { n := o.Day.Sub(s.Day); return max(n, -n) }
-	slices.SortStableFunc(out, func(a, b Shift) int { return cmp.Compare(away(a), away(b)) })
-	return out[:min(len(out), 12)]
+}
+
+// noTrade says why nothing fits for a swap. Of the others it says no more than
+// that they cannot: why is theirs.
+func (r *crew) noTrade(me Person, s Shift) (out Text) {
+	some, said := false, map[string]bool{}
+	say := func(x Text) {
+		if !said[x.DE] {
+			said[x.DE], out = true, also(out, x)
+		}
+	}
+	r.others(me, s, func(o Shift, mine, theirs shiftplan.Reason) {
+		some = true
+		switch mine {
+		case "":
+			if theirs == shiftplan.Skill {
+				say(Text{"Für deine Schicht braucht es " + s.Skill + ".", "Your shift takes " + s.Skill + "."})
+			} else {
+				say(Text{"Wer eine passende Schicht hat, kann deine nicht nehmen.", "Whoever has a fitting shift cannot take yours."})
+			}
+		case shiftplan.Skill:
+			say(Text{"Für manche braucht es " + o.Skill + ".", "Some take " + o.Skill + "."})
+		case shiftplan.Taken:
+			say(Text{"An manchen Tagen arbeitest du selbst schon.", "On some days you work yourself already."})
+		case shiftplan.Rest:
+			say(Text{"Bei manchen hättest du davor oder danach zu wenig Ruhe.", "With some you would have too little rest before or after."})
+		case shiftplan.Away, shiftplan.Cannot, shiftplan.Quiet:
+			say(Text{"An manchen Tagen kannst du nicht.", "On some days you cannot."})
+		default:
+			say(Text{"Bei manchen wären es zu viele Stunden oder Tage am Stück.", "With some it would be too many hours, or days in a row."})
+		}
+	})
+	if !some {
+		return Text{"Im Plan, der draußen ist, steht von den anderen keine mehr, die noch kommt.", "The plan that is out has none of theirs still to come."}
+	}
+	return out
 }
 
 // askSwap asks a colleague for one of their shifts.

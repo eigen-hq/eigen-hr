@@ -140,11 +140,14 @@ func (h *HR) payslips() {
 			return t(fmt.Sprintf("%d Abrechnungen für %s austeilen", n, m.DE), fmt.Sprintf("Hand out %d payslips for %s", n, m.EN)).In(who.From(ctx).Lang), ref("month", in.Month)
 		}))
 	add(h, op.Op{Name: "listPayslips", Kind: op.Read, Title: t("Abrechnungen einer Akte", "Payslips of a file"),
-		About: "The payslips someone was given, newest first, with the month of each. Without a person: the asker's own. Only the person and who looks after people may."},
+		About: "The payslips someone was given, newest first, with the month of each; says tells when the last month is missing and whom to ask. Without a person: the asker's own. Only the person and who looks after people may."},
 		func(d *hr.Do, in byPerson) (out struct {
 			Slips []hr.Payslip `json:"slips"`
+			Says  hr.Text      `json:"says,omitzero"`
 		}, err error) {
-			out.Slips, err = d.PayslipsOf(in.Person)
+			if out.Slips, err = d.PayslipsOf(in.Person); err == nil {
+				out.Says, err = d.SlipLacks(out.Slips)
+			}
 			return out, err
 		})
 	add(h, op.Op{Name: "getPayslip", Kind: op.Read, Title: t("Abrechnung lesen", "Read a payslip"), About: "One payslip: what stands on it with an amount (lines), what is paid out, what is different from the one before (changed), and url, where the person reads the PDF. The amounts are read by rule, word for word; says tells what could not be read. Why pay changed: compare the lines, never guess."},

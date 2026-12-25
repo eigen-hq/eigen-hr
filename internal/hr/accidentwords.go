@@ -66,7 +66,7 @@ type AccidentPaper struct {
 	Asks  []AccidentAsk  `json:"asks" jsonschema:"what nobody said yet, the most important first. Ask one at a time, and leave it where they do not know"`
 	Lines []AccidentLine `json:"lines,omitempty" jsonschema:"the report to the accident insurer, as it stands. A person sends it, the app never does"`
 	Also  []Text         `json:"also,omitempty" jsonschema:"what else the one who reports it has to know"`
-	Says  Text           `json:"says,omitzero" jsonschema:"which doctor to see; say it while they have not seen one. For a lead also who is asked about a sick note after it"`
+	Says  Text           `json:"says,omitzero" jsonschema:"whose record it is and what to do now, such as which doctor to see, for a lead also who is asked about a sick note after it: say it"`
 	Link  *AccidentLink  `json:"link,omitempty" jsonschema:"a sickness after it that nobody asked about yet"`
 }
 
@@ -78,6 +78,7 @@ func recordAsks(a Accident) []AccidentAsk {
 			out = append(out, AccidentAsk{Field: field, Asks: asks, Why: why})
 		}
 	}
+	add(a.Outside && a.Firm == "", "firm", Text{"Für welche Firma war " + a.Name + " da?", "Which company was " + a.Name + " here for?"}, Text{"Diese Firma meldet den Unfall, nicht ihr. Kundschaft und Besuch gehören zu keiner.", "That company reports the accident, not you. Customers and visitors belong to none."})
 	add(a.Injury == "", "injury", Text{"Was ist verletzt, und wie?", "What is hurt, and how?"}, Text{"Zum Beispiel: linker Unterarm, verbrannt.", "Such as: left forearm, burnt."})
 	add(a.Place == "", "place", Text{"Wo ist es passiert?", "Where did it happen?"}, Text{"Zum Beispiel: Backstube, am Ofen.", "Such as: at the oven."})
 	add(a.Minute == nil, "minute", Text{"Um wie viel Uhr ungefähr?", "At about what time?"}, Text{"Ungefähr reicht.", "Roughly is enough."})
@@ -104,6 +105,12 @@ func (d *Do) AccidentPaper(id string) (AccidentPaper, error) {
 		return out, nil
 	}
 	out.Asks = recordAsks(a)
+	if a.Outside {
+		if a.Reported.IsZero() {
+			out.Says = d.outsideWords(a)
+		}
+		return out, nil
+	}
 	if a.Doctor == "" {
 		// Section 24 (4) DGUV Vorschrift 1.
 		when := Text{"Geht morgen das Arbeiten nicht, oder muss es länger behandelt werden", "If work is not possible tomorrow, or it needs treatment for longer"}
@@ -132,6 +139,33 @@ func (d *Do) AccidentPaper(id string) (AccidentPaper, error) {
 		}
 	}
 	return out, nil
+}
+
+// liableBy is the day the liability insurance has to know of what the company
+// may have to answer for: within a week (section 104 (1) VVG).
+func liableBy(a Accident) civil.Date { return a.Day.Add(7) }
+
+// outsideWords say what an accident of somebody from outside asks for. The
+// accident insurer hears of the people a company employs (section 193 (1) SGB
+// VII): a driver is reported by his own employer, a customer by nobody. What
+// the company may be liable for is the business of its liability insurance.
+func (d *Do) outsideWords(a Accident) Text {
+	now, by := Text{"Macht die Stelle sicher, bevor dort wieder jemand hingeht, und schreibt auf, wer es gesehen hat.", "Make the place safe before anybody goes there again, and write down who saw it."}, byDay(liableBy(a))
+	out := Text{"Im Eintrag steht: " + a.Name + ", niemand aus eurem Betrieb.", "The record says: " + a.Name + ", nobody from your company."}
+	switch a.Firm {
+	case "":
+		out = also(out, now)
+	case "none":
+		out = also(also(out, Text{"Eurer Unfallversicherung meldet ihr nichts, sie zahlt für Kundschaft und Besuch in der Regel nicht. Zuständig ist eure Haftpflichtversicherung: Sie muss bis " + by.DE + " wissen, was passiert ist. Versprecht kein Geld, bevor sie geantwortet hat.",
+			"You report nothing to your accident insurer, as a rule it does not pay for customers and visitors. This is for your liability insurance: it has to know what happened by " + by.EN + ". Promise no money before it has answered."}), now)
+	default:
+		out = also(also(out, Text{"Melden muss ihn der eigene Arbeitgeber, " + a.Firm + ", nicht ihr. Sagt dort heute noch Bescheid. War bei euch etwas kaputt oder nicht gesichert, sagt es auch eurer Haftpflichtversicherung, bis " + by.DE + ".",
+			"Their own employer has to report it, " + a.Firm + ", not you. Tell them today. If something of yours was broken or not secured, tell your liability insurance too, by " + by.EN + "."}), now)
+	}
+	if l := d.hrNames(); !d.By.HR && len(l) > 0 {
+		out = also(out, Text{"Der Eintrag liegt auch bei " + strings.Join(l, " und ") + ".", strings.Join(l, " and ") + " can read the record too."})
+	}
+	return out
 }
 
 // report writes down what the accident insurer has to be told (sections 3 and
@@ -346,7 +380,13 @@ func (d *Do) waitAccidents() ([]Wait, error) {
 	}
 	out, asked := []Wait{}, false
 	for _, a := range l {
-		w := Wait{ID: "accident-" + a.ID, Kind: "accident", Person: a.Person, Name: a.Name, Due: a.Due, Urgent: !a.Due.IsZero() && a.Due.Sub(today) < 2}
+		if a.Outside { // for who looks after people alone
+			if a.Reported.IsZero() {
+				out = append(out, outsideWait(a, today))
+			}
+			continue
+		}
+		w := Wait{ID: "accident-" + a.ID, Kind: "accident", Person: a.Person, Name: a.Name, Due: a.Due, law: !a.Due.IsZero(), Urgent: !a.Due.IsZero() && a.Due.Sub(today) < 2}
 		name, on, mine := first(a.Name), onDay(a.Day, today), a.Person == d.By.ID
 		unsaid := slices.IndexFunc(a.Away, func(x AccidentAway) bool { return x.Answer == "" })
 		switch by := byDay(a.Due); {
@@ -391,6 +431,27 @@ func (d *Do) waitAccidents() ([]Wait, error) {
 		}
 	}
 	return out, nil
+}
+
+// outsideWait is who has to hear of an accident of somebody from outside.
+func outsideWait(a Accident, today civil.Date) Wait {
+	on, by := onDay(a.Day, today), byDay(liableBy(a))
+	w := Wait{ID: "accident-" + a.ID, Kind: "accident", Name: a.Name, Do: &Act{Label: Text{"Eintrag ansehen", "See the record"}, Page: "/accidents/" + a.ID},
+		Other: []Act{{Op: "accidentReported", Label: Text{"Ist erledigt", "It is done"}, In: map[string]any{"id": a.ID}}}}
+	w.Why = Text{a.Name + " hat sich " + on.DE + " bei euch verletzt.", a.Name + " got hurt at your place " + on.EN + "."}
+	switch a.Firm {
+	case "none":
+		w.Due, w.law, w.Urgent = liableBy(a), true, liableBy(a).Sub(today) < 2
+		w.Title = Text{"Eurer Haftpflichtversicherung Bescheid sagen, bis " + by.DE, "Tell your liability insurance by " + by.EN}
+		w.Why = also(w.Why, Text{"Für Kundschaft und Besuch ist sie zuständig, und sie will es binnen einer Woche wissen. Versprecht vorher kein Geld.", "It is there for customers and visitors, and wants to know within a week. Promise no money before."})
+	case "":
+		w.Title = Text{"Klären, für wen " + a.Name + " hier war", "Find out who " + a.Name + " was here for"}
+		w.Why = also(w.Why, Text{"Eine andere Firma meldet den Unfall selbst und muss davon wissen. Bei Kundschaft und Besuch muss es eure Haftpflichtversicherung wissen, bis " + by.DE + ".", "Another company reports it itself and has to know. With customers and visitors your liability insurance has to know, by " + by.EN + "."})
+	default:
+		w.Title = Text{a.Firm + " von dem Unfall Bescheid sagen", "Tell " + a.Firm + " about the accident"}
+		w.Why = also(w.Why, Text{"Melden muss das der eigene Arbeitgeber, nicht ihr. Dafür muss er wissen, was passiert ist.", "Their own employer has to report it, not you. For that they have to know what happened."})
+	}
+	return w
 }
 
 // accidents writes in time: three days are short, and not everyone looks in

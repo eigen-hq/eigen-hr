@@ -736,7 +736,9 @@ var (
 		"keepNeed", "moveShift", "addShift", "dropShift", "rewritePlan", "passShift", "offerShift", "decideShift", "keepTimes", "workFromHome",
 		"askForConfirmation", "closeConfirmation", "askHR", "readAnswer",
 		"keepProof", "dropProof", "giveBriefing", "endBriefing", "holdBriefing", "confirmBriefing", "askAboutBriefing", "answerBriefing", "handOutThings", "confirmThings", "takeThingsBack", "seenLine", "showCourse",
-		"keepProject", "markTimeBilled", "keepJob", "openJob", "closeJob", "readApplicant", "addApplicant", "moveApplicant", "noteApplicant", "changeApplicant", "declineProposal", "postponeProposal"}
+		"keepProject", "markTimeBilled", "keepJob", "openJob", "closeJob", "readApplicant", "addApplicant", "moveApplicant", "noteApplicant", "changeApplicant", "declineProposal", "postponeProposal",
+		// These cannot be taken back, and the log says so.
+		"publishPlan", "askForCover", "takeShift", "remindAbout", "askForDaysBack", "agreePaper", "mailApplicant", "offerInterview", "remindInterview", "cancelInterview", "openClock", "closeClock", "newClockLink", "newClockCode"}
 	admins = []string{"keepRules", "nameHR", "namePayroll", "connectJobMail"}
 )
 

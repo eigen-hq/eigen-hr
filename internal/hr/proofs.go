@@ -323,6 +323,7 @@ type Overview struct {
 	Watch   Watch   `json:"watch"`
 	AtOnce  bool    `json:"atOnce" jsonschema:"new people are registered before their first hour, contracts are on paper, hours are noted within seven days"`
 	Topics  []Topic `json:"topics"`
+	Hidden  Text    `json:"hidden,omitzero" jsonschema:"what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing"`
 	Things  []Kept  `json:"things" jsonschema:"what people have been handed and still have"`
 	// Ends is what runs out by itself, about the job as well as the papers.
 	Ends []Ending `json:"ends" jsonschema:"what runs out within a year, the soonest first: trial periods, fixed terms, last days and, for who looks after people, permits, licences and courses. A day that is over is overdue"`
@@ -425,6 +426,18 @@ func (d *Do) Proofs() (Overview, error) {
 		return out, err
 	}
 	out.Company, out.Watch, out.AtOnce = rules.Company, s.watch, rules.AtOnce
+	if !d.By.HR {
+		var de, en []string
+		for _, k := range s.watch.Proofs { // what the company watches, not who has it
+			if _, may := mayText[k]; !may && !law.ProofOf(k).Quiet {
+				de, en = append(de, proofText[k].Name.DE), append(en, proofText[k].Name.EN)
+			}
+		}
+		if len(de) > 0 {
+			out.Hidden = Text{"Nicht dabei: " + strings.Join(de, ", ") + ". Ob das da ist oder fehlt, sehen nur die Leute selbst und wer sich um Personal kümmert.",
+				"Left out: " + strings.Join(en, ", ") + ". Whether that is there or missing is seen only by the people themselves and by who looks after people."}
+		}
+	}
 	at := map[string]int{}
 	add := func(p Person, n Duty, t Topic) {
 		key := t.ID + "\x00" + n.Title.DE

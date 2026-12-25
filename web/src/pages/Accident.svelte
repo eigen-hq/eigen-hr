@@ -17,13 +17,14 @@
   const a = $derived(one.value);
   titled(() => a && t("Arbeitsunfall", "Accident at work"));
   const mine = $derived(a?.person === me.more.id), hr = $derived(!!me.more.hr);
-  const its = $derived(first(a?.name ?? "")), today = iso(new Date());
+  const its = $derived(a?.outside ? a.name : first(a?.name ?? "")), today = iso(new Date());
   const waits = $derived(!!a?.due && !a.reported);
   let skipped = $state<string[]>([]), change = $state(false), day = $state(today), words = $state("");
   const open = $derived(a?.asks.filter((x) => !skipped.includes(x.field)) ?? []);
   const by = (d: string) => `${dayName(d)}, ${longDay(d)}`;
   const lead = $derived.by(() => {
     if (!a) return "";
+    if (a.outside) return a.reported ? t(`Bescheid gesagt am ${longDay(a.reported)}. Der Eintrag bleibt fünf Jahre hier.`, `Told on ${longDay(a.reported)}. The record stays here for five years.`) : t("Ist aufgeschrieben und bleibt fünf Jahre hier.", "It is written down and stays here for five years.");
     if (a.closed) return t(`Was genau war, steht nur bei ${its} und wer sich um Personal kümmert.`, `What happened exactly is between ${its} and who looks after people.`);
     if (a.reported) return t(`Der Unfallversicherung gemeldet am ${longDay(a.reported)}.`, `Reported to the accident insurer on ${longDay(a.reported)}.`);
     if (!a.due) return t("Ist aufgeschrieben und bleibt fünf Jahre hier. Mehr ist nicht zu tun.", "It is written down and stays here for five years. Nothing else is to do.");
@@ -36,6 +37,7 @@
       (a && !a.closed
         ? [
             { label: t("Name", "Name"), value: a.name },
+            ...(a.outside ? [{ label: t("Von", "From"), value: a.firm === "none" ? t("zu Besuch oder als Kundschaft", "a visitor or customer") : (a.firm ?? ""), open: !a.firm }] : []),
             { label: t("Tag und Uhrzeit", "Day and time"), value: when(a), open: a.minute == null },
             { label: t("Ort", "Place"), value: [a.way ? t("auf dem Arbeitsweg", "on the way to or from work") : "", a.place].filter(Boolean).join(", "), open: !a.place },
             { label: t("Was passiert ist", "What happened"), value: a.what ?? "" },
@@ -54,6 +56,7 @@
   const learn = (w?: string) => doing.do(async () => (await api.learnFromAccident({ id, words: w }), tell(w ? t("Steht jetzt bei den Stichpunkten.", "It is among the points now.") : t("Gut, dann bleibt alles so.", "All right, then all stays like it is."), { undo: true }), one.again()), true);
   // Whoever leads them says what helps, not the person and not twice.
   const teach = $derived(!!a && !mine && !a.way && !a.learned && (hr ? !waits : !!me.more.lead));
+  const told = () => doing.do(async () => (await api.accidentReported({ id }), tell(t("Erledigt.", "Done."), { undo: true }), one.again()), true);
 </script>
 
 <div class="page">
@@ -61,8 +64,8 @@
   {:else if !a}<div class="wait tall"></div>
   {:else}
     <header class="head">
-      <p class="eyebrow"><a class="lk" href={mine ? "/me" : `/people/${a.person}`}>{mine ? t("Meine Akte", "My file") : a.name}</a>{#if hr}, <a class="lk" href="/accidents">{t("alle Unfälle", "all accidents")}</a>{/if}</p>
-      <h1 class="headline">{mine ? t(`Dein Unfall ${on(a.day)}`, `Your accident ${on(a.day)}`) : t(`Der Unfall von ${its} ${on(a.day)}`, `${its}'s accident ${on(a.day)}`)}</h1>
+      <p class="eyebrow">{#if a.outside}{t("Von außerhalb", "From outside")}{:else}<a class="lk" href={mine ? "/me" : `/people/${a.person}`}>{mine ? t("Meine Akte", "My file") : a.name}</a>{/if}{#if hr}, <a class="lk" href="/accidents">{t("alle Unfälle", "all accidents")}</a>{/if}</p>
+      <h1 class="headline">{mine ? t(`Dein Unfall ${on(a.day)}`, `Your accident ${on(a.day)}`) : a.outside ? t(`Unfall ${on(a.day)}: ${its}`, `Accident ${on(a.day)}: ${its}`) : t(`Der Unfall von ${its} ${on(a.day)}`, `${its}'s accident ${on(a.day)}`)}</h1>
       <p class="lead">{lead}</p>
     </header>
     <div class="cols">
@@ -104,7 +107,7 @@
         {#if a.also?.length && waits}
           <section class="card"><h2 class="ct"><Icon name="todo" />{t("Denk auch daran", "Also remember")}</h2><ul class="also">{#each a.also as x (x)}<li>{x}</li>{/each}</ul></section>
         {/if}
-        {#if a.says && !a.due && a.day >= add(today, -1)}<section class="card"><p class="says">{a.says}</p></section>{/if}
+        {#if a.says && !a.due && (a.outside || a.day >= add(today, -1))}<section class="card" class:need={a.outside && hr}><p class="says">{a.says}</p>{#if a.outside && hr}<div class="acts gap"><button class="b l" disabled={doing.now} onclick={told}><Icon name="check" size={14} />{t("Bescheid ist gesagt", "They are told")}</button></div>{/if}</section>{/if}
         {#if teach}
           <section class="card">
             <form class="stack" onsubmit={(e) => (e.preventDefault(), words.trim() && learn(words))}>
@@ -129,7 +132,7 @@
     </div>
   {/if}
 </div>
-{#if change && a}<ChangeSheet {a} all={hr || mine} onclose={() => (change = false)} ondone={one.set} />{/if}
+{#if change && a}<ChangeSheet {a} all={hr || mine || !!a.outside} onclose={() => (change = false)} ondone={one.set} />{/if}
 
 <style>
   .tall {
