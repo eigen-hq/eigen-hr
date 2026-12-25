@@ -83,7 +83,7 @@ func TestOnlyWhatWasSaid(t *testing.T) {
 	if len(out.Points) != 1 || out.Points[0].Words != "Tom backt ab März das Brot" || out.Points[0].Day.Time().Month() != 3 || len(out.Rest) != 1 {
 		t.Errorf("%+v", out)
 	}
-	for q, want := range map[string]string{"Ich zeige dir die Kasse": "lead", "Tom hilft Lena": "person", "Lena hilft Tom": "lead", "Die Firma zahlt den Kurs für Tom": "company", "Es war schön": ""} {
+	for q, want := range map[string]string{"Ich zeige dir die Kasse": "lead", "Tom hilft Lena": "person", "Lena hilft Tom": "lead", "Tom bekommt den Samstag frei": "lead", "Die Firma zahlt den Kurs für Tom": "company", "Es war schön": ""} {
 		got := ""
 		if l := splitPoints(q, "Tom", "Lena", false); len(l) > 0 {
 			got = l[0].Who

@@ -36,6 +36,8 @@ type Talk struct {
 	Theirs   *Thoughts  `json:"theirs,omitempty" jsonschema:"what the other one lets them read"`
 	Points   []Point    `json:"points" jsonschema:"what was agreed"`
 	Facts    []TalkFact `json:"facts,omitempty" jsonschema:"what both know, the same for both, for a yearly talk that is still to come"`
+	Suggest  civil.Date `json:"suggest,omitzero" jsonschema:"where the asker is to pick a day: the first quiet one that suits both"`
+	Says     *Text      `json:"says,omitempty" jsonschema:"who reads what of it"`
 
 	by, at string
 	told   bool
@@ -145,8 +147,21 @@ func (d *Do) OneTalk(id string) (Talk, error) {
 	if err := d.fillTalk(&t); err != nil {
 		return t, err
 	}
-	if t.Yearly && t.State == "set" {
+	people, err := d.HRPeople()
+	if err != nil {
+		return t, err
+	}
+	says := reads(t.With(d.By.ID), people, true, d.By)
+	if t.Says = &says; !t.Yearly {
+		says = Text{"Das bleibt zwischen euch beiden, sonst sieht niemand, dass ihr redet.", "This stays between the two of you, nobody else sees that you talk."}
+	}
+	switch {
+	case t.Yearly && t.State == "set":
 		t.Facts, err = d.facts(t, p)
+	case t.State == "asked" && t.Turn:
+		if day, err := d.quietDay(p, t.Lead, d.today().Add(1), false); err == nil { // else they pick one
+			t.Suggest = day
+		}
 	}
 	return t, err
 }
@@ -183,11 +198,11 @@ func (d *Do) Talks(person string) (Talks, error) {
 	if !mine && !does && !d.By.HR {
 		return Talks{}, errNotYours
 	}
-	out := Talks{Person: p.ID, Name: p.Name, Now: []Talk{}, Before: []Talk{}, Open: []Point{}, Can: does}
 	s, err := d.Settings()
 	if err != nil {
-		return out, err
+		return Talks{}, err
 	}
+	out := Talks{Person: p.ID, Name: p.Name, Now: []Talk{}, Before: []Talk{}, Open: []Point{}, Can: does && s.Talks && p.Stage(d.today()) == "here"}
 	people, err := d.HRPeople()
 	if err != nil {
 		return out, err
@@ -572,7 +587,7 @@ type TalkFact struct {
 	Kind string     `json:"kind" jsonschema:"agreed, hours, pay, account, leave, proof, wish, course"`
 	Big  Text       `json:"big"`
 	Text Text       `json:"text"`
-	Done bool       `json:"done,omitempty" jsonschema:"agreed: it is done"`
+	Done civil.Date `json:"done,omitzero" jsonschema:"agreed: the day it was done"`
 	Day  civil.Date `json:"day,omitzero"`
 }
 
@@ -596,7 +611,7 @@ func (d *Do) facts(t Talk, p Person) ([]TalkFact, error) {
 		}
 		for _, x := range l {
 			who := map[string]Text{"person": {first(t.Name), first(t.Name)}, "lead": {first(t.LeadName), first(t.LeadName)}, "company": {"Die Firma", "The company"}}[x.Who]
-			f := TalkFact{Kind: "agreed", Big: Text{x.Words, x.Words}, Text: who, Done: !x.Done.IsZero(), Day: x.Day}
+			f := TalkFact{Kind: "agreed", Big: Text{x.Words, x.Words}, Text: who, Done: x.Done, Day: x.Day}
 			out = append(out, f)
 		}
 	}

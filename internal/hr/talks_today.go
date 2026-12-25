@@ -152,9 +152,9 @@ func (d *Do) pointWait(id, who, words, person, leadID, name, lead string, day ci
 	if who == "company" {
 		w.Name, w.Page = name, "/people/"+person
 		w.Title = Text{first(name) + " braucht etwas von der Firma", first(name) + " needs something from the company"}
-		w.Why = Text{quote.DE + " Das hat " + first(name) + " im Gespräch mit " + first(lead) + " vereinbart. Kümmer dich darum, oder sag den beiden, woran es hängt.", quote.EN + " " + first(name) + " agreed on it in the talk with " + first(lead) + ". See to it, or tell them what is in the way."}
+		w.Why = Text{quote.DE + " hat " + first(name) + " im Gespräch mit " + first(lead) + " vereinbart. Kümmer dich darum, oder sag den beiden, woran es hängt.", quote.EN + " is what " + first(name) + " agreed on in the talk with " + first(lead) + ". See to it, or tell them what is in the way."}
 		if leadID == d.By.ID {
-			w.Why = Text{quote.DE + " Das habt ihr im Gespräch vereinbart. Kümmer dich darum, oder sag " + first(name) + ", woran es hängt.", quote.EN + " You agreed on it in your talk. See to it, or tell " + first(name) + " what is in the way."}
+			w.Why = Text{quote.DE + " habt ihr im Gespräch vereinbart. Kümmer dich darum, oder sag " + first(name) + ", woran es hängt.", quote.EN + " is what you agreed on in your talk. See to it, or tell " + first(name) + " what is in the way."}
 		}
 		if !day.IsZero() {
 			w.Why.DE, w.Why.EN = w.Why.DE+" Gedacht war es bis zum "+long(day).DE+".", w.Why.EN+" It was meant for "+long(day).EN+"."
@@ -167,7 +167,7 @@ func (d *Do) pointWait(id, who, words, person, leadID, name, lead string, day ci
 		with, w.Name = first(name), name
 	}
 	w.Title = Text{"Das hattest du dir bis zum " + short(day).DE + " vorgenommen", "You wanted to do this by " + short(day).EN}
-	w.Why = Text{quote.DE + " Das hast du mit " + with + " vereinbart. Ist es bis zum " + at.DE + " nicht zu schaffen, sprecht kurz darüber.", quote.EN + " You agreed on it with " + with + ". If it does not work out by " + at.EN + ", have a short word about it."}
+	w.Why = Text{quote.DE + " hast du mit " + with + " vereinbart. Ist es bis zum " + at.DE + " nicht zu schaffen, sprecht kurz darüber.", quote.EN + " is what you agreed on with " + with + ". If it does not work out by " + at.EN + ", have a short word about it."}
 	w.Page = "/people/" + person
 	if d.By.ID == person {
 		w.Page = "/me"

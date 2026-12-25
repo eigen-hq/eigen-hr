@@ -70,7 +70,7 @@ func (x *example) growth(today civil.Date, paper int64) {
 	}
 	talk("carla", 392, hr.Point{Words: "Carla fragt bei drei Brautpaaren nach, was gefehlt hat", Who: "person"})
 	first := today.Monday().Add(63)
-	did[hr.Absence](x)(x.as("klara", 6).AskLeave(hr.Ask{Kind: "education", First: first, Last: first.Add(4), Course: "Englisch für den Verkauf", File: paper}))
+	did[hr.Absence](x)(x.as("klara", 2).AskLeave(hr.Ask{Kind: "education", First: first, Last: first.Add(4), Course: "Englisch für den Verkauf", File: paper}))
 }
 
 // scriptAgreed sorts what was said the way the example can: a sentence that

@@ -296,6 +296,7 @@ func (h *HR) sortPoints(ctx context.Context, x hr.Talk, words string) (sortedOut
 
 var (
 	forCompany = regexp.MustCompile(`(?i)\b(firma|bezahlt|zahlt|kostet|company|pays?|costs?)\b`)
+	granted    = regexp.MustCompile(`(?i)\b(bekommt|bekomme|kriegt|kriege|darf|gets?|may)\b`) // who leads them sees to it
 	byMe       = regexp.MustCompile(`\b(ich|Ich|mir|I)\b`)
 	byBoth     = regexp.MustCompile(`(?i)\b(wir|we)\b`)
 )
@@ -314,6 +315,8 @@ func splitPoints(words, person, lead string, byPerson bool) (out []hr.Point) {
 		switch me := map[bool]string{true: "person", false: "lead"}[byPerson]; {
 		case forCompany.MatchString(s):
 			p.Who = "company"
+		case granted.MatchString(s):
+			p.Who = "lead"
 		case byMe.MatchString(s):
 			p.Who = me
 		case at(person) < at(lead):
