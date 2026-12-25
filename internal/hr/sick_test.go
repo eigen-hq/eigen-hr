@@ -53,8 +53,10 @@ func TestSickOverWork(t *testing.T) {
 	}
 	// Back on Monday, and nobody had said so: the day stands out, no hours are made up.
 	o.on("2027-01-26")
-	if x := tell(o.as("tom"), "2027-01-25", 8); x.Moves != 0 || len(x.Findings) == 0 || x.Findings[len(x.Findings)-1].Code != onSick {
-		t.Errorf("at work while down as sick: %+v", x)
+	for _, hours := range []int{5, 8} {
+		if x := tell(o.as("tom"), "2027-01-25", hours); x.Moves != 0 || len(x.Findings) == 0 || x.Findings[len(x.Findings)-1].Code != onSick {
+			t.Errorf("at work for %d hours while down as sick: %+v", hours, x)
+		}
 	}
 	must(o.as("tom").Recovered("", day("2027-01-24")))(t)
 	if x := see("2027-01-25"); x.Away != "" || x.Moves != 0 {

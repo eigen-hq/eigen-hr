@@ -187,12 +187,12 @@ func (d *Do) sheet(p Person, span civil.Span, events map[civil.Date][]dayplan.Ev
 		}
 		w := law.Worked{Day: day, Work: x.Work, Breaks: x.Break}
 		x.Minutes = w.Minutes()
-		full := x.Due
+		full, later := x.Due, false
 		for _, a := range away {
 			if !a.span(today).Has(day) || day.After(today) && a.Last.IsZero() {
 				continue
 			}
-			x.Away, x.HalfAway = a.Kind, a.Half
+			x.Away, x.HalfAway, later = a.Kind, a.Half, a.First.Before(day)
 			switch {
 			case a.Kind == "comp":
 				// Nothing is expected while someone is away; time in lieu is
@@ -216,7 +216,8 @@ func (d *Do) sheet(p Person, span civil.Span, events map[civil.Date][]dayplan.Ev
 		case x.Confirmed == "" || full == 0 || x.Minutes == 0:
 		case lost(x.Away) && (!x.HalfAway || whole), whole && (x.Away == "child" || x.Away == "care"):
 			x.Findings = append(x.Findings, Finding{Finding: law.Finding{Code: onLeave, Day: day}})
-		case whole && x.Away == "sick":
+		case x.Away == "sick" && (whole || later):
+			// Some hours on the first day are of who went home then.
 			x.Findings = append(x.Findings, Finding{Finding: law.Finding{Code: onSick, Day: day}})
 		}
 		if x.Lines == nil {

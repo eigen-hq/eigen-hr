@@ -10,7 +10,8 @@ import (
 	"github.com/eigen-hq/eigen-hr/internal/law"
 )
 
-// onSick is the finding about a whole day of work while somebody is down as sick.
+// onSick is the finding about work while somebody is down as sick: a whole day
+// of it, or any on a day after the first.
 const onSick = "on-sick"
 
 func (d *Do) onSickWords(p Person) Text {
