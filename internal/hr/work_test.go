@@ -275,6 +275,9 @@ func TestJobs(t *testing.T) {
 	if !must(o.app().Due())(t).Empty() {
 		t.Error("too early to forget")
 	}
+	if x, _, err := o.as("rita").Deleted(); err != nil || x.Until.DE != "nichts" || !strings.Contains(x.Why.DE, "Als Nächstes sind am 22.09.2027 dran: Bewerbungen.") {
+		t.Errorf("what goes next: %+v %v", x, err)
+	}
 	o.at = o.at.AddDate(0, 9, 0)
 	g := must(o.app().Due())(t)
 	if len(g.Rows["applicants"]) == 0 || g.Refs[0] != "applicant/"+a.ID {
@@ -289,6 +292,12 @@ func TestJobs(t *testing.T) {
 	}
 	if l := must(o.as("rita").Applicants(j.ID))(t); len(l) != 0 {
 		t.Errorf("still there: %+v", l)
+	}
+	if x, _, err := o.as("rita").Deleted(); err != nil || x.Until.DE != "am "+german(o.as("rita").today()) || !strings.Contains(x.Why.DE, "alte Bewerbungen gelöscht, die Frist war um. Ich sehe jede Nacht nach.") {
+		t.Errorf("what went last: %+v %v", x, err)
+	}
+	if _, ok, _ := o.as("lena").Deleted(); ok {
+		t.Error("a lead reads what was deleted")
 	}
 }
 

@@ -133,4 +133,7 @@ func TestOwnCopy(t *testing.T) {
 	if s.as("tom.brandt", "listPeriods", m{}, &periods); len(periods.Periods) != 15 {
 		t.Errorf("%d periods: %+v", len(periods.Periods), periods.Periods)
 	}
+	if s.as("rita.sommer", "listPeriods", m{}, &periods); len(periods.Periods) != 16 || periods.Periods[0].What != "Zuletzt gelöscht" {
+		t.Errorf("who looks after people is not told what went: %+v", periods.Periods)
+	}
 }
