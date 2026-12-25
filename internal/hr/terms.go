@@ -139,13 +139,16 @@ func (d *Do) moved(p Person, all []Terms, t Terms) (says Text) {
 	return says
 }
 
-// hourly is the pay for an hour of work, a month taken as 52 weeks over 12.
-func (t Terms) hourly() int64 {
-	w := int64(t.Week.Weekly())
-	if t.PayPer == "hour" || w == 0 {
-		return t.Pay
+// hourly is the pay for an hour of work.
+func (t Terms) hourly() int64 { return perHour(t.Pay, t.PayPer, t.Week.Weekly()) }
+
+// perHour turns a month into an hour, 52 weeks over 12 months. What nobody entered stays nothing.
+func perHour(pay int64, per string, weekly int) int64 {
+	w := int64(weekly)
+	if per == "hour" || w == 0 {
+		return pay
 	}
-	return (t.Pay*12*60 + w*26) / (w * 52)
+	return (pay*12*60 + w*26) / (w * 52)
 }
 
 // newTerms works out what new terms would be, with the person as they would stand

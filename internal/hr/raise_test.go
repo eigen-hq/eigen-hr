@@ -51,7 +51,7 @@ func TestPayRound(t *testing.T) {
 	if r.Since != day("2027-02-01") || r.Now != 3*320000+160000+110000 || r.New != 2*329600+320000+164800+110000 {
 		t.Errorf("%+v", r)
 	}
-	if m := who(r, "mia"); m.From != day("2024-01-01") || m.New != 164800 {
+	if m := who(r, "mia"); m.From != day("2024-01-01") || m.New != 164800 || m.Hour != 1846 || m.NewHour != 1902 || who(r, "ali").Hour != 1846 { // both get the same for an hour
 		t.Errorf("%+v", m)
 	}
 	if a, l := who(r, "ali"), who(r, "lena"); a.Why != "later" || a.New != a.Pay || l.Why != "trainee" || l.New != l.Pay {

@@ -27,7 +27,7 @@
   const did: Record<string, (out: any, of: Record<string, unknown>) => string> = {
     decideLeave: () => t("Gesagt. Die Antwort ist unterwegs.", "Said. The answer is on its way."),
     confirmDays: () => t("Danke, die Tage zählen.", "Thank you, the days count."),
-    raiseToMinimumWage: () => t("Angehoben. In der Akte steht, ab wann.", "Raised. The file says from when."),
+    raiseToMinimumWage: (out) => out.people.map((x: { says: string }) => x.says).join(" "),
     setTerms: () => t("Eingetragen. Das ist der Entwurf dazu.", "Entered. This is the draft for it."),
     answerClosing: () => t("Danke, dann ist alles klar.", "Thank you, then all is settled."),
     askForCover: () => t("Gefragt. Sobald jemand zusagt, steht es im Plan.", "Asked. As soon as somebody says yes, the plan has it."),

@@ -11830,6 +11830,10 @@ export interface operations {
                             new: number;
                             /** @description month or hour */
                             per: string;
+                            /** @description pay for one hour of work, in cents, also of who is paid by the month: only this compares people with other hours */
+                            hour?: number;
+                            /** @description and new for one hour */
+                            newHour?: number;
                             /** @description minutes a week */
                             weekly: number;
                             /** @description since when they have had this pay for their hours */
@@ -20481,6 +20485,10 @@ export interface operations {
                             new: number;
                             /** @description month or hour */
                             per: string;
+                            /** @description pay for one hour of work, in cents, also of who is paid by the month: only this compares people with other hours */
+                            hour?: number;
+                            /** @description and new for one hour */
+                            newHour?: number;
                             /** @description minutes a week */
                             weekly: number;
                             /** @description since when they have had this pay for their hours */
@@ -20539,33 +20547,19 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description whose pay went up */
+                        /** @description whose pay went up, from what to what */
                         people: {
-                            id: string;
-                            username: string;
+                            person: string;
                             name: string;
-                            mail: string;
-                            ownMail?: string;
-                            phone?: string;
+                            /** @description gross in cents, until then */
+                            was: number;
+                            /** @description and from since on */
+                            pay: number;
+                            /** @description month or hour */
+                            per: string;
                             /** @description a day, such as 2026-12-24; empty: none */
-                            born?: string;
-                            street?: string;
-                            town?: string;
-                            title: string;
-                            team: string;
-                            lead: string;
-                            /** @enum {string} */
-                            region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            start?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            end?: string;
-                            number?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            timeFrom?: string;
-                            timeBefore?: number;
-                            active: boolean;
-                            aside?: boolean;
+                            since: string;
+                            says: string;
                         }[];
                     };
                 };

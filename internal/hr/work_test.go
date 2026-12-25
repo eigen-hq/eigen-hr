@@ -617,7 +617,7 @@ func TestTheMinimumWageRises(t *testing.T) {
 	if card("lena") != nil {
 		t.Error("a lead reads who earns too little")
 	}
-	if l := must(hr.RaiseToMinimum())(t); len(l) != 2 {
+	if l := must(hr.RaiseToMinimum())(t); len(l) != 2 || l[0].Says.DE != "ali bekommt ab dem 1. Januar 2027 2.540,40 Euro im Monat statt 2.500,00 Euro." {
 		t.Errorf("%+v", l)
 	}
 	f := must(hr.File(o.id["ali"]))(t)

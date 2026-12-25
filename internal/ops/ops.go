@@ -356,15 +356,15 @@ func (h *HR) people() {
 			return terms{x, d.Said()}, err
 		})
 	type raised struct {
-		People []hr.Person `json:"people" jsonschema:"whose pay went up"`
+		People []hr.Lifted `json:"people" jsonschema:"whose pay went up, from what to what"`
 	}
 	add(h, op.Op{Name: "raiseToMinimumWage", Kind: op.Write, Rare: true, Title: t("Auf den Mindestlohn angehoben", "Raised to the minimum wage"), Does: t("Auf den Mindestlohn anheben", "Raise to the minimum wage"),
 		About: "Gives everyone who earns less than the minimum wage, now or from the day it next rises, what the law asks for from that day on. getToday says who that is. For any other pay use setTerms."},
 		func(d *hr.Do, _ none) (raised, error) {
-			var l []hr.Person
+			var l []hr.Lifted
 			err := h.keeping(d, func() (err error) { l, err = d.RaiseToMinimum(); return err })
 			for _, p := range l {
-				h.about(d, p.ID)
+				h.about(d, p.Person)
 			}
 			return raised{l}, err
 		})
