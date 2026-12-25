@@ -85,6 +85,36 @@ test("someone new: a file, a contract to send, the payroll office told", async (
   await expect(p.getByText("38,5 Stunden")).toBeVisible();
 });
 
+test("a lead asks for somebody, and one yes hires them", async ({ as }) => {
+  const l = await as("yusuf.arslan", 390);
+  await l.goto("/people");
+  await l.getByRole("button", { name: "Jemanden einstellen" }).click();
+  const sheet = l.getByRole("dialog");
+  await sheet.getByLabel("Name", { exact: true }).fill("Lina Roth");
+  await sheet.getByLabel("Aufgabe").fill("Fahrerin");
+  await sheet.getByLabel("Stunden in der Woche").fill("20");
+  await sheet.getByRole("radio", { name: "je Stunde" }).click();
+  await sheet.getByLabel("Lohn je Stunde").fill("9");
+  await sheet.getByRole("button", { name: "Um ein Ja bitten" }).click();
+  await expect(sheet.getByText(/9 Euro die Stunde sind zu wenig.*Das liegt jetzt bei Rita Sommer/s)).toBeVisible();
+  await sheet.getByRole("button", { name: "Noch etwas ändern" }).click();
+  await sheet.getByLabel("Lohn je Stunde").fill("17");
+  await sheet.getByRole("button", { name: "Um ein Ja bitten" }).click();
+  await expect(sheet.getByText("Das liegt jetzt bei Rita Sommer")).toBeVisible();
+  await expect(sheet.getByText("zu wenig")).toHaveCount(0);
+  await l.goto("/");
+  await expect(l.getByText(/Lina Roth einstellen, ab dem/)).toBeVisible();
+  const p = await as("rita.sommer");
+  await p.goto("/");
+  const card = p.getByRole("article", { name: "Lina Roth einstellen" });
+  await expect(card).toHaveCount(1);
+  await expect(card.getByText("17 € je Stunde")).toBeVisible();
+  await card.getByRole("button", { name: "Einstellen" }).click();
+  await expect(p.getByText("Erledigt.")).toBeVisible();
+  await l.goto("/people");
+  await expect(l.getByRole("button", { name: /Lina Roth/ })).toBeVisible();
+});
+
 test("an application comes in from outside and gets an answer", async ({ as }) => {
   const out = await as("");
   await out.goto("/join/baecker");
