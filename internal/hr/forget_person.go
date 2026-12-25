@@ -2,6 +2,7 @@ package hr
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
@@ -260,4 +261,38 @@ func (d *Do) ForgetPaper(id string) (Paper, Gone, error) {
 	}
 	_, err = d.gone(&g, "papers", `id = ?`, x.ID)
 	return x, g, err
+}
+
+// Before says what a yes to the deleting does, for whoever gives it.
+func (f Forgetting) Before(keep []string, tell bool) Text {
+	var x Text
+	add := func(de, en string) { x.DE, x.EN = x.DE+de+"\n", x.EN+en+"\n" }
+	line := func(p Portion) (n string) {
+		if p.Count > 1 {
+			n = " (" + strconv.Itoa(p.Count) + ")"
+		}
+		return n
+	}
+	for _, p := range f.First {
+		add("Vorher besser: "+p.DE, "Better before: "+p.EN)
+	}
+	add("Für immer weg:", "Gone for good:")
+	for _, p := range f.Goes {
+		add("- "+p.What.DE+line(p), "- "+p.What.EN+line(p))
+	}
+	for _, l := range f.Loose {
+		if !slices.Contains(keep, l.ID) {
+			add("- "+l.Title, "- "+l.Title)
+		}
+	}
+	if len(f.Stays) > 0 {
+		add("Bleibt vorerst, weil ein Gesetz es verlangt:", "Stays for now, because a law asks for it:")
+	}
+	for _, p := range f.Stays {
+		add("- "+p.What.DE+line(p)+", bis "+p.Until.Time().Format("2.1.2006"), "- "+p.What.EN+line(p)+", until "+p.Until.Time().Format("2 January 2006"))
+	}
+	if tell && f.Mail != "" {
+		add("Danach geht eine Mail an "+f.Name+" ("+f.Mail+"), in der das so steht.", "Then a mail goes to "+f.Name+" ("+f.Mail+") that says so.")
+	}
+	return x
 }

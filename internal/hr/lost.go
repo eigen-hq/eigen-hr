@@ -15,13 +15,14 @@ type LostMail struct {
 	To      string
 	Subject string
 	Why     string // what the mail server said
+	Text    string
 }
 
 func scanLost(r scanner) (m LostMail, err error) {
-	return m, r.Scan(&m.ID, &m.Key, &m.To, &m.Subject, &m.Why)
+	return m, r.Scan(&m.ID, &m.Key, &m.To, &m.Subject, &m.Why, &m.Text)
 }
 
-const lostCols = `id, key, coalesce(payload ->> 'To', ''), coalesce(payload ->> 'Subject', ''), coalesce(error, '')`
+const lostCols = `id, key, coalesce(payload ->> 'To', ''), coalesce(payload ->> 'Subject', ''), coalesce(error, ''), coalesce(payload ->> 'Text', '')`
 
 // LostMails are the ones that did not get out, for who looks after people:
 // whoever waits for one does not know that it was ever written. One about a talk

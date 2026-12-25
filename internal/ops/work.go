@@ -45,6 +45,9 @@ func (h *HR) post(d *hr.Do, key string, m mailOut) error {
 	if m.To == "" {
 		return nil
 	}
+	if box, _ := d.Ctx.Value(trayKey{}).(*tray); box != nil {
+		box.mails = append(box.mails, m)
+	}
 	for _, f := range m.Files {
 		m.Data = append(m.Data, f.Data)
 	}

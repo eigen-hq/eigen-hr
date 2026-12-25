@@ -64,6 +64,9 @@ func (h *HR) confirmations() {
 				return "", ""
 			}
 			return t(c.Title+" für "+c.Name+" aushändigen", "Hand out to "+c.Name+": "+c.Title).In(who.From(ctx).Lang), ref("confirmation", c.ID)
+		}), shows(h, func(d *hr.Do, in yes) (hr.Text, error) {
+			c, err := d.Confirmation(in.ID)
+			return same(cmp.Or(strings.TrimSpace(in.Words), c.Words)), err
 		}))
 	type no struct {
 		ID  string `json:"id"`
@@ -127,6 +130,16 @@ func (h *HR) confirmations() {
 			}
 			q, say := brief(l[i].Words, 100), brief(in.Answer, 200) // both, for whoever says yes to this line alone
 			return t(l[i].Name+" auf „"+q+"“ antworten: „"+say+"“", "Answer "+l[i].Name+" on “"+q+"”: “"+say+"”").In(who.From(ctx).Lang), ""
+		}), shows(h, func(d *hr.Do, in answer) (hr.Text, error) {
+			x := hr.Text{}
+			if len([]rune(in.Answer)) > 200 {
+				x = same(in.Answer)
+			}
+			if in.Rule != "" {
+				x.DE = strings.TrimSpace(x.DE + "\n\nDie Antwort steht danach als Hausregel für alle da: " + in.Rule)
+				x.EN = strings.TrimSpace(x.EN + "\n\nThe answer then stands as a house rule for everyone: " + in.Rule)
+			}
+			return x, nil
 		}))
 	add(h, op.Op{Name: "readAnswer", Kind: op.Write, Title: t("Antwort gelesen", "Read an answer"), Does: t("Antwort als gelesen vermerken", "Mark an answer as read"), About: "The person has read the answer to their question, so it no longer waits for them. A question without an answer is taken back."},
 		func(d *hr.Do, in byID) (hr.Question, error) { return d.ReadAnswer(in.ID) })

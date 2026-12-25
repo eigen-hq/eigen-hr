@@ -109,8 +109,11 @@ func t(de, en string) words.T { return words.T{De: de, En: en} }
 
 // add registers an operation on the app's data.
 func add[I, O any](h *HR, o op.Op, f func(d *hr.Do, in I) (O, error), opts ...op.Option[I]) {
-	if o.Kind != op.Read {
-		opts = append(opts, tries(h, f))
+	switch o.Kind { // what an operation says for itself counts more, so it comes later
+	case op.Write:
+		opts = append([]op.Option[I]{tries(h, f)}, opts...)
+	case op.Reach, op.Final:
+		opts = append([]op.Option[I]{tries(h, f), sends(h, f)}, opts...)
 	}
 	op.Add(h.k.R, o, func(ctx context.Context, in I) (out O, err error) {
 		run := func(d *hr.Do) (O, error) { return f(d, in) }
@@ -932,6 +935,12 @@ func (h *HR) papers() {
 				return d.Name(p.Person), nil
 			})
 			return t(p.Title+" an "+name+" schicken", "Send "+p.Title+" to "+name).In(who.From(ctx).Lang), ref("paper", p.ID)
+		}), shows(h, func(d *hr.Do, in byID) (hr.Text, error) {
+			p, err := d.Paper(in.ID)
+			if p.Words == "" && p.File != "" {
+				return h.fileToRead(p.File), err
+			}
+			return same(p.Words), err
 		}))
 	add(h, op.Op{Name: "agreePaper", Kind: op.Write, Title: t("Zugestimmt", "Agreed"), Does: t("Zustimmen", "Agree"), Closed: "Einem Vertrag stimmt nur der Mensch selbst zu. Only the person agrees to a contract.", Lasting: t("Mit dem Ja gilt der Vertrag.", "With the yes the contract holds.").Both(),
 		About: "The person's yes to a paper, or, for one signed by hand, the word of who looks after people that both signed."},
@@ -1025,6 +1034,17 @@ func (h *HR) jobs() {
 				}
 			}
 			return "", ""
+		}), shows(h, func(d *hr.Do, in byID) (hr.Text, error) {
+			l, err := d.Jobs()
+			i := slices.IndexFunc(l, func(j hr.Job) bool { return j.ID == in.ID })
+			if err != nil || i < 0 {
+				return hr.Text{}, err
+			}
+			ad := l[i].Words
+			for _, n := range l[i].Needs {
+				ad += "\n- " + n
+			}
+			return same(ad + "\n\n" + strings.Join(slices.DeleteFunc([]string{l[i].Pay, l[i].Hours, l[i].Place}, func(s string) bool { return s == "" }), "\n")), nil
 		}))
 	add(h, op.Op{Name: "closeJob", Kind: op.Write, Title: t("Stelle geschlossen", "Closed a job"), Does: t("Stelle schließen", "Close a job"), About: "Takes a job off the public page. The applications stay."},
 		func(d *hr.Do, in byID) (hr.Job, error) {
@@ -1275,6 +1295,9 @@ func (h *HR) month() {
 				return "", ""
 			}
 			return t("Noch einmal an "+m.To+" schicken: "+m.Subject, "Send again to "+m.To+": "+m.Subject).In(who.From(ctx).Lang), ""
+		}), shows(h, func(d *hr.Do, in byMail) (hr.Text, error) {
+			m, err := d.LostMail(in.ID)
+			return same(h.veil(m.Text)), err
 		}))
 	add(h, op.Op{Name: "dropMail", Kind: op.Write, Title: t("Mail verworfen", "Let a mail go"), Does: t("Mail verwerfen", "Let a mail go"), Lasting: t("Die Mail ging nie raus.", "The mail never went out.").Both(),
 		About: "Lets a mail go that did not get out and that nobody needs any more."},

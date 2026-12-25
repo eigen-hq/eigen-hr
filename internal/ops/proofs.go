@@ -94,6 +94,15 @@ func (h *HR) proofs() {
 				c = t(c.De+", nur "+n, c.En+", only "+n)
 			}
 			return c.In(who.From(ctx).Lang), ""
+		}), op.Try(func(ctx context.Context, in about) error {
+			return h.trial(ctx, func(d *hr.Do) error {
+				l, _, err := d.Remind(in.Topic, in.Person)
+				if err == nil && len(l) == 0 {
+					err = fault.New(409, "nobody-to-remind", "Gerade ist niemand zu erinnern. | Es fehlt von niemandem etwas, oder die Mail ging heute schon hinaus, oder sie sind krank oder frei. | Morgen kannst du wieder erinnern.",
+						"There is nobody to remind right now. | Nothing is missing from anyone, or the mail went out today already, or they are off or ill. | You can remind them again tomorrow.")
+				}
+				return err
+			})
 		}))
 }
 
@@ -349,6 +358,15 @@ func (h *HR) briefings() {
 				return t("Eine Unterweisung ansetzen: "+title, "Plan a briefing: "+title).In(who.From(ctx).Lang), at
 			}
 			return t("Zum Lesen geben: "+title, "Give to read: "+title).In(who.From(ctx).Lang), at
+		}), shows(h, func(d *hr.Do, in give) (hr.Text, error) {
+			if in.File != 0 {
+				return h.fileToRead(strconv.FormatInt(in.File, 10)), nil
+			}
+			if in.Words == "" && in.ID != "" {
+				b, err := d.Briefing(in.ID)
+				return same(b.Words), err
+			}
+			return same(in.Words), nil
 		}))
 	add(h, op.Op{Name: "endBriefing", Kind: op.Write, Title: t("Text wird nicht mehr abgefragt", "Stopped asking for a text"), Does: t("Text nicht mehr abfragen", "Stop asking for a text"),
 		About: "Stops asking people to confirm a text or to hold a briefing. Who confirmed what stays on record."},
@@ -384,6 +402,12 @@ func (h *HR) briefings() {
 		}, op.Card(func(ctx context.Context, in byID) (string, string) {
 			b, _ := Look(ctx, h, func(d *hr.Do) (hr.BriefText, error) { return d.Briefing(in.ID) })
 			return t("Ich habe es gelesen und verstanden: "+b.Title, "I read and understood it: "+b.Title).In(who.From(ctx).Lang), ref("briefing", in.ID)
+		}), shows(h, func(d *hr.Do, in byID) (hr.Text, error) {
+			b, err := d.Briefing(in.ID)
+			if b.Words == "" && b.File != "" {
+				return h.fileToRead(b.File), err
+			}
+			return same(b.Words), err
 		}))
 	type question struct {
 		ID       string `json:"id"`

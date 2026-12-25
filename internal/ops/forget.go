@@ -92,6 +92,9 @@ func (h *HR) forgets() {
 				return t("Bewerbung von "+f.Name+" für immer löschen", "Delete the application by "+f.Name+" for good").In(lang), ref("applicant", in.Applicant)
 			}
 			return t("Daten von "+f.Name+" für immer löschen", "Delete the data of "+f.Name+" for good").In(lang), ref("person", in.Person)
+		}), shows(h, func(d *hr.Do, in in) (hr.Text, error) {
+			f, _, err := look(d, in, false)
+			return f.Before(in.Keep, in.Tell), err
 		}))
 	paperTry := tries(h, func(d *hr.Do, in byID) (hr.Paper, error) {
 		p, _, err := d.ForgetPaper(in.ID)
