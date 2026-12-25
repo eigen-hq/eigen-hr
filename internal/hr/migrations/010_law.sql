@@ -15,6 +15,9 @@ ALTER TABLE absences ADD COLUMN part TEXT NOT NULL DEFAULT '';     -- the half t
 ALTER TABLE absences ADD COLUMN occasion TEXT NOT NULL DEFAULT ''; -- what a special leave is for, see the settings
 CREATE INDEX absences_closing ON absences(closing) WHERE closing <> '';
 
+-- Why a term is fixed (section 14 (1) TzBfG), such as standing in for somebody.
+ALTER TABLE terms ADD COLUMN reason TEXT NOT NULL DEFAULT '';
+
 -- Since when somebody has a severe disability, for the extra leave. Their own
 -- business: only they and who looks after people read it.
 CREATE TABLE severe (

@@ -215,14 +215,19 @@ func TestRound(t *testing.T) {
 	if len(l) != 5 || l[0].Subject.DE != "Dein Urlaub 2027" || !strings.Contains(l[0].Body.DE, "30 Tage Urlaub.") {
 		t.Fatalf("%d letters: %+v", len(l), l)
 	}
+	toms := l[4].Body.DE
 	if l = must(o.app().Round())(t); len(l) != 0 {
 		t.Errorf("twice: %+v", l)
 	}
 	if y := must(o.as("tom").LeaveOf("me", 2027))(t); y.Told == "" {
 		t.Error("nobody noted that tom was told")
 	}
+	// The letter and the account name the same last day.
+	if y := must(o.as("tom").LeaveOf("me", 2028))(t); !strings.Contains(toms, "bis zum "+german(y.Lapses)+" nehmen") || y.Lapses != day("2028-03-31") {
+		t.Errorf("%v, but the letter says: %s", y.Lapses, toms)
+	}
 	hr := o.as("rita")
-	must(hr.Hire(Hire{NewTerms: NewTerms{Hours: 40, Days: 5}, Name: "Nele Neu", Team: "Backstube", Start: day("2027-01-18")}))(t)
+	must(hr.Hire(Hire{NewTerms: NewTerms{Hours: 40, Days: 5}, Name: "Nele Neu", OwnMail: "nele@post.test", Team: "Backstube", Start: day("2027-01-18")}))(t)
 	must(hr.SetTerms(NewTerms{Person: o.id["mia"], Kind: "fixed", Until: day("2027-04-15")}))(t)
 	o.at = o.at.AddDate(0, 0, 2) // a Friday
 	l = must(o.app().Round())(t)
@@ -235,14 +240,20 @@ func TestRound(t *testing.T) {
 	}
 	o.at = o.at.AddDate(0, 0, 3)
 	l = must(o.app().Round())(t)
-	n := 0
+	n, word := 0, ""
 	for _, x := range l {
 		if strings.HasPrefix(x.Subject.DE, "Stimmt das so?") {
 			n++
 		}
+		if x.Subject.DE == "Dein Urlaub 2027" {
+			word += x.To.Name
+		}
 	}
 	if n != 5 {
 		t.Errorf("%d were asked about their days", n)
+	}
+	if word != "Nele Neu" {
+		t.Errorf("on the first day, whoever is new hears about the leave: %q", word)
 	}
 	if notes := must(o.as("tom").Notes(day("2027-01-01"), 9))(t); len(notes) != 3 {
 		t.Errorf("%+v", notes)

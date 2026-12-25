@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
+	"github.com/eigen-hq/eigen-hr/internal/law"
 	"github.com/eigen-hq/eigen-hr/internal/roster"
 )
 
@@ -122,8 +123,15 @@ func (d *Do) LookAtEntries(in []Entry) ([]Entered, error) {
 		if days > 6 || hours > 48 {
 			note("hours", true, "So viele Stunden erlaubt das Gesetz nicht.", "The law does not allow that many hours.")
 		}
-		if e.Leave != nil && *e.Leave < float64(4*days) {
-			note("leave", true, fmt.Sprintf("Bei %d Tagen in der Woche sind mindestens %d Urlaubstage im Jahr Pflicht.", days, 4*days), fmt.Sprintf("With %d days a week the law wants at least %d days of leave a year.", days, 4*days))
+		on, age := civil.Max(e.Start, d.today()), -1
+		if !e.Born.IsZero() {
+			age = law.Age(e.Born, civil.YearStart(on.Year()))
+			if law.Age(e.Born, on) < 18 && (days == 6 || hours > 40) {
+				note("hours", true, "Unter 18 sind höchstens 40 Stunden an fünf Tagen in der Woche erlaubt.", "Under 18 at most 40 hours on five days a week are allowed.")
+			}
+		}
+		if least := law.LeastLeave(days, age); e.Leave != nil && *e.Leave < least {
+			note("leave", true, fmt.Sprintf("Bei %d Tagen in der Woche sind mindestens %s Urlaubstage im Jahr Pflicht.", days, decimal(least)), fmt.Sprintf("With %d days a week the law wants at least %s days of leave a year.", days, point(least)))
 		}
 		if e.Kind == "fixed" && e.Until.IsZero() {
 			note("until", false, "Bis wann der Vertrag befristet ist, steht nicht dabei.", "When the fixed term ends is not given.")

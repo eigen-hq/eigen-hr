@@ -179,12 +179,13 @@ type Terms struct {
 	Notice     int         `json:"notice"`
 	NoticeSame bool        `json:"noticeSame"`
 	Why        string      `json:"why,omitempty"`
+	Reason     string      `json:"reason,omitempty"` // why it has an end, such as standing in for somebody
 }
 
-const termsCols = `id, person, since, kind, until, trial_to, week, leave, pay, pay_per, notice, notice_same, why`
+const termsCols = `id, person, since, kind, until, trial_to, week, leave, pay, pay_per, notice, notice_same, why, reason`
 
 func scanTerms(r scanner) (t Terms, err error) {
-	return t, r.Scan(&t.ID, &t.Person, &t.Since, &t.Kind, &t.Until, &t.TrialTo, js[law.Pattern]{&t.Week}, &t.Leave, &t.Pay, &t.PayPer, &t.Notice, &t.NoticeSame, &t.Why)
+	return t, r.Scan(&t.ID, &t.Person, &t.Since, &t.Kind, &t.Until, &t.TrialTo, js[law.Pattern]{&t.Week}, &t.Leave, &t.Pay, &t.PayPer, &t.Notice, &t.NoticeSame, &t.Why, &t.Reason)
 }
 
 func (d *Do) terms(person string) ([]Terms, error) {
@@ -280,7 +281,7 @@ func (d *Do) File(id string) (File, error) {
 		for i := range f.Terms {
 			// Without the days of the contract nobody can tell that a disability
 			// adds some.
-			f.Terms[i].Pay, f.Terms[i].Why, f.Terms[i].Leave = 0, "", 0
+			f.Terms[i].Pay, f.Terms[i].Why, f.Terms[i].Reason, f.Terms[i].Leave = 0, "", "", 0
 		}
 		f.Person.OwnMail, f.Person.Street, f.Person.Town, f.Person.Number = "", "", "", ""
 	}
