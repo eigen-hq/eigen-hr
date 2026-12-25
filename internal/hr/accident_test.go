@@ -184,4 +184,11 @@ func TestAccidentOfSomeone(t *testing.T) {
 	if w := accidentCards(must(o.as("lena").Waits())(t)); len(w) != 1 || w[0].Person != o.id["ali"] {
 		t.Errorf("one at a time, the newest first, and none for the way to work: %+v", w)
 	}
+	c := must(o.as("ali").NoteAccident(AccidentIn{What: ptr("Mit dem Messer in den Daumen"), Second: true}))(t)
+	if s := must(o.as("ali").SaySick(Sick{Accident: c.ID}))(t); s.Accident != nil {
+		t.Errorf("asked although it was said: %+v", s.Accident)
+	}
+	if c = must(o.as("ali").accident(c.ID))(t); len(c.Away) != 1 || c.Away[0].Answer != "yes" {
+		t.Errorf("sick because of it: %+v", c.Away)
+	}
 }

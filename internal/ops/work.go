@@ -627,7 +627,7 @@ func (h *HR) MayAct(ctx context.Context, e store.Entry) bool {
 // until then only who looks after people takes it back. admins are the ones of
 // who sets the app up.
 var (
-	theirs = []string{"tellDay", "confirmDays", "startWork", "stopWork", "askLeave", "decideLeave", "cancelAbsence", "saySick", "recovered", "changePerson", "payTo", "tickStep", "addStep",
+	theirs = []string{"tellDay", "confirmDays", "startWork", "stopWork", "askLeave", "decideLeave", "cancelAbsence", "saySick", "recovered", "noteAccident", "linkAccident", "learnFromAccident", "changePerson", "payTo", "tickStep", "addStep",
 		"keepStandIn", "keepSevereDisability", "answerClosing", "tellChild", "childBorn", "childLost", "takeParentalLeave", "moveReturn", "sickChild", "careForRelative", "askHours", "takeWishBack", "decideWish", "agreeDays", "putOff",
 		"keepNeed", "moveShift", "addShift", "dropShift", "rewritePlan", "passShift", "offerShift", "decideShift", "keepTimes",
 		"askForConfirmation", "closeConfirmation", "askHR", "readAnswer",

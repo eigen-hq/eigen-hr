@@ -670,6 +670,7 @@ type Sick struct {
 	Half   bool       `json:"half,omitempty" jsonschema:"went home during the day"`
 	// What someone has is never asked and never kept.
 	DoctorTo civil.Date `json:"doctorTo,omitzero" jsonschema:"to this day a doctor signed them off. Never ask what they have"`
+	Accident string     `json:"accident,omitempty" jsonschema:"the id of the accident at work it comes from, only if they said so"`
 }
 
 // SickState is a sickness with what follows from it.
@@ -724,7 +725,7 @@ func (d *Do) SaySick(k Sick) (SickState, error) {
 	if err := d.saveAbsence(a); err != nil {
 		return SickState{}, err
 	}
-	return d.sickAfter(p, a)
+	return d.sickAfter(p, a, k.Accident)
 }
 
 // Recovered ends the open sickness with the day before today, or the day
@@ -752,7 +753,7 @@ func (d *Do) Recovered(person string, last civil.Date) (SickState, error) {
 	if err := d.saveAbsence(a); err != nil {
 		return SickState{}, err
 	}
-	return d.sickAfter(p, a)
+	return d.sickAfter(p, a, "")
 }
 
 // illBefore are the person's sicknesses of the year before one.

@@ -144,6 +144,8 @@ func (s *shop) id(name string) string {
 func TestWhoSeesWhat(t *testing.T) {
 	s := open(t)
 	tom, mia := s.id("Tom Brandt"), s.id("Mia Novak")
+	var burn hr.Accident
+	s.as("mia.novak", "noteAccident", m{"what": "Am Blech verbrannt", "injury": "Unterarm"}, &burn)
 	for _, c := range []struct {
 		user, op string
 		in       m
@@ -204,6 +206,14 @@ func TestWhoSeesWhat(t *testing.T) {
 		{"lena.vogt", "keepTrade", m{"trades": []string{"office"}}, 403},
 		{"lena.vogt", "keepProof", m{"person": mia, "kind": "right", "state": "none"}, 403},
 		{"sofia.marino", "remindAbout", m{"topic": "right", "person": s.id("Hana Sato")}, 403},
+		// An accident is between the person and who looks after people; the lead learns that it happened.
+		{"tom.brandt", "getAccident", m{"id": burn.ID}, 403},
+		{"tom.brandt", "listAccidents", m{"person": mia}, 403},
+		{"tom.brandt", "noteAccident", m{"person": mia, "what": "x"}, 403},
+		{"lena.vogt", "listAccidents", m{"all": true}, 403},
+		{"lena.vogt", "linkAccident", m{"id": burn.ID, "yes": true}, 403},
+		{"lena.vogt", "accidentReported", m{"id": burn.ID}, 403},
+		{"sofia.marino", "learnFromAccident", m{"id": burn.ID}, 403},
 	} {
 		if got, body := s.as(c.user, c.op, c.in, nil); got != c.want {
 			t.Errorf("%s %s: %d instead of %d: %.300s", c.user, c.op, got, c.want, body)
@@ -216,6 +226,11 @@ func TestWhoSeesWhat(t *testing.T) {
 	}
 	if _, body = s.as("rita.sommer", "getPerson", m{"person": mia}, nil); !strings.Contains(body, "268000") {
 		t.Error("who looks after people does not see the pay")
+	}
+	for user, sees := range map[string]bool{"mia.novak": true, "rita.sommer": true, "lena.vogt": false} {
+		if n, body := s.as(user, "getAccident", m{"id": burn.ID}, nil); n != 200 || strings.Contains(body, "Unterarm") != sees || strings.Contains(body, "verbrannt") != sees {
+			t.Errorf("%s reads what was hurt: %v: %.300s", user, !sees, body)
+		}
 	}
 	// A disability, what a special leave is for and who lacks days for closing
 	// days are nobody's business but theirs and of who looks after people.

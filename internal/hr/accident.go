@@ -424,8 +424,8 @@ func (d *Do) linkWords(a Accident) Text {
 }
 
 // sickAfter is what a new word on a sickness means, with the question it brings
-// up after an accident.
-func (d *Do) sickAfter(p Person, a Absence) (SickState, error) {
+// up after an accident. because is the accident, where that was said already.
+func (d *Do) sickAfter(p Person, a Absence, because string) (SickState, error) {
 	s, err := d.sickState(p, a, true)
 	if err != nil {
 		return s, err
@@ -433,7 +433,10 @@ func (d *Do) sickAfter(p Person, a Absence) (SickState, error) {
 	if err := d.tie(p.ID); err != nil {
 		return s, err
 	}
-	s.Accident, err = d.asksLink(p, a.ID)
+	if s.Accident, err = d.asksLink(p, a.ID); err == nil && s.Accident != nil && s.Accident.ID == because {
+		_, err = d.LinkAccident(Link{ID: because, Absence: a.ID, Yes: true})
+		s.Accident = nil
+	}
 	return s, err
 }
 

@@ -265,6 +265,8 @@ func (d *Do) report(a Accident, out *AccidentPaper) error {
 		maybe, sure := law.Insurers(w.Trades)
 		if sure && x.Known == "" {
 			x.Known = maybe[0]
+		} else if len(maybe) > 0 {
+			x.Why = Text{"Nach eurer Arbeit ist es vermutlich die " + maybe[0] + ". " + x.Why.DE, "By what you do it is probably " + maybe[0] + ". " + x.Why.EN}
 		}
 		if x.Known != "" {
 			full := cmp.Or(insurerNames[x.Known], x.Known)
