@@ -644,6 +644,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/getJobText": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ad to copy
+         * @description A job's ad as plain text with the address, hours, pay and the link to apply, ready to paste into the employment agency's form and other job boards.
+         */
+        post: operations["getJobText"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/getLeave": {
         parameters: {
             query?: never;
@@ -1235,7 +1255,7 @@ export interface paths {
         put?: never;
         /**
          * See jobs
-         * @description The jobs to fill, with how many applications are where, and notes on what is wrong with an ad (gender, age, native, photo, pay).
+         * @description The jobs to fill, with how many applications are where, and notes on what is wrong with an ad: words that shut people out (gender, age, native, photo), a question about past pay (history), pay that is missing, has no upper end or lies below the minimum wage (pay, range, wage), and what search engines need (hours, address).
          */
         post: operations["listJobs"];
         delete?: never;
@@ -1798,6 +1818,26 @@ export interface paths {
          * @description Reads a list of the people who work here, such as an export of the payroll office, and answers who stands in it: first day, hours, leave, pay, who has an account or a file already, and what is missing. It changes nothing. Then enterStaff with the people as they came, corrected where the person said so.
          */
         post: operations["readStaffList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recommendPay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Range for a job
+         * @description The pay to offer for a job, as a range: around what those with the same work earn here today, rounded so it gives nobody's pay away, and never below the minimum wage. Empty if nobody does such work here. Only for who looks after people. Applicants have to learn the pay before the first talk, so put the range in the ad.
+         */
+        post: operations["recommendPay"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3033,6 +3073,17 @@ export interface operations {
                         lead: string;
                         state: string;
                         opened?: string;
+                        /** @description the least it pays before tax, in cents */
+                        payFrom?: number;
+                        /** @description the most it pays, in cents; the same as payFrom for one amount */
+                        payTo?: number;
+                        /** @description hour, month or year */
+                        payPer?: string;
+                        payMore?: string;
+                        street?: string;
+                        town?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        until?: string;
                         stages?: {
                             [key: string]: number;
                         };
@@ -4261,6 +4312,43 @@ export interface operations {
                         }[];
                         /** @description what a new mailbox's address ends in; empty: there is no mail here */
                         domain?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    getJobText: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        text: string;
                     };
                 };
             };
@@ -6166,8 +6254,20 @@ export interface operations {
                     place?: string;
                     /** @description such as 30 to 40 hours, early shift */
                     hours?: string;
-                    /** @description a range such as 2,800 to 3,200 euros a month */
+                    /** @description a range such as 2,800 to 3,200 euros a month, and what comes with it, such as extra pay at night; the numbers are read out of it. None known: recommendPay */
                     pay?: string;
+                    /** @description the least it pays before tax, in cents */
+                    payFrom?: number;
+                    /** @description the most it pays, in cents; the same as payFrom for one amount */
+                    payTo?: number;
+                    /** @description hour, month or year */
+                    payPer?: string;
+                    /** @description where the work is, street and number; left out: at the company's address */
+                    street?: string;
+                    /** @description postcode and town, such as 10999 Berlin */
+                    town?: string;
+                    /** @description the last day to apply, only if there is one: the ad closes by itself after it */
+                    until?: string;
                     team?: string;
                     /** @description the id of who chooses and will lead */
                     lead?: string;
@@ -6194,6 +6294,17 @@ export interface operations {
                         lead: string;
                         state: string;
                         opened?: string;
+                        /** @description the least it pays before tax, in cents */
+                        payFrom?: number;
+                        /** @description the most it pays, in cents; the same as payFrom for one amount */
+                        payTo?: number;
+                        /** @description hour, month or year */
+                        payPer?: string;
+                        payMore?: string;
+                        street?: string;
+                        town?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        until?: string;
                         stages?: {
                             [key: string]: number;
                         };
@@ -6726,6 +6837,17 @@ export interface operations {
                             lead: string;
                             state: string;
                             opened?: string;
+                            /** @description the least it pays before tax, in cents */
+                            payFrom?: number;
+                            /** @description the most it pays, in cents; the same as payFrom for one amount */
+                            payTo?: number;
+                            /** @description hour, month or year */
+                            payPer?: string;
+                            payMore?: string;
+                            street?: string;
+                            town?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            until?: string;
                             stages?: {
                                 [key: string]: number;
                             };
@@ -7955,6 +8077,17 @@ export interface operations {
                         lead: string;
                         state: string;
                         opened?: string;
+                        /** @description the least it pays before tax, in cents */
+                        payFrom?: number;
+                        /** @description the most it pays, in cents; the same as payFrom for one amount */
+                        payTo?: number;
+                        /** @description hour, month or year */
+                        payPer?: string;
+                        payMore?: string;
+                        street?: string;
+                        town?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        until?: string;
                         stages?: {
                             [key: string]: number;
                         };
@@ -8393,6 +8526,52 @@ export interface operations {
                         strange?: string[];
                         /** @description read by the AI from a picture or running text, so it needs a closer look */
                         byEye?: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    recommendPay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    title: string;
+                    team?: string;
+                    /** @description such as 30 to 40 hours: then it is by the month, otherwise by the hour */
+                    hours?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description the least it pays before tax, in cents */
+                        payFrom?: number;
+                        /** @description the most it pays, in cents; the same as payFrom for one amount */
+                        payTo?: number;
+                        /** @description hour, month or year */
+                        payPer?: string;
+                        words?: string;
                     };
                 };
             };

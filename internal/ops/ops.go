@@ -810,7 +810,7 @@ func (h *HR) jobs() {
 		Jobs []hr.Job `json:"jobs"`
 	}
 	add(h, op.Op{Name: "listJobs", Kind: op.Read, Title: t("Stellen ansehen", "See jobs"),
-		About: "The jobs to fill, with how many applications are where, and notes on what is wrong with an ad (gender, age, native, photo, pay)."},
+		About: "The jobs to fill, with how many applications are where, and notes on what is wrong with an ad: words that shut people out (gender, age, native, photo), a question about past pay (history), pay that is missing, has no upper end or lies below the minimum wage (pay, range, wage), and what search engines need (hours, address)."},
 		func(d *hr.Do, _ none) (jobs, error) {
 			l, err := d.Jobs()
 			return jobs{l}, err
@@ -822,14 +822,18 @@ func (h *HR) jobs() {
 		Needs []string `json:"needs,omitempty" jsonschema:"what the job really needs, one short sentence each, five at most: applications are read by these. Nothing about age, origin, family or looks"`
 		Place string   `json:"place,omitempty"`
 		Hours string   `json:"hours,omitempty" jsonschema:"such as 30 to 40 hours, early shift"`
-		Pay   string   `json:"pay,omitempty" jsonschema:"a range such as 2,800 to 3,200 euros a month"`
-		Team  string   `json:"team,omitempty"`
-		Lead  string   `json:"lead,omitempty" jsonschema:"the id of who chooses and will lead"`
+		Pay   string   `json:"pay,omitempty" jsonschema:"a range such as 2,800 to 3,200 euros a month, and what comes with it, such as extra pay at night; the numbers are read out of it. None known: recommendPay"`
+		hr.PayRange
+		Street string     `json:"street,omitempty" jsonschema:"where the work is, street and number; left out: at the company's address"`
+		Town   string     `json:"town,omitempty" jsonschema:"postcode and town, such as 10999 Berlin"`
+		Until  civil.Date `json:"until,omitzero" jsonschema:"the last day to apply, only if there is one: the ad closes by itself after it"`
+		Team   string     `json:"team,omitempty"`
+		Lead   string     `json:"lead,omitempty" jsonschema:"the id of who chooses and will lead"`
 	}
 	add(h, op.Op{Name: "keepJob", Kind: op.Write, Title: t("Stelle geschrieben", "Wrote a job"),
 		About: "Writes a job to fill, or changes it; everything it holds is replaced, so read it with listJobs first. It shows to nobody outside until openJob. From a sentence such as \"we need a baker for the early shift\" write the whole ad yourself."},
 		func(d *hr.Do, in job) (hr.Job, error) {
-			j, err := d.KeepJob(hr.Job{ID: in.ID, Title: in.Title, Words: in.Words, Needs: in.Needs, Place: in.Place, Hours: in.Hours, Pay: in.Pay, Team: in.Team, Lead: in.Lead})
+			j, err := d.KeepJob(hr.Job{ID: in.ID, Title: in.Title, Words: in.Words, Needs: in.Needs, Place: in.Place, Hours: in.Hours, Pay: in.Pay, PayRange: in.PayRange, Street: in.Street, Town: in.Town, Until: in.Until, Team: in.Team, Lead: in.Lead})
 			store.Note(d.Ctx, ref("job", j.ID), j.Title)
 			if err != nil || in.ID == "" {
 				return j, err
@@ -868,6 +872,7 @@ func (h *HR) jobs() {
 			store.Note(d.Ctx, ref("job", j.ID), j.Title)
 			return j, err
 		})
+	h.ads()
 	type ofJob struct {
 		Job string `json:"job"`
 	}

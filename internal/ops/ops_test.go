@@ -140,6 +140,10 @@ func TestWhoSeesWhat(t *testing.T) {
 		{"tom.brandt", "answerQuestion", m{"id": "q", "answer": "Ja"}, 403},
 		{"tom.brandt", "keepHouseRule", m{"question": "Darf ich?", "answer": "Ja"}, 403},
 		{"tom.brandt", "listHouseRules", m{}, 200},
+		{"lena.vogt", "recommendPay", m{"title": "Bäcker"}, 403},
+		{"lena.vogt", "getArchive", m{"person": mia}, 403},
+		{"lena.vogt", "getArchive", m{"company": true}, 403},
+		{"tom.brandt", "getArchive", m{"person": tom}, 200},
 	} {
 		if got, body := s.as(c.user, c.op, c.in, nil); got != c.want {
 			t.Errorf("%s %s: %d instead of %d: %.300s", c.user, c.op, got, c.want, body)
@@ -224,6 +228,19 @@ func TestStranger(t *testing.T) {
 	}
 	if c, _ := get("/join/verkaeufer"); c != 404 {
 		t.Error("a draft is public")
+	}
+	// Search engines find the job, with the address and the pay in numbers, and nothing beside the jobs.
+	_, b := get("/join/baecker")
+	for _, want := range []string{`"addressCountry":"DE"`, `"postalCode":"10999"`, `"minValue":3000`, `"maxValue":3300`, `"unitText":"MONTH"`, `"employmentType":["FULL_TIME"]`} {
+		if !strings.Contains(b, want) {
+			t.Errorf("%s is not in the ad's data", want)
+		}
+	}
+	if _, b := get("/join/sitemap.xml"); !strings.Contains(b, "/join/baecker</loc>") || strings.Contains(b, "verkaeufer") {
+		t.Error(b)
+	}
+	if _, b := get("/robots.txt"); !strings.Contains(b, "Allow: /join\nDisallow: /\n") {
+		t.Error(b)
 	}
 	var form bytes.Buffer
 	w := multipart.NewWriter(&form)

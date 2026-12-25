@@ -276,5 +276,5 @@ func (d *Do) Speculative() (Job, error) {
 		return j, err
 	}
 	j = Job{ID: newID("j"), Slug: "initiativ", Title: Text{"Initiativbewerbungen", "Speculative applications"}.In(d.Lang()), Needs: []string{}, State: "standing"}
-	return j, d.exec(`INSERT INTO jobs (`+jobCols+`, changed) VALUES (?, ?, ?, '', '[]', '', '', '', '', '', ?, ?, ?)`, j.ID, j.Slug, j.Title, j.State, d.stamp(), d.stamp())
+	return j, d.exec(`INSERT INTO jobs (id, slug, title, state, opened, changed) VALUES (?, ?, ?, ?, ?, ?)`, j.ID, j.Slug, j.Title, j.State, d.stamp(), d.stamp())
 }
