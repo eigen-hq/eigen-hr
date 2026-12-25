@@ -1,6 +1,7 @@
 package law
 
 import (
+	"slices"
 	"time"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
@@ -17,26 +18,30 @@ type Sick struct {
 	// (1) EntgFG). Unpaid days before PaidFrom fall in the first four weeks of
 	// the job (section 3 (3) EntgFG); the health insurance pays then.
 	PaidFrom, PaidTo civil.Date
-	// Before is how many days the person was sick in the twelve months before.
-	// For the same illness the six weeks go on counting, so with any of them
-	// PaidTo may be too late. What they have stays between them and the
-	// insurer, so only the insurer can say.
+	// Used is how many days of the six weeks went to the same illness before.
+	Used int
+	// Before is how many days the person was sick in the twelve months before
+	// with no word whether it was the same illness. For the same one the six
+	// weeks go on counting, so with any of them PaidTo may be too late. What
+	// they have stays between them and the insurer.
 	Before int
 }
 
 // AskInsurer says whether the six weeks may be used up already, if it is the
 // same illness each time.
-func (s Sick) AskInsurer() bool { return s.Before > 0 && s.Before+s.Days > 42 }
+func (s Sick) AskInsurer() bool { return s.Before > 0 && s.Before+s.Used+s.Days > 42 }
 
 // SickFrom works out what a sickness from its first day means. needDoctorOn
-// is the calendar day a doctor's word is asked for, 4 in law. before are the
+// is the calendar day a doctor's word is asked for, 4 in law. same are the
+// earlier times of the same illness, the first one first, and before the
 // person's other sicknesses.
-func SickFrom(j Job, state civil.State, s civil.Span, needDoctorOn int, before []civil.Span) Sick {
+func SickFrom(j Job, state civil.State, s civil.Span, needDoctorOn int, before, same []civil.Span) Sick {
 	if needDoctorOn < 1 || needDoctorOn > 4 {
 		needDoctorOn = 4
 	}
 	out := Sick{Days: s.Days(), PaidFrom: civil.Max(s.From, j.Start.Add(28))}
-	out.PaidTo = out.PaidFrom.Add(41)
+	out.Used = used(j, s, same)
+	out.PaidTo = out.PaidFrom.Add(41 - out.Used)
 	if out.Days >= needDoctorOn {
 		out.Doctor = DoctorBy(j, state, s.From, needDoctorOn)
 	}
@@ -46,6 +51,25 @@ func SickFrom(j Job, state civil.State, s civil.Span, needDoctorOn int, before [
 		}
 	}
 	return out
+}
+
+// used counts the days of the six weeks that the same illness took before. They
+// begin anew once somebody was half a year without it, or fell ill again when a
+// year had gone since it first began (section 3 (1) EntgFG).
+func used(j Job, s civil.Span, same []civil.Span) (n int) {
+	var began, last civil.Date
+	for i, x := range append(slices.Clone(same), s) {
+		if i == 0 || x.From.After(last.AddMonths(6)) || !x.From.Before(began.AddMonths(12)) {
+			began, n = x.From, 0
+		}
+		if last = x.To; i == len(same) {
+			break
+		}
+		if paid, ok := x.Cut(civil.Span{From: j.Start.Add(28), To: x.To}); ok {
+			n = min(42, n+paid.Days())
+		}
+	}
+	return n
 }
 
 // DoctorBy is the working day a doctor's word is due for a sickness from

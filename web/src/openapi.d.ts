@@ -3915,7 +3915,7 @@ export interface paths {
         put?: never;
         /**
          * Say one is back at work
-         * @description Says that someone who was sick is back.
+         * @description Says that someone who was sick is back, or was back sooner than it says.
          */
         post: operations["recovered"];
         delete?: never;
@@ -4075,7 +4075,7 @@ export interface paths {
         put?: never;
         /**
          * Call in sick
-         * @description Says that someone is sick, or moves the end of it. Answers to when a doctor's note is due, to when the company pays, and which days of leave come back. Never ask or write down what they have. Wish them well.
+         * @description Says that someone is sick, or moves the end of it. Answers when a doctor's note is due, which days of leave come back, and in says until when pay goes on and what is still open, such as shifts to come: say it. Days confirmed as worked are refused (worked): ask whether those hours are wrong, then clear. Never ask or write down what they have. Wish them well.
          */
         post: operations["saySick"];
         delete?: never;
@@ -12628,6 +12628,10 @@ export interface operations {
                                 id: string;
                                 asks: string;
                             };
+                            /** @description days they still stand in the plan, as nobody knows until when they are sick */
+                            shifts?: string[];
+                            /** @description until when pay goes on, and what is open. Say it, and ask for the last day where it asks */
+                            says?: string[];
                         };
                         next?: {
                             id: string;
@@ -19975,6 +19979,10 @@ export interface operations {
                             id: string;
                             asks: string;
                         };
+                        /** @description days they still stand in the plan, as nobody knows until when they are sick */
+                        shifts?: string[];
+                        /** @description until when pay goes on, and what is open. Say it, and ask for the last day where it asks */
+                        says?: string[];
                     };
                 };
             };
@@ -20522,7 +20530,7 @@ export interface operations {
                     person?: string;
                     /** @description the first day, left out: today */
                     first?: string;
-                    /** @description the last day, only if it is known */
+                    /** @description the last day, if it is known or guessed; with doctorTo that day */
                     last?: string;
                     /** @description went home during the day */
                     half?: boolean;
@@ -20530,6 +20538,10 @@ export interface operations {
                     doctorTo?: string;
                     /** @description the id of the accident at work it comes from, only if they said so */
                     accident?: string;
+                    /** @description a day of an earlier sickness, only if they say themselves that it is the same illness again; the six weeks of pay go on counting then. Never ask which illness */
+                    sameAs?: string;
+                    /** @description take out the hours of work that stand on these days, after they said that those are wrong */
+                    clear?: boolean;
                 };
             };
         };
@@ -20607,6 +20619,10 @@ export interface operations {
                             id: string;
                             asks: string;
                         };
+                        /** @description days they still stand in the plan, as nobody knows until when they are sick */
+                        shifts?: string[];
+                        /** @description until when pay goes on, and what is open. Say it, and ask for the last day where it asks */
+                        says?: string[];
                     };
                 };
             };

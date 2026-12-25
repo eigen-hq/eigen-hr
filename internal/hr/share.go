@@ -14,6 +14,12 @@ func First(name string) string { return first(name) }
 // Stretch is a span of days in words: from 3 to 7 March.
 func Stretch(a, b civil.Date) Text { return stretch(a, b) }
 
+// OnDays names some days, or how many it are.
+func OnDays(l []civil.Date) Text { return onDays(l) }
+
+// NoStop leaves the stop of a German day away where the sentence ends with it.
+func NoStop(s string) string { return noStop(s) }
+
 // Reach is the address mail to someone goes to: their work address, or the
 // private one while they have no account or have none any more.
 func (p Person) Reach() string {

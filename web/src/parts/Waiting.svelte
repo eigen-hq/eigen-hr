@@ -35,6 +35,7 @@
     takeShift: () => t("Danke! Wer es wissen muss, erfährt es von mir.", "Thank you! I tell everyone who has to know."),
     passShift: () => t("Alles klar, danke für die Antwort.", "All right, thank you for answering."),
     tickStep: () => t("Abgehakt.", "Ticked off."),
+    saySick: (_, of) => (of.person ? t("Eingetragen. Die Schichten bis dahin sind frei.", "Entered. The shifts until then are open.") : t("Eingetragen. Gute Besserung.", "Entered. Get well soon.")),
     recovered: () => t("Schön, dass du wieder da bist.", "Good to have you back."),
     tellPayroll: () => t("Die Mail ans Lohnbüro ist unterwegs.", "The mail to the payroll office is on its way."),
     sendPaper: () => t("Ist noch einmal unterwegs.", "On its way once more."),
@@ -124,9 +125,11 @@
         {#if asks?.op === "answerQuestion"}
           <Answer {...asks.in as { id: string }} name={w.name ?? ""} words={asked(w)} onclose={() => (asks = undefined)} ondone={again} />
         {:else if asks}
-          <form class="acts" class:low={asks.asks === "day"} onsubmit={(e) => (e.preventDefault(), press(asks!, w, word))}>
+          <form class="acts" class:low={asks.asks === "day" || asks.asks === "last"} onsubmit={(e) => (e.preventDefault(), press(asks!, w, word))}>
             {#if asks.asks === "doctorTo"}
               <label class="field"><span>{t("Krankgeschrieben bis", "Signed off until")}</span><input type="date" bind:value={word} required /></label>
+            {:else if asks.asks === "last"}
+              <label class="field"><span>{t("Letzter kranker Tag", "Last day sick")}</span><input type="date" bind:value={word} min={iso(new Date())} required /></label>
             {:else if asks.asks === "day"}
               <label class="field"><span>{t("Welcher Tag?", "Which day?")}</span><input type="date" bind:value={word} min={iso(new Date())} required /></label>
             {:else}

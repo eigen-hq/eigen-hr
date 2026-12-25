@@ -640,7 +640,7 @@ func (h *HR) away() {
 			return a, h.letter(d, "back-"+a.ID+"-"+a.Wanted.First.String(), d.Lang(), l)
 		})
 	add(h, op.Op{Name: "saySick", Kind: op.Write, Later: true, Title: t("Krankgemeldet", "Called in sick"), Does: t("Krankmelden", "Call in sick"),
-		About: "Says that someone is sick, or moves the end of it. Answers to when a doctor's note is due, to when the company pays, and which days of leave come back. Never ask or write down what they have. Wish them well."},
+		About: "Says that someone is sick, or moves the end of it. Answers when a doctor's note is due, which days of leave come back, and in says until when pay goes on and what is still open, such as shifts to come: say it. Days confirmed as worked are refused (worked): ask whether those hours are wrong, then clear. Never ask or write down what they have. Wish them well."},
 		func(d *hr.Do, in hr.Sick) (hr.SickState, error) {
 			h.about(d, in.Person)
 			s, err := d.SaySick(in)
@@ -654,7 +654,7 @@ func (h *HR) away() {
 		Last   civil.Date `json:"last,omitzero" jsonschema:"the last day of being sick, left out: yesterday"`
 	}
 	add(h, op.Op{Name: "recovered", Kind: op.Write, Later: true, Title: t("Wieder da", "Back at work"), Does: t("Sich gesund melden", "Say one is back at work"),
-		About: "Says that someone who was sick is back."},
+		About: "Says that someone who was sick is back, or was back sooner than it says."},
 		func(d *hr.Do, in back) (hr.SickState, error) {
 			h.about(d, in.Person)
 			return d.Recovered(in.Person, in.Last)

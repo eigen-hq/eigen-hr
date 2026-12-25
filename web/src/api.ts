@@ -12,6 +12,7 @@ export type Wait = Today["waits"][number];
 export type Act = NonNullable<Wait["do"]>;
 export type Sheet = Out<"/api/getDays">;
 export type Day = Sheet["days"][number];
+export type SickState = Out<"/api/saySick">;
 export type Stretch = { from: number; to: number };
 export type Project = Out<"/api/listProjects">["projects"][number];
 export type Mate = Out<"/api/listStaff">["people"][number];

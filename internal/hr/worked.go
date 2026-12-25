@@ -19,11 +19,13 @@ const onLeave, givenBack = "on-leave", "leave-back"
 // lieu is not: what was worked is on the account again.
 const spent = `('leave', 'special', 'unpaid')`
 
+func lost(kind string) bool { return kind == "leave" || kind == "special" || kind == "unpaid" }
+
 func workedKey(person string, day civil.Date) string { return "worked-" + person + "-" + day.String() }
 
 // offOn is the time off that covers a day.
 func (d *Do) offOn(person string, day civil.Date) (Absence, bool, error) {
-	return one(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND state = 'yes' AND kind IN `+spent+` AND first <= ? AND last >= ?`, person, day, day)
+	return one(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND state = 'yes' AND (kind IN `+spent+` OR kind IN ('child', 'care')) AND first <= ? AND last >= ?`, person, day, day)
 }
 
 // workedOn says that a day to give back is one the person worked on, and that
@@ -52,12 +54,20 @@ func (d *Do) giveBack(a *Absence, day civil.Date) error {
 	return d.note(Note{Key: workedKey(a.Person, day), Person: a.Person, About: a.Person, Kind: "leave-back", Words: Text{"Dir den freien Tag am " + at.DE + " zurückgegeben, weil du gearbeitet hast", "Gave you back your day off on " + at.EN + ", as you worked"}})
 }
 
-// freed gives the day back right after it was told, where nobody has to be asked.
+// freed gives the day back right after it was told, where nobody has to be
+// asked: a day for a child or a relative is their own word, and work is the
+// newer one.
 func (d *Do) freed(p Person, x Day) (Day, error) {
-	if !slices.ContainsFunc(x.Findings, func(f Finding) bool { return f.Code == onLeave }) {
+	if x.Away == "" {
 		return x, nil
 	}
-	if ok, err := d.decider(p); err != nil || !ok && x.Shift == nil {
+	own := *d
+	own.By = Actor{ID: p.ID} // a lead reads only that they are away
+	as, err := own.day(p.ID, x.Day)
+	if err != nil || !slices.ContainsFunc(as.Findings, func(f Finding) bool { return f.Code == onLeave }) {
+		return x, err
+	}
+	if ok, err := d.decider(p); err != nil || !ok && x.Shift == nil && lost(as.Away) {
 		return x, err
 	}
 	a, ok, err := d.offOn(p.ID, x.Day)

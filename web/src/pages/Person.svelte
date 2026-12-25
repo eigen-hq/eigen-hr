@@ -246,7 +246,7 @@
   {:else if sheet === "left"}<LeftSheet only={{ id, name: p.name, days: f.leave.days }} onclose={() => (close(), file.again())} />
   {:else if sheet === "leave"}<LeaveSheet person={id} me={id} name={p.name} onclose={close} ondone={file.again} />
   {:else if sheet === "hurt"}<AccidentSheet person={id} name={p.name} onclose={close} />
-  {:else if sheet === "sick"}<SickSheet person={id} name={p.name} onclose={close} ondone={file.again} />
+  {:else if sheet === "sick"}<SickSheet person={id} name={p.name} hr={!!me.more.hr} onclose={close} ondone={file.again} />
   {:else if sheet === "take"}<TakeSheet {id} {mine} left={f.stage === "left"} onclose={close} />
   {:else if sheet === "looks"}<LooksSheet {id} name={mine ? "" : p.name} onclose={close} />
   {:else if sheet === "forget"}<ForgetSheet person={id} onclose={close} ondone={(stays) => (stays ? file.again() : go("/people"))} />

@@ -366,7 +366,10 @@ func (h *HR) tellSick(d *hr.Do, x hr.SickState) error {
 	de, en := "Wie lange, ist noch offen.", "How long is open."
 	if !x.Last.IsZero() {
 		at := hr.Stretch(x.First, x.Last)
-		de, en = "Eingetragen ist "+at.DE+".", "Entered is "+at.EN+"."
+		de, en = "Eingetragen ist "+hr.NoStop(at.DE)+".", "Entered is "+at.EN+"."
+	} else if len(x.Shifts) > 0 {
+		at := hr.OnDays(x.Shifts)
+		de, en = "Wie lange, ist noch offen, und im Plan steht "+hr.First(p.Name)+" noch "+hr.NoStop(at.DE)+". Sobald der letzte Tag eingetragen ist, werden die Schichten frei.", "How long is open, and "+hr.First(p.Name)+" is still in the plan "+at.EN+". Once the last day is entered, the shifts open."
 	}
 	return h.tellAll(d, "sick-"+x.ID, who, func(lead hr.Person) hr.Letter {
 		return hr.Letter{Page: "/team", Button: hr.Text{DE: "Wer ist da", EN: "Who is here"},

@@ -52,7 +52,8 @@ var parts = []part{
 	{table: "absences", Text: Text{"Freie Tage und Krankheit", "Time off and sickness"}, order: "first DESC", cols: []column{
 		{"kind", Text{"Was", "What"}, worded(kindText)}, {"first", Text{"Von", "From"}, asDay}, {"last", Text{"Bis", "To"}, asDay}, {"half", Text{"Halber Tag", "Half a day"}, asYes},
 		{"state", Text{"Stand", "State"}, worded(stateText)},
-		{"note", Text{"Dazu gesagt", "Said with it"}, asIs}, {"decided_by", Text{"Entschieden von", "Decided by"}, asRule}, {"answer", Text{"Antwort", "Answer"}, asIs}, {"doctor_to", Text{"Krankgeschrieben bis", "Doctor's note until"}, asDay}, {"occasion", Text{"Anlass", "Occasion"}, asIs}}},
+		{"note", Text{"Dazu gesagt", "Said with it"}, asIs}, {"decided_by", Text{"Entschieden von", "Decided by"}, asRule}, {"answer", Text{"Antwort", "Answer"}, asIs}, {"doctor_to", Text{"Krankgeschrieben bis", "Doctor's note until"}, asDay}, {"occasion", Text{"Anlass", "Occasion"}, asIs},
+		{"same_as", Text{"Dieselbe Krankheit wie davor", "Same illness as before"}, asSaid}}},
 	{table: "accidents", Text: Text{"Unfälle bei der Arbeit", "Accidents at work"}, order: "day DESC", cols: []column{
 		{"day", Text{"Tag", "Day"}, asDay}, {"minute", Text{"Uhrzeit", "Time"}, asWhen}, {"way", Text{"Auf dem Arbeitsweg", "On the way to or from work"}, asYes}, {"place", Text{"Ort", "Place"}, asIs}, {"what", Text{"Was passiert ist", "What happened"}, asIs}, {"injury", Text{"Verletzung", "Injury"}, asIs},
 		{"aid", Text{"Wer geholfen hat", "Who helped"}, asIs}, {"witness", Text{"Gesehen von", "Seen by"}, asIs}, {"doctor", Text{"Zuerst behandelt von", "First treated by"}, asIs}, {"reported", Text{"Gemeldet am", "Reported on"}, asDay}, {"report", Text{"Das stand in der Meldung", "What the report said"}, asReport}, {"by", Text{"Aufgeschrieben von", "Written down by"}, asIs}}},
@@ -528,6 +529,14 @@ func asNum(k *Taker, v any) string {
 		return num(v).In(k.lang)
 	}
 	return asIs(k, v)
+}
+
+// asSaid tells that there is something, not what.
+func asSaid(k *Taker, v any) string {
+	if asIs(k, v) == "" {
+		return ""
+	}
+	return asYes(k, int64(1))
 }
 
 func asYes(k *Taker, v any) string {

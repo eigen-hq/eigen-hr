@@ -125,7 +125,7 @@
   </Sheet>
 {/if}
 {#if forWhom?.what === "leave"}<LeaveSheet person={forWhom.p.id} me={forWhom.p.id} name={forWhom.p.name} onclose={() => (forWhom = undefined)} ondone={off.again} />
-{:else if forWhom}<SickSheet person={forWhom.p.id} name={forWhom.p.name} onclose={() => (forWhom = undefined)} ondone={off.again} />{/if}
+{:else if forWhom}<SickSheet person={forWhom.p.id} name={forWhom.p.name} hr={!!me.more.hr} onclose={() => (forWhom = undefined)} ondone={off.again} />{/if}
 
 <style>
   .tall {

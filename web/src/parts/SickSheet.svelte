@@ -1,16 +1,16 @@
 <script lang="ts">
   // "I am ill" in one press, and the same for a sick child. Nobody asks what
   // someone has.
-  import { data, Doing, first as firstName, t, tell } from "@cell/app";
+  import { data, Doing, first as firstName, lastAct, t, tell } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
-  import { api } from "../api.ts";
+  import { api, type SickState } from "../api.ts";
   import { add, iso, longDay } from "../words.ts";
   import AccidentSheet from "./accident/AccidentSheet.svelte";
   import LinkSheet from "./accident/LinkSheet.svelte";
-  let { person, name = "", child = false, accident, onclose, ondone }: { person?: string; name?: string; /** Their child is, not they. */ child?: boolean; /** It comes from this accident. */ accident?: string; onclose: () => void; ondone?: () => void } = $props();
+  let { person, name = "", child = false, accident, hr = false, open, onclose, ondone }: { person?: string; name?: string; /** Their child is, not they. */ child?: boolean; /** It comes from this accident. */ accident?: string; /** Looks after people. */ hr?: boolean; /** A sickness without an end: ask only for that. */ open?: SickState; onclose: () => void; ondone?: () => void } = $props();
   const today = iso(new Date());
-  let since = $state(today), until = $state(""), note = $state(""), half = $state(false);
+  let since = $state(today), until = $state(""), note = $state(""), half = $state(false), same = $state("");
   // svelte-ignore state_referenced_locally
   let kid = $state(child);
   const year = data(async () => (kid ? (await api.getFamily({ person })).sick : undefined), ["absences"]);
@@ -23,18 +23,53 @@
       ondone?.();
       onclose();
     }, true);
-  const save = () =>
+  let act: number | undefined;
+  const save = (clear = false) =>
     doing.do(async () => {
-      const a = await api.saySick({ person, first: since, last: until || undefined, half: half && since === today, doctorTo: note || undefined, accident });
-      if (a) tell(person ? t("Eingetragen.", "Entered.") : t("Gute Besserung. Ich habe Bescheid gesagt.", "Get well soon. I have told them."), { undo: true });
+      const a = await api.saySick({ person, first: since, last: until || undefined, half: half && since === today, doctorTo: note || undefined, accident, sameAs: same || undefined, clear: clear || undefined });
+      act = lastAct();
       ondone?.();
+      if (a?.shifts?.length && !a.accident) return (ends = a), (until = ""), undefined;
+      if (a) said();
       if (a?.accident) link = a.accident;
       else onclose();
     }, true);
+  const said = () => tell(person ? t("Eingetragen.", "Entered.") : t("Gute Besserung. Ich habe Bescheid gesagt.", "Get well soon. I have told them."), { act });
+  // Nobody knows until when, and there are shifts to come: that one question more.
+  // svelte-ignore state_referenced_locally
+  let ends = $state.raw<SickState | undefined>(open);
+  const later = () => {
+    if (!open) said();
+    onclose();
+  };
+  const end = () =>
+    doing.do(async () => {
+      if (await api.saySick({ person, first: ends!.first, last: until })) tell(person ? t("Eingetragen. Die Schichten bis dahin sind frei.", "Entered. The shifts until then are open.") : t("Danke. Deine Schichten bis dahin sind frei, jemand kann einspringen.", "Thank you. Your shifts until then are open, somebody can step in."), { undo: true });
+      ondone?.();
+      onclose();
+    }, true);
+  /** Their earlier times ill, for "the same as then": the six weeks of pay count on. */
+  const before = data(async () => (kid || (person && !hr) ? [] : (await api.getPerson({ person: person ?? "me" })).absences.filter((a) => a.kind === "sick" && a.state === "yes" && a.last && a.last >= add(today, -365))), ["absences"]);
+  const earlier = $derived((before.value ?? []).filter((a) => a.last! < since));
   let link = $state.raw<{ id: string; asks: string }>(), hurt = $state(false);
 </script>
 
 {#if link}<LinkSheet {...link} {onclose} {ondone} />
+{:else if ends}
+<Sheet title={person ? t(`Bis wann ist ${firstName(name)} krank?`, `Until when is ${firstName(name)} ill?`) : t("Bis wann, ungefähr?", "Until when, roughly?")} onclose={later}>
+  <div class="stack">
+    <p class="says">{open ? "" : person ? t("Eingetragen. ", "Entered. ") : t("Gute Besserung. Ich habe Bescheid gesagt. ", "Get well soon. I have told them. ")}{ends.says?.at(-1)}</p>
+    {#if doing.fault}<Fault fault={doing.fault} small />{/if}
+    <div class="seg" role="radiogroup" aria-label={t("Bis wann?", "Until when?")}>
+      {#each [[add(today, 1), t("Bis morgen", "Until tomorrow")], [add(today, 3), t("Drei Tage", "Three days")], [add(today, 7), t("Eine Woche", "A week")]] as [d, w] (w)}<button type="button" role="radio" aria-checked={until === d} onclick={() => (until = d!)}>{w}</button>{/each}
+    </div>
+    <label class="field"><span>{t("Letzter kranker Tag", "Last day ill")}</span><input type="date" bind:value={until} min={today} /></label>
+  </div>
+  {#snippet foot()}
+    <button class="b p l" disabled={doing.now || !until} onclick={end}>{t("Eintragen", "Enter it")}</button>
+    <button class="b q l" onclick={later}>{t("Weiß ich noch nicht", "I do not know yet")}</button>
+  {/snippet}
+</Sheet>
 {:else if hurt}<AccidentSheet {person} {name} {onclose} {ondone} />
 {:else}
 <Sheet title={kid ? (person ? t(`Das Kind von ${firstName(name)} ist krank`, `${firstName(name)}'s child is sick`) : t("Dein Kind ist krank", "Your child is sick")) : person ? t(`${firstName(name)} ist krank`, `${firstName(name)} is ill`) : t("Du bist krank", "You are ill")} {onclose}>
@@ -63,7 +98,10 @@
       {/if}
     {:else}
     <p class="says">{person ? t("Was jemand hat, trägst du nirgends ein, und niemand sonst sieht den Grund.", "What someone has is entered nowhere, and nobody else sees the reason.") : t("Leg dich hin. Wer dich vertritt, erfährt nur, dass du nicht da bist. Was du hast, will hier niemand wissen.", "Lie down. Whoever covers for you only hears that you are away. Nobody here wants to know what you have.")}</p>
-    {#if doing.fault}<Fault fault={doing.fault} small />{/if}
+    {#if doing.fault}
+      <Fault fault={doing.fault} small />
+      {#if doing.fault.code === "worked"}<button type="button" class="b own" disabled={doing.now} onclick={() => save(true)}>{t("Stunden herausnehmen und krank eintragen", "Take the hours out and enter sick")}</button>{/if}
+    {/if}
     <div class="seg" role="radiogroup" aria-label={t("Seit wann", "Since when")}>
       <button type="button" role="radio" aria-checked={since === today && !half} onclick={() => ((since = today), (half = false))}>{t("Seit heute", "Since today")}</button>
       <button type="button" role="radio" aria-checked={since === today && half} onclick={() => ((since = today), (half = true))}>{t("Heute früher weg", "Leaving early today")}</button>
@@ -76,12 +114,21 @@
         <label class="field"><span>{t("Voraussichtlich bis", "Probably until")}</span><input type="date" bind:value={until} min={since} /></label>
         <label class="field"><span>{t("Krankgeschrieben bis", "Signed off until")}</span><input type="date" bind:value={note} min={since} /></label>
       </div>
+      {#if earlier.length}
+        <label class="field same"><span>{t("Dieselbe Krankheit wie früher?", "The same illness as before?")}</span>
+          <select bind:value={same}>
+            <option value="">{t("Nein, oder weiß ich nicht", "No, or I do not know")}</option>
+            {#each earlier as a (a.id)}<option value={a.first}>{t(`Ja, wie vom ${longDay(a.first)} bis ${longDay(a.last!)}`, `Yes, as from ${longDay(a.first)} to ${longDay(a.last!)}`)}</option>{/each}
+          </select>
+          <small>{t("Welche es ist, bleibt bei dir. Ist es dieselbe, zählen die Tage von damals zu den sechs Wochen, in denen die Firma weiterzahlt.", "Which one it is stays with you. If it is the same, the days back then count towards the six weeks the company goes on paying.")}</small>
+        </label>
+      {/if}
     </details>
     {#if !accident}<button type="button" class="b q own" onclick={() => (hurt = true)}>{t("War es ein Unfall bei der Arbeit?", "Was it an accident at work?")}</button>{/if}
     {/if}
   </div>
   {#snippet foot()}
-    <button class="b p l" disabled={doing.now} onclick={() => (kid ? home() : save())}>{kid && !person ? t("Ich bleibe zu Hause", "I stay at home") : person ? t("Eintragen", "Enter it") : t("Krank melden", "Say I am ill")}</button>
+    <button class="b p l" disabled={doing.now} onclick={() => void (kid ? home() : save())}>{kid && !person ? t("Ich bleibe zu Hause", "I stay at home") : person ? t("Eintragen", "Enter it") : t("Krank melden", "Say I am ill")}</button>
     <button class="b q l" onclick={onclose}>{t("Doch nicht", "Not after all")}</button>
   {/snippet}
 </Sheet>
@@ -93,6 +140,11 @@
   }
   .own {
     justify-self: start;
+  }
+  .q.own {
     margin-left: -4px;
+  }
+  .same {
+    margin-top: 12px;
   }
 </style>
