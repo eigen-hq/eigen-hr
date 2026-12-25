@@ -33,6 +33,7 @@ type Letter struct {
 	Body    Text
 	Page    string // where the button leads
 	Button  Text
+	Between bool // two people: nobody else hears of it, not even that it did not get out
 }
 
 // Round is the app's own work once a day: it tells people what they need to

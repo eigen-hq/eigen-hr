@@ -24,12 +24,13 @@ func scanLost(r scanner) (m LostMail, err error) {
 const lostCols = `id, key, coalesce(payload ->> 'To', ''), coalesce(payload ->> 'Subject', ''), coalesce(error, '')`
 
 // LostMails are the ones that did not get out, for who looks after people:
-// whoever waits for one does not know that it was ever written.
+// whoever waits for one does not know that it was ever written. One about a talk
+// between two people is not theirs to know of; it waits on the start page.
 func (d *Do) LostMails() ([]LostMail, error) {
 	if !d.By.HR {
 		return nil, nil
 	}
-	return list(d, scanLost, `SELECT `+lostCols+` FROM kit_job WHERE kind = 'mail' AND state = 'failed' ORDER BY id`)
+	return list(d, scanLost, `SELECT `+lostCols+` FROM kit_job WHERE kind = 'mail' AND state = 'failed' AND key NOT LIKE 'between-%' ORDER BY id`)
 }
 
 // month is the payroll month a mail held, empty for any other.
@@ -75,7 +76,7 @@ func (d *Do) lostMail(id int64) (LostMail, error) {
 	if !d.By.HR {
 		return LostMail{}, errNotYours
 	}
-	m, ok, err := one(d, scanLost, `SELECT `+lostCols+` FROM kit_job WHERE id = ? AND kind = 'mail' AND state = 'failed'`, id)
+	m, ok, err := one(d, scanLost, `SELECT `+lostCols+` FROM kit_job WHERE id = ? AND kind = 'mail' AND state = 'failed' AND key NOT LIKE 'between-%'`, id)
 	if err == nil && !ok {
 		err = notFound("Diese Mail", "This mail")
 	}

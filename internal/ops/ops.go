@@ -374,6 +374,7 @@ func (h *HR) people() {
 		Lang     *string      `json:"lang,omitempty" jsonschema:"language of mails, de or en"`
 		Adviser  *string      `json:"adviser,omitempty" jsonschema:"mail address of who runs the payroll"`
 		Payroll  *string      `json:"payroll,omitempty" jsonschema:"what goes to the payroll beside the table: table (nothing more), lodas or lug (DATEV)"`
+		Talks    *bool        `json:"talks,omitempty" jsonschema:"true: once a year I remind who leads somebody to talk with them, without grades; false: not"`
 		Swaps    *string      `json:"swaps,omitempty" jsonschema:"who decides when people swap shifts: free (they do, within the rules, and the lead is told) or lead"`
 		DATEV    *datev       `json:"datev,omitempty"`
 
@@ -416,6 +417,7 @@ func (h *HR) people() {
 				s.Special = in.Special
 			}
 			set(&s.Swaps, in.Swaps)
+			set(&s.Talks, in.Talks)
 			if in.HR != nil {
 				s.HR = in.HR
 			}

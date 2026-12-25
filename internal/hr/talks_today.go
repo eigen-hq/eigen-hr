@@ -195,7 +195,7 @@ func (r *round) talks() error {
 			return err
 		}
 		if to.Reach() != "" {
-			l.To = to
+			l.To, l.Between = to, true
 			l.Body = Text{"Hallo " + first(to.Name) + ",\n\n" + l.Body.DE, "Hello " + first(to.Name) + ",\n\n" + l.Body.EN}
 			r.out = append(r.out, l)
 		}

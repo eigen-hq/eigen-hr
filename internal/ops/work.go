@@ -66,6 +66,9 @@ func (h *HR) canMail(ctx context.Context) error {
 // letter writes to someone who works here, in the company's language.
 func (h *HR) letter(d *hr.Do, key, lang string, l hr.Letter) error {
 	to := l.To.Reach()
+	if l.Between {
+		key = "between-" + key
+	}
 	if l.To.Sub == "" && l.To.ID != "" && l.Page != "" { // no account: their own link opens what is theirs
 		l.Page = "/hello/" + h.key(l.To)
 	}

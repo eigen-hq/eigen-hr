@@ -365,6 +365,11 @@ func (d *Do) DropTalk(id string) (Talk, error) {
 	if t.State != "asked" && t.State != "set" {
 		return t, errTalked
 	}
+	if t.State == "asked" && t.Turn {
+		name := first(t.With(d.By.ID))
+		return t, fault(409, "asked-for", Text{name + " wartet auf einen Tag.", name + " is waiting for a day."}, Text{"Wer um ein Gespräch bittet, bekommt eines.", "Who asks for a talk gets one."}, Text{"Schlag einen Tag vor, es darf auch ein späterer sein.", "Propose a day, a later one is fine too."}, "moveOneOnOne")
+	}
+	t.State = "gone"
 	return t, d.exec(`DELETE FROM x_talks WHERE id = ?`, t.ID)
 }
 
@@ -403,7 +408,10 @@ func (d *Do) KeepAgreements(id string, l []Point) (Talk, error) {
 	if err != nil {
 		return t, err
 	}
-	if t.State == "done" {
+	if err := d.fillTalk(&t); err != nil {
+		return t, err
+	}
+	if t.State == "done" && len(t.Points) > 0 {
 		return t, fault(409, "agreed", Text{"Darauf habt ihr euch schon geeinigt.", "You have agreed on this already."}, Text{"Was beide bestätigt haben, ändert keiner allein.", "What both said yes to, nobody changes alone."}, Text{"Setzt euch noch einmal zusammen.", "Sit down together once more."}, "askForOneOnOne")
 	}
 	if len(l) > 12 {
@@ -546,6 +554,18 @@ func onDay(d civil.Date) Text {
 
 // OnDay is that for the mails.
 func OnDay(d civil.Date) Text { return onDay(d) }
+
+// LetterTo is a mail to one of the two about their talk.
+func (d *Do) LetterTo(id string, t Talk, subject, body Text) (Letter, error) {
+	to, err := d.person(id)
+	hello := first(to.Name)
+	l := Letter{To: to, Between: true, Subject: subject, Page: "/oneonone/" + t.ID, Button: Text{"Ansehen", "Have a look"},
+		Body: Text{"Hallo " + hello + ",\n\n" + body.DE, "Hello " + hello + ",\n\n" + body.EN}}
+	if t.State == "asked" || t.State == "gone" {
+		l.Page = "/"
+	}
+	return l, err
+}
 
 // TalkFact is something both know, laid out for the talk.
 type TalkFact struct {

@@ -244,6 +244,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/askForOneOnOne": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Asked for a talk
+         * @description The asker would like to talk with who leads them, or with who looks after people. They need not say why, and never ask them why. The other one gets a kind mail and a day to propose. Nobody else hears of it. Only the two read it: never tell anybody else about it, not that there is one either.
+         */
+        post: operations["askForOneOnOne"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/askHR": {
         parameters: {
             query?: never;
@@ -538,6 +558,26 @@ export interface paths {
          * @description Takes a job off the public page. The applications stay.
          */
         post: operations["closeJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/confirmAgreements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Said yes to what was agreed
+         * @description The asker's yes to what the other one wrote down after a talk. From then on it counts, points with a day come back in time, and who looks after people reads the points that ask something of the company. Only when they read it and say so.
+         */
+        post: operations["confirmAgreements"];
         delete?: never;
         options?: never;
         head?: never;
@@ -858,6 +898,26 @@ export interface paths {
          * @description Lets a mail go that did not get out and that nobody needs any more.
          */
         post: operations["dropMail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dropOneOnOne": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Called a talk off
+         * @description Calls off a talk that has not been yet, and tells the other one. What was written for it is deleted. Somebody who asked for a talk gets one: who was asked can only pick a day, not call it off before.
+         */
+        post: operations["dropOneOnOne"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1298,6 +1358,46 @@ export interface paths {
          * @description What a team needs: its kinds of shifts and how many people on each weekday. With guess set nobody has said it yet: it was read from the days the team worked lately (days) or from the contracts (contracts). Show it and ask whether it is right, then call keepNeed with it.
          */
         post: operations["getNeed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getOneOnOne": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See a talk
+         * @description One talk of the asker's: its day, what both know for it (facts, worked out by the app and the same for both), what the asker thought about before and what the other one lets them read, and what was agreed. Never judge or grade anyone, never compare them with others, and say nothing about moods or sick days. Only the two read it: never tell anybody else about it, not that there is one either.
+         */
+        post: operations["getOneOnOne"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getOneOnOnes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See talks
+         * @description The talks somebody has with who leads them: when the last yearly one was, what is under way, what both agreed on and what of it is open, whom they may ask for a talk, and who reads what (says). Without a person: the asker's own. Who looks after people sees only when the yearly talk was and what was asked of the company. A chat with me is something else (listTalks).
+         */
+        post: operations["getOneOnOnes"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1784,6 +1884,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/keepAgreements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Wrote down what was agreed
+         * @description Writes down what the two agreed on in a talk; the list replaces the one before. The other one reads it and says yes (confirmAgreements) or changes it, and only then it counts. Only what they said, never something of your own. Never judge or grade anyone, never compare them with others, and say nothing about moods or sick days.
+         */
+        post: operations["keepAgreements"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/keepBalances": {
         parameters: {
             query?: never;
@@ -2038,6 +2158,26 @@ export interface paths {
          * @description Names who answers wishes for time off, and what else waits for a lead, while the lead is away for more than two days. The stand-in sees what the lead sees for that time, no pay, and nothing before or after. For the lead themselves and who looks after people.
          */
         post: operations["keepStandIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/keepThoughts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Wrote thoughts down
+         * @description Keeps what the asker thinks about before a talk, as answers to three questions, all free. It replaces what they wrote before. shared is their decision alone: ask them before you set it, and leave it false if they did not say. Only the two read it: never tell anybody else about it, not that there is one either.
+         */
+        post: operations["keepThoughts"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2664,6 +2804,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/moveOneOnOne": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Picked a day for a talk
+         * @description Sets the day of a talk somebody asked for, or moves one to another day. Either of the two may; the other one gets a mail.
+         */
+        post: operations["moveOneOnOne"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/moveReturn": {
         parameters: {
             query?: never;
@@ -2984,6 +3144,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/proposeOneOnOne": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Proposed a talk
+         * @description Sets a day for the talk once a year with somebody the asker leads, and tells them kindly by mail, with three questions to think about. No grades, no form. The app finds the quiet time by itself (getToday), so only when someone asks for it. If the asker would like to talk with somebody themselves, use askForOneOnOne.
+         */
+        post: operations["proposeOneOnOne"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/publishPlan": {
         parameters: {
             query?: never;
@@ -3015,7 +3195,7 @@ export interface paths {
         put?: never;
         /**
          * Later
-         * @description Lets a suggestion about a time account on the start page rest for four weeks (waits of kind hours in getToday).
+         * @description Lets a suggestion on the start page rest for four weeks: about a time account or a talk (waits of kind hours and talk in getToday).
          */
         post: operations["putOff"];
         delete?: never;
@@ -3384,6 +3564,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sortAgreements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sorted into points
+         * @description Sorts what somebody says was agreed in a talk into points, in their own words, each with who does it and by when. It keeps nothing: show the points, then keepAgreements.
+         */
+        post: operations["sortAgreements"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/startWork": {
         parameters: {
             query?: never;
@@ -3678,6 +3878,26 @@ export interface paths {
          * @description Writes to the payroll office from when to when someone is protected around a birth, so that it works out the top-up and gets it refunded by the health insurer.
          */
         post: operations["tellPayrollOfChild"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickAgreement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ticked something agreed on
+         * @description Says that something agreed on in a talk is done, or not after all. Next year it is the start of the next talk.
+         */
+        post: operations["tickAgreement"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4599,6 +4819,101 @@ export interface operations {
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         last: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    askForOneOnOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description an id from ask in getOneOnOnes; left out: who leads them */
+                    with?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        /** @description who talks with them */
+                        lead: string;
+                        name: string;
+                        leadName: string;
+                        /** @description the one a year; false: somebody asked for it */
+                        yearly: boolean;
+                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done */
+                        state: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        day?: string;
+                        /** @description the next step is the asker's */
+                        turn: boolean;
+                        /** @description what the asker thought about before */
+                        mine?: {
+                            /** @description what goes well */
+                            well?: string;
+                            /** @description what should change */
+                            change?: string;
+                            /** @description what they would like to learn or do next */
+                            next?: string;
+                            /** @description the other one may read it before the talk; false: only they do */
+                            shared: boolean;
+                        };
+                        /** @description what the other one lets them read */
+                        theirs?: {
+                            /** @description what goes well */
+                            well?: string;
+                            /** @description what should change */
+                            change?: string;
+                            /** @description what they would like to learn or do next */
+                            next?: string;
+                            /** @description the other one may read it before the talk; false: only they do */
+                            shared: boolean;
+                        };
+                        /** @description what was agreed */
+                        points: {
+                            id?: string;
+                            words: string;
+                            /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
+                            who: string;
+                            /** @description by when, only if they said so */
+                            day?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            done?: string;
+                        }[];
+                        /** @description what both know, the same for both, for a yearly talk that is still to come */
+                        facts?: {
+                            /** @description agreed, hours, pay, account, leave, proof, wish, course */
+                            kind: string;
+                            big: string;
+                            text: string;
+                            /** @description agreed: it is done */
+                            done?: boolean;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day?: string;
+                        }[];
                     };
                 };
             };
@@ -5586,6 +5901,100 @@ export interface operations {
                         notes?: {
                             code: string;
                             word?: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    confirmAgreements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        /** @description who talks with them */
+                        lead: string;
+                        name: string;
+                        leadName: string;
+                        /** @description the one a year; false: somebody asked for it */
+                        yearly: boolean;
+                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done */
+                        state: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        day?: string;
+                        /** @description the next step is the asker's */
+                        turn: boolean;
+                        /** @description what the asker thought about before */
+                        mine?: {
+                            /** @description what goes well */
+                            well?: string;
+                            /** @description what should change */
+                            change?: string;
+                            /** @description what they would like to learn or do next */
+                            next?: string;
+                            /** @description the other one may read it before the talk; false: only they do */
+                            shared: boolean;
+                        };
+                        /** @description what the other one lets them read */
+                        theirs?: {
+                            /** @description what goes well */
+                            well?: string;
+                            /** @description what should change */
+                            change?: string;
+                            /** @description what they would like to learn or do next */
+                            next?: string;
+                            /** @description the other one may read it before the talk; false: only they do */
+                            shared: boolean;
+                        };
+                        /** @description what was agreed */
+                        points: {
+                            id?: string;
+                            words: string;
+                            /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
+                            who: string;
+                            /** @description by when, only if they said so */
+                            day?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            done?: string;
+                        }[];
+                        /** @description what both know, the same for both, for a yearly talk that is still to come */
+                        facts?: {
+                            /** @description agreed, hours, pay, account, leave, proof, wish, course */
+                            kind: string;
+                            big: string;
+                            text: string;
+                            /** @description agreed: it is done */
+                            done?: boolean;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day?: string;
                         }[];
                     };
                 };
@@ -6683,6 +7092,100 @@ export interface operations {
                 content: {
                     "application/json": {
                         done: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    dropOneOnOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        /** @description who talks with them */
+                        lead: string;
+                        name: string;
+                        leadName: string;
+                        /** @description the one a year; false: somebody asked for it */
+                        yearly: boolean;
+                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done */
+                        state: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        day?: string;
+                        /** @description the next step is the asker's */
+                        turn: boolean;
+                        /** @description what the asker thought about before */
+                        mine?: {
+                            /** @description what goes well */
+                            well?: string;
+                            /** @description what should change */
+                            change?: string;
+                            /** @description what they would like to learn or do next */
+                            next?: string;
+                            /** @description the other one may read it before the talk; false: only they do */
+                            shared: boolean;
+                        };
+                        /** @description what the other one lets them read */
+                        theirs?: {
+                            /** @description what goes well */
+                            well?: string;
+                            /** @description what should change */
+                            change?: string;
+                            /** @description what they would like to learn or do next */
+                            next?: string;
+                            /** @description the other one may read it before the talk; false: only they do */
+                            shared: boolean;
+                        };
+                        /** @description what was agreed */
+                        points: {
+                            id?: string;
+                            words: string;
+                            /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
+                            who: string;
+                            /** @description by when, only if they said so */
+                            day?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            done?: string;
+                        }[];
+                        /** @description what both know, the same for both, for a yearly talk that is still to come */
+                        facts?: {
+                            /** @description agreed, hours, pay, account, leave, proof, wish, course */
+                            kind: string;
+                            big: string;
+                            text: string;
+                            /** @description agreed: it is done */
+                            done?: boolean;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day?: string;
+                        }[];
                     };
                 };
             };
@@ -8460,6 +8963,286 @@ export interface operations {
             };
         };
     };
+    getOneOnOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        /** @description who talks with them */
+                        lead: string;
+                        name: string;
+                        leadName: string;
+                        /** @description the one a year; false: somebody asked for it */
+                        yearly: boolean;
+                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done */
+                        state: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        day?: string;
+                        /** @description the next step is the asker's */
+                        turn: boolean;
+                        /** @description what the asker thought about before */
+                        mine?: {
+                            /** @description what goes well */
+                            well?: string;
+                            /** @description what should change */
+                            change?: string;
+                            /** @description what they would like to learn or do next */
+                            next?: string;
+                            /** @description the other one may read it before the talk; false: only they do */
+                            shared: boolean;
+                        };
+                        /** @description what the other one lets them read */
+                        theirs?: {
+                            /** @description what goes well */
+                            well?: string;
+                            /** @description what should change */
+                            change?: string;
+                            /** @description what they would like to learn or do next */
+                            next?: string;
+                            /** @description the other one may read it before the talk; false: only they do */
+                            shared: boolean;
+                        };
+                        /** @description what was agreed */
+                        points: {
+                            id?: string;
+                            words: string;
+                            /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
+                            who: string;
+                            /** @description by when, only if they said so */
+                            day?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            done?: string;
+                        }[];
+                        /** @description what both know, the same for both, for a yearly talk that is still to come */
+                        facts?: {
+                            /** @description agreed, hours, pay, account, leave, proof, wish, course */
+                            kind: string;
+                            big: string;
+                            text: string;
+                            /** @description agreed: it is done */
+                            done?: boolean;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day?: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    getOneOnOnes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description their id from listStaff; left out: the person asking */
+                    person?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        person: string;
+                        name: string;
+                        /** @description who talks with them once a year, by name */
+                        with?: string;
+                        /** @description the asker may propose a day for the yearly talk */
+                        can?: boolean;
+                        /** @description when the last yearly talk was */
+                        last?: string;
+                        /** @description what is under way */
+                        now: {
+                            id: string;
+                            person: string;
+                            /** @description who talks with them */
+                            lead: string;
+                            name: string;
+                            leadName: string;
+                            /** @description the one a year; false: somebody asked for it */
+                            yearly: boolean;
+                            /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done */
+                            state: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day?: string;
+                            /** @description the next step is the asker's */
+                            turn: boolean;
+                            /** @description what the asker thought about before */
+                            mine?: {
+                                /** @description what goes well */
+                                well?: string;
+                                /** @description what should change */
+                                change?: string;
+                                /** @description what they would like to learn or do next */
+                                next?: string;
+                                /** @description the other one may read it before the talk; false: only they do */
+                                shared: boolean;
+                            };
+                            /** @description what the other one lets them read */
+                            theirs?: {
+                                /** @description what goes well */
+                                well?: string;
+                                /** @description what should change */
+                                change?: string;
+                                /** @description what they would like to learn or do next */
+                                next?: string;
+                                /** @description the other one may read it before the talk; false: only they do */
+                                shared: boolean;
+                            };
+                            /** @description what was agreed */
+                            points: {
+                                id?: string;
+                                words: string;
+                                /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
+                                who: string;
+                                /** @description by when, only if they said so */
+                                day?: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                done?: string;
+                            }[];
+                            /** @description what both know, the same for both, for a yearly talk that is still to come */
+                            facts?: {
+                                /** @description agreed, hours, pay, account, leave, proof, wish, course */
+                                kind: string;
+                                big: string;
+                                text: string;
+                                /** @description agreed: it is done */
+                                done?: boolean;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                day?: string;
+                            }[];
+                        }[];
+                        /** @description what was, the newest first */
+                        before: {
+                            id: string;
+                            person: string;
+                            /** @description who talks with them */
+                            lead: string;
+                            name: string;
+                            leadName: string;
+                            /** @description the one a year; false: somebody asked for it */
+                            yearly: boolean;
+                            /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done */
+                            state: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day?: string;
+                            /** @description the next step is the asker's */
+                            turn: boolean;
+                            /** @description what the asker thought about before */
+                            mine?: {
+                                /** @description what goes well */
+                                well?: string;
+                                /** @description what should change */
+                                change?: string;
+                                /** @description what they would like to learn or do next */
+                                next?: string;
+                                /** @description the other one may read it before the talk; false: only they do */
+                                shared: boolean;
+                            };
+                            /** @description what the other one lets them read */
+                            theirs?: {
+                                /** @description what goes well */
+                                well?: string;
+                                /** @description what should change */
+                                change?: string;
+                                /** @description what they would like to learn or do next */
+                                next?: string;
+                                /** @description the other one may read it before the talk; false: only they do */
+                                shared: boolean;
+                            };
+                            /** @description what was agreed */
+                            points: {
+                                id?: string;
+                                words: string;
+                                /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
+                                who: string;
+                                /** @description by when, only if they said so */
+                                day?: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                done?: string;
+                            }[];
+                            /** @description what both know, the same for both, for a yearly talk that is still to come */
+                            facts?: {
+                                /** @description agreed, hours, pay, account, leave, proof, wish, course */
+                                kind: string;
+                                big: string;
+                                text: string;
+                                /** @description agreed: it is done */
+                                done?: boolean;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                day?: string;
+                            }[];
+                        }[];
+                        open: {
+                            id?: string;
+                            words: string;
+                            /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
+                            who: string;
+                            /** @description by when, only if they said so */
+                            day?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            done?: string;
+                        }[];
+                        /** @description whom they may ask for a talk */
+                        ask?: {
+                            id: string;
+                            name: string;
+                            /** @description they look after people */
+                            hr?: boolean;
+                        }[];
+                        /** @description who reads what */
+                        says: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     getPaper: {
         parameters: {
             query?: never;
@@ -9479,6 +10262,7 @@ export interface operations {
                                 name?: string;
                                 days: number;
                             }[];
+                            talks: boolean;
                         };
                         free: {
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -10941,6 +11725,111 @@ export interface operations {
             };
         };
     };
+    keepAgreements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    /** @description all of them, in the words of the two; none: nothing was to be agreed */
+                    points: {
+                        id?: string;
+                        words: string;
+                        /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
+                        who: string;
+                        /** @description by when, only if they said so */
+                        day?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        done?: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        /** @description who talks with them */
+                        lead: string;
+                        name: string;
+                        leadName: string;
+                        /** @description the one a year; false: somebody asked for it */
+                        yearly: boolean;
+                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done */
+                        state: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        day?: string;
+                        /** @description the next step is the asker's */
+                        turn: boolean;
+                        /** @description what the asker thought about before */
+                        mine?: {
+                            /** @description what goes well */
+                            well?: string;
+                            /** @description what should change */
+                            change?: string;
+                            /** @description what they would like to learn or do next */
+                            next?: string;
+                            /** @description the other one may read it before the talk; false: only they do */
+                            shared: boolean;
+                        };
+                        /** @description what the other one lets them read */
+                        theirs?: {
+                            /** @description what goes well */
+                            well?: string;
+                            /** @description what should change */
+                            change?: string;
+                            /** @description what they would like to learn or do next */
+                            next?: string;
+                            /** @description the other one may read it before the talk; false: only they do */
+                            shared: boolean;
+                        };
+                        /** @description what was agreed */
+                        points: {
+                            id?: string;
+                            words: string;
+                            /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
+                            who: string;
+                            /** @description by when, only if they said so */
+                            day?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            done?: string;
+                        }[];
+                        /** @description what both know, the same for both, for a yearly talk that is still to come */
+                        facts?: {
+                            /** @description agreed, hours, pay, account, leave, proof, wish, course */
+                            kind: string;
+                            big: string;
+                            text: string;
+                            /** @description agreed: it is done */
+                            done?: boolean;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day?: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     keepBalances: {
         parameters: {
             query?: never;
@@ -11171,6 +12060,7 @@ export interface operations {
                                 name?: string;
                                 days: number;
                             }[];
+                            talks: boolean;
                         };
                         free: {
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -11662,6 +12552,8 @@ export interface operations {
                     adviser?: null | string;
                     /** @description what goes to the payroll beside the table: table (nothing more), lodas or lug (DATEV) */
                     payroll?: null | string;
+                    /** @description true: once a year I remind who leads somebody to talk with them, without grades; false: not */
+                    talks?: null | boolean;
                     /** @description who decides when people swap shifts: free (they do, within the rules, and the lead is told) or lead */
                     swaps?: null | string;
                     datev?: {
@@ -11731,6 +12623,7 @@ export interface operations {
                                 name?: string;
                                 days: number;
                             }[];
+                            talks: boolean;
                         };
                         free: {
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -11842,6 +12735,108 @@ export interface operations {
                         /** @description who answers while they are away, by name; empty: who looks after people */
                         answers?: string;
                         now?: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    keepThoughts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    /** @description what goes well */
+                    well?: string;
+                    /** @description what should change */
+                    change?: string;
+                    /** @description what they would like to learn or do next */
+                    next?: string;
+                    /** @description the other one may read it before the talk; false: only they do */
+                    shared: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        /** @description who talks with them */
+                        lead: string;
+                        name: string;
+                        leadName: string;
+                        /** @description the one a year; false: somebody asked for it */
+                        yearly: boolean;
+                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done */
+                        state: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        day?: string;
+                        /** @description the next step is the asker's */
+                        turn: boolean;
+                        /** @description what the asker thought about before */
+                        mine?: {
+                            /** @description what goes well */
+                            well?: string;
+                            /** @description what should change */
+                            change?: string;
+                            /** @description what they would like to learn or do next */
+                            next?: string;
+                            /** @description the other one may read it before the talk; false: only they do */
+                            shared: boolean;
+                        };
+                        /** @description what the other one lets them read */
+                        theirs?: {
+                            /** @description what goes well */
+                            well?: string;
+                            /** @description what should change */
+                            change?: string;
+                            /** @description what they would like to learn or do next */
+                            next?: string;
+                            /** @description the other one may read it before the talk; false: only they do */
+                            shared: boolean;
+                        };
+                        /** @description what was agreed */
+                        points: {
+                            id?: string;
+                            words: string;
+                            /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
+                            who: string;
+                            /** @description by when, only if they said so */
+                            day?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            done?: string;
+                        }[];
+                        /** @description what both know, the same for both, for a yearly talk that is still to come */
+                        facts?: {
+                            /** @description agreed, hours, pay, account, leave, proof, wish, course */
+                            kind: string;
+                            big: string;
+                            text: string;
+                            /** @description agreed: it is done */
+                            done?: boolean;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day?: string;
+                        }[];
                     };
                 };
             };
@@ -13820,6 +14815,102 @@ export interface operations {
             };
         };
     };
+    moveOneOnOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    /** @description a day, such as 2026-12-24; empty: none */
+                    day: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        /** @description who talks with them */
+                        lead: string;
+                        name: string;
+                        leadName: string;
+                        /** @description the one a year; false: somebody asked for it */
+                        yearly: boolean;
+                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done */
+                        state: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        day?: string;
+                        /** @description the next step is the asker's */
+                        turn: boolean;
+                        /** @description what the asker thought about before */
+                        mine?: {
+                            /** @description what goes well */
+                            well?: string;
+                            /** @description what should change */
+                            change?: string;
+                            /** @description what they would like to learn or do next */
+                            next?: string;
+                            /** @description the other one may read it before the talk; false: only they do */
+                            shared: boolean;
+                        };
+                        /** @description what the other one lets them read */
+                        theirs?: {
+                            /** @description what goes well */
+                            well?: string;
+                            /** @description what should change */
+                            change?: string;
+                            /** @description what they would like to learn or do next */
+                            next?: string;
+                            /** @description the other one may read it before the talk; false: only they do */
+                            shared: boolean;
+                        };
+                        /** @description what was agreed */
+                        points: {
+                            id?: string;
+                            words: string;
+                            /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
+                            who: string;
+                            /** @description by when, only if they said so */
+                            day?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            done?: string;
+                        }[];
+                        /** @description what both know, the same for both, for a yearly talk that is still to come */
+                        facts?: {
+                            /** @description agreed, hours, pay, account, leave, proof, wish, course */
+                            kind: string;
+                            big: string;
+                            text: string;
+                            /** @description agreed: it is done */
+                            done?: boolean;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day?: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     moveReturn: {
         parameters: {
             query?: never;
@@ -14048,6 +15139,7 @@ export interface operations {
                                 name?: string;
                                 days: number;
                             }[];
+                            talks: boolean;
                         };
                         free: {
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -14128,6 +15220,7 @@ export interface operations {
                                 name?: string;
                                 days: number;
                             }[];
+                            talks: boolean;
                         };
                         free: {
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -14775,6 +15868,103 @@ export interface operations {
                         at: string;
                         decidedBy?: string;
                         decidedAt?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    proposeOneOnOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description their id from listStaff */
+                    person: string;
+                    /** @description left out: the first quiet day that suits both */
+                    day?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        /** @description who talks with them */
+                        lead: string;
+                        name: string;
+                        leadName: string;
+                        /** @description the one a year; false: somebody asked for it */
+                        yearly: boolean;
+                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done */
+                        state: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        day?: string;
+                        /** @description the next step is the asker's */
+                        turn: boolean;
+                        /** @description what the asker thought about before */
+                        mine?: {
+                            /** @description what goes well */
+                            well?: string;
+                            /** @description what should change */
+                            change?: string;
+                            /** @description what they would like to learn or do next */
+                            next?: string;
+                            /** @description the other one may read it before the talk; false: only they do */
+                            shared: boolean;
+                        };
+                        /** @description what the other one lets them read */
+                        theirs?: {
+                            /** @description what goes well */
+                            well?: string;
+                            /** @description what should change */
+                            change?: string;
+                            /** @description what they would like to learn or do next */
+                            next?: string;
+                            /** @description the other one may read it before the talk; false: only they do */
+                            shared: boolean;
+                        };
+                        /** @description what was agreed */
+                        points: {
+                            id?: string;
+                            words: string;
+                            /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
+                            who: string;
+                            /** @description by when, only if they said so */
+                            day?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            done?: string;
+                        }[];
+                        /** @description what both know, the same for both, for a yearly talk that is still to come */
+                        facts?: {
+                            /** @description agreed, hours, pay, account, leave, proof, wish, course */
+                            kind: string;
+                            big: string;
+                            text: string;
+                            /** @description agreed: it is done */
+                            done?: boolean;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day?: string;
+                        }[];
                     };
                 };
             };
@@ -16212,6 +17402,56 @@ export interface operations {
             };
         };
     };
+    sortAgreements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    /** @description what the asker says was agreed, in a few sentences */
+                    words: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        points: {
+                            id?: string;
+                            words: string;
+                            /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
+                            who: string;
+                            /** @description by when, only if they said so */
+                            day?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            done?: string;
+                        }[];
+                        /** @description what was said and is no agreement, so it is in none of the points */
+                        rest: string[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     startWork: {
         parameters: {
             query?: never;
@@ -17264,6 +18504,53 @@ export interface operations {
                         to: string;
                         /** @description what the payroll still lacks; the mail says so */
                         missing?: string[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    tickAgreement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the point's id */
+                    id: string;
+                    /** @description false: it is not done after all */
+                    done: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id?: string;
+                        words: string;
+                        /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
+                        who: string;
+                        /** @description by when, only if they said so */
+                        day?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        done?: string;
                     };
                 };
             };
