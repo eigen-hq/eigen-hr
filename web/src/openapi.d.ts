@@ -1715,7 +1715,7 @@ export interface paths {
         put?: never;
         /**
          * Read a payslip
-         * @description One payslip: its month, whose it is, and the file (a PDF).
+         * @description One payslip: what stands on it with an amount (lines), what is paid out, what is different from the one before (changed), and url, where the person reads the PDF. The amounts are read by rule, word for word; says tells what could not be read. Why pay changed: compare the lines, never guess.
          */
         post: operations["getPayslip"];
         delete?: never;
@@ -8370,6 +8370,27 @@ export interface operations {
                         hint?: null | string;
                         ask?: null | string;
                         asked?: string;
+                        /** @description where the person reads the paper itself, signed in */
+                        url?: string;
+                        /** @description what stands on it with an amount, in its own words */
+                        lines?: {
+                            words: string;
+                            /** @description as printed; left out: it is no longer on it */
+                            says?: string;
+                            /** @description on the one before; left out: it is new */
+                            was?: string;
+                        }[];
+                        /** @description the month of the payslip it is compared with */
+                        before?: string;
+                        /** @description what is different from that one */
+                        changed?: {
+                            words: string;
+                            /** @description as printed; left out: it is no longer on it */
+                            says?: string;
+                            /** @description on the one before; left out: it is new */
+                            was?: string;
+                        }[];
+                        says?: string;
                     };
                 };
             };
@@ -11224,6 +11245,27 @@ export interface operations {
                         hint?: null | string;
                         ask?: null | string;
                         asked?: string;
+                        /** @description where the person reads the paper itself, signed in */
+                        url?: string;
+                        /** @description what stands on it with an amount, in its own words */
+                        lines?: {
+                            words: string;
+                            /** @description as printed; left out: it is no longer on it */
+                            says?: string;
+                            /** @description on the one before; left out: it is new */
+                            was?: string;
+                        }[];
+                        /** @description the month of the payslip it is compared with */
+                        before?: string;
+                        /** @description what is different from that one */
+                        changed?: {
+                            words: string;
+                            /** @description as printed; left out: it is no longer on it */
+                            says?: string;
+                            /** @description on the one before; left out: it is new */
+                            was?: string;
+                        }[];
+                        says?: string;
                     };
                 };
             };
@@ -11285,6 +11327,27 @@ export interface operations {
                             hint?: null | string;
                             ask?: null | string;
                             asked?: string;
+                            /** @description where the person reads the paper itself, signed in */
+                            url?: string;
+                            /** @description what stands on it with an amount, in its own words */
+                            lines?: {
+                                words: string;
+                                /** @description as printed; left out: it is no longer on it */
+                                says?: string;
+                                /** @description on the one before; left out: it is new */
+                                was?: string;
+                            }[];
+                            /** @description the month of the payslip it is compared with */
+                            before?: string;
+                            /** @description what is different from that one */
+                            changed?: {
+                                words: string;
+                                /** @description as printed; left out: it is no longer on it */
+                                says?: string;
+                                /** @description on the one before; left out: it is new */
+                                was?: string;
+                            }[];
+                            says?: string;
                         }[];
                         ready: string[];
                         lack: {
@@ -16067,6 +16130,27 @@ export interface operations {
                             hint?: null | string;
                             ask?: null | string;
                             asked?: string;
+                            /** @description where the person reads the paper itself, signed in */
+                            url?: string;
+                            /** @description what stands on it with an amount, in its own words */
+                            lines?: {
+                                words: string;
+                                /** @description as printed; left out: it is no longer on it */
+                                says?: string;
+                                /** @description on the one before; left out: it is new */
+                                was?: string;
+                            }[];
+                            /** @description the month of the payslip it is compared with */
+                            before?: string;
+                            /** @description what is different from that one */
+                            changed?: {
+                                words: string;
+                                /** @description as printed; left out: it is no longer on it */
+                                says?: string;
+                                /** @description on the one before; left out: it is new */
+                                was?: string;
+                            }[];
+                            says?: string;
                         }[];
                     };
                 };
@@ -18832,6 +18916,27 @@ export interface operations {
                         hint?: null | string;
                         ask?: null | string;
                         asked?: string;
+                        /** @description where the person reads the paper itself, signed in */
+                        url?: string;
+                        /** @description what stands on it with an amount, in its own words */
+                        lines?: {
+                            words: string;
+                            /** @description as printed; left out: it is no longer on it */
+                            says?: string;
+                            /** @description on the one before; left out: it is new */
+                            was?: string;
+                        }[];
+                        /** @description the month of the payslip it is compared with */
+                        before?: string;
+                        /** @description what is different from that one */
+                        changed?: {
+                            words: string;
+                            /** @description as printed; left out: it is no longer on it */
+                            says?: string;
+                            /** @description on the one before; left out: it is new */
+                            was?: string;
+                        }[];
+                        says?: string;
                     };
                 };
             };
@@ -21658,6 +21763,27 @@ export interface operations {
                             hint?: null | string;
                             ask?: null | string;
                             asked?: string;
+                            /** @description where the person reads the paper itself, signed in */
+                            url?: string;
+                            /** @description what stands on it with an amount, in its own words */
+                            lines?: {
+                                words: string;
+                                /** @description as printed; left out: it is no longer on it */
+                                says?: string;
+                                /** @description on the one before; left out: it is new */
+                                was?: string;
+                            }[];
+                            /** @description the month of the payslip it is compared with */
+                            before?: string;
+                            /** @description what is different from that one */
+                            changed?: {
+                                words: string;
+                                /** @description as printed; left out: it is no longer on it */
+                                says?: string;
+                                /** @description on the one before; left out: it is new */
+                                was?: string;
+                            }[];
+                            says?: string;
                         }[];
                         ready: string[];
                         lack: {

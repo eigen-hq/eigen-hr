@@ -35,6 +35,12 @@ type Payslip struct {
 	// Ask is the question to the payroll office, ready to send; Asked when it was sent.
 	Ask   *Text  `json:"ask,omitempty"`
 	Asked string `json:"asked,omitempty"`
+	// What getPayslip reads out of the paper, by rule and word for word.
+	URL     string     `json:"url,omitempty" jsonschema:"where the person reads the paper itself, signed in"`
+	Lines   []SlipLine `json:"lines,omitempty" jsonschema:"what stands on it with an amount, in its own words"`
+	Before  civil.Date `json:"before,omitzero" jsonschema:"the month of the payslip it is compared with"`
+	Changed []SlipLine `json:"changed,omitempty" jsonschema:"what is different from that one"`
+	Says    Text       `json:"says,omitzero"`
 
 	sums   []int64
 	opened string
@@ -302,6 +308,22 @@ func (d *Do) Payslip(id string) (Payslip, error) {
 		err = notFound("Diese Abrechnung", "This payslip")
 	}
 	return s, err
+}
+
+// SlipBefore is the payslip someone had before this one, to compare: of the
+// month before, or the one this corrects.
+func (d *Do) SlipBefore(s Payslip) (Payslip, error) {
+	if s.Person == "" {
+		return Payslip{}, nil
+	}
+	l, err := d.PayslipsOf(s.Person)
+	i := slices.IndexFunc(l, func(o Payslip) bool {
+		return o.ID != s.ID && (o.Month.Before(s.Month) || o.Month == s.Month && (s.Given == "" || o.Given < s.Given))
+	})
+	if err != nil || i < 0 {
+		return Payslip{}, err
+	}
+	return l[i], nil
 }
 
 // OpenPayslip notes that the person has read theirs. It says whether that
