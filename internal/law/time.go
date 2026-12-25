@@ -57,6 +57,7 @@ const (
 	Holiday      Code = "holiday"       // public holiday: a free day within eight weeks
 	Night        Code = "night"         // someone under 18 between eight in the evening and six
 	WeekLong     Code = "week-long"     // under 18: more than 40 hours in the week
+	SixDays      Code = "six-days"      // under 18: more than five days in the week
 	AverageLong  Code = "average-long"  // more than eight hours a working day over 24 weeks
 	Overlap      Code = "overlap"       // two stretches at the same time: a slip, not law
 )
@@ -143,22 +144,29 @@ func CheckDay(w Worked, before *Worked, state civil.State, minor bool) (out []Fi
 		add(Night, 0, 0)
 	}
 	if h := civil.Holiday(state, w.Day); h != "" && w.Day.Weekday() != time.Sunday {
-		out = append(out, Finding{Code: Holiday, Day: w.Day, Is: n, Until: w.Day.Add(8 * 7)})
+		// The eight and the two weeks count the day itself (section 11 (3) ArbZG).
+		out = append(out, Finding{Code: Holiday, Day: w.Day, Is: n, Until: w.Day.Add(8*7 - 1)})
 	} else if w.Day.Weekday() == time.Sunday {
-		out = append(out, Finding{Code: Sunday, Day: w.Day, Is: n, Until: w.Day.Add(14)})
+		out = append(out, Finding{Code: Sunday, Day: w.Day, Is: n, Until: w.Day.Add(14 - 1)})
 	}
 	return out
 }
 
 // CheckWeeks looks at what only shows over time: 48 hours a week on average
-// over 24 weeks (section 3 ArbZG), 40 hours a week under 18. perDay holds the
+// over 24 weeks (section 3 ArbZG), under 18 at most 40 hours on five days a
+// week (sections 8 and 15 JArbSchG). perDay holds the
 // minutes worked by day; free are the days off with pay (leave, sickness),
 // which count as neutral and so leave the average alone.
 func CheckWeeks(today civil.Date, perDay map[civil.Date]int, free map[civil.Date]bool, state civil.State, minor bool) (out []Finding) {
 	if minor {
-		sum, mon := 0, today.Monday()
+		sum, days, mon := 0, 0, today.Monday()
 		for i := range 7 {
-			sum += perDay[mon.Add(i)]
+			if n := perDay[mon.Add(i)]; n > 0 {
+				sum, days = sum+n, days+1
+			}
+		}
+		if days > 5 {
+			out = append(out, Finding{Code: SixDays, Day: mon, Is: days, Must: 5})
 		}
 		if sum > 40*60 {
 			out = append(out, Finding{Code: WeekLong, Day: mon, Is: sum, Must: 40 * 60})

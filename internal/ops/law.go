@@ -1,0 +1,133 @@
+package ops
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/eigen-hq/eigen-hr/internal/hr"
+	"github.com/eigen-hq/eigen-kit/op"
+	"github.com/eigen-hq/eigen-kit/store"
+	"github.com/eigen-hq/eigen-kit/who"
+)
+
+// law is what the statutes ask of a company beside the daily business: terms
+// that hold, days on which it shuts, who answers while a lead is away.
+func (h *HR) law() {
+	add(h, op.Op{Name: "lookAtTerms", Kind: op.Read, Title: t("Bedingungen prüfen", "Check terms of work"),
+		About: "Answers what new terms of work would be before anyone agrees on them: the trial period and the leave that follow, the least the law lets them earn, and what does not hold like this (a fixed term that is too long, extended too often or after an earlier job here, a trial period too long for it, a Minijob over its limit, an apprentice who earns too little), each with the one change that mends it. Changes nothing. Use it before setTerms."},
+		func(d *hr.Do, in hr.NewTerms) (hr.TermsLook, error) { return d.LookAtTerms(in) })
+	add(h, op.Op{Name: "keepSevereDisability", Kind: op.Write, Title: t("Schwerbehinderung eingetragen", "Entered a severe disability"),
+		About: "Notes since when somebody has a severe disability (a degree of 50 or more), and to when their card holds: the law then gives them a week more leave. Only they and who looks after people know it. Never ask anyone about it; only enter it when they brought it up. Answers their leave account."},
+		func(d *hr.Do, in hr.Severe) (hr.LeaveYear, error) { return d.KeepSevere(in) })
+
+	add(h, op.Op{Name: "getStandIn", Kind: op.Read, Title: t("Vertretung ansehen", "See the stand-in"),
+		About: "Who answers for a lead while they are away: the stand-in they named, else who leads them, else who looks after people. leads says how many people it is about; none: they need no stand-in."},
+		func(d *hr.Do, in byPerson) (hr.StandIn, error) { return d.StandInOf(in.Person) })
+	type standin struct {
+		Person  string `json:"person,omitempty" jsonschema:"the lead; left out: the person asking"`
+		StandIn string `json:"standIn,omitempty" jsonschema:"the id of who answers for them; empty: nobody any more, so it goes to who leads them"`
+	}
+	add(h, op.Op{Name: "keepStandIn", Kind: op.Reach, Title: t("Vertretung festgelegt", "Named a stand-in"),
+		About: "Names who answers wishes for time off, and what else waits for a lead, while the lead is away for more than two days. The stand-in sees what the lead sees for that time, no pay, and nothing before or after. For the lead themselves and who looks after people."},
+		func(d *hr.Do, in standin) (hr.StandIn, error) {
+			h.about(d, in.Person)
+			return d.KeepStandIn(in.Person, in.StandIn)
+		}, op.Card(func(ctx context.Context, in standin) (string, string) {
+			x, err := Look(ctx, h, func(d *hr.Do) (x struct{ lead, by string }, err error) {
+				p, err := d.StandInOf(in.Person)
+				if err != nil {
+					return x, err
+				}
+				x.lead, x.by = d.Name(p.Person), d.Name(in.StandIn)
+				return x, nil
+			})
+			if err != nil {
+				return "", ""
+			}
+			if in.StandIn == "" {
+				return t("Niemand vertritt "+x.lead+" mehr", "Nobody stands in for "+x.lead+" any more").In(who.From(ctx).Lang), ""
+			}
+			return t(x.by+" vertritt "+x.lead+" und sieht dann, was die Leitung sieht", x.by+" stands in for "+x.lead+" and then sees what the lead sees").In(who.From(ctx).Lang), ""
+		}))
+
+	type closings struct {
+		Closings []hr.Closing `json:"closings"`
+	}
+	add(h, op.Op{Name: "listClosings", Kind: op.Read, Title: t("Betriebsferien ansehen", "See the closing days"),
+		About: "The days on which the company, or some teams, will be closed."},
+		func(d *hr.Do, _ none) (closings, error) {
+			l, err := d.Closings()
+			return closings{l}, err
+		})
+	add(h, op.Op{Name: "lookAtClosing", Kind: op.Read, Title: t("Betriebsferien prüfen", "Check closing days"),
+		About: "Answers what it would mean to close the company from a day to a day, for everyone or some teams: how many days of leave it costs each person, who has too few and what is best for them (comp: overtime covers it; unpaid: they are asked and it takes their yes; paid: a gift), who is away anyway, whether it is short notice (soon) and whether it takes more of the year's leave than courts allow (much). Changes nothing. Always show it before keepClosing."},
+		func(d *hr.Do, in hr.Closing) (hr.ClosingLook, error) { return d.LookAtClosing(in) })
+	title := func(ctx context.Context, c hr.Closing, people int, de, en string) string {
+		at := hr.Stretch(c.First, c.Last)
+		return t(fmt.Sprintf(de, at.DE, people), fmt.Sprintf(en, at.EN, people)).In(who.From(ctx).Lang)
+	}
+	add(h, op.Op{Name: "keepClosing", Kind: op.Reach, Counter: "cancelClosing", Title: t("Betriebsferien eingetragen", "Entered closing days"),
+		About: "Closes the company, or some teams, from a day to a day: enters the leave for everyone it concerns, leaves out who is away anyway, holidays and free days, and mails each of them what it means for their account. Who starts later gets the days too. For who looks after people. Days for a single person off are askLeave, a day off as a gift is keepFreeDay."},
+		func(d *hr.Do, in hr.Closing) (hr.Closed, error) {
+			c, l, err := d.KeepClosing(in)
+			if err != nil {
+				return c, err
+			}
+			store.Note(d.Ctx, ref("closing", c.Closing.ID), hr.Stretch(in.First, c.Closing.Last).DE)
+			return c, h.letters(d, "closing-"+c.Closing.ID, l)
+		}, op.Card(func(ctx context.Context, in hr.Closing) (string, string) {
+			x, err := Look(ctx, h, func(d *hr.Do) (hr.ClosingLook, error) { return d.LookAtClosing(in) })
+			if err != nil {
+				return "", ""
+			}
+			return title(ctx, x.Closing, len(x.People), "Betriebsferien %s für %d Menschen eintragen und allen schreiben", "Enter closing days %s for %d people and write to all of them"), ""
+		}))
+	add(h, op.Op{Name: "cancelClosing", Kind: op.Reach, Lasting: "Alle haben schon eine Mail bekommen. Everyone has the mail already.", Title: t("Betriebsferien zurückgenommen", "Took closing days back"),
+		About: "Opens the company again on days it was to be closed: everyone gets the days back that are still to come, and a mail. The id is in listClosings."},
+		func(d *hr.Do, in byID) (hr.Closed, error) {
+			c, l, err := d.CancelClosing(in.ID)
+			if err != nil {
+				return c, err
+			}
+			store.Note(d.Ctx, ref("closing", c.Closing.ID), hr.Stretch(c.Closing.First, c.Closing.Last).DE)
+			return c, h.letters(d, "open-"+c.Closing.ID, l)
+		}, op.Card(func(ctx context.Context, in byID) (string, string) {
+			l, _ := Look(ctx, h, func(d *hr.Do) ([]hr.Closing, error) { return d.Closings() })
+			for _, c := range l {
+				if c.ID == in.ID {
+					at := hr.Stretch(c.First, c.Last)
+					return t("Betriebsferien "+at.DE+" zurücknehmen und allen schreiben", "Take back the closing days "+at.EN+" and write to everyone").In(who.From(ctx).Lang), ""
+				}
+			}
+			return "", ""
+		}))
+	type answer struct {
+		ID  string `json:"id" jsonschema:"the days without pay, from getToday"`
+		Yes bool   `json:"yes" jsonschema:"true: they take the days without pay; false: the company pays them"`
+	}
+	add(h, op.Op{Name: "answerClosing", Kind: op.Reach, Title: t("Auf Betriebsferien geantwortet", "Answered about closing days"),
+		About: "The person's word on days of a closing their leave does not cover: whether they take them without pay. Without a yes the company pays. Only when they said which."},
+		func(d *hr.Do, in answer) (hr.Absence, error) {
+			if err := h.byPerson(d); err != nil {
+				return hr.Absence{}, err
+			}
+			a, err := d.AnswerClosing(in.ID, in.Yes)
+			h.about(d, a.Person)
+			return a, err
+		}, op.Card(func(ctx context.Context, in answer) (string, string) {
+			if in.Yes {
+				return t("Die Tage der Betriebsferien ohne Lohn nehmen", "Take the closing days without pay").In(who.From(ctx).Lang), ""
+			}
+			return t("Die Tage der Betriebsferien nicht ohne Lohn nehmen", "Not take the closing days without pay").In(who.From(ctx).Lang), ""
+		}))
+}
+
+// letters lines up what a step has to say to several people.
+func (h *HR) letters(d *hr.Do, key string, l []hr.Letter) error {
+	for i, x := range l {
+		if err := h.letter(d, fmt.Sprintf("%s-%d", key, i), d.Lang(), x); err != nil {
+			return err
+		}
+	}
+	return nil
+}

@@ -130,7 +130,7 @@ func TestLeave(t *testing.T) {
 		t.Errorf("a no needs a reason: %v", err)
 	}
 	must(lena.DecideLeave(b.ID, true, ""))(t)
-	if _, err := lena.CancelAbsence(b.ID); code(err) != "binding" {
+	if _, err := lena.CancelAbsence(Back{ID: b.ID}); code(err) != "binding" {
 		t.Errorf("a yes binds: %v", err)
 	}
 	if a := must(tom.AskLeave(Ask{Kind: "leave", First: day("2027-01-14")}))(t); snags(a) != "soon " {
@@ -188,7 +188,7 @@ func TestSick(t *testing.T) {
 	o.at = time.Date(2027, 2, 3, 8, 0, 0, 0, time.UTC)
 	tom = o.as("tom")
 	s := must(tom.SaySick(Sick{}))(t)
-	if !s.NeedsWord || s.Back != nil || s.DoctorBy != day("2027-02-06") {
+	if !s.NeedsWord || s.Back != nil || s.DoctorBy != day("2027-02-08") {
 		t.Errorf("sick on leave without a doctor's word: %+v", s)
 	}
 	s = must(tom.SaySick(Sick{Last: day("2027-02-05"), DoctorTo: day("2027-02-05")}))(t)

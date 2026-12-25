@@ -153,6 +153,7 @@ func (x *example) fill() error {
 	x.projects(back)
 	x.comings(today)
 	x.absences(today)
+	x.law(today)
 	x.days(today, back)
 	x.hiring()
 	x.post()

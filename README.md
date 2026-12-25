@@ -14,6 +14,8 @@ The name is a working title. In the code it is only `hr`.
   photo, and every file is there. It asks only for what is missing.
 - **Leave settles itself.** A wish in nobody's way is agreed on at once and the lead is told. One in
   the way comes with who is away then, and with days close by that work for everyone.
+- **Closing days in one go.** Say when you shut: it shows what it costs each person and who has too
+  little leave, then enters the days for everyone and writes to them.
 - **Sick in two presses.** Leave days come back, the doctor's note is asked for on the right day, the
   payroll office knows. Colleagues see that someone is away, never why.
 - **Working time without a clock.** It fills in the day the way it usually is; people say yes or

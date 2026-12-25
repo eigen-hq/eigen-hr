@@ -81,6 +81,33 @@ func TestContract(t *testing.T) {
 	her.By = Actor{ID: f.Person.ID}
 	_, err = her.AgreePaper(c.ID)
 	refused(t, err, "by-hand")
+	// An internship needs it too, and an apprentice under 18 the parents. An
+	// apprenticeship has words of its own.
+	for _, x := range []struct {
+		in      NewTerms
+		born    string
+		title   string
+		onPaper bool
+		words   []string
+	}{
+		{NewTerms{Kind: "intern", Pay: ptr(int64(60000))}, "2005-01-01", "Praktikumsvertrag", true, []string{"Ziele des Praktikums", "auf Papier vereinbart"}},
+		{NewTerms{Kind: "trainee", Until: day("2030-07-31"), Pay: ptr(int64(90000))}, "2010-05-01", "Ausbildungsvertrag", true,
+			[]string{"den Beruf Bäcker", "bis zum 30.11.2027", "900,00 Euro im ersten Ausbildungsjahr, 1.063,00 Euro im zweiten, 1.215,00 Euro im dritten.", "höchstens acht Stunden am Tag", "aus einem wichtigen Grund", "vier Wochen", "Gesetzliche Vertreter"}},
+		{NewTerms{Kind: "trainee", Until: day("2030-07-31"), Pay: ptr(int64(90000))}, "2005-01-01", "Ausbildungsvertrag", false, []string{"Ausbildungsplan"}},
+	} {
+		x.in.Hours, x.in.Days = 40, 5
+		f = must(hr.Hire(Hire{NewTerms: x.in, Name: "Kim Klein", Title: "Auszubildender zum Bäcker", Start: day("2027-08-01"), Born: day(x.born), Street: "Weg 2", Town: "Berlin"}))(t)
+		c, lacks, err = hr.Contract(f.Person.ID)
+		if err != nil || len(lacks) > 0 || c.Title != x.title || c.OnPaper != x.onPaper {
+			t.Errorf("%s born %s: %s, on paper %v, lacks %v, %v", x.in.Kind, x.born, c.Title, c.OnPaper, lacks, err)
+		}
+		for _, want := range x.words {
+			if !strings.Contains(c.Words, want) {
+				t.Errorf("%q is missing in\n%s", want, c.Words)
+			}
+		}
+		must(hr.SendPaper(c.ID))(t)
+	}
 }
 
 func TestJobs(t *testing.T) {
@@ -115,13 +142,13 @@ func TestJobs(t *testing.T) {
 	hr = o.as("rita")
 	no := must(hr.MoveApplicant(Move{ID: a.ID, Stage: "no", Why: "Kommt erst im Herbst."}))(t)
 	// What came again over the form stands beside it, marked, and changes nothing they agreed to.
-	if no.GoneOn != day("2027-07-21") || no.Keep || len(no.Said) != 2 || no.Said[0].Words != "Nachtrag." || no.Said[0].Unsure != "form" || strings.Contains(no.Words, "Nachtrag") {
+	if no.GoneOn != day("2027-09-21") || no.Keep || len(no.Said) != 2 || no.Said[0].Words != "Nachtrag." || no.Said[0].Unsure != "form" || strings.Contains(no.Words, "Nachtrag") {
 		t.Errorf("%+v", no)
 	}
 	// An application nobody decided on goes too, once the job is closed.
 	ina := must(out.Apply(Application{Job: j.Slug, Name: "Ina", Mail: "ina@post.test"}, true))(t)
 	must(hr.CloseJob(j.ID))(t)
-	if ina = must(hr.Applicant(ina.ID))(t); ina.GoneOn != day("2027-07-21") {
+	if ina = must(hr.Applicant(ina.ID))(t); ina.GoneOn != day("2027-09-21") {
 		t.Errorf("%+v", ina)
 	}
 	if w := must(hr.Waits())(t); !slices.ContainsFunc(w, func(w Wait) bool { return w.ID == "unanswered-"+j.ID }) {
@@ -145,7 +172,7 @@ func TestJobs(t *testing.T) {
 	if !must(o.app().Due())(t).Empty() {
 		t.Error("too early to forget")
 	}
-	o.at = o.at.AddDate(0, 7, 0)
+	o.at = o.at.AddDate(0, 9, 0)
 	g := must(o.app().Due())(t)
 	if len(g.Rows["applicants"]) == 0 || g.Refs[0] != "applicant/"+a.ID {
 		t.Errorf("%+v", g)
@@ -235,7 +262,7 @@ func TestAWishThatWorksNow(t *testing.T) {
 	if x := must(o.as("mia").absence(b.ID))(t); x.State != "asked" {
 		t.Fatal("agreed while tom is still away")
 	}
-	must(o.as("tom").CancelAbsence(a.ID))(t)
+	must(o.as("tom").CancelAbsence(Back{ID: a.ID}))(t)
 	l := must(o.app().Round())(t)
 	if x := must(o.as("mia").absence(b.ID))(t); x.State != "yes" || x.DecidedBy != "rule" {
 		t.Errorf("%+v", x)
@@ -251,14 +278,19 @@ func TestRound(t *testing.T) {
 	if len(l) != 5 || l[0].Subject.DE != "Dein Urlaub 2027" || !strings.Contains(l[0].Body.DE, "30 Tage Urlaub.") {
 		t.Fatalf("%d letters: %+v", len(l), l)
 	}
+	toms := l[4].Body.DE
 	if l = must(o.app().Round())(t); len(l) != 0 {
 		t.Errorf("twice: %+v", l)
 	}
 	if y := must(o.as("tom").LeaveOf("me", 2027))(t); y.Told == "" {
 		t.Error("nobody noted that tom was told")
 	}
+	// The letter and the account name the same last day.
+	if y := must(o.as("tom").LeaveOf("me", 2028))(t); !strings.Contains(toms, "bis zum "+german(y.Lapses)+" nehmen") || y.Lapses != day("2028-03-31") {
+		t.Errorf("%v, but the letter says: %s", y.Lapses, toms)
+	}
 	hr := o.as("rita")
-	must(hr.Hire(Hire{NewTerms: NewTerms{Hours: 40, Days: 5}, Name: "Nele Neu", Team: "Backstube", Start: day("2027-01-18")}))(t)
+	must(hr.Hire(Hire{NewTerms: NewTerms{Hours: 40, Days: 5}, Name: "Nele Neu", OwnMail: "nele@post.test", Team: "Backstube", Start: day("2027-01-18")}))(t)
 	must(hr.SetTerms(NewTerms{Person: o.id["mia"], Kind: "fixed", Until: day("2027-04-15")}))(t)
 	o.at = o.at.AddDate(0, 0, 2) // a Friday
 	l = must(o.app().Round())(t)
@@ -271,14 +303,20 @@ func TestRound(t *testing.T) {
 	}
 	o.at = o.at.AddDate(0, 0, 3)
 	l = must(o.app().Round())(t)
-	n := 0
+	n, word := 0, ""
 	for _, x := range l {
 		if strings.HasPrefix(x.Subject.DE, "Stimmt das so?") {
 			n++
 		}
+		if x.Subject.DE == "Dein Urlaub 2027" {
+			word += x.To.Name
+		}
 	}
 	if n != 5 {
 		t.Errorf("%d were asked about their days", n)
+	}
+	if word != "Nele Neu" {
+		t.Errorf("on the first day, whoever is new hears about the leave: %q", word)
 	}
 	if notes := must(o.as("tom").Notes(day("2027-01-01"), 9))(t); len(notes) != 3 {
 		t.Errorf("%+v", notes)
@@ -304,7 +342,7 @@ func TestAdvice(t *testing.T) {
 		t.Error(string(raw))
 	}
 	// The way clears by itself: the advice changes.
-	must(o.as("ali").CancelAbsence(must(o.as("ali").File("me"))(t).Absences[0].ID))(t)
+	must(o.as("ali").CancelAbsence(Back{ID: must(o.as("ali").File("me"))(t).Absences[0].ID}))(t)
 	w = must(o.as("lena").Waits())(t)
 	if len(w) == 0 || w[0].Do.In["yes"] != true {
 		t.Fatalf("%+v", w[0])
@@ -339,7 +377,7 @@ func TestTheMinimumWageRises(t *testing.T) {
 	o.at = time.Date(2026, 11, 20, 9, 0, 0, 0, time.UTC)
 	hr := o.as("rita")
 	must(hr.SetTerms(NewTerms{Person: o.id["mia"], Pay: ptr(int64(1420)), PayPer: "hour", Hours: 10, Days: 2}))(t)
-	must(hr.SetTerms(NewTerms{Person: o.id["ali"], Pay: ptr(int64(250000)), PayPer: "month"}))(t) // 40 hours: 2,530.67 from January
+	must(hr.SetTerms(NewTerms{Person: o.id["ali"], Pay: ptr(int64(250000)), PayPer: "month"}))(t) // 40 hours: 2,540.40 from January
 	card := func(who string) *Wait {
 		for _, w := range must(o.as(who).Today())(t).Waits {
 			if strings.HasPrefix(w.ID, "wage-") {
@@ -359,7 +397,7 @@ func TestTheMinimumWageRises(t *testing.T) {
 		t.Errorf("%+v", l)
 	}
 	f := must(hr.File(o.id["ali"]))(t)
-	if x := f.Terms[len(f.Terms)-1]; x.Since != day("2027-01-01") || x.Pay != 253067 || f.Terms[len(f.Terms)-2].Pay != 250000 {
+	if x := f.Terms[len(f.Terms)-1]; x.Since != day("2027-01-01") || x.Pay != 254040 || f.Terms[len(f.Terms)-2].Pay != 250000 {
 		t.Errorf("%+v", f.Terms)
 	}
 	if w := card("rita"); w != nil {
@@ -367,5 +405,82 @@ func TestTheMinimumWageRises(t *testing.T) {
 	}
 	if _, err := o.as("lena").RaiseToMinimum(); err == nil {
 		t.Error("a lead raised pay")
+	}
+}
+
+// drop does what the program does with what has to go.
+func (o *office) drop(t *testing.T, g Gone) {
+	t.Helper()
+	for table, ids := range g.Rows {
+		for _, id := range ids {
+			if err := o.app().exec(`DELETE FROM `+table+` WHERE rowid = ?`, id); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+}
+
+func TestWhatStaysOfAFile(t *testing.T) {
+	o := newOffice(t)
+	hr := o.as("rita")
+	must(hr.ChangePerson(Change{ID: o.id["mia"], Phone: ptr("030 1"), Street: ptr("Weg 1")}))(t)
+	must(hr.KeepSevere(Severe{Person: o.id["mia"], Since: day("2026-01-01")}))(t)
+	must(hr.KeepExtra(Extra{Person: o.id["mia"], Month: day("2027-02-01"), Title: "Prämie", Cents: 50000}))(t)
+	must(o.as("mia").AskLeave(Ask{Kind: "leave", First: day("2027-02-01"), Note: "Hochzeit meiner Schwester"}))(t)
+	must(hr.End(Leaving{Person: o.id["mia"], Last: day("2027-03-31")}))(t)
+	n := func(table string) int {
+		v, _, err := one(o.app(), count, `SELECT count(*) FROM `+table+` WHERE person = ?`, o.id["mia"])
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	for _, c := range []struct {
+		at                                  string
+		people, steps, severe, terms, extra int
+	}{{"2030-12-31", 1, n("steps"), 1, 1, 1}, {"2031-01-02", 1, 0, 0, 1, 1}, {"2033-12-31", 1, 0, 0, 1, 1}, {"2034-01-02", 0, 0, 0, 0, 0}} {
+		o.at = day(c.at).Time().Add(9 * time.Hour)
+		o.drop(t, must(o.app().Due())(t))
+		p, ok, err := one(o.app(), scanPerson, `SELECT `+personCols+` FROM people WHERE id = ?`, o.id["mia"])
+		if err != nil || ok != (c.people == 1) || n("steps") != c.steps || n("severe") != c.severe || n("terms") != c.terms || n("extras") != c.extra {
+			t.Errorf("%s: there %v, %d steps, %d severe, %d terms, %d extras", c.at, ok, n("steps"), n("severe"), n("terms"), n("extras"))
+		}
+		if a := must(list(o.app(), scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ?`, o.id["mia"]))(t); c.at == "2031-01-02" && (p.Phone+p.Street+p.Lead != "" || p.Number == "" || len(a) != 1 || a[0].Note != "") {
+			t.Errorf("%s: %+v, %+v", c.at, p, a)
+		}
+	}
+}
+
+// Working time goes after two years. What it added up to does not, and the
+// leave account does not start anew either.
+func TestTheHoursAccountOutlivesItsDays(t *testing.T) {
+	o := newOffice(t)
+	hr := o.as("rita")
+	must(0, hr.KeepBalance(Balance{Person: o.id["tom"], Overtime: ptr(5.0)}))(t)
+	must(0, hr.exec(`UPDATE people SET start = '2020-01-01' WHERE id = ?`, o.id["ali"]))(t)
+	must(o.as("tom").TellDay(Tell{Day: day("2027-01-13"), Work: []law.Stretch{{From: 420, To: 960}}}))(t)
+	must(o.as("tom").AskLeave(Ask{Kind: "leave", First: day("2027-02-01"), Last: day("2027-02-05")}))(t)
+	at := func(who string) (int, float64) {
+		s := must(o.as(who).Days("me", civil.Span{From: o.as(who).today(), To: o.as(who).today()}, nil))(t)
+		return s.Balance, must(o.as(who).LeaveOf("me", o.at.Year()))(t).Left
+	}
+	o.at = time.Date(2030, 1, 7, 9, 0, 0, 0, time.UTC)
+	hours, leave := map[string]int{}, map[string]float64{}
+	for _, who := range []string{"tom", "ali"} {
+		hours[who], leave[who] = at(who)
+	}
+	if hours["tom"] != 5*60+60 {
+		t.Fatalf("before: %d minutes", hours["tom"])
+	}
+	for range 2 { // the next night changes nothing
+		o.drop(t, must(o.app().Due())(t))
+	}
+	if n, _, _ := one(o.app(), count, `SELECT count(*) FROM days`); n != 0 {
+		t.Errorf("%d days are still there", n)
+	}
+	for who := range hours {
+		if h, l := at(who); h != hours[who] || l != leave[who] {
+			t.Errorf("%s: %d minutes and %v days became %d and %v", who, hours[who], leave[who], h, l)
+		}
 	}
 }

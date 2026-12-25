@@ -68,6 +68,12 @@ func (d *Do) planIn(id string) error {
 		{"firstday", "lead", soon(3)},
 		{"hello", "app", soon(1)},
 	}
+	if len(t) > 0 && t[0].Kind == "trainee" {
+		steps = append(steps, planned{"chamber", "people", soon(21)}) // section 36 BBiG
+	}
+	if len(t) > 0 && young(p, t[0]) && t[0].Kind != "intern" && t[0].Kind != "mini" {
+		steps = append(steps, planned{"health", "people", soon(14)}) // section 32 JArbSchG
+	}
 	if len(t) > 0 && !t[0].TrialTo.IsZero() {
 		steps = append(steps, planned{"trial", "lead", t[0].TrialTo.Add(-30)})
 	}
@@ -103,7 +109,8 @@ func (d *Do) mine(s Step, p Person) bool {
 	case "people":
 		return d.By.HR
 	case "lead":
-		return p.Lead == d.By.ID || p.Lead == "" && d.By.HR
+		who, err := d.answers(p)
+		return err == nil && who == d.By.ID || p.Lead == d.By.ID || who == "" && d.By.HR
 	case "person":
 		return p.ID == d.By.ID
 	case "it":

@@ -73,4 +73,21 @@ func TestCheckWeeks(t *testing.T) {
 	if got := codes(CheckWeeks(civil.Must("2027-06-25"), fill(9*60), nil, "BE", true)); got != "week-long " {
 		t.Errorf("under 18, 45 hours in a week: got %q", got)
 	}
+	six := map[civil.Date]int{}
+	for i := range 6 {
+		six[civil.Must("2027-06-21").Add(i)] = 6 * 60
+	}
+	if got := codes(CheckWeeks(civil.Must("2027-06-26"), six, nil, "BE", true)); got != "six-days " {
+		t.Errorf("under 18, six short days in a week: got %q", got)
+	}
+}
+
+// The day off in return: within two weeks after a Sunday and eight after a
+// public holiday, the day itself counted (section 11 (3) ArbZG).
+func TestDayInReturn(t *testing.T) {
+	for day, to := range map[string]string{"2027-01-17": "2027-01-30", "2027-03-26": "2027-05-20"} {
+		if got := CheckDay(worked(day, 0, 9*60, 12*60), nil, "BE", false); len(got) != 1 || got[0].Until != civil.Must(to) {
+			t.Errorf("%s: %+v, want to %s", day, got, to)
+		}
+	}
 }

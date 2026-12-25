@@ -24,6 +24,8 @@
     decideLeave: () => t("Gesagt. Die Antwort ist unterwegs.", "Said. The answer is on its way."),
     confirmDays: () => t("Danke, die Tage zählen.", "Thank you, the days count."),
     raiseToMinimumWage: () => t("Angehoben. In der Akte steht, ab wann.", "Raised. The file says from when."),
+    setTerms: () => t("Eingetragen. Das ist der Entwurf dazu.", "Entered. This is the draft for it."),
+    answerClosing: () => t("Danke, dann ist alles klar.", "Thank you, then all is settled."),
     tickStep: () => t("Abgehakt.", "Ticked off."),
     recovered: () => t("Schön, dass du wieder da bist.", "Good to have you back."),
     tellPayroll: () => t("Die Mail ans Lohnbüro ist unterwegs.", "The mail to the payroll office is on its way."),
@@ -47,6 +49,8 @@
       asks = undefined;
       picked = undefined;
       if (/^draft|^offerReturnTalk/.test(a.op)) return go("/papers/" + out.id);
+      // Other terms need a paper that both agree to.
+      if (a.op === "setTerms") void go("/papers/" + (await call<Paper>("draftContract", { person: w.person })).id);
       tell(did[a.op]?.() ?? t("Erledigt.", "Done."), { undo: true });
       again();
     }, true);

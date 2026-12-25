@@ -15,6 +15,8 @@
     title: [t("Aufgabe", "Title"), String],
     team: [t("Team", "Team"), String],
     lead: [t("Leitung", "Lead"), (v) => name(v)],
+    standIn: [t("Vertretung", "Stand-in"), (v) => name(v)],
+    teams: [t("Teams", "Teams"), (v) => v.join(", ")],
     start: [t("Erster Tag", "First day"), longDay],
     since: [t("Ab", "From"), longDay],
     until: [t("Bis", "Until"), longDay],

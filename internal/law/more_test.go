@@ -1,6 +1,7 @@
 package law
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
@@ -8,15 +9,45 @@ import (
 
 func TestSick(t *testing.T) {
 	j := job("2026-01-01", "", 30, 5)
-	s := SickFrom(j, civil.Span{From: civil.Must("2026-11-02"), To: civil.Must("2026-11-04")}, 4)
+	s := SickFrom(j, "BE", civil.Span{From: civil.Must("2026-11-02"), To: civil.Must("2026-11-04")}, 4, nil)
 	if !s.Doctor.IsZero() || s.PaidTo != civil.Must("2026-12-13") {
 		t.Errorf("three days: doctor %v, paid to %v", s.Doctor, s.PaidTo)
 	}
-	s = SickFrom(j, civil.Span{From: civil.Must("2026-11-02"), To: civil.Must("2026-11-06")}, 4)
-	if s.Doctor != civil.Must("2026-11-05") {
-		t.Errorf("five days: doctor due %v", s.Doctor)
+	// The fourth day, or the next one work goes on (section 5 (1) EntgFG).
+	for first, want := range map[string]string{"2026-11-02": "2026-11-05", "2026-11-05": "2026-11-09", "2026-12-22": "2026-12-28"} {
+		from := civil.Must(first)
+		if s = SickFrom(j, "BE", civil.Span{From: from, To: from.Add(6)}, 4, nil); s.Doctor != civil.Must(want) || s.Before != 0 {
+			t.Errorf("sick from %s: doctor due %v, want %s", first, s.Doctor, want)
+		}
 	}
-	s = SickFrom(j, civil.Span{From: civil.Must("2026-01-12"), To: civil.Must("2026-02-10")}, 1)
+	// Who works on Saturdays hands it in on Saturday.
+	baker := j
+	baker.Terms = []Terms{{From: j.Start, Pattern: Pattern{0, 0, 480, 480, 480, 480, 480}}}
+	if d := DoctorBy(baker, "BE", civil.Must("2026-11-04"), 4); d != civil.Must("2026-11-07") {
+		t.Errorf("works on Saturdays: %v", d)
+	}
+	// An illness before within twelve months: the six weeks may be over sooner.
+	for last, want := range map[string]struct {
+		before int
+		ask    bool
+	}{"2026-03-10": {38, true}, "2026-03-09": {37, false}, "2025-11-01": {0, false}} {
+		b := civil.Span{From: civil.Must("2026-02-01"), To: civil.Must(last)}
+		if last < "2026" {
+			b.From = civil.Must("2025-10-20")
+		}
+		if s = SickFrom(j, "BE", civil.Span{From: civil.Must("2026-11-02"), To: civil.Must("2026-11-06")}, 4, []civil.Span{b}); s.Before != want.before || s.AskInsurer() != want.ask {
+			t.Errorf("sick before to %s: %d days, ask %v", last, s.Before, s.AskInsurer())
+		}
+	}
+	for _, c := range []struct {
+		last, next string
+		want       bool
+	}{{"2026-11-06", "2026-11-09", true}, {"2026-11-05", "2026-11-09", false}, {"2026-12-24", "2026-12-28", true}} {
+		if Joins(j, "BE", civil.Must(c.last), civil.Must(c.next)) != c.want {
+			t.Errorf("sick to %s and from %s: one case should be %v", c.last, c.next, c.want)
+		}
+	}
+	s = SickFrom(j, "BE", civil.Span{From: civil.Must("2026-01-12"), To: civil.Must("2026-02-10")}, 1, nil)
 	if s.PaidFrom != civil.Must("2026-01-29") || s.Doctor != civil.Must("2026-01-12") {
 		t.Errorf("in the first four weeks: paid from %v", s.PaidFrom)
 	}
@@ -45,16 +76,51 @@ func TestLastDay(t *testing.T) {
 		{"the person after five years", "2021-06-01", Notice{}, Person, "2026-12-24", "2027-01-31"},
 		{"the same for both", "2021-06-01", Notice{Same: true}, Person, "2026-12-24", "2027-02-28"},
 		{"three months agreed", "2026-01-01", Notice{Months: 3}, Person, "2026-12-24", "2027-03-31"},
+		{"an apprentice on trial", "2026-09-01", Notice{ProbationTo: civil.Must("2026-12-31"), Trainee: true}, Company, "2026-12-24", "2026-12-24"},
+		{"an apprentice who gives up", "2025-09-01", Notice{ProbationTo: civil.Must("2025-12-31"), Trainee: true}, Person, "2026-12-24", "2027-01-21"},
+		{"the company gives an apprentice notice: it cannot", "2025-09-01", Notice{ProbationTo: civil.Must("2025-12-31"), Trainee: true}, Company, "2026-12-24", ""},
 		{"arrives on the last of January", "2024-01-01", Notice{}, Company, "2027-01-31", "2027-02-28"},
 	} {
 		if got := LastDay(job(c.start, "", 30, 5), c.n, c.by, civil.Must(c.arrives)); got != civil.Must(c.want) {
 			t.Errorf("%s: %v, want %s", c.name, got, c.want)
 		}
 	}
-	if got := CheckFixed(civil.Must("2027-01-01"), civil.Must("2028-12-31"), 0, false, true); len(got) != 0 {
-		t.Errorf("two years to the day: %v", got)
+}
+
+func TestFixed(t *testing.T) {
+	from := civil.Must("2027-01-01")
+	for _, c := range []struct {
+		name            string
+		to              string
+		times           int
+		before, changed bool
+		want            string
+	}{
+		{"two years to the day", "2028-12-31", 3, false, false, "[]"},
+		{"a day longer", "2029-01-01", 0, false, false, "[too-long]"},
+		{"a fourth extension", "2028-06-30", 4, false, false, "[too-often]"},
+		{"was here before, and more pay with it", "2027-12-31", 1, true, true, "[before changed]"},
+	} {
+		if got := CheckFixed(from, civil.Must(c.to), c.times, c.before, c.changed); fmt.Sprint(got) != c.want {
+			t.Errorf("%s: %v, want %s", c.name, got, c.want)
+		}
 	}
-	if got := CheckFixed(civil.Must("2027-01-01"), civil.Must("2029-01-01"), 0, false, false); len(got) != 2 {
-		t.Errorf("a day longer, not on paper: %v", got)
+	for _, c := range []struct {
+		to      string
+		trainee bool
+		want    string
+	}{
+		{"", false, "2027-06-30"}, {"2028-12-31", false, "2027-06-30"}, {"2027-12-31", false, "2027-03-31"},
+		{"2027-06-30", false, "2027-01-31"}, {"2027-02-28", false, "2027-01-14"}, {"2027-01-15", false, ""}, {"2029-12-31", true, "2027-04-30"},
+	} {
+		if got := Trial(from, civil.Must(c.to), c.trainee); got != civil.Must(c.want) {
+			t.Errorf("trial for a job to %s: %v, want %s", c.to, got, c.want)
+		}
+	}
+	if got := FitTrial(from, civil.Must("2027-06-30"), true); got != civil.Must("2027-04-30") {
+		t.Errorf("an apprentice's trial: %v", got)
+	}
+	if got := FitTrial(from, civil.Must("2027-01-10"), true); got != civil.Must("2027-01-31") {
+		t.Errorf("an apprentice's shortest trial: %v", got)
 	}
 }

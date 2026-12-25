@@ -2,7 +2,6 @@ package hr
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
@@ -46,7 +45,7 @@ type Letter struct {
 // round can run again at any time. What has to go is in Due.
 func (d *Do) Round() ([]Letter, error) {
 	r := &round{Do: d, day: d.today()}
-	for _, f := range []func() error{r.leaveWord, r.cleared, r.waiting, r.openDays, r.jobSeeking, r.hello, r.steps} {
+	for _, f := range []func() error{r.leaveWord, r.closings, r.cleared, r.waiting, r.openDays, r.jobSeeking, r.hello, r.steps} {
 		if err := f(); err != nil {
 			return r.out, err
 		}
@@ -75,84 +74,116 @@ func (r *round) here() ([]Person, error) {
 	return list(r.Do, scanPerson, `SELECT `+personCols+` FROM people WHERE start <> '' AND start <= ? AND (end = '' OR end >= ?) ORDER BY name`, r.day, r.day)
 }
 
-func (r *round) hr() ([]Person, error) {
-	s, err := r.Settings()
-	if err != nil {
-		return nil, err
-	}
-	all, err := list(r.Do, scanPerson, `SELECT `+personCols+` FROM people WHERE active = 1`)
-	return slices.DeleteFunc(all, func(p Person) bool { return !slices.Contains(s.HR, p.ID) }), err
-}
-
-// leaveWord tells everyone at the start of the year, and once more in
-// October, how much leave they have and when it lapses. Leave only lapses
-// for who was told (BAG 9 AZR 541/15).
+// leaveWord tells everyone how much leave they have and until when they can
+// take it: in the first days of the year or of their job, and once more in
+// autumn. The word has to come within a week, else a long illness later keeps
+// the leave (BAG 9 AZR 107/20), and leave only lapses for who was told (BAG 9
+// AZR 541/15). Who has no address is not told and keeps it.
 func (r *round) leaveWord() error {
 	year := r.day.Year()
-	autumn := r.day.Month() >= time.October
-	if r.day.Month() > time.March && !autumn || r.day.Month() == time.January && r.day.Day() < 2 {
+	if r.day == civil.YearStart(year) {
 		return nil
+	}
+	s, err := r.Settings()
+	if err != nil {
+		return err
 	}
 	people, err := r.here()
 	if err != nil {
 		return err
 	}
+	l, err := list(r.Do, text, `SELECT person || ' ' || substr(at, 1, 10) FROM told WHERE year = ?`, year)
+	if err != nil {
+		return err
+	}
+	said := map[string]civil.Date{}
+	for _, x := range l {
+		who, at, _ := strings.Cut(x, " ")
+		said[who], _ = civil.Parse(at)
+	}
 	for _, p := range people {
+		key := fmt.Sprintf("leave-%d-%s", year, p.ID)
+		if at, ok := said[p.ID]; ok {
+			if key += "-autumn"; r.day.Month() < time.October || at.After(r.day.Add(-60)) {
+				continue
+			}
+		}
+		if _, was, err := one(r.Do, text, `SELECT key FROM notes WHERE key = ?`, key); err != nil {
+			return err
+		} else if was || p.Mail == "" && p.OwnMail == "" {
+			continue
+		}
 		y, err := r.leaveOf(p, year)
 		if err != nil {
 			return err
 		}
-		key := fmt.Sprintf("leave-%d-%s", year, p.ID)
-		open := y.Left
-		if autumn {
-			key += "-autumn"
-			if open <= 0 {
-				continue
-			}
+		if y.Unsure || y.Left+y.Planned <= 0 {
+			continue // how much it is has to be known first; nothing is left to say
 		}
-		if _, was, err := one(r.Do, text, `SELECT key FROM notes WHERE key = ?`, key); err != nil || was {
-			if err != nil {
-				return err
-			}
-			continue
+		// The word itself decides when older days go, so the account is read
+		// again with it.
+		tell := func(words string) error {
+			return r.exec(`INSERT INTO told (person, year, at, days, words) VALUES (?, ?, ?, ?, ?) ON CONFLICT (person, year) DO UPDATE SET at = excluded.at, days = excluded.days, words = excluded.words`, p.ID, year, r.stamp(), y.Left, words)
 		}
-		days := daysText(open)
-		de := fmt.Sprintf("Hallo %s,\n\nfür %d hast du noch %s Urlaub", first(p.Name), year, strings.Replace(days.DE, "einen Tag", "1 Tag", 1))
-		en := fmt.Sprintf("Hello %s,\n\nyou have %s of leave left for %d", first(p.Name), days.EN, year)
-		if y.Carried-y.Lapsed > 0 {
-			c := daysText(y.Carried - y.Lapsed)
-			de += fmt.Sprintf(", davon %s aus %d", c.DE, year-1)
-			en += fmt.Sprintf(", %s of them from %d", c.EN, year-1)
-		}
-		if y.Planned > 0 {
-			c := daysText(y.Planned)
-			de += fmt.Sprintf(". Weitere %s sind schon geplant", c.DE)
-			en += fmt.Sprintf(". Another %s are planned already", c.EN)
-		}
-		de += fmt.Sprintf(".\n\nBitte nimm ihn so rechtzeitig, dass du ihn bis zum 31. Dezember %d genommen hast. Tust du das nicht, obwohl du es könntest, verfällt er am Ende des Jahres.", year)
-		en += fmt.Sprintf(".\n\nPlease take it in time, so that it is taken by 31 December %d. If you do not, although you could, it lapses at the end of the year.", year)
-		if !y.Lapses.IsZero() {
-			de += " Was aus dem letzten Jahr übrig ist, verfällt am " + german(y.Lapses) + "."
-			en += " What is left from last year lapses on " + y.Lapses.Time().Format("2 January 2006") + "."
-		}
-		de += " Können dringende Gründe in der Firma oder bei dir das verhindern, sag uns Bescheid, dann nehmen wir ihn mit ins nächste Jahr."
-		en += " If urgent reasons at work or on your side keep you from it, tell us and it comes along into the next year."
-		if err := r.once(Note{Key: key, Person: p.ID, About: p.ID, Kind: "leave-word", Words: Text{"Dir gesagt, wie viel Urlaub du noch hast", "Told you how much leave you have left"}},
-			&Letter{To: p, Subject: Text{fmt.Sprintf("Dein Urlaub %d", year), fmt.Sprintf("Your leave in %d", year)}, Body: Text{de, en}, Page: "/leave", Button: Text{"Urlaub planen", "Plan leave"}}); err != nil {
+		if err := tell(""); err != nil {
 			return err
 		}
-		if err := r.exec(`INSERT INTO told (person, year, at, days, words) VALUES (?, ?, ?, ?, ?) ON CONFLICT (person, year) DO UPDATE SET at = excluded.at, days = excluded.days, words = excluded.words`, p.ID, year, r.stamp(), open, de); err != nil {
+		if y, err = r.leaveOf(p, year); err != nil {
+			return err
+		}
+		body := leaveLetter(p, y, facts(year, p.Start, r.day, nil, true, s.Lapse).March)
+		if err := tell(body.DE); err != nil {
+			return err
+		}
+		if err := r.once(Note{Key: key, Person: p.ID, About: p.ID, Kind: "leave-word", Words: Text{"Dir gesagt, wie viel Urlaub du noch hast", "Told you how much leave you have left"}},
+			&Letter{To: p, Subject: Text{fmt.Sprintf("Dein Urlaub %d", year), fmt.Sprintf("Your leave in %d", year)}, Body: body, Page: "/leave", Button: Text{"Urlaub planen", "Plan leave"}}); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
+// leaveLetter says how much there is and until when. gone is the day the
+// account drops what is left of the year: the letter and the account name the
+// same one.
+func leaveLetter(p Person, y LeaveYear, gone civil.Date) Text {
+	days := daysText(y.Left)
+	de := fmt.Sprintf("Hallo %s,\n\nfür %d hast du noch %s Urlaub", first(p.Name), y.Year, strings.Replace(days.DE, "einen Tag", "1 Tag", 1))
+	en := fmt.Sprintf("Hello %s,\n\nyou have %s of leave left for %d", first(p.Name), days.EN, y.Year)
+	if y.Left <= 0 {
+		de, en = fmt.Sprintf("Hallo %s,\n\ndein Urlaub für %d ist ganz verplant", first(p.Name), y.Year), fmt.Sprintf("Hello %s,\n\nyour leave for %d is all planned", first(p.Name), y.Year)
+	}
+	if n := y.Carried - y.Lapsed; n > 0 && y.Left > 0 {
+		c := daysText(min(n, y.Left))
+		de += fmt.Sprintf(", davon %s aus der Zeit davor", c.DE)
+		en += fmt.Sprintf(", %s of them from before", c.EN)
+	}
+	if y.Planned > 0 && y.Left > 0 {
+		c := daysText(y.Planned)
+		de += ". " + strings.ToUpper(c.DE[:1]) + c.DE[1:] + " mehr sind schon geplant"
+		en += ". Another " + strings.TrimPrefix(c.EN, "a ") + " are planned already"
+		if y.Planned == 1 {
+			de, en = strings.Replace(de, "Einen Tag mehr sind", "Ein Tag mehr ist", 1), strings.Replace(en, "Another day are", "Another day is", 1)
+		}
+	}
+	if y.Going > 0 && !y.Lapses.IsZero() {
+		c := daysText(y.Going)
+		de += fmt.Sprintf(".\n\nZuerst dran: %s musst du bis zum %s nehmen, sonst verfällt das", c.DE, german(y.Lapses))
+		en += fmt.Sprintf(".\n\nFirst of all: take %s by %s, or they lapse", c.EN, dayEN(y.Lapses))
+	}
+	if !p.End.IsZero() && p.End.Year() == y.Year {
+		return Text{de + ".\n\nBitte nimm ihn bis zu deinem letzten Tag am " + german(p.End) + ". Was dann noch offen ist, wird ausgezahlt.",
+			en + ".\n\nPlease take it by your last day, " + dayEN(p.End) + ". What is still open then is paid out."}
+	}
+	return Text{de + fmt.Sprintf(".\n\nBitte nimm ihn bis zum 31. Dezember %d. Was dann noch übrig ist, kannst du bis zum %s nehmen. Danach verfällt es, wenn du es hättest nehmen können.\n\nGeht es im Betrieb oder bei dir nicht, sag uns früh Bescheid.", y.Year, german(gone)),
+		en + fmt.Sprintf(".\n\nPlease take it by 31 December %d. What is left then can be taken until %s. After that it lapses, if you could have taken it.\n\nIf work or something on your side is in the way, tell us early.", y.Year, dayEN(gone))}
+}
+
 // cleared agrees on what waited for a reason that is gone: someone gave their
 // week back, or the team grew. It is the rule that would have said yes at
 // once, had it been like this when they asked.
 func (r *round) cleared() error {
-	l, err := list(r.Do, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE state = 'asked' AND first > ? ORDER BY asked`, r.day)
+	l, err := list(r.Do, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE state = 'asked' AND closing = '' AND first > ? ORDER BY asked`, r.day)
 	if err != nil {
 		return err
 	}
@@ -168,7 +199,7 @@ func (r *round) cleared() error {
 		if err != nil {
 			return err
 		}
-		x, err := r.look(p, c, Ask{Person: p.ID, Kind: a.Kind, First: a.First, Last: a.Last, Half: a.Half, again: a})
+		x, err := r.look(p, c, Ask{Person: p.ID, Kind: a.Kind, First: a.First, Last: a.Last, Half: a.Half, Part: a.Part, Occasion: a.Occasion, again: a})
 		if err != nil || len(x.Snags) > 0 {
 			continue // still open, or they are off then anyway: a person looks at it
 		}
@@ -194,7 +225,7 @@ func (r *round) cleared() error {
 
 // waiting reminds who decides of a leave they have not answered.
 func (r *round) waiting() error {
-	l, err := list(r.Do, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE state = 'asked' AND asked < ?`, r.Now.UTC().Add(-48*time.Hour).Format(time.RFC3339))
+	l, err := list(r.Do, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE state = 'asked' AND closing = '' AND asked < ?`, r.Now.UTC().Add(-48*time.Hour).Format(time.RFC3339))
 	if err != nil {
 		return err
 	}
@@ -203,15 +234,19 @@ func (r *round) waiting() error {
 		if err != nil {
 			return err
 		}
-		if p.Lead == "" {
+		who, err := r.answers(p)
+		if err != nil {
+			return err
+		}
+		if who == "" {
 			continue
 		}
-		lead, err := r.person(p.Lead)
+		lead, err := r.person(who)
 		if err != nil {
 			return err
 		}
 		at := stretch(a.First, a.Last)
-		if err := r.once(Note{Key: "waits-" + a.ID, Person: lead.ID, About: p.ID, Kind: "leave-waits", Words: Text{"An den Antrag von " + p.Name + " erinnert", "Reminded you of the request by " + p.Name}},
+		if err := r.once(Note{Key: "waits-" + a.ID + "-" + lead.ID, Person: lead.ID, About: p.ID, Kind: "leave-waits", Words: Text{"An den Antrag von " + p.Name + " erinnert", "Reminded you of the request by " + p.Name}},
 			&Letter{To: lead, Subject: Text{first(p.Name) + " wartet auf deine Antwort", first(p.Name) + " is waiting for your answer"}, Page: "/", Button: Text{"Antworten", "Answer"},
 				Body: Text{fmt.Sprintf("Hallo %s,\n\n%s hat %s um freie Tage gebeten und wartet seit zwei Tagen auf eine Antwort. Was dafür und dagegen spricht, steht dabei.", first(lead.Name), p.Name, at.DE), fmt.Sprintf("Hello %s,\n\n%s asked for time off %s and has been waiting for an answer for two days. What speaks for and against it is next to it.", first(lead.Name), p.Name, at.EN)}}); err != nil {
 			return err
@@ -259,6 +294,12 @@ func (r *round) jobSeeking() error {
 		return err
 	}
 	for _, p := range l {
+		// Not after an apprenticeship in a company (section 38 (1) SGB III).
+		if t, err := r.terms(p.ID); err != nil {
+			return err
+		} else if len(t) > 0 && t[len(t)-1].Kind == "trainee" {
+			continue
+		}
 		by := civil.Max(p.End.AddMonths(-3), r.day.Add(3))
 		if err := r.once(Note{Key: "seek-" + p.ID + "-" + p.End.String(), Person: p.ID, About: p.ID, Kind: "job-seeking", Words: Text{"Dir gesagt, dass du dich arbeitsuchend melden solltest", "Told you to register as looking for work"}},
 			&Letter{To: p, Subject: Text{"Bitte melde dich rechtzeitig arbeitsuchend", "Please register as looking for work in time"}, Page: "/me", Button: Text{"Meine Akte", "My file"},
@@ -310,7 +351,7 @@ func (r *round) steps() error {
 	if err != nil {
 		return err
 	}
-	hr, err := r.hr()
+	hr, err := r.people()
 	if err != nil {
 		return err
 	}
@@ -329,8 +370,16 @@ func (r *round) steps() error {
 		switch {
 		case s.Who == "person":
 			who = []Person{p}
-		case s.Who == "lead" && p.Lead != "":
-			lead, err := r.person(p.Lead)
+		case s.Who == "lead":
+			id, err := r.answers(p)
+			if err != nil {
+				return err
+			}
+			if id == "" {
+				who = hr
+				break
+			}
+			lead, err := r.person(id)
 			if err != nil {
 				return err
 			}

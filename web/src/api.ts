@@ -30,4 +30,7 @@ export type Rules = Out<"/api/getRules">;
 export type Entered = Out<"/api/readStaffList">["people"][number];
 export type AskLeave = In<"/api/askLeave">;
 export type LeaveLook = Out<"/api/lookAtLeave">;
+export type TermsLook = Out<"/api/lookAtTerms">;
+export type Closing = Out<"/api/listClosings">["closings"][number];
+export type ClosingLook = Out<"/api/lookAtClosing">;
 export type { S as Schemas };

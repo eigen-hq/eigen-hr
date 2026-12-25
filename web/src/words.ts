@@ -12,7 +12,7 @@ export const clock = (min: number) => `${Math.floor(min / 60) % 24}:${String(min
 /** For a time field, and back. */
 export const field = (min: number) => clock(min).padStart(5, "0");
 export const minutes = (v: string) => (/^\d\d:\d\d/.test(v) ? +v.slice(0, 2) * 60 + +v.slice(3, 5) : NaN);
-export const days = (n: number) => (n === 1 ? t("1 Tag", "1 day") : `${num(n)} ${t("Tage", "days")}`);
+export const days = (n: number) => (n === 1 ? t("1 Tag", "1 day") : n === 0.5 ? t("ein halber Tag", "half a day") : `${num(n)} ${t("Tage", "days")}`);
 export const count = (n: number, one: T, many: T) => `${num(n)} ${(n === 1 ? one : many)[lang]}`;
 
 /** 3. bis 7. Februar. */
@@ -49,6 +49,19 @@ export const kinds: Record<string, T> = {
   maternity: { de: "Mutterschutz", en: "Maternity leave" },
 };
 export const kind = (k?: string) => (k && kinds[k] ? kinds[k][lang] : t("Nicht da", "Away"));
+/** What the company gives paid days off for, beside its own ones. */
+export const occasions: Record<string, T> = {
+  wedding: { de: "Eigene Hochzeit", en: "Your own wedding" },
+  birth: { de: "Geburt eines Kindes", en: "Birth of a child" },
+  death: { de: "Todesfall in der Familie", en: "A death in the family" },
+  move: { de: "Umzug", en: "Moving house" },
+};
+export const occasion = (o: { id: string; name?: string }) => o.name || (occasions[o.id] ? occasions[o.id]![lang] : o.id);
+/** A time off in a word. */
+export const off = (a: { kind: string; closing?: string; note?: string }) => (a.closing ? a.note || t("Betriebsferien", "Closing days") : kind(a.kind));
+/** Half a day says which one, everything else how long it is. */
+export const howLong = (a: { days: number; part?: string; half?: boolean }) =>
+  a.part === "morning" ? t("vormittags", "in the morning") : a.part === "afternoon" ? t("nachmittags", "in the afternoon") : a.half ? t("ein halber Tag", "half a day") : a.days ? days(a.days) : "";
 
 export const contracts: Record<string, T> = {
   open: { de: "Unbefristet", en: "Open ended" },
@@ -74,6 +87,8 @@ export const steps: Record<string, T> = {
   "in/account": { de: "Konto anlegen", en: "Create the account" },
   "in/computer": { de: "Computer vorbereiten", en: "Prepare a computer" },
   "in/firstday": { de: "Den ersten Tag planen", en: "Plan the first day" },
+  "in/chamber": { de: "Ausbildung bei der Kammer eintragen lassen", en: "Register the apprenticeship with the chamber" },
+  "in/health": { de: "Ärztliche Bescheinigung zeigen lassen", en: "Ask for the doctor's certificate" },
   "in/hello": { de: "Dem Team Bescheid sagen", en: "Tell the team" },
   "in/trial": { de: "Über die Probezeit sprechen", en: "Talk about the trial period" },
   "out/notice": { de: "Kündigung oder Vereinbarung ablegen", en: "File the notice or agreement" },
@@ -98,6 +113,7 @@ export const missing: Record<string, T> = {
   address: { de: "Anschrift", en: "address" },
   born: { de: "Geburtstag", en: "date of birth" },
   pay: { de: "Gehalt", en: "pay" },
+  until: { de: "letzter Tag der Ausbildung", en: "last day of the apprenticeship" },
   iban: { de: "Bankverbindung", en: "bank account" },
   taxId: { de: "Steuernummer", en: "tax number" },
   socialNo: { de: "Sozialversicherungsnummer", en: "social security number" },
@@ -143,6 +159,8 @@ export function finding(f: { code: string; is: number; must: number; until?: str
       return t("Unter 18 geht Arbeit nur zwischen 6 und 20 Uhr.", "Under 18, work is only possible between 6 am and 8 pm.");
     case "week-long":
       return t(`${hours(f.is)} in der Woche. Unter 18 sind höchstens ${hours(f.must)} erlaubt.`, `${hours(f.is)} in the week. Under 18 the limit is ${hours(f.must)}.`);
+    case "six-days":
+      return t("Der sechste Arbeitstag in dieser Woche. Unter 18 sind fünf erlaubt.", "The sixth working day this week. Under 18 five are allowed.");
     case "average-long":
       return t(`Im Schnitt der letzten 24 Wochen ${hours(f.is)} am Tag. Erlaubt sind acht Stunden.`, `${hours(f.is)} a day on average over the last 24 weeks. Eight hours are allowed.`);
     default:

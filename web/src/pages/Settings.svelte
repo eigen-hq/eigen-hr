@@ -8,6 +8,7 @@
   import Log from "@cell/app/Log.svelte";
   import Look from "@cell/app/Look.svelte";
   import { api, type Rules } from "../api.ts";
+  import Special from "../parts/Special.svelte";
   import { dayName, longDay, regions } from "../words.ts";
   let { me }: { me: Me } = $props();
   const may = $derived(!!me.more.hr || me.person.admin);
@@ -50,6 +51,7 @@
             <label class="field"><span>{t("Postleitzahl und Ort", "Postcode and town")}</span><input value={s.town} onchange={set("town")} /></label>
           </div>
           <label class="field"><span>{t("Bundesland, für die Feiertage", "State, for the public holidays")}</span><select value={s.region} onchange={set("region")}>{#each regions as [k, n] (k)}<option value={k}>{n}</option>{/each}</select></label>
+          {#if s.region === "BY"}{@const w = t("Am 15. August ist bei euch Feiertag", "August 15 is a public holiday where you are")}<div class="sw-row"><div><b>{w}</b><small>{t("Mariä Himmelfahrt ist in den meisten bayerischen Gemeinden frei, aber nicht in allen.", "Assumption Day is off in most Bavarian towns, but not in all.")}</small></div><button class="sw" role="switch" aria-checked={s.assumption} aria-label={w} disabled={doing.now} onclick={() => keep({ assumption: !s!.assumption })}></button></div>{/if}
         </div>
       </section>
       <section class="card" id="who">
@@ -67,7 +69,7 @@
           <label class="field"><span>{t(`Höchstens so viel vom Team darf zugleich weg sein: ${s.away} Prozent`, `At most this much of a team may be away at once: ${s.away} percent`)}</span><input type="range" min="10" max="100" step="10" value={s.away} onchange={(e) => keep({ away: +e.currentTarget.value })} /></label>
           <div class="pair">
             <label class="field"><span>{t("Urlaubstage im Jahr", "Days of leave a year")}</span><input type="number" min="20" max="60" value={s.leave} onchange={(e) => keep({ leave: +e.currentTarget.value })} /></label>
-            <label class="field"><span>{t("Resturlaub verfällt am", "Left-over leave lapses on")}</span><select value={s.lapse} onchange={set("lapse")}><option value="03-31">{t("31. März", "31 March")}</option><option value="06-30">{t("30. Juni", "30 June")}</option><option value="12-31">{t("31. Dezember", "31 December")}</option></select></label>
+            <label class="field"><span>{t("Resturlaub verfällt am", "Left-over leave lapses on")}</span><select value={s.lapse} onchange={set("lapse")}><option value="03-31">{t("31. März", "31 March")}</option><option value="06-30">{t("30. Juni", "30 June")}</option><option value="12-31">{t("31. Dezember, ein Jahr später", "31 December, a year later")}</option></select></label>
             <label class="field"><span>{t("Krankschreibung ab dem", "Doctor's note from the")}</span><select value={s.doctorOn} onchange={(e) => keep({ doctorOn: +e.currentTarget.value })}>{#each [1, 2, 3, 4] as n (n)}<option value={n}>{t(`${n}. Tag`, ["first", "second", "third", "fourth"][n - 1] + " day")}</option>{/each}</select></label>
             <label class="field"><span>{t("Volle Woche in Stunden", "Full week in hours")}</span><input type="number" min="1" max="48" step="0.5" value={s.weekly / 60} onchange={(e) => keep({ weekly: Math.round(+e.currentTarget.value * 60) })} /></label>
           </div>
@@ -79,6 +81,7 @@
         <ul class="hr">{#each own as d (d.day)}<li><span><b>{d.name}</b> <span class="t2">{dayName(d.day, "short")}, {longDay(d.day)}{d.share < 1 ? t(", halber Tag", ", half a day") : ""}</span></span><button class="b q round" aria-label={t(`${d.name} weg`, `Remove ${d.name}`)} disabled={doing.now} onclick={() => doing.do(async () => rules.set(await api.keepFreeDay({ day: d.day, share: 0 })))}><Icon name="x" size={12} /></button></li>{/each}</ul>
         <form class="add" onsubmit={(e) => (e.preventDefault(), add())}><input class="in" type="date" bind:value={free} required aria-label={t("Tag", "Day")} /><input class="in" bind:value={what} placeholder={t("Wie heißt er?", "What is it called?")} aria-label={t("Name", "Name")} /><button class="b" disabled={!free || doing.now}>{t("Dazu", "Add")}</button></form>
       </section>
+      <Special gifts={s.special} busy={doing.now} keep={(special) => keep({ special })} />
       <section class="card" id="payroll">
         <h2 class="ct"><Icon name="card" />{t("Wer rechnet den Lohn ab?", "Who runs the payroll?")}</h2>
         <div class="stack">

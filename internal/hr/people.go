@@ -63,7 +63,8 @@ func (d *Do) person(id string) (Person, error) {
 	return p, err
 }
 
-// leads says whether the asker leads p, directly or as the lead of their lead.
+// leads says whether the asker leads p: directly, as the lead of their lead,
+// or for now, in place of a lead who is away.
 func (d *Do) leads(p Person) (bool, error) {
 	if d.By.ID == "" {
 		return false, nil
@@ -80,7 +81,9 @@ func (d *Do) leads(p Person) (bool, error) {
 		}
 		at = next
 	}
-	return false, nil
+	// While a lead is away, their stand-in stands where they do.
+	who, err := d.answers(p)
+	return err == nil && who == d.By.ID && p.ID != d.By.ID, err
 }
 
 // may reads someone the asker may act for: themself, who they lead, or
@@ -179,12 +182,13 @@ type Terms struct {
 	Notice     int         `json:"notice"`
 	NoticeSame bool        `json:"noticeSame"`
 	Why        string      `json:"why,omitempty"`
+	Reason     string      `json:"reason,omitempty"` // why it has an end, such as standing in for somebody
 }
 
-const termsCols = `id, person, since, kind, until, trial_to, week, leave, pay, pay_per, notice, notice_same, why`
+const termsCols = `id, person, since, kind, until, trial_to, week, leave, pay, pay_per, notice, notice_same, why, reason`
 
 func scanTerms(r scanner) (t Terms, err error) {
-	return t, r.Scan(&t.ID, &t.Person, &t.Since, &t.Kind, &t.Until, &t.TrialTo, js[law.Pattern]{&t.Week}, &t.Leave, &t.Pay, &t.PayPer, &t.Notice, &t.NoticeSame, &t.Why)
+	return t, r.Scan(&t.ID, &t.Person, &t.Since, &t.Kind, &t.Until, &t.TrialTo, js[law.Pattern]{&t.Week}, &t.Leave, &t.Pay, &t.PayPer, &t.Notice, &t.NoticeSame, &t.Why, &t.Reason)
 }
 
 func (d *Do) terms(person string) ([]Terms, error) {
@@ -198,15 +202,20 @@ func (d *Do) job(p Person) (law.Job, []Terms, error) {
 	for _, x := range t {
 		j.Terms = append(j.Terms, law.Terms{From: x.Since, Pattern: x.Week, LeaveDays: x.Leave})
 	}
+	if err != nil {
+		return j, t, err
+	}
+	s, err := d.severe(p.ID)
+	j.Severe = civil.Span{From: s.Since, To: s.Until}
 	return j, t, err
 }
 
 // state is where the person works, for the public holidays.
 func (p Person) state(s Settings) civil.State {
-	if p.Region != "" {
+	if p.Region != "" && p.Region != s.Region {
 		return p.Region
 	}
-	return s.Region
+	return s.State()
 }
 
 // PayFacts are what only the payroll needs.
@@ -252,6 +261,7 @@ type File struct {
 	Stage    string    `json:"stage"`
 	Terms    []Terms   `json:"terms"`
 	PayFacts *PayFacts `json:"payFacts,omitempty"`
+	Severe   *Severe   `json:"severe,omitempty"` // a severe disability they told of
 	Leave    LeaveYear `json:"leave"`
 	Absences []Absence `json:"absences"`
 	Papers   []Paper   `json:"papers"`
@@ -286,9 +296,16 @@ func (d *Do) File(id string) (File, error) {
 	if full {
 		f.PayFacts = &facts
 		f.Missing = missing(p, f.Terms, facts)
+		if s, err := d.severe(p.ID); err != nil {
+			return f, err
+		} else if !s.Since.IsZero() {
+			f.Severe = &s
+		}
 	} else {
 		for i := range f.Terms {
-			f.Terms[i].Pay, f.Terms[i].Why = 0, ""
+			// Without the days of the contract nobody can tell that a disability
+			// adds some.
+			f.Terms[i].Pay, f.Terms[i].Why, f.Terms[i].Reason, f.Terms[i].Leave = 0, "", "", 0
 		}
 		f.Person.OwnMail, f.Person.Street, f.Person.Town, f.Person.Number = "", "", "", ""
 	}
@@ -331,6 +348,7 @@ func missing(p Person, t []Terms, f PayFacts) []string {
 	add(p.Street == "" || p.Town == "", "address")
 	add(p.Born.IsZero(), "born")
 	add(len(t) > 0 && t[len(t)-1].Pay == 0, "pay")
+	add(len(t) > 0 && t[len(t)-1].Kind == "trainee" && t[len(t)-1].Until.IsZero(), "until")
 	add(f.IBAN == "", "iban")
 	add(f.TaxID == "", "taxId")
 	add(f.SocialNo == "", "socialNo")

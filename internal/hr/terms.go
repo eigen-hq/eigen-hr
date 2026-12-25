@@ -2,6 +2,7 @@ package hr
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/law"
@@ -16,7 +17,7 @@ type NewTerms struct {
 	Since   civil.Date   `json:"since,omitzero" jsonschema:"from this day on; left out: today, or the first day of work"`
 	Kind    string       `json:"kind,omitempty" jsonschema:"open (no end), fixed, mini (Minijob), student, trainee or intern"`
 	Until   civil.Date   `json:"until,omitzero" jsonschema:"the last day of a fixed term"`
-	TrialTo *civil.Date  `json:"trialTo,omitempty" jsonschema:"the last day of the trial period, six months at most; left out on a first contract: six months"`
+	TrialTo *civil.Date  `json:"trialTo,omitempty" jsonschema:"the last day of the trial period; left out on a first contract: six months, a quarter of a fixed term, four months in an apprenticeship"`
 	Hours   float64      `json:"hours,omitempty" jsonschema:"hours a week, spread evenly over the days"`
 	Days    int          `json:"days,omitempty" jsonschema:"days of work a week"`
 	Week    *law.Pattern `json:"week,omitempty" jsonschema:"minutes per weekday from Sunday to Saturday, instead of hours and days, for an uneven week"`
@@ -25,32 +26,46 @@ type NewTerms struct {
 	PayPer  string       `json:"payPer,omitempty" jsonschema:"month or hour"`
 	Notice  *int         `json:"notice,omitempty" jsonschema:"agreed notice in months to the end of a month; 0: as the law says"`
 	Why     string       `json:"why,omitempty" jsonschema:"what changed and why, for the file"`
+	Reason  *string      `json:"reason,omitempty" jsonschema:"why the job has an end, if there is a reason the law knows: standing in for somebody who is away, work there is only for a time, a try. With one, the limits of two years and three extensions do not hold"`
 }
 
 // SetTerms says on what terms someone works from a day on. A change is a new
 // entry, so the past keeps its own hours, leave and pay.
 func (d *Do) SetTerms(n NewTerms) (Terms, error) {
+	p, t, _, err := d.newTerms(n)
+	if err != nil {
+		return t, err
+	}
+	if err := d.savePerson(p); err != nil {
+		return t, err
+	}
+	return t, d.exec(`INSERT INTO terms (`+termsCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (person, since) DO UPDATE SET kind = excluded.kind, until = excluded.until, trial_to = excluded.trial_to, week = excluded.week, leave = excluded.leave, pay = excluded.pay, pay_per = excluded.pay_per, notice = excluded.notice, notice_same = excluded.notice_same, why = excluded.why, reason = excluded.reason`,
+		t.ID, t.Person, t.Since, t.Kind, t.Until, t.TrialTo, asJSON(t.Week), t.Leave, t.Pay, t.PayPer, t.Notice, t.NoticeSame, t.Why, t.Reason)
+}
+
+// newTerms works out what new terms would be, with the person as they would stand
+// then and the terms there are.
+func (d *Do) newTerms(n NewTerms) (p Person, t Terms, all []Terms, err error) {
 	if !d.By.HR {
-		return Terms{}, errNotYours
+		return p, t, nil, errNotYours
 	}
-	p, err := d.person(n.Person)
-	if err != nil {
-		return Terms{}, err
+	if p, err = d.person(n.Person); err != nil {
+		return
 	}
-	all, err := d.terms(p.ID)
-	if err != nil {
-		return Terms{}, err
+	if all, err = d.terms(p.ID); err != nil {
+		return
 	}
 	s, err := d.Settings()
 	if err != nil {
-		return Terms{}, err
+		return
 	}
 	if n.Since.IsZero() {
 		if n.Since = p.Start; n.Since.IsZero() || len(all) > 0 {
-			n.Since = d.today()
+			n.Since = civil.Max(n.Since, d.today())
 		}
 	}
-	t := Terms{ID: newID("t"), Person: p.ID, Since: n.Since, Kind: "open", Week: law.Even(s.Weekly, 5), Leave: s.Leave, PayPer: "month", NoticeSame: true}
+	t = Terms{ID: newID("t"), Person: p.ID, Since: n.Since, Kind: "open", Week: law.Even(s.Weekly, 5), Leave: s.Leave, PayPer: "month", NoticeSame: true}
 	first := true
 	for _, x := range all {
 		if !x.Since.After(n.Since) {
@@ -64,9 +79,12 @@ func (d *Do) SetTerms(n NewTerms) (Terms, error) {
 	}
 	if n.Kind != "" {
 		if !slices.Contains(termKinds, n.Kind) {
-			return t, bad("kind", Text{"Was für ein Vertrag ist das?", "What kind of contract is it?"}, Text{"Möglich sind unbefristet, befristet, Minijob, Werkstudent, Ausbildung und Praktikum.", "It can be open ended, for a fixed term, a mini job, a student's, an apprenticeship or an internship."}, Text{"Wähle eines davon.", "Pick one."})
+			return p, t, all, bad("kind", Text{"Was für ein Vertrag ist das?", "What kind of contract is it?"}, Text{"Möglich sind unbefristet, befristet, Minijob, Werkstudent, Ausbildung und Praktikum.", "It can be open ended, for a fixed term, a mini job, a student's, an apprenticeship or an internship."}, Text{"Wähle eines davon.", "Pick one."})
 		}
 		t.Kind = n.Kind
+	}
+	if n.Reason != nil {
+		t.Reason = strings.TrimSpace(*n.Reason)
 	}
 	if !n.Until.IsZero() {
 		t.Until = n.Until
@@ -74,7 +92,13 @@ func (d *Do) SetTerms(n NewTerms) (Terms, error) {
 			t.Kind = "fixed"
 		}
 	} else if t.Kind == "open" {
-		t.Until = civil.Date{}
+		t.Until, t.Reason = civil.Date{}, ""
+	}
+	// Whoever came at 17 and is grown up by now is entered as they are today.
+	on, age := civil.Max(n.Since, d.today()), -1
+	minor := !p.Born.IsZero() && law.Age(p.Born, on) < 18
+	if !p.Born.IsZero() {
+		age = law.Age(p.Born, civil.YearStart(on.Year()))
 	}
 	switch {
 	case n.Week != nil:
@@ -89,8 +113,8 @@ func (d *Do) SetTerms(n NewTerms) (Terms, error) {
 				days = 5
 			}
 		}
-		if days < 1 || days > 6 || hours > 48 {
-			return t, bad("hours", Text{"So viele Stunden gehen nicht.", "That many hours do not work."}, Text{"Im Schnitt sind höchstens 48 Stunden an sechs Tagen in der Woche erlaubt.", "On average at most 48 hours on six days a week are allowed."}, Text{"Prüf die Zahl der Stunden und Tage.", "Check the hours and days."})
+		if days < 1 || days > 6 {
+			return p, t, all, tooMuch
 		}
 		was := t.Week.Days()
 		t.Week = law.Even(int(hours*60+.5), days)
@@ -99,21 +123,31 @@ func (d *Do) SetTerms(n NewTerms) (Terms, error) {
 			t.Leave = float64(int(t.Leave/float64(max(1, was))*float64(days)*2+.5)) / 2
 		}
 	}
+	if t.Week.Weekly() > 48*60 || t.Week.Days() > 6 {
+		return p, t, all, tooMuch
+	}
+	if minor && (t.Week.Weekly() > 40*60 || t.Week.Days() > 5) {
+		return p, t, all, bad("minor-hours", Text{"So viele Stunden gehen nicht, " + First(p.Name) + " ist noch keine 18.", "That many hours do not work, " + First(p.Name) + " is not 18 yet."}, Text{"Bis dahin sind höchstens 40 Stunden an fünf Tagen in der Woche erlaubt.", "Until then at most 40 hours on five days a week are allowed."}, Text{"Verteil die Woche auf fünf Tage mit höchstens acht Stunden.", "Spread the week over five days of eight hours at most."})
+	}
 	if n.Leave != nil {
 		t.Leave = *n.Leave
 	}
-	if least := float64(4 * t.Week.Days()); t.Leave < least {
+	if least := law.LeastLeave(t.Week.Days(), age); t.Leave < least {
 		if n.Leave != nil {
-			return t, bad("leave", Text{"Das ist zu wenig Urlaub.", "That is too little leave."}, Text{"Das Gesetz gibt jedem mindestens vier Wochen im Jahr.", "The law gives everyone at least four weeks a year."}, Text{"Trag mindestens so viele Tage ein, wie vier Wochen Arbeit haben.", "Enter at least as many days as four weeks of work have."})
+			why := Text{"Das Gesetz gibt jedem mindestens vier Wochen im Jahr.", "The law gives everyone at least four weeks a year."}
+			if age >= 0 && age < 18 {
+				why = Text{"Wer am 1. Januar noch keine 18 ist, bekommt mehr als die üblichen vier Wochen.", "Whoever is not 18 yet on January 1 gets more than the usual four weeks."}
+			}
+			return p, t, all, bad("leave", Text{"Das ist zu wenig Urlaub.", "That is too little leave."}, why, Text{"Trag mindestens " + decimal(least) + " Tage ein.", "Enter at least " + point(least) + " days."})
 		}
 		t.Leave = least
 	}
 	if slices.ContainsFunc(t.Week[:], func(m int) bool { return m < 0 || m > 24*60 }) {
-		return t, bad("week", Text{"Diese Woche geht nicht auf.", "This week does not work out."}, Text{"Ein Tag hat zwischen null und 24 Stunden.", "A day has between zero and 24 hours."}, Text{"Schau noch einmal auf die Stunden je Tag.", "Check the hours of each day once more."})
+		return p, t, all, bad("week", Text{"Diese Woche geht nicht auf.", "This week does not work out."}, Text{"Ein Tag hat zwischen null und 24 Stunden.", "A day has between zero and 24 hours."}, Text{"Schau noch einmal auf die Stunden je Tag.", "Check the hours of each day once more."})
 	}
 	if n.Pay != nil {
 		if *n.Pay < 0 {
-			return t, bad("pay", Text{"Das Gehalt kann nicht unter null liegen.", "The pay cannot be below zero."}, Text{"So ginge es an die Lohnabrechnung.", "It would go to the payroll like that."}, Text{"Trag das Gehalt brutto ein.", "Enter the gross pay."})
+			return p, t, all, bad("pay", Text{"Das Gehalt kann nicht unter null liegen.", "The pay cannot be below zero."}, Text{"So ginge es an die Lohnabrechnung.", "It would go to the payroll like that."}, Text{"Trag das Gehalt brutto ein.", "Enter the gross pay."})
 		}
 		t.Pay = *n.Pay
 	}
@@ -123,13 +157,14 @@ func (d *Do) SetTerms(n NewTerms) (Terms, error) {
 	if n.Notice != nil {
 		t.Notice = *n.Notice
 	}
-	if n.TrialTo != nil {
-		t.TrialTo = *n.TrialTo
-		if t.TrialTo.After(n.Since.AddMonths(6).Add(-1)) {
-			t.TrialTo = n.Since.AddMonths(6).Add(-1) // the law allows no more
-		}
-	} else if first && t.Kind != "trainee" {
-		t.TrialTo = n.Since.AddMonths(6).Add(-1)
+	trainee := t.Kind == "trainee"
+	switch {
+	case n.TrialTo != nil && (trainee || !n.TrialTo.IsZero()):
+		t.TrialTo = law.FitTrial(n.Since, *n.TrialTo, trainee)
+	case n.TrialTo != nil:
+		t.TrialTo = civil.Date{}
+	case first || all[0].Since == n.Since && !t.TrialTo.IsZero() && (n.Kind != "" || !n.Until.IsZero()):
+		t.TrialTo = law.Trial(n.Since, t.Until, trainee)
 	}
 	t.Why = n.Why
 	if p.Start.IsZero() {
@@ -137,20 +172,17 @@ func (d *Do) SetTerms(n NewTerms) (Terms, error) {
 		p.TimeFrom = civil.Max(n.Since, d.today())
 	}
 	if n.Since.Before(p.Start) {
-		return t, bad("before-start", Text{"Da war noch niemand hier.", "Nobody was here yet."}, Text{"Der Beginn der Beschäftigung liegt später.", "The job starts later."}, Text{"Verschieb zuerst den ersten Arbeitstag.", "Move the first day of work first."})
+		return p, t, all, bad("before-start", Text{"Da war noch niemand hier.", "Nobody was here yet."}, Text{"Der Beginn der Beschäftigung liegt später.", "The job starts later."}, Text{"Verschieb zuerst den ersten Arbeitstag.", "Move the first day of work first."})
 	}
 	if !t.Until.IsZero() {
 		p.End = t.Until
 	} else if !p.End.IsZero() && len(all) > 0 && !all[len(all)-1].Until.IsZero() && p.End == all[len(all)-1].Until {
 		p.End = civil.Date{} // a fixed term became an open one
 	}
-	if err := d.savePerson(p); err != nil {
-		return t, err
-	}
-	return t, d.exec(`INSERT INTO terms (`+termsCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		ON CONFLICT (person, since) DO UPDATE SET kind = excluded.kind, until = excluded.until, trial_to = excluded.trial_to, week = excluded.week, leave = excluded.leave, pay = excluded.pay, pay_per = excluded.pay_per, notice = excluded.notice, notice_same = excluded.notice_same, why = excluded.why`,
-		t.ID, t.Person, t.Since, t.Kind, t.Until, t.TrialTo, asJSON(t.Week), t.Leave, t.Pay, t.PayPer, t.Notice, t.NoticeSame, t.Why)
+	return p, t, all, nil
 }
+
+var tooMuch = bad("hours", Text{"So viele Stunden gehen nicht.", "That many hours do not work."}, Text{"Im Schnitt sind höchstens 48 Stunden an sechs Tagen in der Woche erlaubt.", "On average at most 48 hours on six days a week are allowed."}, Text{"Prüf die Zahl der Stunden und Tage.", "Check the hours and days."})
 
 // Hire is someone who will work here.
 type Hire struct {
@@ -252,11 +284,16 @@ func (d *Do) LookAtLeaving(l Leaving) (LastDays, error) {
 	now := t[len(t)-1]
 	out := LastDays{Last: l.Last}
 	if l.By != "" {
-		n := law.Notice{Months: now.Notice, Same: now.NoticeSame}
+		n := law.Notice{Months: now.Notice, Same: now.NoticeSame, Trainee: now.Kind == "trainee"}
 		for _, x := range t {
 			n.ProbationTo = civil.Max(n.ProbationTo, x.TrialTo)
 		}
 		least := law.LastDay(j, n, l.By, l.Arrives)
+		if least.IsZero() {
+			return out, fault(409, "apprentice", Text{"Nach der Probezeit kann die Firma eine Ausbildung nicht kündigen.", "After the trial period the company cannot give an apprentice notice."},
+				Text{"Das geht nur aus einem schweren Grund, schriftlich und binnen zwei Wochen, nachdem ihr davon wisst. " + First(p.Name) + " selbst kann mit vier Wochen gehen.", "It takes a grave reason, in writing and within two weeks of learning of it. " + First(p.Name) + " can leave with four weeks' notice."},
+				Text{"Ruf zuerst die Ausbildungsberatung eurer Kammer an. Habt ihr euch beide auf ein Ende geeinigt, trag nur den letzten Tag ein.", "Call the training advisers of your chamber first. If you both agreed on an end, enter only the last day."}, "")
+		}
 		if l.Last.IsZero() {
 			out.Last = least
 		} else if l.Last.Before(least) {

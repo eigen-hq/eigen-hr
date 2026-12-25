@@ -1,32 +1,74 @@
 package law
 
-import "github.com/eigen-hq/eigen-hr/internal/civil"
+import (
+	"time"
+
+	"github.com/eigen-hq/eigen-hr/internal/civil"
+)
 
 // Sick is what follows from one stretch of sickness.
 type Sick struct {
 	Days int // calendar days so far
-	// Doctor is the day a doctor's word is due: from the fourth calendar day
-	// on (section 5 EFZG), or earlier if the company asks for it. Zero while
-	// none is needed.
+	// Doctor is the day a doctor's word is due: the working day after the third
+	// calendar day (section 5 EntgFG), or earlier if the company asks for it.
+	// Zero while none is needed.
 	Doctor civil.Date
 	// PaidTo is the last day the company goes on paying: six weeks (section 3
-	// (1) EFZG). Unpaid days before PaidFrom fall in the first four weeks of
-	// the job (section 3 (3) EFZG); the health insurance pays then.
+	// (1) EntgFG). Unpaid days before PaidFrom fall in the first four weeks of
+	// the job (section 3 (3) EntgFG); the health insurance pays then.
 	PaidFrom, PaidTo civil.Date
+	// Before is how many days the person was sick in the twelve months before.
+	// For the same illness the six weeks go on counting, so with any of them
+	// PaidTo may be too late. What they have stays between them and the
+	// insurer, so only the insurer can say.
+	Before int
 }
 
+// AskInsurer says whether the six weeks may be used up already, if it is the
+// same illness each time.
+func (s Sick) AskInsurer() bool { return s.Before > 0 && s.Before+s.Days > 42 }
+
 // SickFrom works out what a sickness from its first day means. needDoctorOn
-// is the calendar day a doctor's word is asked for, 4 in law.
-func SickFrom(j Job, s civil.Span, needDoctorOn int) Sick {
+// is the calendar day a doctor's word is asked for, 4 in law. before are the
+// person's other sicknesses.
+func SickFrom(j Job, state civil.State, s civil.Span, needDoctorOn int, before []civil.Span) Sick {
 	if needDoctorOn < 1 || needDoctorOn > 4 {
 		needDoctorOn = 4
 	}
 	out := Sick{Days: s.Days(), PaidFrom: civil.Max(s.From, j.Start.Add(28))}
 	out.PaidTo = out.PaidFrom.Add(41)
 	if out.Days >= needDoctorOn {
-		out.Doctor = s.From.Add(needDoctorOn - 1)
+		out.Doctor = DoctorBy(j, state, s.From, needDoctorOn)
+	}
+	for _, b := range before {
+		if x, ok := b.Cut(civil.Span{From: s.From.AddMonths(-12), To: s.From.Add(-1)}); ok {
+			out.Before += x.Days()
+		}
 	}
 	return out
+}
+
+// DoctorBy is the working day a doctor's word is due for a sickness from
+// first on. It counts whether people work here on the day, not whether this
+// one would: an ordinary weekday, or a day off for others that is theirs.
+func DoctorBy(j Job, state civil.State, first civil.Date, on int) civil.Date {
+	d := first.Add(on - 1)
+	for j.Due(state, d) == 0 && (d.Weekday() == time.Saturday || d.Weekday() == time.Sunday || civil.Holiday(state, d) != "") {
+		d = d.Add(1)
+	}
+	return d
+}
+
+// Joins says whether a sickness that begins on next goes on from one that
+// ended on last: right away, or with nothing but days off between. It is one
+// case then, with six weeks once (BAG 5 AZR 505/18).
+func Joins(j Job, state civil.State, last, next civil.Date) bool {
+	for d := last.Add(1); d.Before(next); d = d.Add(1) {
+		if j.Due(state, d) > 0 || d.Sub(last) > 7 {
+			return false
+		}
+	}
+	return true
 }
 
 // Return says whether the company has to offer the person help with coming

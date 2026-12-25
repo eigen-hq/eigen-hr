@@ -56,6 +56,8 @@ type Do struct {
 	In  *time.Location // the company's zone
 	// Company is its name as the platform has it, until the rules say another.
 	Company string
+
+	answer map[string]string // who answers for a lead today, see answers
 }
 
 func (d *Do) today() civil.Date {
@@ -218,10 +220,16 @@ type Settings struct {
 		Holiday string `json:"holiday"`
 		Night   string `json:"night"`
 	} `json:"datev"`
+
+	Assumption bool       `json:"assumption"` // August 15 is off in this town, as in most of Bavaria
+	Special    []Occasion `json:"special"`    // paid days off for a wedding, a death and the like
 }
 
+// State is the company's state with the holidays its town has of its own.
+func (s Settings) State() civil.State { return s.Region.In(s.Town, s.Assumption) }
+
 func defaults() Settings {
-	return Settings{Region: "BE", Leave: 28, Weekly: 2400, Away: 50, Lapse: "03-31", DoctorOn: 4, Lang: "de", Payroll: "table"}
+	return Settings{Region: "BE", Leave: 28, Weekly: 2400, Away: 50, Lapse: "03-31", DoctorOn: 4, Lang: "de", Payroll: "table", Special: occasions()}
 }
 
 // Settings reads the company's rules.
@@ -245,6 +253,7 @@ func (d *Do) KeepSettings(s Settings) (Settings, error) {
 	}
 	s.Away = min(max(s.Away, 0), 100)
 	s.DoctorOn = min(max(s.DoctorOn, 1), 4)
+	s.Special = tidy(s.Special)
 	return s, d.exec(`INSERT INTO settings (key, value) VALUES ('company', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value`, asJSON(s))
 }
 

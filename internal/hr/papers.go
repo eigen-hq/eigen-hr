@@ -168,9 +168,18 @@ func (d *Do) Contract(person string) (Paper, []string, error) {
 	if now.Pay == 0 {
 		lacks = append(lacks, "pay")
 	}
-	c := Paper{ID: newID("d"), Person: p.ID, Kind: "contract", Title: "Arbeitsvertrag", State: "draft", Terms: now.ID, Made: d.stamp(), Seen: true, OnPaper: !now.Until.IsZero()}
+	if now.Kind == "trainee" && now.Until.IsZero() {
+		lacks = append(lacks, "until")
+	}
+	c := Paper{ID: newID("d"), Person: p.ID, Kind: "contract", Title: "Arbeitsvertrag", State: "draft", Terms: now.ID, Made: d.stamp(), Seen: true, OnPaper: onPaper(p, now)}
+	switch now.Kind {
+	case "trainee":
+		c.Title = "Ausbildungsvertrag"
+	case "intern":
+		c.Title = "Praktikumsvertrag"
+	}
 	if len(t) > 1 {
-		c.Kind, c.Title = "change", "Änderung des Arbeitsvertrags ab "+german(now.Since)
+		c.Kind, c.Title = "change", "Änderung des Vertrags ab "+german(now.Since)
 	}
 	c.Words = contract(s, p, now, len(t) > 1)
 	// One draft per kind: the new one takes the old one's place.
@@ -196,42 +205,38 @@ func decimal(v float64) string {
 	return strings.Replace(strings.TrimSuffix(strings.TrimSuffix(fmt.Sprintf("%.2f", v), "0"), ".0"), ".", ",", 1)
 }
 
-var kindNames = map[string]string{"mini": "geringfügige Beschäftigung (Minijob)", "student": "Beschäftigung als Werkstudent", "trainee": "Ausbildung", "intern": "Praktikum"}
+var kindNames = map[string]string{"mini": "eine geringfügige Beschäftigung (Minijob)", "student": "eine Beschäftigung als Werkstudent", "intern": "ein Praktikum"}
 
 func contract(s Settings, p Person, t Terms, change bool) string {
-	var b strings.Builder
-	n := 0
-	sec := func(title string, lines ...string) {
-		n++
-		fmt.Fprintf(&b, "\n## § %d %s\n\n", n, title)
-		for _, l := range lines {
-			if l != "" {
-				b.WriteString(l + "\n\n")
-			}
-		}
+	if t.Kind == "trainee" && !change {
+		return apprenticeship(s, p, t) + signatures(p, t, change)
 	}
-	blank := func(v string) string {
-		if v == "" {
-			return "________________"
-		}
-		return v
-	}
+	b := &writing{}
+	sec := b.sec
 	if change {
-		fmt.Fprintf(&b, "# Änderung des Arbeitsvertrags\n\nzwischen **%s**, %s, %s (Arbeitgeber) und **%s**, %s, %s\n\nAb dem %s gilt für das Arbeitsverhältnis, das am %s begonnen hat, Folgendes. Alles andere bleibt, wie es vereinbart ist.\n",
+		fmt.Fprintf(b, "# Änderung des Arbeitsvertrags\n\nzwischen **%s**, %s, %s (Arbeitgeber) und **%s**, %s, %s\n\nAb dem %s gilt für das Arbeitsverhältnis, das am %s begonnen hat, Folgendes. Alles andere bleibt, wie es vereinbart ist.\n",
 			blank(s.Company), blank(s.Street), blank(s.Town), p.Name, blank(p.Street), blank(p.Town), german(t.Since), german(p.Start))
 	} else {
-		fmt.Fprintf(&b, "# Arbeitsvertrag\n\nzwischen **%s**, %s, %s (Arbeitgeber) und **%s**, %s, %s (im Folgenden „du“)\n",
+		fmt.Fprintf(b, "# Arbeitsvertrag\n\nzwischen **%s**, %s, %s (Arbeitgeber) und **%s**, %s, %s (im Folgenden „du“)\n",
 			blank(s.Company), blank(s.Street), blank(s.Town), p.Name, blank(p.Street), blank(p.Town))
 		if k := kindNames[t.Kind]; k != "" {
-			fmt.Fprintf(&b, "\nEs handelt sich um eine %s.\n", k)
+			fmt.Fprintf(b, "\nEs handelt sich um %s.\n", k)
 		}
 		sec("Beginn, Tätigkeit und Arbeitsort",
 			fmt.Sprintf("(1) Das Arbeitsverhältnis beginnt am %s.", german(p.Start)),
 			fmt.Sprintf("(2) Du arbeitest als %s.", blank(p.Title)),
 			fmt.Sprintf("(3) Arbeitsort ist %s.", blank(s.Town)))
 	}
-	if !t.Until.IsZero() {
-		sec("Befristung", fmt.Sprintf("Das Arbeitsverhältnis ist befristet und endet am %s, ohne dass es gekündigt werden muss. Vorher kann es nach § %d gekündigt werden.", german(t.Until), 9))
+	if t.Kind == "intern" && !change {
+		// Section 2 (1a) NachwG asks for what somebody is to learn.
+		sec("Ziele des Praktikums", fmt.Sprintf("Du lernst die Arbeit als %s kennen: Du siehst, wie ein Tag abläuft, hilfst unter Anleitung mit und probierst einzelne Aufgaben selbst aus.", blank(p.Title)))
+	}
+	if !t.Until.IsZero() && t.Kind != "trainee" {
+		why := ""
+		if t.Reason != "" {
+			why = " Der Grund für die Befristung: " + strings.TrimSuffix(t.Reason, ".") + "."
+		}
+		sec("Befristung", fmt.Sprintf("Das Arbeitsverhältnis ist befristet und endet am %s, ohne dass es gekündigt werden muss.%s Vorher können es beide Seiten mit den vereinbarten Fristen kündigen.", german(t.Until), why))
 	}
 	if !t.TrialTo.IsZero() && !change {
 		sec("Probezeit", fmt.Sprintf("Bis zum %s gilt eine Probezeit. In dieser Zeit können beide Seiten mit einer Frist von zwei Wochen kündigen.", german(t.TrialTo)))
@@ -252,15 +257,18 @@ func contract(s Settings, p Person, t Terms, change bool) string {
 		pay = euro(t.Pay)
 	}
 	sec("Vergütung", fmt.Sprintf("(1) Du bekommst %s brutto %s.", pay, per), "(2) "+due)
-	least := 4 * days
-	extra := ""
-	if t.Leave > float64(least) {
-		extra = fmt.Sprintf("(2) Davon sind %d Tage der gesetzliche Mindesturlaub. Für die übrigen Tage gilt: Im Jahr des Beginns und des Endes gibt es sie anteilig, und sie verfallen am 31. März des folgenden Jahres, auch wenn du sie wegen Krankheit nicht nehmen konntest.", least)
+	age := -1
+	if !p.Born.IsZero() {
+		age = law.Age(p.Born, civil.YearStart(t.Since.Year()))
+	}
+	least, extra := law.LeastLeave(days, age), ""
+	if t.Leave > least {
+		extra = fmt.Sprintf("(2) Davon sind %s Tage der gesetzliche Mindesturlaub. Für die übrigen Tage gilt: Im Jahr des Beginns und des Endes gibt es sie anteilig, und sie verfallen am 31. März des folgenden Jahres, auch wenn du sie wegen Krankheit nicht nehmen konntest.", decimal(least))
 	}
 	sec("Urlaub", fmt.Sprintf("(1) Du hast %s Arbeitstage Urlaub im Kalenderjahr.", decimal(t.Leave)), extra)
 	if change {
 		sec("Schluss", "Mündliche Absprachen daneben gibt es nicht.")
-		return b.String() + signatures(!t.Until.IsZero())
+		return b.String() + signatures(p, t, change)
 	}
 	sec("Krankheit",
 		"(1) Wenn du nicht arbeiten kannst, sag am selben Tag Bescheid, möglichst vor Arbeitsbeginn, und wie lange es voraussichtlich dauert.",
@@ -281,7 +289,7 @@ func contract(s Settings, p Person, t Terms, change bool) string {
 		"(2) Eine betriebliche Altersversorgung ist nicht vereinbart. Du kannst verlangen, dass ein Teil deines Entgelts dafür verwendet wird.",
 		"(3) Auf das Arbeitsverhältnis sind keine Tarifverträge und keine Betriebsvereinbarungen anzuwenden.")
 	sec("Schluss", "Mündliche Absprachen daneben gibt es nicht. Ist ein Teil dieses Vertrags unwirksam, bleibt der Rest gültig.")
-	return b.String() + signatures(!t.Until.IsZero())
+	return b.String() + signatures(p, t, change)
 }
 
 func doctorWords(on int) string {
@@ -291,11 +299,33 @@ func doctorWords(on int) string {
 	return fmt.Sprintf("(2) Vom %d. Kalendertag an lässt du die Krankheit ärztlich feststellen. Bist du gesetzlich versichert, ruft der Arbeitgeber die Bescheinigung bei der Krankenkasse ab, sonst legst du sie vor.", on)
 }
 
-func signatures(paper bool) string {
-	if paper {
-		return "\n---\n\n*Weil der Vertrag befristet ist, müssen beide ihn vor dem ersten Arbeitstag von Hand auf Papier unterschreiben. Sonst gilt er als unbefristet.*\n\nOrt, Datum: ________________\n\nFür den Arbeitgeber: ________________\n\nMitarbeiterin oder Mitarbeiter: ________________\n"
+// signatures is what is signed by hand: a fixed term (section 14 (4) TzBfG),
+// an internship (section 2 (1a) NachwG) and what somebody under 18 agrees on,
+// for whom the parents sign too.
+func signatures(p Person, t Terms, change bool) string {
+	if !onPaper(p, t) {
+		return ""
 	}
-	return ""
+	why := "Weil der Vertrag befristet ist, müssen beide ihn vor dem ersten Arbeitstag von Hand auf Papier unterschreiben. Sonst gilt er als unbefristet."
+	parents := ""
+	switch {
+	case young(p, t):
+		why = fmt.Sprintf("Weil %s noch keine 18 ist, unterschreiben auch die Eltern oder wer sonst das Sorgerecht hat. Alle bekommen ein Exemplar.", First(p.Name))
+		parents = "\n\nGesetzliche Vertreter mit Name, Anschrift und Unterschrift: ________________\n\n________________"
+	case t.Kind == "intern":
+		why = "Ein Praktikum muss vor dem ersten Tag auf Papier vereinbart und unterschrieben sein."
+	case change:
+		why = "Weil der Vertrag befristet ist, müssen beide das von Hand auf Papier unterschreiben, bevor er ausläuft. Sonst gilt er als unbefristet."
+	}
+	return "\n---\n\n*" + why + "*\n\nOrt, Datum: ________________\n\nFür den Arbeitgeber: ________________\n\n" + p.Name + ": ________________" + parents + "\n"
+}
+
+func young(p Person, t Terms) bool { return !p.Born.IsZero() && law.Age(p.Born, t.Since) < 18 }
+
+// onPaper says whether a yes in the app would not count. An apprenticeship
+// has an end by law and needs no paper for it (section 11 BBiG).
+func onPaper(p Person, t Terms) bool {
+	return t.Kind == "intern" || young(p, t) || !t.Until.IsZero() && t.Kind != "trainee"
 }
 
 func weekWords(w law.Pattern) string {
@@ -373,7 +403,7 @@ func (d *Do) AgreePaper(id string) (Paper, error) {
 		return p, fault(409, "draft", Text{"Das ist erst ein Entwurf.", "This is only a draft."}, Text{"Zustimmen kann man erst, wenn er verschickt ist.", "It can be agreed to once it was sent."}, Text{"Schick ihn zuerst.", "Send it first."}, "sendPaper")
 	}
 	if p.OnPaper && !d.By.HR {
-		return p, fault(409, "by-hand", Text{"Dieser Vertrag braucht deine Unterschrift auf Papier.", "This contract needs your signature on paper."}, Text{"Ein befristeter Vertrag gilt nur, wenn beide ihn von Hand unterschreiben, bevor die Arbeit beginnt.", "A fixed term only holds when both sign it by hand before work begins."}, Text{"Druck ihn aus, unterschreib und gib ihn ab.", "Print it, sign it and hand it in."}, "")
+		return p, fault(409, "by-hand", Text{"Dieser Vertrag braucht deine Unterschrift auf Papier.", "This contract needs your signature on paper."}, Text{"So wie er dasteht, gilt er nur, wenn beide ihn von Hand unterschreiben, bevor die Arbeit beginnt.", "It only holds as it is written when both sign it by hand before work begins."}, Text{"Druck ihn aus, unterschreib und gib ihn ab.", "Print it, sign it and hand it in."}, "")
 	}
 	if !p.OnPaper && p.Person != d.By.ID {
 		return p, fault(403, "theirs", Text{"Das kann nur der Mensch selbst.", "Only the person can do this."}, Text{"Mit dem Ja bestätigt er, dass er das Dokument bekommen hat und einverstanden ist.", "The yes confirms that they have the document and agree."}, Text{"Bitte ihn, es sich anzusehen.", "Ask them to look at it."}, "")

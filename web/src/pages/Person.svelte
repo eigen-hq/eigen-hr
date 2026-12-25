@@ -16,9 +16,10 @@
   import LeaveSheet from "../parts/LeaveSheet.svelte";
   import LeftSheet from "../parts/LeftSheet.svelte";
   import PaperSheet from "../parts/PaperSheet.svelte";
+  import SevereSheet from "../parts/SevereSheet.svelte";
   import SickSheet from "../parts/SickSheet.svelte";
   import TermsSheet from "../parts/TermsSheet.svelte";
-  import { contracts, days, hours, kind, longDay, missing, papers, span, steps, week, weekLetters } from "../words.ts";
+  import { contracts, days, hours, howLong, longDay, missing, off, papers, span, steps, week, weekLetters } from "../words.ts";
   let { me, id, view }: { me: Me; id: string; view?: string } = $props();
   const file = data(() => api.getPerson({ person: id }), ["people", "terms", "payfacts", "absences", "papers", "steps", "settings"]);
   const staff = data(() => api.listStaff({}), ["people"]);
@@ -29,7 +30,7 @@
   const now = $derived(f?.terms.findLast((x) => daysTo(x.since) <= 0) ?? f?.terms[0]);
   const later = $derived(f?.terms.filter((x) => x !== now && daysTo(x.since) > 0) ?? []);
   const past = $derived(f?.terms.filter((x) => x !== now && daysTo(x.since) <= 0).reverse() ?? []);
-  type What = "edit" | "left" | "facts" | "terms" | "end" | "leave" | "sick" | "paper";
+  type What = "edit" | "left" | "facts" | "terms" | "end" | "leave" | "sick" | "paper" | "severe";
   let given = $state.raw<Handover>();
   // svelte-ignore state_referenced_locally
   let sheet = $state<What | undefined>(view === "pay" ? "facts" : view === "terms" && hr ? "terms" : undefined);
@@ -68,6 +69,7 @@
   const items = $derived<Item[]>([
     ...(hr || mine ? [{ label: t("Angaben ändern", "Change details"), press: () => (sheet = "edit") }] : []),
     ...(!mine ? [{ label: t("Freie Tage eintragen", "Enter time off"), press: () => (sheet = "leave") }, { label: t("Krank melden", "Report ill"), press: () => (sheet = "sick") }, { label: t("Arbeitszeit ansehen", "See working time"), press: () => go("/time?person=" + id) }] : []),
+    ...(hr && !mine ? [{ label: t("Schwerbehinderung eintragen", "Enter a severe disability"), press: () => (sheet = "severe"), hint: t("Nur wenn es dir gesagt wurde", "Only when you were told") }] : []),
     ...(hr && !p?.end && account?.done && daysTo(p?.start ?? "") > -60 ? [{ label: t("Noch einmal einladen", "Invite again"), press: () => doing.do(async () => (given = await openAccount(id, p!.name))), hint: t("Wenn die Einladung nicht ankam", "If the invitation did not arrive") }] : []),
     ...(hr && !p?.end ? (["-", { label: t("Verlässt uns", "Is leaving"), press: () => (sheet = "end"), hint: t("Letzten Tag ausrechnen und alles planen", "Work out the last day and plan everything") }] as Item[]) : []),
   ]);
@@ -140,7 +142,7 @@
           <div class="wk" aria-hidden="true">{#each week as d, i (d)}<span><i class:none={!now.week[d]} style:height="{(now.week[d]! / Math.max(...now.week, 1)) * 100}%" style:--i={i}></i><small>{weekLetters[i]}</small></span>{/each}</div>
           <dl class="kv">
             {#if now.pay}<dt>{now.payPer === "hour" ? t("Lohn je Stunde", "Pay an hour") : t("Gehalt im Monat", "Pay a month")}</dt><dd>{money(now.pay)}</dd>{/if}
-            <dt>{t("Urlaub im Jahr", "Leave a year")}</dt><dd>{days(now.leave)}</dd>
+            {#if now.leave}<dt>{t("Urlaub im Jahr", "Leave a year")}</dt><dd>{days(now.leave)}</dd>{/if}
             <dt>{t("Kündigungsfrist", "Notice")}</dt><dd>{now.notice ? t(`${now.notice} Monate zum Monatsende`, `${now.notice} months to the end of a month`) : t("wie im Gesetz", "as the law says")}</dd>
             {#if now.trialTo && daysTo(now.trialTo) >= 0}<dt>{t("Probezeit bis", "Trial until")}</dt><dd>{longDay(now.trialTo)}</dd>{/if}
           </dl>
@@ -152,9 +154,10 @@
       <section class="card">
         <h2 class="ct"><Icon name="sun" />{t(`Urlaub ${f.leave.year}`, `Leave in ${f.leave.year}`)}<span class="end">{f.leave.unsure ? t("Rest noch offen", "rest not known yet") : `${days(Math.max(0, f.leave.left))} ${t("übrig", "left")}`}</span></h2>
         <Beads y={f.leave} />
+        {#if f.leave.extra}<p class="says small open">{t(`${days(f.leave.extra)} davon gibt es wegen einer Schwerbehinderung.`, `${days(f.leave.extra)} of these are for a severe disability.`)}</p>{/if}
         {#if f.leave.unsure}<p class="says small open">{t("Was vor dieser App schon genommen war, hat noch niemand eingetragen.", "Nobody has entered yet what was taken before this app.")}</p>{#if hr}<div class="acts"><button class="b l" onclick={() => (sheet = "left")}>{t("Resturlaub eintragen", "Enter leave left")}</button></div>{/if}{/if}
         {#if f.absences.length}
-          <ul class="abs">{#each f.absences.slice(0, 5) as a (a.id)}<li><span>{kind(a.kind)}</span><span class="t2">{a.last ? span(a.first, a.last) : t(`seit ${longDay(a.first)}`, `since ${longDay(a.first)}`)}</span><small>{a.state === "asked" ? t("angefragt", "asked for") : a.state === "no" ? t("abgesagt", "turned down") : a.days ? days(a.days) : ""}</small></li>{/each}</ul>
+          <ul class="abs">{#each f.absences.slice(0, 5) as a (a.id)}<li><span>{off(a)}</span><span class="t2">{a.last ? span(a.first, a.last) : t(`seit ${longDay(a.first)}`, `since ${longDay(a.first)}`)}</span><small>{a.state === "asked" ? t("angefragt", "asked for") : a.state === "no" ? t("abgesagt", "turned down") : howLong(a)}</small></li>{/each}</ul>
         {/if}
       </section>
 
@@ -203,7 +206,8 @@
   {:else if sheet === "left"}<LeftSheet only={{ id, name: p.name, days: f.leave.days }} onclose={() => (close(), file.again())} />
   {:else if sheet === "leave"}<LeaveSheet person={id} me={id} name={p.name} onclose={close} ondone={file.again} />
   {:else if sheet === "sick"}<SickSheet person={id} name={p.name} onclose={close} ondone={file.again} />
-  {:else if sheet === "paper"}<PaperSheet person={id} name={p.name} onclose={close} />{/if}
+  {:else if sheet === "paper"}<PaperSheet person={id} name={p.name} onclose={close} />
+  {:else if sheet === "severe"}<SevereSheet person={id} name={p.name} now={f.severe} onclose={close} ondone={file.again} />{/if}
 {/if}
 
 <style>

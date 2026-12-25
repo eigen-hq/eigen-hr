@@ -153,6 +153,7 @@ var secrets = []struct{ name, mark, may string }{
 	{"day note", "NOTE-OF-THE-DAY", "lea"},
 	{"booking note", "NOTE-OF-THE-BOOKING", "lea max"},
 	{"adviser", "pay@office.test", "ada"},
+	{"disability", "2019-07-07", ""},
 }
 
 type full struct {
@@ -183,6 +184,9 @@ func fullHouse(t *testing.T) *full {
 	z.Assistant("max").Must("keepProject", m{"source": "erp", "externalId": "77", "name": "Site", "managers": []string{"max"}}, &pr)
 	z.ben.Must("tellDay", m{"day": "2026-03-10", "work": []m{{"from": 480, "to": 960}}, "break": 30, "note": "NOTE-OF-THE-DAY", "lines": []m{{"project": pr.ID, "minutes": 60, "note": "NOTE-OF-THE-BOOKING"}}}, nil)
 	z.hanna.Must("noteApplicant", m{"id": z.applicant, "words": "HANNAS-NOTE"}, nil)
+	z.ben.Must("keepSevereDisability", m{"since": "2019-07-07"}, nil)
+	z.hanna.Must("keepClosing", m{"name": "Christmas", "first": "2026-12-28", "last": "2026-12-30"}, nil)
+	closing := z.str(`SELECT id FROM closings LIMIT 1`)
 	step := z.file("ben").Steps[0].ID
 	booking := z.str(`SELECT id FROM bookings LIMIT 1`)
 	var draft hr.Job
@@ -203,6 +207,8 @@ func fullHouse(t *testing.T) *full {
 		"handOverMonth": {"month": "2026-02"}, "tellPayroll": {"person": ben}, "takeMonthBack": {"month": "2026-02"}, "connectJobMail": {"address": "a@b.test"}, "takeMail": {"id": "x"}, "readStaffList": {"file": z.cv}, "enterStaff": {"people": []m{{"name": "Q", "start": "2026-04-01"}}},
 		"keepBalances": {"people": []m{{"person": ben, "left": 3}}}, "openAccount": {"person": ben, "username": "benny"}, "closeAccount": {"person": ben}, "getAct": {"act": z.last("setTerms")}, "undo": {"act": z.last("addStep")}, "getProposal": {"id": card},
 		"acceptProposal": {"id": card}, "declineProposal": {"id": card}, "postponeProposal": {"id": card, "until": "2026-04-01T00:00:00Z"}, "getTalk": {"talk": 1}, "say": {"text": "hello"},
+		"getStandIn": {"person": ben}, "keepStandIn": {"person": ben, "standIn": z.id["eve"]}, "keepSevereDisability": {"person": ben, "since": "2020-01-01"}, "lookAtTerms": {"person": ben, "pay": 1, "since": "2026-05-01"},
+		"lookAtClosing": {"first": "2026-08-03", "last": "2026-08-04"}, "keepClosing": {"first": "2026-08-03", "last": "2026-08-04"}, "cancelClosing": {"id": closing}, "answerClosing": {"id": leave.ID, "yes": true},
 	}}
 }
 
@@ -241,10 +247,10 @@ func (z *house) card() int64 {
 
 // may says who gets through with which operation, at things that are Ben's, Carla's or the company's. Everybody has the first line.
 var may = map[string]string{
-	"all": "getMe getRules getToday listAway listJobs listLog listPeople listProjects listProposals listStaff listTalks say stopTalk startWork stopWork",
+	"all": "getMe getRules getToday listAway listClosings listJobs listLog listPeople listProjects listProposals listStaff listTalks say stopTalk startWork stopWork",
 	"ada": "keepRules nameHR namePayroll",
-	"lea": "getPerson getDays getLeave lookAtLeave lookAtLeaving addStep askLeave confirmDays decideLeave recovered saySick tellDay",
-	"ben": "payTo getPerson getDays getLeave getPaper lookAtLeave lookAtLeaving agreePaper askLeave cancelAbsence changePerson confirmDays recovered saySick tellDay",
+	"lea": "getStandIn getPerson getDays getLeave lookAtLeave lookAtLeaving addStep askLeave confirmDays decideLeave recovered saySick tellDay",
+	"ben": "getStandIn keepStandIn keepSevereDisability payTo getPerson getDays getLeave getPaper lookAtLeave lookAtLeaving agreePaper askLeave cancelAbsence changePerson confirmDays recovered saySick tellDay",
 	"eve": "",
 	"jo":  "getApplicant listApplicants addApplicant changeApplicant closeJob openJob keepJob moveApplicant noteApplicant readApplicant deleteApplicant mailApplicant",
 	"max": "listProjectTime keepProject markTimeBilled",
@@ -955,7 +961,22 @@ func TestForgottenPersonLeavesNothing(t *testing.T) {
 	if _, _, err := z.Kit.DB.Exec(t.Context(), `UPDATE kit_job SET state='failed', error='connection refused' WHERE kind='mail'`); err != nil {
 		t.Fatal(err)
 	}
-	z.h.Clock = at("2030-01-15") // more than three years after the end of 2026
+	z.h.Clock = at("2030-01-15") // more than three years after the end of 2026: what the pay rests on stays
+	z.night()
+	for _, mark := range []string{"zora.zenith@home.test", "Zenithway 9", "ZENITH-ON-PAPER", "Dear Zora Zenith"} {
+		if l := z.found(mark); len(l) > 0 {
+			t.Errorf("%s is still in %s after three years", mark, strings.Join(l, ", "))
+		}
+	}
+	if n := z.count(`SELECT count(*) FROM payfacts WHERE person=? AND tax_id<>''`, id) + z.count(`SELECT count(*) FROM terms WHERE person=? AND pay>0`, id); n < 2 {
+		t.Error("what the pay rests on is gone before its six years are over")
+	}
+	for _, c := range []*attack.Caller{z.ada, z.lea, z.ben, z.eve} {
+		if _, b := c.Call("listStaff", nil); strings.Contains(string(b), "Zenith") {
+			t.Errorf("%s still finds her", c.Name)
+		}
+	}
+	z.h.Clock = at("2033-01-15")
 	z.night()
 	if n := z.count(`SELECT count(*) FROM people WHERE id=?`, id); n != 0 {
 		t.Fatal("control: the file is still there")
@@ -1385,5 +1406,18 @@ func TestForgedSenderIsMarked(t *testing.T) {
 		if got := sentBy(x); got != want {
 			t.Errorf("%q: %v", head, got)
 		}
+	}
+}
+
+// The days somebody was ill go three years after the year, for who still works here too.
+func TestOldSickNotesGo(t *testing.T) {
+	z := newHouse(t)
+	z.hanna.Must("saySick", m{"person": z.id["ben"], "first": "2026-03-02", "last": "2026-03-04"}, nil)
+	z.h.Clock = at("2027-03-02")
+	z.hanna.Must("saySick", m{"person": z.id["ben"], "first": "2027-03-02", "last": "2027-03-04"}, nil)
+	z.h.Clock = at("2030-01-02")
+	z.night()
+	if n := z.count(`SELECT count(*) FROM absences WHERE kind='sick'`); n != 1 {
+		t.Errorf("%d, not the one of 2027", n)
 	}
 }

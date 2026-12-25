@@ -41,6 +41,13 @@ func TestHolidays(t *testing.T) {
 		{"TH", "2027-09-20", "Weltkindertag"},
 		{"BW", "2027-01-06", "Heilige Drei Könige"},
 		{"NW", "2026-12-24", ""},
+		{"BY", "2027-08-15", ""},
+		{State("BY").In("80331 München", true), "2027-08-15", "Mariä Himmelfahrt"},
+		{State("BY").In("80331 München", true), "2027-08-08", ""},
+		{State("BY").In("86150 Augsburg", false), "2027-08-08", "Friedensfest"},
+		{State("BY").In("86150 Augsburg", false), "2027-06-01", ""},
+		{State("BY").In("80331 München", true), "2027-01-06", "Heilige Drei Könige"},
+		{State("NW").In("50667 Köln", true), "2027-08-15", ""},
 	} {
 		if got := Holiday(c.state, Must(c.day)); got != c.want {
 			t.Errorf("%s %s: got %q, want %q", c.state, c.day, got, c.want)
