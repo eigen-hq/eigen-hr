@@ -180,6 +180,9 @@ func TestWhoSeesWhat(t *testing.T) {
 		{"tom.brandt", "publishPlan", m{"week": "2099-01-05"}, 403},
 		{"tom.brandt", "getShifts", m{"person": mia}, 403},
 		{"tom.brandt", "keepTimes", m{"person": mia, "times": []m{}}, 403},
+		{"tom.brandt", "getHomeDays", m{"person": mia}, 403},
+		{"tom.brandt", "workFromHome", m{"person": mia, "weekdays": []int{1}}, 403},
+		{"lena.vogt", "getHomeDays", m{"person": mia}, 200},
 		{"lena.vogt", "getPlan", m{"team": "Laden Kreuzberg"}, 403},
 		{"lena.vogt", "listPayslips", m{"person": mia}, 403},
 		{"lena.vogt", "getPayslips", m{"month": "2026-11"}, 403},
@@ -246,6 +249,20 @@ func TestWhoSeesWhat(t *testing.T) {
 	}
 	if _, body = s.as("hana.sato", "getToday", m{}, nil); !strings.Contains(body, "Deine Erlaubnis zu arbeiten") {
 		t.Error("the person is not asked about her permit")
+	}
+	// Working from home is seen in the calendar by everyone, on the start page
+	// by who has to do with it, and never as away.
+	carla := s.id("Carla Weiß")
+	if _, body = s.as("tom.brandt", "getToday", m{}, nil); strings.Contains(body, `"home"`) {
+		t.Error("the bakehouse reads about working from home")
+	}
+	if _, body = s.as("jonas.reuter", "getToday", m{}, nil); !strings.Contains(body, `"home"`) {
+		t.Error("the office does not see it")
+	}
+	if _, body = s.as("tom.brandt", "listAway", m{"from": "2026-01-01", "to": "2099-01-01"}, nil); body == "" {
+		t.Error("no calendar")
+	} else if _, home, _ := strings.Cut(body, `"home"`); !strings.Contains(home, carla) {
+		t.Error("the calendar does not say who works from home")
 	}
 	// Someone sick is only away to colleagues.
 	if _, body = s.as("tom.brandt", "listAway", m{"from": "2026-01-01", "to": "2099-01-01"}, nil); strings.Contains(body, `"sick"`) {

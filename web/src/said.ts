@@ -18,6 +18,8 @@ const ways: Record<string, ((out: never) => Promise<unknown>) | null> = {
   closeClock: null,
   newClockLink: null,
   newClockCode: null,
+  newCalendarLink: null,
+  keepCalendar: null,
   agreePaper: null,
   sendPaper: null,
   mailApplicant: null,

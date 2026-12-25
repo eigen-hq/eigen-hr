@@ -6,6 +6,7 @@
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import { api, type Plan, type PlanPerson, type Shift } from "../api.ts";
+  import Calendar from "../parts/Calendar.svelte";
   import NeedPicture from "../parts/Needs.svelte";
   import NeedSheet from "../parts/NeedSheet.svelte";
   import OwnShifts from "../parts/OwnShifts.svelte";
@@ -108,6 +109,7 @@
         <button class="b" onclick={() => (needs = true)}><Icon name="sliders" size={13} />{t("Wie viele es braucht", "How many it takes")}</button>
         <button class="b" onclick={() => print()}><Icon name="files" size={13} />{t("Drucken", "Print")}</button>
         {#if v.state === "draft" && byHand}<button class="b q" disabled={doing.now} onclick={anew}>{t("Meine Änderungen verwerfen", "Drop my changes")}</button>{/if}
+        <Calendar />
         <button class="b q round end" aria-label={t("Dazu etwas fragen", "Ask about this")} title={t("Dazu etwas fragen", "Ask about this")} onclick={() => talk.begin({ ref: "plan", label: t(`Plan ${v.team}, ${weekOf(v.monday)}`, `Plan ${v.team}, ${weekOf(v.monday)}`) })}><Icon name="ai" size={15} /></button>
       </div>
     </section>

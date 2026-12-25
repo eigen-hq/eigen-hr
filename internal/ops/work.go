@@ -629,7 +629,7 @@ func (h *HR) MayAct(ctx context.Context, e store.Entry) bool {
 var (
 	theirs = []string{"tellDay", "confirmDays", "startWork", "stopWork", "askLeave", "decideLeave", "cancelAbsence", "saySick", "recovered", "changePerson", "payTo", "tickStep", "addStep",
 		"keepStandIn", "keepSevereDisability", "answerClosing", "tellChild", "childBorn", "childLost", "takeParentalLeave", "moveReturn", "sickChild", "careForRelative", "askHours", "takeWishBack", "decideWish", "agreeDays", "putOff",
-		"keepNeed", "moveShift", "addShift", "dropShift", "rewritePlan", "passShift", "offerShift", "decideShift", "keepTimes",
+		"keepNeed", "moveShift", "addShift", "dropShift", "rewritePlan", "passShift", "offerShift", "decideShift", "keepTimes", "workFromHome",
 		"askForConfirmation", "closeConfirmation", "askHR", "readAnswer",
 		"keepProof", "dropProof", "giveBriefing", "endBriefing", "holdBriefing", "confirmBriefing", "askAboutBriefing", "answerBriefing", "handOutThings", "confirmThings", "takeThingsBack", "seenLine",
 		"keepProject", "markTimeBilled", "keepJob", "openJob", "closeJob", "readApplicant", "addApplicant", "moveApplicant", "noteApplicant", "changeApplicant", "declineProposal", "postponeProposal"}

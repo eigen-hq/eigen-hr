@@ -135,6 +135,13 @@ func (d *Do) Due() (Gone, error) {
 	if err := d.forgetClock(); err != nil {
 		return g, err
 	}
+	if err := d.forgetFeeds(); err != nil {
+		return g, err
+	}
+	// Where somebody worked is over with the day.
+	if _, err := d.gone(&g, "homes", `length(day) > 1 AND day < ?1 OR person IN (SELECT id FROM people WHERE end <> '' AND end < ?1)`, today); err != nil {
+		return g, err
+	}
 	left, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE end <> '' AND end < ?`, today)
 	if err != nil {
 		return g, err

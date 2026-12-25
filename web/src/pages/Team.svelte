@@ -2,12 +2,13 @@
   // Who is here, as a picture: five weeks, a line per person, and time off
   // as light on it. Why someone is away shows only to who has to know.
   import Icon from "@cell/ui/Icon.svelte";
-  import { at, data, daysTo, t, type Me } from "@cell/app";
+  import { at, data, daysTo, first, list, t, type Me } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type Away, type Mate } from "../api.ts";
   import Closings from "../parts/Closings.svelte";
+  import HomeSheet from "../parts/HomeSheet.svelte";
   import LeaveSheet from "../parts/LeaveSheet.svelte";
   import SickSheet from "../parts/SickSheet.svelte";
   import { add, between, holiday, iso, kind, longDay, monday, monthName, span, weekday, weekLetters } from "../words.ts";
@@ -16,8 +17,8 @@
   const today = iso(new Date());
   const from = $derived(at.query.get("from") || monday(today));
   const to = $derived(add(from, LEN - 1));
-  const off = data(() => api.listAway({ from, to }), ["absences", "freedays"]);
-  const now = data(() => api.listAway({ from: today, to: today }), ["absences"]);
+  const off = data(() => api.listAway({ from, to }), ["absences", "freedays", "homes"]);
+  const now = data(() => api.listAway({ from: today, to: today }), ["absences", "homes"]);
   const staff = data(() => api.listStaff({}), ["people"]);
   const days = $derived(Array.from({ length: LEN }, (_, i) => add(from, i)));
   const free = $derived(new Map(off.value?.holidays.map((h) => [h.day, holiday(h.name)])));
@@ -27,6 +28,12 @@
   const of = $derived(Map.groupBy(off.value?.away ?? [], (a) => a.person));
   const away = $derived(new Set((now.value?.away ?? []).filter((a) => a.state === "yes").map((a) => a.person)));
   const n = $derived(here.filter((p) => p.stage === "here" && away.has(p.id)).length);
+  // Who works from home is at work: a small house on the day, and a word on today.
+  const homes = $derived(new Set((off.value?.home ?? []).flatMap((h) => h.days.map((d) => h.person + d))));
+  const home = $derived(here.filter((p) => now.value?.home?.some((h) => h.person === p.id)));
+  const says = $derived(home.length === 1 ? (home[0]!.id === me.more.id ? t("Du arbeitest zu Hause.", "You work from home.") : t(`${home[0]!.name} arbeitet zu Hause.`, `${home[0]!.name} works from home.`)) : t(`Zu Hause arbeiten ${list(home.map((p) => (p.id === me.more.id ? "du" : first(p.name))))}.`, `${list(home.map((p) => (p.id === me.more.id ? "you" : first(p.name))))} work from home.`));
+  const used = $derived(here.some((p) => p.team === own && off.value?.home?.some((h) => h.person === p.id)));
+  let homeSheet = $state(false);
   const months = $derived([...Map.groupBy(days, (d) => d.slice(0, 7))].map(([m, ds]) => ({ m, n: ds.length })));
   const place = (a: Away) => {
     const s = Math.max(0, between(from, a.first)), e = Math.min(LEN - 1, between(from, a.last));
@@ -40,7 +47,8 @@
   <header class="head headrow">
     <div>
       <p class="eyebrow">{t("Wer ist da", "Who is here")}</p>
-      <h1 class="headline">{!now.value || !staff.value ? " " : n === 0 ? t("Heute sind alle da.", "Everyone is here today.") : n === 1 ? t(`Heute fehlt nur ${here.find((p) => away.has(p.id))?.name}.`, `Only ${here.find((p) => away.has(p.id))?.name} is away today.`) : t(`Heute sind ${n} von ${here.filter((p) => p.stage === "here").length} nicht da.`, `${n} of ${here.filter((p) => p.stage === "here").length} are away today.`)}</h1>
+      <h1 class="headline">{!now.value || !staff.value ? " " : n === 0 ? (home.length ? t("Heute arbeiten alle.", "Everyone is at work today.") : t("Heute sind alle da.", "Everyone is here today.")) : n === 1 ? t(`Heute fehlt nur ${here.find((p) => away.has(p.id))?.name}.`, `Only ${here.find((p) => away.has(p.id))?.name} is away today.`) : t(`Heute sind ${n} von ${here.filter((p) => p.stage === "here").length} nicht da.`, `${n} of ${here.filter((p) => p.stage === "here").length} are away today.`)}</h1>
+      {#if home.length && staff.value}<p class="lead">{says}</p>{/if}
     </div>
     <nav class="acts" aria-label={t("Zeitraum", "Period")}>
       <a class="b round" href="/team?from={add(from, -28)}" aria-label={t("Früher", "Earlier")}><Icon name="back" size={14} /></a>
@@ -67,7 +75,7 @@
           {#each ps as p (p.id)}
             <div class="g line" style:--n={LEN}>
               <button class="name" onclick={() => (picked = p)} disabled={!p.mine}><Avatar name={p.name} size={24} /><span class="cut">{p.id === me.more.id ? t("Du", "You") : p.name}</span></button>
-              {#each days as d, i (d)}<i class="c" class:rest={weekday(d) === 0 || weekday(d) === 6 || free.has(d)} class:now={d === today} style:grid-column={i + 2}></i>{/each}
+              {#each days as d, i (d)}<i class="c" class:rest={weekday(d) === 0 || weekday(d) === 6 || free.has(d)} class:now={d === today} style:grid-column={i + 2}>{#if homes.has(p.id + d)}<span role="img" aria-label={t(`Zu Hause am ${longDay(d)}`, `At home on ${longDay(d)}`)} title={t("Arbeitet zu Hause", "Works from home")}><Icon name="home" size={13} /></span>{/if}</i>{/each}
               {#if p.stage === "coming"}<span class="bar first" style:grid-column="{between(from, p.start!) + 2} / span 4">{t("fängt an", "starts")}</span>{/if}
               {#each of.get(p.id) ?? [] as a, i (a.id ?? i)}
                 {#if a.last >= from && a.first <= to}<span class="bar {a.kind ?? ''}" class:asked={a.state === "asked"} class:open={a.open} class:am={a.part === "morning"} class:pm={a.part === "afternoon"} style:grid-column={place(a)} title={`${a.kind ? kind(a.kind) : t("Nicht da", "Away")}${a.part === "morning" ? t(" am Vormittag", " in the morning") : a.part === "afternoon" ? t(" am Nachmittag", " in the afternoon") : ""}, ${a.open ? t(`seit ${longDay(a.first)}`, `since ${longDay(a.first)}`) : span(a.first, a.last)}${a.state === "asked" ? t(", noch nicht entschieden", ", not decided yet") : ""}`}></span>{/if}
@@ -80,6 +88,7 @@
         <span><i class="bar"></i>{me.more.hr || me.more.lead ? t("Urlaub und anderes", "Leave and other") : t("Nicht da", "Away")}</span>
         {#if me.more.hr || me.more.lead}<span><i class="bar sick"></i>{t("Krank", "Sick")}</span>{/if}
         <span><i class="bar asked"></i>{t("Angefragt", "Asked for")}</span>
+        {#if homes.size}<span><Icon name="home" size={13} />{t("Arbeitet zu Hause", "Works from home")}{#if used}<button class="lk" onclick={() => (homeSheet = true)}>{t("Deine Tage", "Your days")}</button>{/if}</span>{/if}
         {#each off.value.holidays as h (h.day)}<span class="mute">{longDay(h.day)}: {holiday(h.name)}</span>{/each}
       </p>
     </section>
@@ -87,6 +96,7 @@
   {/if}
 </div>
 
+{#if homeSheet}<HomeSheet onclose={() => (homeSheet = false)} ondone={() => (off.again(), now.again())} />{/if}
 {#if picked}
   {@const p = picked}
   <Sheet title={p.name} onclose={() => (picked = undefined)}>
@@ -189,6 +199,11 @@
   .c {
     align-self: stretch;
     border-left: 1px solid color-mix(in oklch, var(--ink) 5%, transparent);
+  }
+  .c span {
+    display: grid;
+    place-items: center;
+    height: 100%;
   }
   .c.rest {
     background: color-mix(in oklch, var(--ink) 4%, transparent);

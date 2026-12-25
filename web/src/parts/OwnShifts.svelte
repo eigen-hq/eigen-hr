@@ -8,6 +8,7 @@
   import { api, type MyShifts } from "../api.ts";
   import { cannotOn, list, soon, times, upper } from "../plan.ts";
   import { dayName, longDay, monday, week } from "../words.ts";
+  import Calendar from "./Calendar.svelte";
   import DayBar, { axis } from "./DayBar.svelte";
   import SickSheet from "./SickSheet.svelte";
   import TimesSheet from "./TimesSheet.svelte";
@@ -37,7 +38,7 @@
 
 <div class="cols">
   <section class="card">
-    <h2 class="ct"><Icon name="calendar" />{t("Deine Schichten", "Your shifts")}</h2>
+    <h2 class="ct"><Icon name="calendar" />{t("Deine Schichten", "Your shifts")}<Calendar /></h2>
     {#each weeks as [m, l], i (m)}
       {#if i}<p class="wk">{t(`Woche ab ${longDay(m)}`, `Week of ${longDay(m)}`)}</p>{/if}
       <ul>

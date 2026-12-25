@@ -26,6 +26,7 @@ The name is a working title. In the code it is only `hr`.
   big button. It works without a network. And the hours account shows the days that made it.
 - **The shift plan writes itself.** From how the team worked, leave, rest and agreed hours. When
   someone falls ill it knows who can step in, asks them on a yes, and the first to agree has it.
+  Everyone gets their own shifts in the calendar of their phone.
 - **Contracts and letters.** Drafted from the terms, agreed on with one press where the law allows
   that, on paper where it does not.
 - **Applicants.** A page with your open jobs, and a mailbox such as jobs@ that it reads. It shows what

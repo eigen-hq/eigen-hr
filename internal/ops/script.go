@@ -122,6 +122,9 @@ func (s *script) hear(q string) (string, map[string]any) {
 	if op, args := s.hearFamily(q, has); op != "" {
 		return op, args
 	}
+	if op, args := hearCalendar(today, has); op != "" {
+		return op, args
+	}
 	switch {
 	case has("bin ", "melde", " am ", "i'm ") && has("krank", "sick") && !has("wer ", "who "):
 		return "saySick", map[string]any{}
@@ -202,6 +205,9 @@ func (s *script) tell(op, raw string, de bool) string {
 		return n
 	}
 	if t := tellFamily(op, x, pick, when); t != "" {
+		return t
+	}
+	if t := tellCalendar(op, x, pick); t != "" {
 		return t
 	}
 	switch op {
