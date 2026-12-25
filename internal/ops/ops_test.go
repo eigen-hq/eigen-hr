@@ -525,7 +525,11 @@ func TestWelcome(t *testing.T) {
 		b, _ := io.ReadAll(res.Body)
 		return res.StatusCode, string(b)
 	}
-	if c, _ := get(link[:len(link)-1] + "x"); c != 404 {
+	i, other := len(link)-5, "x"
+	if link[i:i+1] == other {
+		other = "y"
+	}
+	if c, _ := get(link[:i] + other + link[i+1:]); c != 404 {
 		t.Error("a guessed link opens")
 	}
 	c, b := get(link)

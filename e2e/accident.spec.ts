@@ -76,8 +76,10 @@ test("a lead writes it down for someone, and what helps goes into the briefing",
 
   const card = lena.locator("article", { hasText: "Was hilft, damit das nicht wieder passiert?" });
   await lena.getByRole("button", { name: /weitere zeigen/ }).click();
-  await card.getByRole("button").first().click();
-  await expect(card).toContainText("Mia hat sich heute verletzt");
+  await expect(async () => { // one lesson at a time: Tom's stands there until the list is fresh
+    await card.getByRole("button").first().click();
+    await expect(card).toContainText("Mia hat sich heute verletzt", { timeout: 500 });
+  }).toPass();
   await card.getByRole("button", { name: "In die Unterweisung aufnehmen" }).click();
   await card.getByLabel("Ein Satz dazu").fill("Der Schutz bleibt an der Maschine, auch beim Putzen.");
   await card.getByRole("button", { name: "In die Unterweisung aufnehmen" }).click();

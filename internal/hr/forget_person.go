@@ -124,6 +124,11 @@ func (d *Do) Forget(person string, keep []string, do bool) (Forgetting, Gone, er
 			if t := l.tables[0]; t == payLot.tables[0] || t == slipLot.tables[0] {
 				stay = 0 // that there is a name and a pay goes without a number
 			}
+			if n := len(out.Stays) - 1; n >= 0 && out.Stays[n].Until == to && *out.Stays[n].Why == l.why { // one reason, one line
+				x := &out.Stays[n]
+				x.What, x.Count = Text{x.What.DE + ", dazu " + l.DE, x.What.EN + ", and also " + strings.ToLower(l.EN)}, x.Count+stay
+				continue
+			}
 			out.Stays = append(out.Stays, Portion{l.Text, stay, to, &l.why})
 		}
 	}
