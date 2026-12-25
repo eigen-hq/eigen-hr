@@ -15,6 +15,7 @@
   import EndSheet from "../parts/EndSheet.svelte";
   import LeaveSheet from "../parts/LeaveSheet.svelte";
   import LeftSheet from "../parts/LeftSheet.svelte";
+  import MySlips from "../parts/MySlips.svelte";
   import PaperSheet from "../parts/PaperSheet.svelte";
   import SickSheet from "../parts/SickSheet.svelte";
   import TermsSheet from "../parts/TermsSheet.svelte";
@@ -169,6 +170,7 @@
       </section>
 
       {#if hr || mine}
+        <MySlips {id} />
         <section class="card">
           <h2 class="ct"><Icon name="user" />{t("Angaben", "Details")}<button class="lk end" onclick={() => (sheet = "edit")}>{t("Ändern", "Change")}</button></h2>
           <dl class="kv">

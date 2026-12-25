@@ -487,7 +487,7 @@ func (h *HR) tellCame(d *hr.Do, run civil.Date) error {
 	}
 	for _, p := range to {
 		hi := hr.First(p.Name)
-		if err := h.letter(d, "payslips-"+run.String()[:7]+"-"+p.ID, d.Lang(), hr.Letter{To: p, Page: "/payroll?month=" + run.String()[:7], Button: Text{DE: "Ansehen und austeilen", EN: "Look and hand out"}, Subject: w.Title,
+		if err := h.letter(d, "payslips-"+run.String()[:7]+"-"+p.ID, d.Lang(), hr.Letter{To: p, Page: "/payroll/" + run.String()[:7], Button: Text{DE: "Ansehen und austeilen", EN: "Look and hand out"}, Subject: w.Title,
 			Body: Text{DE: "Hallo " + hi + ",\n\nvom Lohnbüro kam Post. " + w.Why.DE, EN: "Hello " + hi + ",\n\nthe payroll office sent something. " + w.Why.EN}}); err != nil {
 			return err
 		}

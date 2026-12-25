@@ -31,3 +31,5 @@ export type Entered = Out<"/api/readStaffList">["people"][number];
 export type AskLeave = In<"/api/askLeave">;
 export type LeaveLook = Out<"/api/lookAtLeave">;
 export type { S as Schemas };
+export type Slips = Out<"/api/getPayslips">;
+export type Slip = Slips["slips"][number];

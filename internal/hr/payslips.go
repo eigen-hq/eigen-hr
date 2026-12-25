@@ -490,8 +490,8 @@ func (d *Do) waitPayslips() ([]Wait, error) {
 		return nil, err
 	}
 	if ok {
-		m, page := monthName(late), "/payroll?month="+late.String()[:7]
-		out = append(out, Wait{ID: "payslips-late-" + late.String()[:7], Kind: "payslips", Page: page, Title: Text{"Die Abrechnungen für " + m.DE + " fehlen noch", "The payslips for " + m.EN + " are not here yet"},
+		m, page := monthName(late), "/payroll/"+late.String()[:7]
+		out = append(out, Wait{ID: "payslips-late-" + late.String()[:7], Kind: "payslips", Title: Text{"Die Abrechnungen für " + m.DE + " fehlen noch", "The payslips for " + m.EN + " are not here yet"},
 			Why: Text{"Der Monat ist seit über einer Woche beim Lohnbüro. Ich schicke eine kurze Frage und den Link zum Hochladen noch einmal.", "The payroll office has had the month for over a week. I send a short question and the link to upload them once more."},
 			Do:  &Act{Op: "askPayrollOffice", In: map[string]any{"month": late.String()[:7]}, Label: Text{"Nachfragen", "Ask them"}}, Other: []Act{{Label: Text{"Datei ablegen", "Drop the file"}, Page: page}}})
 	}
@@ -511,8 +511,8 @@ func (d *Do) waitPayslips() ([]Wait, error) {
 // where the payroll office was asked and has not answered.
 func adviseSlips(all Payslips) (Wait, bool) {
 	at, m := all.Month.String()[:7], monthName(all.Month)
-	page := "/payroll?month=" + at
-	w := Wait{ID: "payslips-" + at, Kind: "payslips", Page: page, Other: []Act{}}
+	page := "/payroll/" + at
+	w := Wait{ID: "payslips-" + at, Kind: "payslips", Other: []Act{}}
 	var open, whose []Payslip
 	total, given := 0, 0
 	for _, s := range all.Slips {

@@ -9,12 +9,14 @@
   import { api, type Month } from "../api.ts";
   import { contracts, days, hours, longDay, missing, monthName } from "../words.ts";
   import { cents } from "../parts/number.ts";
+  import Slips from "../parts/Slips.svelte";
   let { me, month }: { me: Me; month?: string } = $props();
   const one = data(() => api.getMonth({ month }), ["days", "absences", "months", "extras", "terms", "payfacts", "people"]);
   const rules = data(() => api.getRules({}), ["settings"]);
   const m = $derived(one.value);
   const key = $derived(m?.first.slice(0, 7) ?? "");
   const files = data(async () => (key ? api.getMonthFiles({ month: key }) : undefined), ["days", "absences", "months", "extras", "settings"]);
+  const slips = data(async () => (key ? api.getPayslips({ month: key }) : undefined), ["payslips", "terms", "extras", "notes", "people"]);
   const step = (n: number) => {
     const d = new Date(m!.first + "T12:00:00Z");
     d.setUTCMonth(d.getUTCMonth() + n);
@@ -80,6 +82,8 @@
       <section class="card need"><p class="t-title">{t("Das weiß das Lohnbüro noch nicht", "The payroll office does not know this yet")}</p><p class="says gap">{t(`Bei ${m.late.join(", ")} stehen jetzt andere Zahlen als bei der Übergabe. Öffne den Monat und übergib ihn noch einmal, oder nimm es in den nächsten.`, `The numbers for ${m.late.join(", ")} differ from what was handed over. Open the month and hand it over again, or take it into the next one.`)}</p></section>
     {/if}
 
+    {#if slips.value && (m.sent || slips.value.slips.length)}{@render returned()}{/if}
+
     {#if (gaps.length || m.news.length) && !m.sent}
       <div class="grid2">
         {#if gaps.length}
@@ -129,8 +133,11 @@
         {#if files.value?.lacks.length}<p class="says small gap">{t(`Für die Datei mit den DATEV-Lohnarten fehlt noch: ${files.value.lacks.map((x) => lack[x] ?? x).join(", ")}. Dein Lohnbüro kennt die Nummern.`, `The DATEV file still needs: ${files.value.lacks.map((x) => lack[x] ?? x).join(", ")}. Your payroll office knows the numbers.`)} <a class="lk" href="/settings#payroll">{t("Eintragen", "Enter them")}</a></p>{/if}
       </section>
     </div>
+    {#if slips.value && !m.sent && !slips.value.slips.length}{@render returned()}{/if}
   {/if}
 </div>
+
+{#snippet returned()}<Slips month={key} all={slips.value!} sent={m?.sent} {to} again={slips.again} />{/snippet}
 
 {#if handing && m}
   <Sheet title={t(`${monthName(m.first)} übergeben`, `Hand over ${monthName(m.first)}`)} onclose={() => (handing = false)}>
