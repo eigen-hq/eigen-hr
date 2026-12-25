@@ -23,7 +23,8 @@
 
   let { me, today, made, waits }: { me: Me; today: Data<Today>; /** What the agent laid down for a yes. */ made: Data<P[]>; waits: Today["waits"] } = $props();
   const v = $derived(today.value);
-  let sheet = $state<"sick" | "leave" | "day" | "hurt">();
+  let whole = $state(false);
+  let sheet = $state<"sick" | "end" | "leave" | "day" | "hurt">();
   const doing = new Doing();
 
   let tick = $state(new Date());
@@ -83,8 +84,8 @@
         {/if}
         {#if v.did.length}
           <section class="card">
-            <h2 class="ct"><Icon name="ai" />{t("Schon für dich erledigt", "Already done for you")}</h2>
-            <ul class="did">{#each v.did.slice(0, 5) as x, i (i)}<li><Icon name="check" size={14} /><span>{x.words}</span><small>{day(x.at)}</small></li>{/each}</ul>
+            <h2 class="ct"><Icon name="ai" />{t("Schon für dich erledigt", "Already done for you")}{#if v.did.length > 5 && !whole}<button class="lk end" onclick={() => (whole = true)}>{t(`Alle ${v.did.length}`, `All ${v.did.length}`)}</button>{/if}</h2>
+            <ul class="did">{#each whole ? v.did : v.did.slice(0, 5) as x, i (i)}<li><Icon name="check" size={14} /><span>{x.words}</span><small>{day(x.at)}</small></li>{/each}</ul>
           </section>
         {/if}
       </div>
@@ -101,7 +102,8 @@
                 {#if v.sick.doctorTo}{t(`Krankgeschrieben bis ${longDay(v.sick.doctorTo)}.`, `Signed off until ${longDay(v.sick.doctorTo)}.`)}
                 {:else if v.sick.doctorBy}{t(`Eine Krankschreibung brauchst du erst ab ${longDay(v.sick.doctorBy)}.`, `You need a doctor's note only from ${longDay(v.sick.doctorBy)}.`)}{/if}
               </p>
-              <div class="acts"><button class="b p l" disabled={doing.now} onclick={() => run(() => api.recovered({}), t("Schön, dass du wieder da bist.", "Good to have you back."))}>{t("Ich bin wieder da", "I am back")}</button></div>
+              {#each v.sick.says ?? [] as s (s)}<p class="says small">{s}</p>{/each}
+              <div class="acts"><button class="b p l" disabled={doing.now} onclick={() => run(() => api.recovered({}), t("Schön, dass du wieder da bist.", "Good to have you back."))}>{t("Ich bin wieder da", "I am back")}</button>{#if !v.sick.last}<button class="b l" onclick={() => (sheet = "end")}>{t("Letzten Tag sagen", "Say the last day")}</button>{/if}</div>
             {:else if d.away}
               <p class="t-title">{kind(d.away)}</p>
               <p class="says">{v.next ? t(`Bis ${longDay(v.next.last || v.next.first)}. ${["leave", "special", "comp"].includes(d.away) ? "Genieß es, hier" : "Hier"} läuft alles weiter.`, `Until ${longDay(v.next.last || v.next.first)}. ${["leave", "special", "comp"].includes(d.away) ? "Enjoy it, everything" : "Everything"} goes on here.`) : t("Hier läuft alles weiter.", "Everything goes on here.")}</p>
@@ -164,6 +166,7 @@
               {#each v.coming as p (p.id)}<li><Avatar name={p.name} /><span><b>{p.name}</b><small>{t(`Fängt ${daysTo(p.day!) < 7 && daysTo(p.day!) > 1 ? "am " + dayName(p.day!) : daysTo(p.day!) > 1 ? "am " + longDay(p.day!) : day(p.day!)} an`, `Starts ${daysTo(p.day!) > 1 ? "on " : ""}${day(p.day!)}`)}</small></span></li>{/each}
               {#if v.home?.mates.length}{@const l = v.home.mates.map((p) => (v.home!.mates.length > 1 ? first(p.name) : p.name))}<li><span class="at"><Icon name="home" /></span><span><b>{names(l.length > 4 ? [...l.slice(0, 3), t(`${l.length - 3} weitere`, `${l.length - 3} more`)] : l)}</b><small>{l.length > 1 ? t("Arbeiten heute zu Hause", "Work from home today") : t("Arbeitet heute zu Hause", "Works from home today")}</small></span></li>{/if}
               {#each v.away.slice(0, 6) as p (p.id)}<li><Avatar name={p.name} /><span><b>{p.name}</b><small>{daysTo(p.day!) === 0 ? t("Heute nicht da", "Not here today") : t(`Nicht da bis ${longDay(p.day!)}`, `Away until ${longDay(p.day!)}`)}</small></span></li>{/each}
+              {#if v.away.length > 6}<li><a class="lk" href="/team">{t(`Und noch ${v.away.length - 6} nicht da`, `And ${v.away.length - 6} more away`)}</a></li>{/if}
             </ul>
           </section>
         {/if}
@@ -172,7 +175,7 @@
   {/if}
 </div>
 
-{#if sheet === "sick"}<SickSheet onclose={() => (sheet = undefined)} ondone={today.again} />
+{#if sheet === "sick" || sheet === "end"}<SickSheet open={sheet === "end" ? v?.sick : undefined} onclose={() => (sheet = undefined)} ondone={today.again} />
 {:else if sheet === "hurt"}<AccidentSheet {me} onclose={() => (sheet = undefined)} ondone={today.again} />
 {:else if sheet === "leave"}<LeaveSheet me={me.more.id} onclose={() => (sheet = undefined)} ondone={today.again} />
 {:else if sheet === "day" && d}<DaySheet day={d} onclose={() => (sheet = undefined)} ondone={today.again} />{/if}

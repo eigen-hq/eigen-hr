@@ -284,6 +284,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/askForDaysBack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for days off back
+         * @description Asks somebody whether they give days of an agreed leave back, for who leads them. The leave holds unless they say yes themselves: say so.
+         */
+        post: operations["askForDaysBack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/askForOneOnOne": {
         parameters: {
             query?: never;
@@ -395,7 +415,7 @@ export interface paths {
         put?: never;
         /**
          * Take time off back
-         * @description Takes a request, a leave or a wrong sick note back, all of it or some of its days (first, last). Agreed leave holds for both sides: only the person gives it back.
+         * @description Takes a request, a leave or a wrong sick note back, all of it or some of its days (first, last). Agreed leave holds for both sides: only the person gives it back. Days that are over stay, but for one they worked on (tellDay first): whoever decides on their leave gives that one back.
          */
         post: operations["cancelAbsence"];
         delete?: never;
@@ -755,7 +775,7 @@ export interface paths {
         put?: never;
         /**
          * Decide on time off
-         * @description Says yes or no to a request for time off, for who leads the person. Only when they said which.
+         * @description Says yes or no to a request for time off, for who leads the person. Only when they said which. Before that say the note and what it leaves behind (why in getToday, behind), and that a yes holds: afterwards one can only ask for days back (askForDaysBack).
          */
         post: operations["decideLeave"];
         delete?: never;
@@ -1395,7 +1415,7 @@ export interface paths {
         put?: never;
         /**
          * See child, care and hours
-         * @description What somebody told about a child (when it is due or was born, when the mother does not work around the birth, the last day to ask for parental leave), their parental leave, the first day back, their wishes for other hours and where they stand, and the days at home with a sick child this year. Who leads them reads only what they were told. Without a person: the asker's own.
+         * @description What somebody told about a child (when it is due or was born, when the mother does not work around the birth, the last day to ask for parental leave), their parental leave, the first day back, their wishes for other hours and where they stand, and who pays for days at home with a sick child, with the days used this year (sick). Who leads them reads only what they were told. Without a person: the asker's own.
          */
         post: operations["getFamily"];
         delete?: never;
@@ -2695,7 +2715,7 @@ export interface paths {
         put?: never;
         /**
          * See the team's time accounts
-         * @description The hours accounts of the people the person leads, or of everyone for who looks after people, by name, each with the limit the company set for it. Never rank people by it or compare them.
+         * @description The hours accounts of the people the person leads, or of everyone for who looks after people, by name, each with the limit the company set for it; what they are together and who is over the limit (says), and the asker's own (me). Never rank people by it or compare them.
          */
         post: operations["listHoursAccounts"];
         delete?: never;
@@ -3024,6 +3044,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lookAtChild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Work out the dates around a child
+         * @description What holds for the asker around a child on its way, without telling anybody: the protection before and after the birth, the last day to ask for parental leave, what starts once they tell, and by when that makes sense. Nothing is kept or logged. Use it whenever somebody only wants to know, and say that it stays between you.
+         */
+        post: operations["lookAtChild"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lookAtClosing": {
         parameters: {
             query?: never;
@@ -3095,7 +3135,7 @@ export interface paths {
         put?: never;
         /**
          * Work out other hours
-         * @description Answers what other working hours would mean, fewer or more, for good or for a time, without asking for them: which right it is (says), from when it is certain, until when an answer is due, and pay and leave before and after.
+         * @description Answers what other working hours would mean, fewer or more, for good or for a time, without asking for them: whether it is a right or only a wish (says), a wish that waits already (open: takeWishBack comes first), from when it is certain, until when an answer is due, and pay and leave before and after.
          */
         post: operations["lookAtHours"];
         delete?: never;
@@ -3695,7 +3735,7 @@ export interface paths {
         put?: never;
         /**
          * Put off
-         * @description Lets a suggestion on the start page rest for four weeks: about a time account or a talk (waits of kind hours and talk in getToday).
+         * @description Lets a suggestion on the start page rest for four weeks: about a time account or a talk (waits of kind hours and talk in getToday). For a day worked during leave (worked-) it is the no: the day stays leave.
          */
         post: operations["putOff"];
         delete?: never;
@@ -3875,7 +3915,7 @@ export interface paths {
         put?: never;
         /**
          * Say one is back at work
-         * @description Says that someone who was sick is back.
+         * @description Says that someone who was sick is back, or was back sooner than it says.
          */
         post: operations["recovered"];
         delete?: never;
@@ -4035,7 +4075,7 @@ export interface paths {
         put?: never;
         /**
          * Call in sick
-         * @description Says that someone is sick, or moves the end of it. Answers to when a doctor's note is due, to when the company pays, and which days of leave come back. Never ask or write down what they have. Wish them well.
+         * @description Says that someone is sick, or moves the end of it. Answers when a doctor's note is due, which days of leave come back, and in says until when pay goes on and what is still open, such as shifts to come: say it. Days confirmed as worked are refused (worked): ask whether those hours are wrong, then clear. Never ask or write down what they have. Wish them well.
          */
         post: operations["saySick"];
         delete?: never;
@@ -4155,7 +4195,7 @@ export interface paths {
         put?: never;
         /**
          * Tell of a sick child
-         * @description Somebody stays at home because their child is sick. Enter it at once, wish the child well, do not ask what it has. Answers to when the company pays (paidTo; from then on the health insurer does), and the days used this year. A doctor's note for the child is needed from the first day on for the insurer to pay.
+         * @description Somebody stays at home because their child is sick. Enter it at once, wish the child well, do not ask what it has. Days they are off anyway are left out, and says tells which. Answers to when the company pays (paidTo; from then on the health insurer does), and who pays and the days used this year (year.says). Whether such days are paid is answered by getFamily (sick.says) without entering anything.
          */
         post: operations["sickChild"];
         delete?: never;
@@ -4415,7 +4455,7 @@ export interface paths {
         put?: never;
         /**
          * Tell of a child
-         * @description Somebody says that they are having a child, or that the expected day changed. Only when they told it by themselves; never ask whether someone is pregnant. Be glad with them. It needs the expected day and whether they are having it themselves (role mother) or their partner (parent). Who looks after people learns of it, everyone else does not; ask once whether who leads them may know, and leave leadKnows out if they do not say. Answers with rests (when a mother does not work around the birth) and parentalBy (the last day to ask for parental leave from the first possible day on).
+         * @description Somebody says that they are having a child, or that the expected day changed. Only when they told it by themselves and want it known here; who only asks for dates gets lookAtChild. Never ask whether someone is pregnant. Be glad with them. It needs the expected day and whether they are having it themselves (role mother) or their partner (parent). Who looks after people learns of it, everyone else does not; ask once whether who leads them may know, and leave leadKnows out if they do not say. Answers with rests (when a mother does not work around the birth) and parentalBy (the last day to ask for parental leave from the first possible day on).
          */
         post: operations["tellChild"];
         delete?: never;
@@ -4435,7 +4475,7 @@ export interface paths {
         put?: never;
         /**
          * Enter working time
-         * @description Records a day as the person says it was, and so confirms it. Turn what they say into stretches; ask only if beginning or end is missing and getDays has no proposal.
+         * @description Records a day as the person says it was, and so confirms it. Turn what they say into stretches; ask only if beginning or end is missing and getDays has no proposal. Say what findings say. Work on a day of leave gives that day back, or asks whoever decides (finding on-leave).
          */
         post: operations["tellDay"];
         delete?: never;
@@ -5357,6 +5397,7 @@ export interface operations {
                         waits?: {
                             code: string;
                             left?: number;
+                            lack?: number;
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
@@ -5379,6 +5420,16 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             answerBy?: string;
                             silence?: boolean;
+                        };
+                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                        behind?: string[];
+                        wanted?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last: string;
+                            why: string;
+                            by: string;
                         };
                     };
                 };
@@ -5746,6 +5797,97 @@ export interface operations {
             };
         };
     };
+    askForDaysBack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the time off's id */
+                    id: string;
+                    /** @description the first day needed; left out: all that is still to come */
+                    first?: string;
+                    /** @description the last day needed; left out with first: only that day */
+                    last?: string;
+                    /** @description why they are needed, a sentence the person reads */
+                    why: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        kind: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        first: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        last?: string;
+                        half?: boolean;
+                        state: string;
+                        note?: string;
+                        asked: string;
+                        waits?: {
+                            code: string;
+                            left?: number;
+                            lack?: number;
+                            who?: string[];
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day?: string;
+                            says?: string;
+                        }[];
+                        decided?: string;
+                        decidedBy?: string;
+                        decider?: string;
+                        answer?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        doctorTo?: string;
+                        closing?: string;
+                        part?: string;
+                        occasion?: string;
+                        days: number;
+                        answers?: string;
+                        course?: {
+                            title?: string;
+                            file?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            answerBy?: string;
+                            silence?: boolean;
+                        };
+                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                        behind?: string[];
+                        wanted?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last: string;
+                            why: string;
+                            by: string;
+                        };
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     askForOneOnOne: {
         parameters: {
             query?: never;
@@ -6019,6 +6161,7 @@ export interface operations {
                         waits?: {
                             code: string;
                             left?: number;
+                            lack?: number;
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
@@ -6041,6 +6184,16 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             answerBy?: string;
                             silence?: boolean;
+                        };
+                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                        behind?: string[];
+                        wanted?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last: string;
+                            why: string;
+                            by: string;
                         };
                     };
                 };
@@ -6139,6 +6292,7 @@ export interface operations {
                         waits?: {
                             code: string;
                             left?: number;
+                            lack?: number;
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
@@ -6161,6 +6315,16 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             answerBy?: string;
                             silence?: boolean;
+                        };
+                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                        behind?: string[];
+                        wanted?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last: string;
+                            why: string;
+                            by: string;
                         };
                     };
                 };
@@ -6405,6 +6569,7 @@ export interface operations {
                         waits?: {
                             code: string;
                             left?: number;
+                            lack?: number;
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
@@ -6428,12 +6593,24 @@ export interface operations {
                             answerBy?: string;
                             silence?: boolean;
                         };
+                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                        behind?: string[];
+                        wanted?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last: string;
+                            why: string;
+                            by: string;
+                        };
                         year: {
                             year: number;
                             used: number;
                             one: number;
                             all: number;
                             paid: number;
+                            /** @description who pays for such days, in sentences */
+                            says: string;
                         };
                         /** @description a day, such as 2026-12-24; empty: none */
                         paidTo?: string;
@@ -6460,6 +6637,57 @@ export interface operations {
                             answer?: string;
                             says: string;
                         };
+                        says?: null | string;
+                        more?: {
+                            id: string;
+                            person: string;
+                            kind: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last?: string;
+                            half?: boolean;
+                            state: string;
+                            note?: string;
+                            asked: string;
+                            waits?: {
+                                code: string;
+                                left?: number;
+                                lack?: number;
+                                who?: string[];
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                day?: string;
+                                says?: string;
+                            }[];
+                            decided?: string;
+                            decidedBy?: string;
+                            decider?: string;
+                            answer?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            doctorTo?: string;
+                            closing?: string;
+                            part?: string;
+                            occasion?: string;
+                            days: number;
+                            answers?: string;
+                            course?: {
+                                title?: string;
+                                file?: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                answerBy?: string;
+                                silence?: boolean;
+                            };
+                            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                            behind?: string[];
+                            wanted?: {
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                first: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                last: string;
+                                why: string;
+                                by: string;
+                            };
+                        }[];
                         /** @description a day, such as 2026-12-24; empty: none */
                         holds?: string;
                     };
@@ -7293,6 +7521,7 @@ export interface operations {
                                 break: number;
                                 minutes: number;
                             };
+                            /** @description somebody else entered or changed the day, and the person has not looked at it yet: they are asked, and agreeDays says it is right */
                             look?: boolean;
                             minutes: number;
                             due: number;
@@ -7628,6 +7857,7 @@ export interface operations {
                         waits?: {
                             code: string;
                             left?: number;
+                            lack?: number;
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
@@ -7650,6 +7880,16 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             answerBy?: string;
                             silence?: boolean;
+                        };
+                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                        behind?: string[];
+                        wanted?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last: string;
+                            why: string;
+                            by: string;
                         };
                     };
                 };
@@ -8832,6 +9072,7 @@ export interface operations {
                             waits?: {
                                 code: string;
                                 left?: number;
+                                lack?: number;
                                 who?: string[];
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 day?: string;
@@ -8854,6 +9095,16 @@ export interface operations {
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 answerBy?: string;
                                 silence?: boolean;
+                            };
+                            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                            behind?: string[];
+                            wanted?: {
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                first: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                last: string;
+                                why: string;
+                                by: string;
                             };
                         }[];
                         papers: {
@@ -9974,6 +10225,7 @@ export interface operations {
                                 break: number;
                                 minutes: number;
                             };
+                            /** @description somebody else entered or changed the day, and the person has not looked at it yet: they are asked, and agreeDays says it is right */
                             look?: boolean;
                             minutes: number;
                             due: number;
@@ -10148,6 +10400,8 @@ export interface operations {
                             one: number;
                             all: number;
                             paid: number;
+                            /** @description who pays for such days, in sentences */
+                            says: string;
                         };
                     };
                 };
@@ -10384,7 +10638,7 @@ export interface operations {
                             readAt?: string;
                             fault?: string;
                         }[];
-                        /** @description mails of the last month that were taken for no application */
+                        /** @description mails of the last month that were taken for no application, the newest hundred */
                         left: {
                             id: string;
                             address: string;
@@ -11527,6 +11781,7 @@ export interface operations {
                             waits?: {
                                 code: string;
                                 left?: number;
+                                lack?: number;
                                 who?: string[];
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 day?: string;
@@ -11549,6 +11804,16 @@ export interface operations {
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 answerBy?: string;
                                 silence?: boolean;
+                            };
+                            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                            behind?: string[];
+                            wanted?: {
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                first: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                last: string;
+                                why: string;
+                                by: string;
                             };
                         }[];
                         papers: {
@@ -12529,6 +12794,7 @@ export interface operations {
                                 break: number;
                                 minutes: number;
                             };
+                            /** @description somebody else entered or changed the day, and the person has not looked at it yet: they are asked, and agreeDays says it is right */
                             look?: boolean;
                             minutes: number;
                             due: number;
@@ -12615,6 +12881,7 @@ export interface operations {
                             waits?: {
                                 code: string;
                                 left?: number;
+                                lack?: number;
                                 who?: string[];
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 day?: string;
@@ -12637,6 +12904,16 @@ export interface operations {
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 answerBy?: string;
                                 silence?: boolean;
+                            };
+                            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                            behind?: string[];
+                            wanted?: {
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                first: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                last: string;
+                                why: string;
+                                by: string;
                             };
                             /** @description a day, such as 2026-12-24; empty: none */
                             doctorBy?: string;
@@ -12656,6 +12933,10 @@ export interface operations {
                                 id: string;
                                 asks: string;
                             };
+                            /** @description days they still stand in the plan, as nobody knows until when they are sick */
+                            shifts?: string[];
+                            /** @description until when pay goes on, and what is open. Say it, and ask for the last day where it asks */
+                            says?: string[];
                         };
                         next?: {
                             id: string;
@@ -12672,6 +12953,7 @@ export interface operations {
                             waits?: {
                                 code: string;
                                 left?: number;
+                                lack?: number;
                                 who?: string[];
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 day?: string;
@@ -12694,6 +12976,16 @@ export interface operations {
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 answerBy?: string;
                                 silence?: boolean;
+                            };
+                            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                            behind?: string[];
+                            wanted?: {
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                first: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                last: string;
+                                why: string;
+                                by: string;
                             };
                         };
                         waits: {
@@ -13437,6 +13729,7 @@ export interface operations {
                             waits?: {
                                 code: string;
                                 left?: number;
+                                lack?: number;
                                 who?: string[];
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 day?: string;
@@ -13459,6 +13752,16 @@ export interface operations {
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 answerBy?: string;
                                 silence?: boolean;
+                            };
+                            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                            behind?: string[];
+                            wanted?: {
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                first: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                last: string;
+                                why: string;
+                                by: string;
                             };
                         }[];
                         papers: {
@@ -13695,6 +13998,7 @@ export interface operations {
                             waits?: {
                                 code: string;
                                 left?: number;
+                                lack?: number;
                                 who?: string[];
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 day?: string;
@@ -13717,6 +14021,16 @@ export interface operations {
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 answerBy?: string;
                                 silence?: boolean;
+                            };
+                            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                            behind?: string[];
+                            wanted?: {
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                first: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                last: string;
+                                why: string;
+                                by: string;
                             };
                         }[];
                         papers: {
@@ -15760,6 +16074,8 @@ export interface operations {
                             name: string;
                             share: number;
                         }[];
+                        /** @description holidays are listed to this day only, away to the end of the range */
+                        holidaysTo?: string;
                         home?: {
                             person: string;
                             name: string;
@@ -15959,8 +16275,26 @@ export interface operations {
                             name: string;
                             balance: number;
                             limit: number;
+                            /** @description more hours than the limit the company set */
+                            over?: boolean;
+                            /** @description paid by the hour: nothing gathers on the account */
                             hourly?: boolean;
                         }[];
+                        /** @description the asker's own account, not part of total */
+                        me?: {
+                            person: string;
+                            name: string;
+                            balance: number;
+                            limit: number;
+                            /** @description more hours than the limit the company set */
+                            over?: boolean;
+                            /** @description paid by the hour: nothing gathers on the account */
+                            hourly?: boolean;
+                        };
+                        /** @description minutes of all in people together, more and less against each other */
+                        total: number;
+                        /** @description what they are together, and who is over their limit */
+                        says?: string[];
                     };
                 };
             };
@@ -16845,6 +17179,62 @@ export interface operations {
             };
         };
     };
+    lookAtChild: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the expected birthday */
+                    due: string;
+                    /** @description mother: the asker is expecting the child herself; parent: their partner is */
+                    role: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        role: string;
+                        /** @description when a mother does not work around the birth, with full pay */
+                        rests?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            from: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            to: string;
+                        };
+                        /** @description the first possible day of parental leave */
+                        parentalAt: string;
+                        /** @description the last day to ask for it from then on */
+                        parentalBy: string;
+                        /** @description no notice until then */
+                        safeTo?: string;
+                        /** @description by when it makes sense to tell */
+                        tellBy: string;
+                        says: string[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     lookAtClosing: {
         parameters: {
             query?: never;
@@ -17105,6 +17495,29 @@ export interface operations {
                         leaveWas: number;
                         leave: number;
                         says: string;
+                        open?: {
+                            id: string;
+                            person: string;
+                            kind: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            since: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            until?: string;
+                            week?: number[];
+                            rule: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            holds: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            answerBy: string;
+                            silence?: boolean;
+                            state: string;
+                            note?: string;
+                            asked: string;
+                            decided?: string;
+                            decidedBy?: string;
+                            answer?: string;
+                            says: string;
+                        };
                     };
                 };
             };
@@ -17161,10 +17574,17 @@ export interface operations {
                 content: {
                     "application/json": {
                         days: number;
-                        left: number;
+                        /** @description days of leave left after it; only where it costs leave */
+                        left?: null | number;
+                        /** @description minutes it takes off the hours account, for time in lieu */
+                        costs?: number;
+                        /** @description minutes the hours account holds after it and all other time in lieu to come, below zero: more than is there */
+                        holds?: null | number;
+                        says?: null | string;
                         snags: {
                             code: string;
                             left?: number;
+                            lack?: number;
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
@@ -17176,6 +17596,8 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             to: string;
                         }[];
+                        /** @description what it means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                        behind?: string[];
                         gives?: number;
                         answers?: string;
                         study?: {
@@ -17236,9 +17658,13 @@ export interface operations {
                     "application/json": {
                         /** @description a day, such as 2026-12-24; empty: none */
                         last: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
+                        /** @description only when the company gives notice: the last day to go to court about it */
                         court?: string;
                         leave: number;
+                        /** @description days more that lapse before the last day unless they are taken by lapses; not in leave and never paid out */
+                        going?: number;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        lapses?: string;
                         payOut?: number;
                     };
                 };
@@ -17273,8 +17699,10 @@ export interface operations {
                         /** @description the last day */
                         to: string;
                     }[];
-                    /** @description the birthday of a child the app does not know yet */
+                    /** @description the birthday of a child the app does not know yet; to look at it only, also the expected day */
                     born?: string;
+                    /** @description with an expected day: mother if the asker is expecting the child herself, else parent */
+                    role?: string;
                 };
             };
         };
@@ -20008,6 +20436,7 @@ export interface operations {
                         waits?: {
                             code: string;
                             left?: number;
+                            lack?: number;
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
@@ -20031,6 +20460,16 @@ export interface operations {
                             answerBy?: string;
                             silence?: boolean;
                         };
+                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                        behind?: string[];
+                        wanted?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last: string;
+                            why: string;
+                            by: string;
+                        };
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorBy?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
@@ -20049,6 +20488,10 @@ export interface operations {
                             id: string;
                             asks: string;
                         };
+                        /** @description days they still stand in the plan, as nobody knows until when they are sick */
+                        shifts?: string[];
+                        /** @description until when pay goes on, and what is open. Say it, and ask for the last day where it asks */
+                        says?: string[];
                     };
                 };
             };
@@ -20603,7 +21046,7 @@ export interface operations {
                     person?: string;
                     /** @description the first day, left out: today */
                     first?: string;
-                    /** @description the last day, only if it is known */
+                    /** @description the last day, if it is known or guessed; with doctorTo that day */
                     last?: string;
                     /** @description went home during the day */
                     half?: boolean;
@@ -20611,6 +21054,10 @@ export interface operations {
                     doctorTo?: string;
                     /** @description the id of the accident at work it comes from, only if they said so */
                     accident?: string;
+                    /** @description a day of an earlier sickness, only if they say themselves that it is the same illness again; the six weeks of pay go on counting then. Never ask which illness */
+                    sameAs?: string;
+                    /** @description take out the hours of work that stand on these days, after they said that those are wrong */
+                    clear?: boolean;
                 };
             };
         };
@@ -20636,6 +21083,7 @@ export interface operations {
                         waits?: {
                             code: string;
                             left?: number;
+                            lack?: number;
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
@@ -20659,6 +21107,16 @@ export interface operations {
                             answerBy?: string;
                             silence?: boolean;
                         };
+                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                        behind?: string[];
+                        wanted?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last: string;
+                            why: string;
+                            by: string;
+                        };
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorBy?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
@@ -20677,6 +21135,10 @@ export interface operations {
                             id: string;
                             asks: string;
                         };
+                        /** @description days they still stand in the plan, as nobody knows until when they are sick */
+                        shifts?: string[];
+                        /** @description until when pay goes on, and what is open. Say it, and ask for the last day where it asks */
+                        says?: string[];
                     };
                 };
             };
@@ -20955,6 +21417,7 @@ export interface operations {
                         waits?: {
                             code: string;
                             left?: number;
+                            lack?: number;
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
@@ -20977,6 +21440,16 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             answerBy?: string;
                             silence?: boolean;
+                        };
+                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                        behind?: string[];
+                        wanted?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last: string;
+                            why: string;
+                            by: string;
                         };
                     };
                 };
@@ -21033,6 +21506,7 @@ export interface operations {
                         waits?: {
                             code: string;
                             left?: number;
+                            lack?: number;
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
@@ -21056,12 +21530,24 @@ export interface operations {
                             answerBy?: string;
                             silence?: boolean;
                         };
+                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                        behind?: string[];
+                        wanted?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last: string;
+                            why: string;
+                            by: string;
+                        };
                         year: {
                             year: number;
                             used: number;
                             one: number;
                             all: number;
                             paid: number;
+                            /** @description who pays for such days, in sentences */
+                            says: string;
                         };
                         /** @description a day, such as 2026-12-24; empty: none */
                         paidTo?: string;
@@ -21088,6 +21574,57 @@ export interface operations {
                             answer?: string;
                             says: string;
                         };
+                        says?: null | string;
+                        more?: {
+                            id: string;
+                            person: string;
+                            kind: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last?: string;
+                            half?: boolean;
+                            state: string;
+                            note?: string;
+                            asked: string;
+                            waits?: {
+                                code: string;
+                                left?: number;
+                                lack?: number;
+                                who?: string[];
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                day?: string;
+                                says?: string;
+                            }[];
+                            decided?: string;
+                            decidedBy?: string;
+                            decider?: string;
+                            answer?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            doctorTo?: string;
+                            closing?: string;
+                            part?: string;
+                            occasion?: string;
+                            days: number;
+                            answers?: string;
+                            course?: {
+                                title?: string;
+                                file?: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                answerBy?: string;
+                                silence?: boolean;
+                            };
+                            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                            behind?: string[];
+                            wanted?: {
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                first: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                last: string;
+                                why: string;
+                                by: string;
+                            };
+                        }[];
                         /** @description a day, such as 2026-12-24; empty: none */
                         holds?: string;
                     };
@@ -21200,6 +21737,7 @@ export interface operations {
                             break: number;
                             minutes: number;
                         };
+                        /** @description somebody else entered or changed the day, and the person has not looked at it yet: they are asked, and agreeDays says it is right */
                         look?: boolean;
                         minutes: number;
                         due: number;
@@ -21352,6 +21890,7 @@ export interface operations {
                             break: number;
                             minutes: number;
                         };
+                        /** @description somebody else entered or changed the day, and the person has not looked at it yet: they are asked, and agreeDays says it is right */
                         look?: boolean;
                         minutes: number;
                         due: number;
@@ -21705,8 +22244,10 @@ export interface operations {
                         /** @description the last day */
                         to: string;
                     }[];
-                    /** @description the birthday of a child the app does not know yet */
+                    /** @description the birthday of a child the app does not know yet; to look at it only, also the expected day */
                     born?: string;
+                    /** @description with an expected day: mother if the asker is expecting the child herself, else parent */
+                    role?: string;
                 };
             };
         };
@@ -22145,6 +22686,7 @@ export interface operations {
                             break: number;
                             minutes: number;
                         };
+                        /** @description somebody else entered or changed the day, and the person has not looked at it yet: they are asked, and agreeDays says it is right */
                         look?: boolean;
                         minutes: number;
                         due: number;

@@ -185,26 +185,40 @@ func (d *Do) sheet(p Person, span civil.Span, events map[civil.Date][]dayplan.Ev
 				x.Shift = &law.Stretch{From: on.shift.From, To: on.shift.To}
 			}
 		}
-		full := x.Due
+		w := law.Worked{Day: day, Work: x.Work, Breaks: x.Break}
+		x.Minutes = w.Minutes()
+		full, later := x.Due, false
 		for _, a := range away {
 			if !a.span(today).Has(day) || day.After(today) && a.Last.IsZero() {
 				continue
 			}
-			x.Away, x.HalfAway = a.Kind, a.Half
-			if a.Kind != "comp" {
+			x.Away, x.HalfAway, later = a.Kind, a.Half, a.First.Before(day)
+			switch {
+			case a.Kind == "comp":
 				// Nothing is expected while someone is away; time in lieu is
 				// the exception: there the account pays.
-				if a.Half {
-					x.Due -= full / 2
-				} else {
-					x.Due = 0
-				}
+			case a.Half && a.Kind != "sick":
+				x.Due -= full / 2
+			case x.Minutes > 0 && !lost(a.Kind):
+				// Who went home ill, or came for some hours all the same, has
+				// worked what they worked: neither more than due nor less.
+				x.Due = min(full, x.Minutes)
+			case a.Half:
+				x.Due -= full / 2
+			default:
+				x.Due = 0
 			}
 		}
-		w := law.Worked{Day: day, Work: x.Work, Breaks: x.Break}
-		x.Minutes = w.Minutes()
 		if x.Findings = findings(law.CheckDay(w, before, c.state, c.job.MinorOn(day))); x.Running {
 			x.Findings = []Finding{}
+		}
+		switch whole := full > 0 && x.Minutes >= full; {
+		case x.Confirmed == "" || full == 0 || x.Minutes == 0:
+		case lost(x.Away) && (!x.HalfAway || whole), whole && (x.Away == "child" || x.Away == "care"):
+			x.Findings = append(x.Findings, Finding{Finding: law.Finding{Code: onLeave, Day: day}})
+		case x.Away == "sick" && (whole || later):
+			// Some hours on the first day are of who went home then.
+			x.Findings = append(x.Findings, Finding{Finding: law.Finding{Code: onSick, Day: day}})
 		}
 		if x.Lines == nil {
 			x.Lines = []Booking{}
@@ -216,10 +230,10 @@ func (d *Do) sheet(p Person, span civil.Span, events map[civil.Date][]dayplan.Ev
 		switch {
 		case x.Running && !d.forgot(x):
 			x.State = "running"
-		case x.Confirmed != "":
-			x.State = "done"
 		case x.Away != "" && len(x.Work) == 0 && (x.Due == 0 || !x.HalfAway):
 			x.State = "away"
+		case x.Confirmed != "":
+			x.State = "done"
 		case x.Due == 0 && len(x.Work) == 0:
 			x.State = "free"
 		case day.After(today):
@@ -252,6 +266,16 @@ func (d *Do) sheet(p Person, span civil.Span, events map[civil.Date][]dayplan.Ev
 			continue
 		}
 		x.Sent = slices.Contains(sent, day.MonthStart())
+		for i := range x.Findings {
+			switch x.Findings[i].Code {
+			case onLeave:
+				if x.Findings[i].Says, err = d.onLeaveWords(p, x.Away, day); err != nil {
+					return out, err
+				}
+			case onSick:
+				x.Findings[i].Says = d.onSickWords(p)
+			}
+		}
 		if x.State == "open" && len(x.Work) == 0 {
 			due, on := x.Due, plan[day].shift
 			if on != nil {
@@ -278,8 +302,16 @@ func (d *Do) ConfirmDays(person string, span civil.Span, events map[civil.Date][
 	if today := d.today(); span.To.IsZero() || !span.To.Before(today) {
 		span.To = today.Add(-1) // today is not over
 	}
-	if span.From.IsZero() {
-		span.From = span.To.Add(-60)
+	if span.From.IsZero() { // from the first one open, at most a year ago
+		s, err := d.Days(person, civil.Span{From: span.To.Add(-365), To: span.To}, nil)
+		if err != nil {
+			return s, err
+		}
+		if span.From = span.To; s.Open > 0 {
+			if i := slices.IndexFunc(s.Days, func(x Day) bool { return x.Proposed != nil }); i >= 0 {
+				span.From = s.Days[i].Day
+			}
+		}
 	}
 	if span.To.Before(span.From) {
 		return d.Days(person, civil.Span{From: span.To, To: span.To}, nil)
@@ -371,7 +403,11 @@ func (d *Do) TellDay(t Tell) (Day, error) {
 		p.ID, t.Day, asJSON(t.Work), w.Breaks, t.Note, d.stamp(), by, was, d.stamp()); err != nil {
 		return Day{}, err
 	}
-	return d.day(p.ID, t.Day)
+	x, err := d.day(p.ID, t.Day)
+	if err != nil {
+		return x, err
+	}
+	return d.freed(p, x)
 }
 
 func (d *Do) day(person string, day civil.Date) (Day, error) {

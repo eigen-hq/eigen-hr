@@ -9,14 +9,14 @@ import (
 
 func TestSick(t *testing.T) {
 	j := job("2026-01-01", "", 30, 5)
-	s := SickFrom(j, "BE", civil.Span{From: civil.Must("2026-11-02"), To: civil.Must("2026-11-04")}, 4, nil)
+	s := SickFrom(j, "BE", civil.Span{From: civil.Must("2026-11-02"), To: civil.Must("2026-11-04")}, 4, nil, nil)
 	if !s.Doctor.IsZero() || s.PaidTo != civil.Must("2026-12-13") {
 		t.Errorf("three days: doctor %v, paid to %v", s.Doctor, s.PaidTo)
 	}
 	// The fourth day, or the next one work goes on (section 5 (1) EntgFG).
 	for first, want := range map[string]string{"2026-11-02": "2026-11-05", "2026-11-05": "2026-11-09", "2026-12-22": "2026-12-28"} {
 		from := civil.Must(first)
-		if s = SickFrom(j, "BE", civil.Span{From: from, To: from.Add(6)}, 4, nil); s.Doctor != civil.Must(want) || s.Before != 0 {
+		if s = SickFrom(j, "BE", civil.Span{From: from, To: from.Add(6)}, 4, nil, nil); s.Doctor != civil.Must(want) || s.Before != 0 {
 			t.Errorf("sick from %s: doctor due %v, want %s", first, s.Doctor, want)
 		}
 	}
@@ -35,7 +35,7 @@ func TestSick(t *testing.T) {
 		if last < "2026" {
 			b.From = civil.Must("2025-10-20")
 		}
-		if s = SickFrom(j, "BE", civil.Span{From: civil.Must("2026-11-02"), To: civil.Must("2026-11-06")}, 4, []civil.Span{b}); s.Before != want.before || s.AskInsurer() != want.ask {
+		if s = SickFrom(j, "BE", civil.Span{From: civil.Must("2026-11-02"), To: civil.Must("2026-11-06")}, 4, []civil.Span{b}, nil); s.Before != want.before || s.AskInsurer() != want.ask {
 			t.Errorf("sick before to %s: %d days, ask %v", last, s.Before, s.AskInsurer())
 		}
 	}
@@ -47,9 +47,30 @@ func TestSick(t *testing.T) {
 			t.Errorf("sick to %s and from %s: one case should be %v", c.last, c.next, c.want)
 		}
 	}
-	s = SickFrom(j, "BE", civil.Span{From: civil.Must("2026-01-12"), To: civil.Must("2026-02-10")}, 1, nil)
+	s = SickFrom(j, "BE", civil.Span{From: civil.Must("2026-01-12"), To: civil.Must("2026-02-10")}, 1, nil, nil)
 	if s.PaidFrom != civil.Must("2026-01-29") || s.Doctor != civil.Must("2026-01-12") {
 		t.Errorf("in the first four weeks: paid from %v", s.PaidFrom)
+	}
+	// The same illness goes on with its six weeks, until half a year without it
+	// has passed or a year since it first began (section 3 (1) EntgFG).
+	at := func(from, to string) civil.Span { return civil.Span{From: civil.Must(from), To: civil.Must(to)} }
+	for i, c := range []struct {
+		same []civil.Span
+		used int
+		to   string
+	}{
+		{[]civil.Span{at("2026-09-01", "2026-09-10")}, 10, "2026-12-03"},
+		{[]civil.Span{at("2026-02-01", "2026-05-01")}, 0, "2026-12-13"},                                  // half a year without it
+		{[]civil.Span{at("2026-02-01", "2026-05-02")}, 42, "2026-11-01"},                                 // a day too few: nothing is left
+		{[]civil.Span{at("2025-11-02", "2025-11-20"), at("2026-05-01", "2026-05-20")}, 0, "2026-12-13"},  // a year since it began
+		{[]civil.Span{at("2025-11-03", "2025-11-12"), at("2026-05-01", "2026-05-20")}, 30, "2026-11-13"}, // not quite a year
+		{[]civil.Span{at("2025-02-01", "2025-03-14"), at("2026-10-01", "2026-10-05")}, 5, "2026-12-08"},  // the first one is long over
+	} {
+		old := j
+		old.Start = civil.Must("2020-01-01")
+		if s = SickFrom(old, "BE", at("2026-11-02", "2026-11-06"), 4, nil, c.same); s.Used != c.used || s.PaidTo != civil.Must(c.to) {
+			t.Errorf("same illness %d: %d days used, paid to %v, want %d and %s", i, s.Used, s.PaidTo, c.used, c.to)
+		}
 	}
 	days, since := Return(civil.Must("2026-12-24"), []civil.Span{
 		{From: civil.Must("2025-12-01"), To: civil.Must("2025-12-26")}, // 25 and 26 December count

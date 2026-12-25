@@ -218,7 +218,9 @@ func (d *Do) report(a Accident, out *AccidentPaper) error {
 				return err
 			}
 			to := long(st.PaidTo)
-			pay = Text{"ja, längstens bis zum " + to.DE, "yes, until " + to.EN + " at the latest"}
+			if pay = (Text{"ja, längstens bis zum " + to.DE, "yes, until " + to.EN + " at the latest"}); st.PaidTo.IsZero() {
+				pay = Text{"nein", "no"}
+			}
 		}
 	}
 	back := Text{"noch nicht", "not yet"}

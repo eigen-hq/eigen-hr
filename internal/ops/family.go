@@ -17,10 +17,17 @@ import (
 // someone who needs it, and other hours.
 func (h *HR) family() {
 	add(h, op.Op{Name: "getFamily", Kind: op.Read, Rare: true, Title: t("Kind, Pflege und Stunden ansehen", "See child, care and hours"),
-		About: "What somebody told about a child (when it is due or was born, when the mother does not work around the birth, the last day to ask for parental leave), their parental leave, the first day back, their wishes for other hours and where they stand, and the days at home with a sick child this year. Who leads them reads only what they were told. Without a person: the asker's own."},
+		About: "What somebody told about a child (when it is due or was born, when the mother does not work around the birth, the last day to ask for parental leave), their parental leave, the first day back, their wishes for other hours and where they stand, and who pays for days at home with a sick child, with the days used this year (sick). Who leads them reads only what they were told. Without a person: the asker's own."},
 		func(d *hr.Do, in byPerson) (hr.Family, error) { return d.Family(in.Person) })
+	type expecting struct {
+		Due  civil.Date `json:"due" jsonschema:"the expected birthday"`
+		Role string     `json:"role" jsonschema:"mother: the asker is expecting the child herself; parent: their partner is"`
+	}
+	add(h, op.Op{Name: "lookAtChild", Kind: op.Read, Rare: true, Title: t("Termine rund um ein Kind ausrechnen", "Work out the dates around a child"),
+		About: "What holds for the asker around a child on its way, without telling anybody: the protection before and after the birth, the last day to ask for parental leave, what starts once they tell, and by when that makes sense. Nothing is kept or logged. Use it whenever somebody only wants to know, and say that it stays between you."},
+		func(d *hr.Do, in expecting) (hr.ChildLook, error) { return d.LookAtChild(in.Due, in.Role) })
 	add(h, op.Op{Name: "tellChild", Kind: op.Write, Rare: true, Title: t("Von einem Kind erzählt", "Told of a child"), Does: t("Von einem Kind erzählen", "Tell of a child"),
-		About: "Somebody says that they are having a child, or that the expected day changed. Only when they told it by themselves; never ask whether someone is pregnant. Be glad with them. It needs the expected day and whether they are having it themselves (role mother) or their partner (parent). Who looks after people learns of it, everyone else does not; ask once whether who leads them may know, and leave leadKnows out if they do not say. Answers with rests (when a mother does not work around the birth) and parentalBy (the last day to ask for parental leave from the first possible day on)."},
+		About: "Somebody says that they are having a child, or that the expected day changed. Only when they told it by themselves and want it known here; who only asks for dates gets lookAtChild. Never ask whether someone is pregnant. Be glad with them. It needs the expected day and whether they are having it themselves (role mother) or their partner (parent). Who looks after people learns of it, everyone else does not; ask once whether who leads them may know, and leave leadKnows out if they do not say. Answers with rests (when a mother does not work around the birth) and parentalBy (the last day to ask for parental leave from the first possible day on)."},
 		func(d *hr.Do, in hr.TellChild) (hr.Told, error) {
 			quietly(d, in.Person)
 			x, err := d.TellChild(in)
@@ -97,14 +104,19 @@ func (h *HR) family() {
 			return w, h.tellWish(d, w)
 		})
 	add(h, op.Op{Name: "sickChild", Kind: op.Write, Title: t("Kind krank gemeldet", "Told of a sick child"), Does: t("Kind krank melden", "Tell of a sick child"),
-		About: "Somebody stays at home because their child is sick. Enter it at once, wish the child well, do not ask what it has. Answers to when the company pays (paidTo; from then on the health insurer does), and the days used this year. A doctor's note for the child is needed from the first day on for the insurer to pay."},
+		About: "Somebody stays at home because their child is sick. Enter it at once, wish the child well, do not ask what it has. Days they are off anyway are left out, and says tells which. Answers to when the company pays (paidTo; from then on the health insurer does), and who pays and the days used this year (year.says). Whether such days are paid is answered by getFamily (sick.says) without entering anything."},
 		func(d *hr.Do, in hr.SickChild) (hr.AtHome, error) {
 			quietly(d, in.Person)
 			a, err := d.SickChild(in)
 			if err != nil {
 				return a, err
 			}
-			return a, h.tellAway(d, a.Absence)
+			for _, x := range append([]hr.Absence{a.Absence}, a.More...) {
+				if err := h.tellAway(d, x); err != nil {
+					return a, err
+				}
+			}
+			return a, nil
 		})
 	add(h, op.Op{Name: "careForRelative", Kind: op.Write, Rare: true, Title: t("Zeit für die Pflege genommen", "Took time for care"), Does: t("Zeit für die Pflege nehmen", "Take time for care"),
 		About: "Somebody needs time for a close relative who needs care or is dying. Up to ten working days at once, without a yes; a longer time is a right in larger companies and a wish in small ones (wish: it waits for an answer). Do not ask what happened. The care insurer of the relative pays an allowance for the ten days when they apply for it."},
@@ -125,7 +137,7 @@ func (h *HR) family() {
 			return a, h.tellAway(d, a.Absence)
 		})
 	add(h, op.Op{Name: "lookAtHours", Kind: op.Read, Rare: true, Title: t("Andere Stunden ausrechnen", "Work out other hours"),
-		About: "Answers what other working hours would mean, fewer or more, for good or for a time, without asking for them: which right it is (says), from when it is certain, until when an answer is due, and pay and leave before and after."},
+		About: "Answers what other working hours would mean, fewer or more, for good or for a time, without asking for them: whether it is a right or only a wish (says), a wish that waits already (open: takeWishBack comes first), from when it is certain, until when an answer is due, and pay and leave before and after."},
 		func(d *hr.Do, in hr.Hours) (hr.HoursLook, error) { return d.LookAtHours(in) })
 	add(h, op.Op{Name: "askHours", Kind: op.Write, Rare: true, Title: t("Andere Stunden gewünscht", "Asked for other hours"), Does: t("Andere Stunden wünschen", "Ask for other hours"),
 		About: "Asks for other working hours, such as 30 hours from March on with Fridays off (then give week), also part-time during parental leave. The app finds the right behind it and lays it before who decides, with the last day for an answer. Say what says in lookAtHours answered."},

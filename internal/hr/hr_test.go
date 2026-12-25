@@ -175,6 +175,15 @@ func TestCarriedLeave(t *testing.T) {
 	if y.Carried != 36 || y.Lapses != day("2028-03-31") || y.Left != 66 {
 		t.Errorf("in February: %+v", y)
 	}
+	// Leaving in summer: the days that lapse in March are not paid out in July,
+	// but leaving on the very day they would, they are.
+	x := must(o.as("tom").LookAtLeaving(Leaving{Person: o.id["tom"], By: law.Person, Last: day("2028-07-31")}))(t)
+	if x.Leave != 26 || x.Going != 36 || x.Lapses != day("2028-03-31") || !x.Court.IsZero() {
+		t.Errorf("what lapses before the last day: %+v", x)
+	}
+	if x = must(o.as("tom").LookAtLeaving(Leaving{Person: o.id["tom"], Last: day("2028-03-31")}))(t); x.Leave != 44 || x.Going != 0 {
+		t.Errorf("nothing lapses on the last day: %+v", x)
+	}
 	o.at = time.Date(2028, 4, 1, 9, 0, 0, 0, time.UTC)
 	if y = must(o.as("rita").LeaveOf(o.id["tom"], 2028))(t); y.Lapsed != 36 || y.Left != 30 {
 		t.Errorf("in April: %+v", y)

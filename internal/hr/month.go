@@ -316,11 +316,11 @@ func (d *Do) monthOf(p Person, in civil.Span) (row payroll.Row, open, asked int,
 		case "leave":
 			row.Leave += add("leave", cut)
 		case "sick":
-			ill, err := d.illBefore(p.ID, a)
+			ill, same, err := d.illBefore(p, a)
 			if err != nil {
 				return row, open, asked, err
 			}
-			r := law.SickFrom(c.job, c.state, a.span(d.today()), s.DoctorOn, ill)
+			r := law.SickFrom(c.job, c.state, a.span(d.today()), s.DoctorOn, ill, same)
 			row.SickNo += add("sick-unpaid", civil.Span{From: cut.From, To: r.PaidFrom.Add(-1)})
 			if n := add("sick", civil.Span{From: r.PaidFrom, To: r.PaidTo}); n > 0 {
 				row.Sick += n

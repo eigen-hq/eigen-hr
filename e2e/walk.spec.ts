@@ -55,6 +55,12 @@ test("ill in two presses on a phone, and back again", async ({ as }) => {
   await p.goto("/");
   await p.getByRole("button", { name: "Ich bin krank" }).click();
   await p.getByRole("dialog").getByRole("button", { name: "Krank melden" }).click();
+  // He is reported already. As he has shifts to come, one more question that may wait.
+  const ends = p.getByRole("dialog", { name: "Bis wann, ungefähr?" });
+  await expect(ends.getByText("Du stehst noch")).toBeVisible();
+  await ends.getByRole("radio", { name: "Drei Tage" }).click();
+  await ends.getByRole("button", { name: "Eintragen" }).click();
+  await expect(p.getByText("jemand kann einspringen", { exact: false })).toBeVisible();
   await expect(p.getByRole("heading", { name: /Gute Besserung/ })).toBeVisible();
   await p.getByRole("button", { name: "Ich bin wieder da" }).click();
   await expect(p.getByText("Schön, dass du wieder da bist.")).toBeVisible();

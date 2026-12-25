@@ -871,6 +871,15 @@ func TestAnswersSpeakForThemselves(t *testing.T) {
 	var away struct {
 		Away, Home []struct{ Person, Name string }
 	}
+	// A long range is answered whole: nothing at its end is missing without a word.
+	far := day.AddMonths(26)
+	s.as("rita.sommer", "askLeave", m{"person": s.id("Tom Brandt"), "kind": "unpaid", "first": far.Add(1), "last": far.Add(14)}, nil)
+	if _, b := s.as("rita.sommer", "listAway", m{"from": day.AddMonths(-24), "to": far.Add(3)}, nil); !strings.Contains(b, `"first":"`+far.Add(1).String()) || !strings.Contains(b, `"holidaysTo"`) {
+		t.Errorf("two years on: %.600s", b)
+	}
+	if got, b := s.as("rita.sommer", "listAway", m{"from": far, "to": day}, nil); got != 400 {
+		t.Errorf("the wrong way round: %d %s", got, b)
+	}
 	s.as("tom.brandt", "listAway", m{"from": day.Add(-30), "to": day.Add(60)}, &away)
 	if len(away.Away) == 0 || len(away.Home) == 0 {
 		t.Fatalf("%+v", away)

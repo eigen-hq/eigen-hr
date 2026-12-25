@@ -24,7 +24,7 @@
   const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", payslip: "card", payslips: "card", confirmation: "files", question: "chat", doctor: "files", term: "calendar", letter: "mail", mail: "mail", reference: "write", setup: "set", family: "home", away: "calendar", wish: "clock", hours: "clock", changed: "write", pin: "key", shift: "user", plan: "calendar", proof: "shield", read: "bk", thing: "key", line: "info", meet: "calendar", course: "bk", talk: "chat" };
   const shown = $derived(all ? waits : waits.slice(0, 6));
 
-  const did: Record<string, (out: any) => string> = {
+  const did: Record<string, (out: any, of: Record<string, unknown>) => string> = {
     decideLeave: () => t("Gesagt. Die Antwort ist unterwegs.", "Said. The answer is on its way."),
     confirmDays: () => t("Danke, die Tage zählen.", "Thank you, the days count."),
     raiseToMinimumWage: () => t("Angehoben. In der Akte steht, ab wann.", "Raised. The file says from when."),
@@ -36,6 +36,7 @@
     passShift: () => t("Alles klar, danke für die Antwort.", "All right, thank you for answering."),
     keepStandIn: (out) => out.says,
     tickStep: () => t("Abgehakt.", "Ticked off."),
+    saySick: (_, of) => (of.person ? t("Eingetragen. Die Schichten bis dahin sind frei.", "Entered. The shifts until then are open.") : t("Eingetragen. Gute Besserung.", "Entered. Get well soon.")),
     recovered: () => t("Schön, dass du wieder da bist.", "Good to have you back."),
     tellPayroll: () => t("Die Mail ans Lohnbüro ist unterwegs.", "The mail to the payroll office is on its way."),
     sendPaper: () => t("Ist noch einmal unterwegs.", "On its way once more."),
@@ -48,7 +49,8 @@
     keepExtra: () => t("Geht mit dem Lohn raus und ist vom Konto weg.", "Goes out with the pay and is off the account."),
     tellDay: () => t("Danke, der Tag zählt.", "Thank you, the day counts."),
     agreeDays: () => t("Gut, der Tag bleibt so.", "Good, the day stays like that."),
-    putOff: () => t("Ich frage in vier Wochen wieder.", "I ask again in four weeks."),
+    cancelAbsence: () => t("Gut, das ist zurückgegeben.", "Good, that is given back."),
+    putOff: (_, of) => /^(worked|back)-/.test(String(of.wait)) ? t("Gut, dabei bleibt es.", "Good, it stays that way.") : t("Ich frage in vier Wochen wieder.", "I ask again in four weeks."),
     handOutPayslips: () => t("Verteilt. Jeder findet die eigene in der eigenen Akte.", "Handed out. Everyone finds their own in their own file."),
     askPayrollOffice: () => t("Die Frage ist unterwegs.", "The question is on its way."),
     handOutConfirmation: () => t("Bestätigt und ausgehändigt.", "Confirmed and handed out."),
@@ -91,7 +93,7 @@
       picked = undefined;
       if (/^draft|^offerReturnTalk/.test(a.op)) return go("/papers/" + out.id);
       if (!out) return again(); // it waits on this device for a connection, and that was said
-      const says = did[a.op]?.(out) ?? t("Erledigt.", "Done."), back = backs[a.op];
+      const says = did[a.op]?.(out, input) ?? t("Erledigt.", "Done."), back = backs[a.op];
       if (back) told(says, () => back(out));
       else tell(says, { undo: true });
       // Other terms need a paper that both agree to.
@@ -124,9 +126,11 @@
         {#if asks?.op === "answerQuestion"}
           <Answer {...asks.in as { id: string }} name={w.name ?? ""} words={asked(w)} onclose={() => (asks = undefined)} ondone={again} />
         {:else if asks}
-          <form class="acts" class:low={asks.asks === "day"} onsubmit={(e) => (e.preventDefault(), press(asks!, w, word))}>
+          <form class="acts" class:low={asks.asks === "day" || asks.asks === "last"} onsubmit={(e) => (e.preventDefault(), press(asks!, w, word))}>
             {#if asks.asks === "doctorTo"}
               <label class="field"><span>{t("Krankgeschrieben bis", "Signed off until")}</span><input type="date" bind:value={word} required /></label>
+            {:else if asks.asks === "last"}
+              <label class="field"><span>{t("Letzter kranker Tag", "Last day sick")}</span><input type="date" bind:value={word} min={iso(new Date())} required /></label>
             {:else if asks.asks === "day"}
               <label class="field"><span>{t("Welcher Tag?", "Which day?")}</span><input type="date" bind:value={word} min={iso(new Date())} required /></label>
             {:else}

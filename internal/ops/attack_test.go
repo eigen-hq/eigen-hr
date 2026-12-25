@@ -274,7 +274,7 @@ func fullHouse(t *testing.T) *full {
 		"getPerson": {"person": ben}, "changePerson": {"id": ben, "phone": "1"}, "payTo": {"person": ben, "iban": "GB82WEST12345698765432"}, "hirePerson": {"name": "X", "start": "2026-04-01"}, "keepAside": {"person": z.id["ada"], "aside": true}, "setTerms": {"person": ben, "pay": 1, "since": "2026-05-01"},
 		"lookAtLeaving": {"person": ben, "by": "person"}, "endJob": {"person": ben, "last": "2026-12-31"}, "tickStep": {"id": step}, "addStep": {"person": ben, "title": "x"},
 		"offerReturnTalk": {"person": ben}, "keepRules": {"away": 40}, "nameHR": {"people": []string{z.id["hanna"], z.id["eve"]}}, "namePayroll": {"mail": "x@evil.test"}, "keepFreeDay": {"day": "2026-12-24", "name": "Eve", "share": 1},
-		"lookAtLeave": {"person": ben, "kind": "leave", "first": "2026-07-01"}, "askLeave": {"person": ben, "kind": "leave", "first": "2026-07-01"}, "decideLeave": {"id": asked.ID, "yes": true}, "cancelAbsence": {"id": leave.ID},
+		"lookAtLeave": {"person": ben, "kind": "leave", "first": "2026-07-01"}, "askLeave": {"person": ben, "kind": "leave", "first": "2026-07-01"}, "decideLeave": {"id": asked.ID, "yes": true}, "askForDaysBack": {"id": leave.ID, "why": "x"}, "cancelAbsence": {"id": leave.ID},
 		"saySick": {"person": ben, "first": "2026-03-11", "last": "2026-03-13"}, "recovered": {"person": ben, "last": "2026-03-11"}, "listAway": {"from": "2026-03-01", "to": "2026-06-30"}, "getLeave": {"person": ben},
 		"getDays": {"person": ben, "from": "2026-03-09", "to": "2026-03-11"}, "tellDay": {"person": ben, "day": "2026-03-09", "work": []m{{"from": 480, "to": 500}}}, "confirmDays": {"person": ben, "from": "2026-03-09", "to": "2026-03-10"},
 		"listProjectTime": {"project": pr.ID}, "keepProject": {"source": "erp", "externalId": "77", "name": "Mine", "managers": []string{"eve"}}, "markTimeBilled": {"ids": []string{booking}, "invoice": m{"number": "R1"}},
@@ -287,7 +287,7 @@ func fullHouse(t *testing.T) *full {
 		"keepBalances": {"people": []m{{"person": ben, "left": 3}}}, "openAccount": {"person": ben, "username": "benny"}, "closeAccount": {"person": ben}, "getAct": {"act": z.last("setTerms")}, "undo": {"act": z.last("addStep")}, "getProposal": {"id": card},
 		"acceptProposal": {"id": card}, "declineProposal": {"id": card}, "postponeProposal": {"id": card, "until": "2026-04-01T00:00:00Z"}, "getTalk": {"talk": 1}, "say": {"text": "hello"},
 		"getStandIn": {"person": ben}, "keepStandIn": {"person": ben, "standIn": z.id["eve"]}, "keepSevereDisability": {"person": ben, "since": "2020-01-01"}, "lookAtTerms": {"person": ben, "pay": 1, "since": "2026-05-01"},
-		"getFamily": {"person": ben}, "tellChild": {"person": ben, "role": "mother", "due": "2026-10-01"}, "childBorn": {"person": ben, "born": "2026-03-01"}, "childLost": {"person": ben}, "draftFamilyLetter": {"person": ben, "which": "authority"}, "tellPayrollOfChild": {"person": ben},
+		"getFamily": {"person": ben}, "lookAtChild": {"due": "2026-10-01", "role": "mother"}, "tellChild": {"person": ben, "role": "mother", "due": "2026-10-01"}, "childBorn": {"person": ben, "born": "2026-03-01"}, "childLost": {"person": ben}, "draftFamilyLetter": {"person": ben, "which": "authority"}, "tellPayrollOfChild": {"person": ben},
 		"lookAtParentalLeave": {"person": ben, "sections": []m{{"from": "2026-10-01", "to": "2026-11-30"}}}, "takeParentalLeave": {"person": ben, "sections": []m{{"from": "2026-10-01", "to": "2026-11-30"}}}, "moveReturn": {"person": ben, "back": "2026-11-01"},
 		"sickChild": {"person": ben, "first": "2026-03-12"}, "careForRelative": {"person": ben, "first": "2026-03-12"}, "lookAtHours": {"person": ben, "since": "2026-09-01", "hours": 20}, "askHours": {"person": ben, "since": "2026-09-01", "hours": 20}, "decideWish": {"id": wish, "yes": true}, "takeWishBack": {"id": wish},
 		"lookAtClosing": {"first": "2026-08-03", "last": "2026-08-04"}, "keepClosing": {"first": "2026-08-03", "last": "2026-08-04"}, "cancelClosing": {"id": closing}, "answerClosing": {"id": leave.ID, "yes": true},
@@ -361,9 +361,9 @@ func (z *house) card() int64 {
 
 // may says who gets through with which operation, at things that are Ben's, Carla's or the company's. Everybody has the first line.
 var may = map[string]string{
-	"all": "getMyCalendar keepCalendar getMe getReading getRules getToday agreeDays listAway listClocks listClosings listHoursAccounts listJobs listLog listPeople listProjects listProposals listStaff listTalks listHouseRules listQuestions readAccident confirmThings exportMe listPeriods getCalendarAddress renewCalendarAddress dropCalendarAddress listWaiting listRoutines addRoutine askHR askForOneOnOne putOff say stopTalk startWork stopWork",
+	"all": "lookAtChild getMyCalendar keepCalendar getMe getReading getRules getToday agreeDays listAway listClocks listClosings listHoursAccounts listJobs listLog listPeople listProjects listProposals listStaff listTalks listHouseRules listQuestions readAccident confirmThings exportMe listPeriods getCalendarAddress renewCalendarAddress dropCalendarAddress listWaiting listRoutines addRoutine askHR askForOneOnOne putOff say stopTalk startWork stopWork",
 	"ada": "keepRules nameHR namePayroll openAccount",
-	"lea": "listAccidents getAccident noteAccident learnFromAccident proposeOneOnOne getOneOnOnes getOneOnOne moveOneOnOne dropOneOnOne keepThoughts sortAgreements keepAgreements confirmAgreements tickAgreement getProofs getPersonProofs remindAbout getBriefing draftBriefing giveBriefing endBriefing holdBriefing answerBriefing suggestThings handOutThings takeThingsBack getPlan getShifts getNeed keepNeed moveShift addShift dropShift rewritePlan publishPlan findCover askForCover takeShift passShift decideShift keepTimes getHomeDays workFromHome getHoursAccount openClock newClockLink newClockCode closeClock getFamily decideWish sickChild getStandIn getPerson getDays getLeave lookAtLeave lookAtLeaving addStep askLeave confirmDays decideLeave recovered saySick tellDay",
+	"lea": "listAccidents getAccident noteAccident learnFromAccident proposeOneOnOne getOneOnOnes getOneOnOne moveOneOnOne dropOneOnOne keepThoughts sortAgreements keepAgreements confirmAgreements tickAgreement getProofs getPersonProofs remindAbout getBriefing draftBriefing giveBriefing endBriefing holdBriefing answerBriefing askForDaysBack suggestThings handOutThings takeThingsBack getPlan getShifts getNeed keepNeed moveShift addShift dropShift rewritePlan publishPlan findCover askForCover takeShift passShift decideShift keepTimes getHomeDays workFromHome getHoursAccount openClock newClockLink newClockCode closeClock getFamily decideWish sickChild getStandIn getPerson getDays getLeave lookAtLeave lookAtLeaving addStep askLeave confirmDays decideLeave recovered saySick tellDay",
 	"ben": "listAccidents getAccident noteAccident linkAccident getOneOnOnes getOneOnOne moveOneOnOne dropOneOnOne keepThoughts sortAgreements keepAgreements confirmAgreements tickAgreement showCourse getPersonProofs keepProof dropProof getBriefing confirmBriefing askAboutBriefing listPayslips getPayslip lookAtConfirmation askForConfirmation getConfirmation listConfirmations closeConfirmation readAnswer exportPerson listLooks getPlan getShifts offerShift takeShift passShift keepTimes getHomeDays workFromHome getHoursAccount newClockCode getFamily lookAtHours askHours lookAtParentalLeave takeParentalLeave moveReturn sickChild careForRelative childBorn childLost takeWishBack tellChild getStandIn keepStandIn keepSevereDisability payTo getPerson getDays getLeave getPaper lookAtLeave lookAtLeaving agreePaper askLeave cancelAbsence changePerson confirmDays recovered saySick tellDay",
 	"eve": "",
 	"jo":  "exportPerson getJobText getApplicant listApplicants addApplicant changeApplicant closeJob openJob keepJob moveApplicant noteApplicant readApplicant forgetPerson lookAtForgetting mailApplicant findInterviewTimes offerInterview remindInterview cancelInterview getInterviewLink",
@@ -823,9 +823,21 @@ func TestAgreedLeaveHoldsAgainstUndo(t *testing.T) {
 	if n, _ := z.lea.Call("cancelAbsence", m{"id": a.ID}); n == 200 {
 		t.Fatal("control: a lead cancels agreed leave")
 	}
-	n, _ := z.lea.Call("undo", m{"act": yes})
+	n, said := z.lea.Call("undo", m{"act": yes})
 	if s := z.str(`SELECT state FROM absences WHERE id=?`, a.ID); s != "yes" {
 		t.Errorf("Ben was told yes; Lea's undo answered %d and his leave is %q again, without a word to him (%d mails)", n, s, len(z.mails("")))
+	}
+	if strings.Contains(string(said), "cancelAbsence") || !strings.Contains(string(said), "you can ask for them") {
+		t.Errorf("her undo sends her to what she may not do: %s", said)
+	}
+	// What she can do is ask, and he may say no.
+	z.lea.Must("askForDaysBack", m{"id": a.ID, "first": "2026-05-04", "why": "Two are ill."}, nil)
+	if l := z.mails("AND key LIKE '%back-%'"); len(l) != 1 || !strings.Contains(l[0], "sag einfach Nein") {
+		t.Errorf("Ben is asked: %v", l)
+	}
+	z.ben.Must("putOff", m{"wait": "back-" + a.ID}, nil)
+	if s := z.str(`SELECT state || wanted FROM absences WHERE id=?`, a.ID); s != "yes" {
+		t.Errorf("after his no: %q", s)
 	}
 }
 

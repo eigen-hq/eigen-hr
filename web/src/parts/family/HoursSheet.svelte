@@ -43,6 +43,7 @@
   });
   const save = () =>
     doing.do(async () => {
+      if (seen?.open) await api.takeWishBack({ id: seen.open.id });
       const w = await api.askHours({ ...ask, note: note.trim() || undefined });
       tell(t(`Gefragt. Eine Antwort kommt bis zum ${longDay(w.answerBy)}.`, `Asked. An answer comes by ${longDay(w.answerBy)}.`), { undo: true });
       ondone();
@@ -84,7 +85,7 @@
     </div>
   </div>
   {#snippet foot()}
-    <button class="b p l" disabled={!seen || doing.now} onclick={save}>{t("Fragen", "Ask")}</button>
+    <button class="b p l" disabled={!seen || doing.now} onclick={save}>{seen?.open ? t("Zurücknehmen und neu fragen", "Take it back and ask anew") : t("Fragen", "Ask")}</button>
     <button class="b q l" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>
   {/snippet}
 </Sheet>

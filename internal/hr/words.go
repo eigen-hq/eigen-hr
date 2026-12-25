@@ -13,6 +13,14 @@ func itoa(n int) string { return strconv.Itoa(n) }
 // clock writes a length of time: 7:30 h.
 func clock(min int) string { return fmt.Sprintf("%d:%02d h", min/60, min%60) }
 
+// balance is what is on an account, with its sign.
+func balance(min int) string {
+	if min < 0 {
+		return "-" + clock(-min)
+	}
+	return "+" + clock(min)
+}
+
 // hhmm writes a time of day.
 func hhmm(min int) string { return fmt.Sprintf("%d:%02d", min/60%24, min%60) }
 

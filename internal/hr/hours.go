@@ -193,18 +193,8 @@ func (d *Do) advise(p Person, a *HoursAccount) error {
 	if a.Limit == 0 || p.Stage(today) != "here" {
 		return nil
 	}
-	off, err := list(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND kind = 'comp' AND state IN ('yes', 'asked') AND last > ?`, p.ID, today)
-	if err != nil {
+	if a.Planned, err = d.inLieuAhead(p, c, ""); err != nil {
 		return err
-	}
-	for _, x := range off {
-		for day := range (civil.Span{From: civil.Max(x.First, today.Add(1)), To: x.Last}).Each {
-			n := c.due(day)
-			if x.Half {
-				n /= 2
-			}
-			a.Planned += n
-		}
 	}
 	over := a.Balance - a.Planned
 	why, old := Text{}, 0
@@ -246,6 +236,58 @@ func (d *Do) advise(p Person, a *HoursAccount) error {
 			Why: Text{"Gab es an manchen Tagen nichts zu tun, sind das keine Minusstunden. Dann stellt die Personalstelle das Konto richtig.", "If there was nothing to do on some days, those are no missing hours. Who looks after people then puts the account right."}}
 	}
 	return nil
+}
+
+// inLieuAhead are the minutes that days off in lieu from tomorrow on will take,
+// but for one request.
+func (d *Do) inLieuAhead(p Person, c calendar, but string) (n int, err error) {
+	l, err := list(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND kind = 'comp' AND state IN ('yes', 'asked') AND last > ? AND id <> ?`, p.ID, d.today(), but)
+	for _, a := range l {
+		n += c.costs(a, d.today().Add(1))
+	}
+	return n, err
+}
+
+// inLieu are the minutes there are to take as time off: what the account holds
+// less what is planned already.
+func (d *Do) inLieu(p Person, c calendar, but string) (*int, error) {
+	today := d.today()
+	s, err := d.sheet(p, civil.Span{From: today, To: today}, nil)
+	if err != nil {
+		return nil, err
+	}
+	n, err := d.inLieuAhead(p, c, but)
+	n = s.Balance - n
+	return &n, err
+}
+
+// tooFew says that time in lieu costs more than there is, once the days off
+// planned already are taken off.
+func tooFew(costs, have, ahead int) Text {
+	out := Text{"Das kostet " + clock(costs) + " vom Zeitkonto,", "It takes " + clock(costs) + " off the time account,"}
+	switch {
+	case have > 0:
+		out = also(out, Text{"da sind aber nur " + clock(have) + ".", "which holds only " + clock(have) + "."})
+	case have == 0:
+		out = also(out, Text{"da ist aber nichts mehr drauf.", "which holds nothing any more."})
+	default:
+		out = also(out, Text{"da fehlen aber schon " + clock(-have) + ".", "which is " + clock(-have) + " short already."})
+	}
+	if ahead > 0 {
+		out = also(out, Text{"Die freien Tage, die schon geplant sind, habe ich abgezogen.", "The days off planned already are taken off."})
+	}
+	return out
+}
+
+// costs is what time in lieu takes off the account from a day on.
+func (c calendar) costs(a Absence, from civil.Date) (n int) {
+	for day := range (civil.Span{From: civil.Max(a.First, from), To: a.Last}).Each {
+		n += c.due(day)
+	}
+	if a.Half {
+		n /= 2
+	}
+	return n
 }
 
 func also(a, b Text) Text {
@@ -346,13 +388,21 @@ type TeamHours struct {
 	Name    string `json:"name"`
 	Balance int    `json:"balance"`
 	Limit   int    `json:"limit"`
-	Hourly  bool   `json:"hourly,omitempty"`
+	Over    bool   `json:"over,omitempty" jsonschema:"more hours than the limit the company set"`
+	Hourly  bool   `json:"hourly,omitempty" jsonschema:"paid by the hour: nothing gathers on the account"`
 }
 
-// TeamHours are the hours accounts of who the asker leads or looks after, by name:
-// each against its own limit, never against another.
-func (d *Do) TeamHours() ([]TeamHours, error) {
-	out := []TeamHours{}
+// TeamAccounts are the hours accounts of who the asker leads or looks after,
+// by name: each against its own limit, never against another.
+type TeamAccounts struct {
+	People []TeamHours `json:"people"`
+	Me     *TeamHours  `json:"me,omitempty" jsonschema:"the asker's own account, not part of total"`
+	Total  int         `json:"total" jsonschema:"minutes of all in people together, more and less against each other"`
+	Says   []Text      `json:"says,omitempty" jsonschema:"what they are together, and who is over their limit"`
+}
+
+func (d *Do) TeamHours() (TeamAccounts, error) {
+	out := TeamAccounts{People: []TeamHours{}}
 	l, err := d.led()
 	if err != nil || len(l) == 0 {
 		return out, err
@@ -361,17 +411,69 @@ func (d *Do) TeamHours() ([]TeamHours, error) {
 	if err != nil {
 		return out, err
 	}
-	today := d.today()
-	for _, p := range l {
+	today, more, less, over := d.today(), 0, 0, []TeamHours{}
+	account := func(p Person) (TeamHours, error) {
 		c, err := d.calendar(p)
 		if err != nil {
-			return out, err
+			return TeamHours{}, err
 		}
 		x, err := d.sheet(p, civil.Span{From: today, To: today}, nil)
+		t := TeamHours{Person: p.ID, Name: p.Name, Balance: x.Balance, Limit: s.limit(c.weekly(today)), Hourly: c.hourly(today)}
+		t.Over = !t.Hourly && t.Limit > 0 && t.Balance > t.Limit
+		return t, err
+	}
+	for _, p := range l {
+		t, err := account(p)
 		if err != nil {
 			return out, err
 		}
-		out = append(out, TeamHours{p.ID, p.Name, x.Balance, s.limit(c.weekly(today)), c.hourly(today)})
+		if out.People = append(out.People, t); t.Hourly {
+			continue
+		}
+		if out.Total += t.Balance; t.Balance > 0 {
+			more += t.Balance
+		} else {
+			less -= t.Balance
+		}
+		if t.Over {
+			over = append(over, t)
+		}
+	}
+	say := func(de, en string) { out.Says = append(out.Says, Text{de, en}) }
+	switch {
+	case more > 0 && less > 0:
+		say("Zusammen sind es "+balance(out.Total)+": "+clock(more)+" im Plus und "+clock(less)+" im Minus.", "Together it is "+balance(out.Total)+": "+clock(more)+" over and "+clock(less)+" short.")
+	default:
+		say("Zusammen sind es "+balance(out.Total)+".", "Together it is "+balance(out.Total)+".")
+	}
+	if len(over) == 0 && s.Hours > 0 {
+		say("Über der Grenze, die ihr gesetzt habt, ist niemand.", "Nobody is over the limit you set.")
+	}
+	for i, t := range over {
+		if i == 0 {
+			say("Über der Grenze, die ihr gesetzt habt:", "Over the limit you set:")
+		}
+		x := &out.Says[len(out.Says)-1]
+		sep := map[bool]string{true: ",", false: ""}[i > 0]
+		x.DE += fmt.Sprintf("%s %s mit %s statt höchstens %s", sep, first(t.Name), clock(t.Balance), clock(t.Limit))
+		x.EN += fmt.Sprintf("%s %s with %s instead of %s at most", sep, first(t.Name), clock(t.Balance), clock(t.Limit))
+		if i == len(over)-1 {
+			x.DE, x.EN = x.DE+".", x.EN+"."
+		}
+	}
+	me, err := d.person(d.By.ID)
+	if err != nil || me.Stage(today) != "here" {
+		return out, nil // an admin from outside has none
+	}
+	mine, err := account(me)
+	if err != nil || mine.Hourly {
+		return out, err
+	}
+	out.Me = &mine
+	if mine.Over {
+		say("Du selbst bist mit "+clock(mine.Balance)+" über deiner Grenze von "+clock(mine.Limit)+".", "You are over your own limit of "+clock(mine.Limit)+", with "+clock(mine.Balance)+".")
+	} else {
+		say("Bei dir selbst sind es "+balance(mine.Balance)+".", "Your own account is at "+balance(mine.Balance)+".")
 	}
 	return out, nil
 }
@@ -479,8 +581,8 @@ type Was struct {
 // Changed says that a day came from someone else.
 type Changed struct {
 	ByName string `json:"byName,omitempty"`
-	Was    *Was   `json:"was,omitempty"`  // how the person had it
-	Look   bool   `json:"look,omitempty"` // the person has not seen it yet
+	Was    *Was   `json:"was,omitempty"` // how the person had it
+	Look   bool   `json:"look,omitempty" jsonschema:"somebody else entered or changed the day, and the person has not looked at it yet: they are asked, and agreeDays says it is right"`
 	seen   string
 }
 

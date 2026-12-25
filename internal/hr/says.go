@@ -23,6 +23,8 @@ func (s Snag) words() Text {
 		return Text{fmt.Sprintf("So viele Tage sind %d nicht mehr übrig, nur noch %s.", year, left.DE), fmt.Sprintf("There are not that many days left in %d, only %s.", year, left.EN)}
 	case s.Code == "few-days":
 		return Text{fmt.Sprintf("Für %d ist kein Urlaub mehr übrig.", year), fmt.Sprintf("There is no leave left for %d.", year)}
+	case s.Code == "few-hours":
+		return Text{"Dafür fehlen " + clock(s.Lack) + " auf dem Zeitkonto.", "The time account is " + clock(s.Lack) + " short for that."}
 	case s.Code == "unsure":
 		return Text{fmt.Sprintf("Wie viel Urlaub %d noch übrig ist, hat noch niemand eingetragen.", year), fmt.Sprintf("Nobody has entered yet how much leave is left in %d.", year)}
 	case s.Code == "team" && len(s.Who) == 1:
@@ -58,14 +60,26 @@ func findings(l []law.Finding) []Finding {
 func finding(f law.Finding) Text {
 	is, must, until := clock(f.Is), clock(f.Must), long(f.Until)
 	switch f.Code {
-	case law.TooLong:
-		return Text{is + " sind mehr als erlaubt. Nach " + must + " ist Schluss.", is + " is more than allowed. The limit is " + must + "."}
+	case law.TooLong: // ten hours are the most, whatever comes after (section 3 ArbZG, section 8 JArbSchG)
+		most := Text{"nach zehn Stunden ist Schluss", "the limit is ten hours"}
+		if f.Must < 600 {
+			most = Text{"unter 18 ist nach " + must + " Schluss", "under 18 the limit is " + must}
+		}
+		return Text{is + " an einem Tag sind mehr als erlaubt, " + most.DE + ". Die Stunden zählen trotzdem und bleiben so stehen. Zum Ausgleich passt bald ein früherer Feierabend, und beim nächsten Mal muss vorher jemand übernehmen.",
+			is + " in one day is more than allowed, " + most.EN + ". The hours count all the same and stay as they are. An earlier end on one of the next days makes up for it, and next time somebody has to take over before."}
 	case law.BreakMissing:
-		return Text{fmt.Sprintf("Pause: %d Minuten. Bei dieser Länge müssen es %d sein.", f.Is, f.Must), fmt.Sprintf("Break: %d minutes. A day this long needs %d.", f.Is, f.Must)}
+		return Text{fmt.Sprintf("Pause: %d Minuten. Bei dieser Länge müssen es %d sein. War es mehr, gehört das in den Tag.", f.Is, f.Must), fmt.Sprintf("Break: %d minutes. A day this long needs %d. If it was more, it belongs into the day.", f.Is, f.Must)}
 	case law.NoBreakLong:
-		return Text{"Mehr als sechs Stunden am Stück ohne Pause.", "More than six hours in one go without a break."}
+		if f.Must < 360 {
+			return Text{"Mehr als viereinhalb Stunden am Stück ohne Pause. Unter 18 gehört spätestens dann eine hin.", "More than four and a half hours in one go without a break. Under 18 there has to be one by then."}
+		}
+		return Text{"Mehr als sechs Stunden am Stück ohne Pause. Spätestens dann gehört eine hin.", "More than six hours in one go without a break. There has to be one by then."}
 	case law.RestShort:
-		return Text{"Nur " + is + " Ruhe seit dem letzten Feierabend. Elf Stunden müssen es sein.", "Only " + is + " of rest since the last day's end. It has to be eleven hours."}
+		rest := Text{"Elf", "eleven"}
+		if f.Must > 660 {
+			rest = Text{"Zwölf", "twelve"}
+		}
+		return Text{"Nur " + is + " Ruhe seit dem letzten Feierabend. " + rest.DE + " Stunden müssen es sein. Geht es länger, fängt der nächste Tag später an.", "Only " + is + " of rest since the last day's end. It has to be " + rest.EN + " hours. If it gets late, the next day begins later."}
 	case law.Sunday:
 		return Text{"Sonntagsarbeit. Dafür gehört ein freier Tag dazu, bis " + until.DE + ".", "Sunday work. A day off belongs to it, by " + until.EN + "."}
 	case law.Holiday:
@@ -77,7 +91,7 @@ func finding(f law.Finding) Text {
 	case law.SixDays:
 		return Text{"Der sechste Arbeitstag in dieser Woche. Unter 18 sind fünf erlaubt.", "The sixth working day this week. Under 18 five are allowed."}
 	case law.AverageLong:
-		return Text{"Im Schnitt der letzten 24 Wochen " + is + " am Tag. Erlaubt sind acht Stunden.", is + " a day on average over the last 24 weeks. Eight hours are allowed."}
+		return Text{"Im Schnitt der letzten 24 Wochen " + is + " am Tag. Erlaubt sind acht Stunden, also gehören jetzt kürzere oder freie Tage dazu.", is + " a day on average over the last 24 weeks. Eight hours are allowed, so shorter days or days off have to follow now."}
 	}
 	return Text{"Zwei Zeiten überschneiden sich.", "Two times overlap."}
 }

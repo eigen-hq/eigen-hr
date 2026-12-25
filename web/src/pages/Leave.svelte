@@ -27,6 +27,7 @@
   // A no stays in sight, with its reason, until the person has asked for something else.
   const open = (a: Absence) => a.state === "no" && a.first > today && !all.some((b) => b.asked > a.decided!);
   const next = $derived(all.filter((a) => ((a.state === "yes" || a.state === "asked") && (a.last || today) >= today) || open(a)).sort((a, b) => a.first.localeCompare(b.first)));
+  let whole = $state(false);
   const past = $derived(all.filter((a) => !next.includes(a) && a.state !== "gone" && a.first.slice(0, 4) === String(year)));
   let sheet = $state<"leave" | "sick" | "severe">(), back = $state.raw<{ a: Absence; holidays: FreeDay[] }>(), from = $state(""), to = $state("");
   // A reminder leads right to the sheet it is about.
@@ -84,7 +85,8 @@
               {#if a.closing && a.state === "asked"}<p class="says small">{t("Dein Urlaub reicht dafür nicht. Unbezahlt ist es nur mit deinem Ja, sonst wird die Zeit bezahlt.", "Your leave does not cover this. It is only unpaid with your yes, otherwise the time is paid.")}</p>
               {:else if a.closing}<p class="says small">{t("Da habt ihr zu.", "You are closed then.")}</p>
               {:else if a.state === "asked"}<p class="says small">{a.answers ? t(`Wartet auf ${a.answers}.`, `Waiting for ${a.answers}.`) : t("Wartet auf eine Antwort.", "Waiting for an answer.")} {a.course ? (a.course.file ? by(a) : t("Die Anerkennung fehlt noch.", "The recognition is still missing.")) : (a.waits ?? []).map((s) => s.says).join(" ")}</p>
-              {:else if a.state === "no"}<p class="says small">{t("Das geht leider nicht.", "Sadly this does not work.")} {a.answer ?? ""}</p>{/if}
+              {:else if a.state === "no"}<p class="says small">{t("Das geht leider nicht.", "Sadly this does not work.")} {a.answer ?? ""}</p>
+              {:else if a.wanted}<p class="says small">{t(`Gefragt ist, ob du ${span(a.wanted.first, a.wanted.last)} doch arbeiten kannst.`, `You are asked whether you can work ${span(a.wanted.first, a.wanted.last)} after all.`)} <a class="lk" href="/?wait=back-{a.id}">{t("Antworten", "Answer")}</a></p>{/if}
             </div>
             {#if a.state === "asked" && a.course && !a.course.file}<button class="b" onclick={() => (paper = a.id)}>{t("Foto zeigen", "Show a photo")}</button>
             {:else if a.state === "no"}<button class="b" onclick={() => ((from = to = ""), (sheet = "leave"))}>{t("Andere Tage", "Other days")}</button>
@@ -96,8 +98,8 @@
         {:else}<p class="mute">{t("Noch nichts geplant. Pausen tun gut, such dir etwas aus.", "Nothing planned yet. Breaks do you good, pick something.")}</p>{/each}
       </section>
       <section class="card">
-        <h2 class="ct"><Icon name="past" />{t(`Bisher ${year}`, `So far in ${year}`)}</h2>
-        {#each past.slice(0, 8) as a (a.id)}
+        <h2 class="ct"><Icon name="past" />{t(`Bisher ${year}`, `So far in ${year}`)}{#if past.length > 8 && !whole}<button class="lk end" onclick={() => (whole = true)}>{t(`Alle ${past.length}`, `All ${past.length}`)}</button>{/if}</h2>
+        {#each whole ? past : past.slice(0, 8) as a (a.id)}
           <div class="a"><div><b>{off(a)}</b> <span class="t2">{span(a.first, a.last)}{howLong(a) && `, ${howLong(a)}`}</span>{#if a.state === "no"}<p class="says small">{t("Abgesagt.", "Turned down.")} {a.answer ?? ""}</p>{/if}</div></div>
         {:else}<p class="mute">{t("Nichts bisher.", "Nothing so far.")}</p>{/each}
       </section>

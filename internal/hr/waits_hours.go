@@ -230,13 +230,75 @@ func forgotWait(s Sheet) *Wait {
 	return nil
 }
 
-// PutOff lets something on the start page rest for four weeks.
+// waitClocks tells whoever answers for somebody that their clock has been
+// running since a day before: the person may be off, and a day nobody ends
+// counts for nothing.
+func (d *Do) waitClocks() ([]Wait, error) {
+	l, err := list(d, scanDay, `SELECT `+dayCols+` FROM days WHERE running = 1 AND day < ? AND day >= ? AND person <> ? ORDER BY day`, d.today(), d.today().Add(-60), d.By.ID)
+	if err != nil {
+		return nil, err
+	}
+	out := []Wait{}
+	for _, x := range l {
+		if !d.forgot(x) {
+			continue
+		}
+		p, err := d.person(x.Person)
+		if err != nil {
+			return out, err
+		}
+		who, err := d.answers(p)
+		if err != nil {
+			return out, err
+		}
+		if who != d.By.ID && (who != "" || !d.By.HR) {
+			continue
+		}
+		if x, err = d.day(p.ID, x.Day); err != nil {
+			return out, err
+		}
+		if x.Proposed == nil {
+			continue
+		}
+		n, on, work := first(p.Name), Text{daysDE[x.Day.Weekday()] + ", " + short(x.Day).DE, x.Day.Weekday().String() + ", " + short(x.Day).EN}, x.Proposed.Work
+		from, end := hhmm(work[len(work)-1].From), hhmm(work[len(work)-1].To)
+		why := Text{"Die Uhr läuft seit " + from + " Uhr weiter. Sonst geht " + n + " gegen " + end + " Uhr.", "The clock has been running since " + from + ". " + n + " usually goes around " + end + "."}
+		if !x.Proposed.Usual {
+			why = Text{"Die Uhr läuft seit " + from + " Uhr weiter. Nach dem Vertrag wäre um " + end + " Uhr Schluss gewesen.", "The clock has been running since " + from + ". By the contract the day would have ended at " + end + "."}
+		}
+		page := "/time?person=" + p.ID + "&day=" + x.Day.String()
+		out = append(out, Wait{ID: "clock-" + p.ID + "-" + x.Day.String(), Kind: "days", Person: p.ID, Name: p.Name, Page: page,
+			Title: Text{n + " hat sich am " + on.DE + " nicht abgemeldet", n + " did not clock out on " + on.EN},
+			Why:   Text{why.DE + " Weißt du, wann es war, trag es ein. " + n + " ist auch gefragt und sieht, was du einträgst.", why.EN + " If you know when it was, enter it. " + n + " is asked too and sees what you enter."},
+			Do:    &Act{Op: "tellDay", Label: Text{"Ja, bis " + end + " Uhr", "Yes, until " + end}, In: map[string]any{"person": p.ID, "day": x.Day, "work": work, "break": x.Proposed.Break}},
+			Other: []Act{{Label: Text{"Andere Zeit", "Another time"}, Page: page}}})
+	}
+	return out, nil
+}
+
+// PutOff lets something on the start page rest for four weeks. A day worked
+// during leave is answered with it, it stays leave, and so is the question for
+// days of a leave: the person keeps them.
 func (d *Do) PutOff(wait string) error {
 	if d.By.ID == "" {
 		return errNotYours
 	}
-	if at, _, _ := strings.Cut(wait, "-"); !slices.Contains([]string{"hours", "talk", "point"}, at) {
+	at, id, _ := strings.Cut(wait, "-")
+	if at == "back" {
+		return d.keepsDays(id)
+	}
+	until := d.today().Add(28)
+	if at == "worked" {
+		l, err := d.waitWorked()
+		if err != nil {
+			return err
+		}
+		if !slices.ContainsFunc(l, func(w Wait) bool { return w.ID == wait }) {
+			return errNotYours
+		}
+		until = d.today().AddMonths(12 * 3) // as long as days are kept
+	} else if !slices.Contains([]string{"hours", "talk", "point"}, at) {
 		return bad("no-later", Text{"Das kann nicht warten.", "This cannot wait."}, Text{"Verschieben lassen sich nur Vorschläge zum Zeitkonto und rund um ein Gespräch.", "Only suggestions about a time account and around a talk can be put off."}, Text{"Schau es dir jetzt an.", "Have a look at it now."})
 	}
-	return d.exec(`INSERT INTO later (person, wait, until) VALUES (?, ?, ?) ON CONFLICT (person, wait) DO UPDATE SET until = excluded.until`, d.By.ID, wait, d.today().Add(28))
+	return d.exec(`INSERT INTO later (person, wait, until) VALUES (?, ?, ?) ON CONFLICT (person, wait) DO UPDATE SET until = excluded.until`, d.By.ID, wait, until)
 }

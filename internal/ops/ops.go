@@ -605,8 +605,8 @@ func (h *HR) away() {
 		Yes    bool   `json:"yes"`
 		Answer string `json:"answer,omitempty" jsonschema:"a word to the person; needed with a no, best with another suggestion"`
 	}
-	add(h, op.Op{Name: "decideLeave", Kind: op.Write, Decides: true, Title: t("Über freie Tage entschieden", "Decided on time off"), Does: t("Über freie Tage entscheiden", "Decide on time off"), Counter: "cancelAbsence",
-		About: "Says yes or no to a request for time off, for who leads the person. Only when they said which."},
+	add(h, op.Op{Name: "decideLeave", Kind: op.Write, Decides: true, Title: t("Über freie Tage entschieden", "Decided on time off"), Does: t("Über freie Tage entscheiden", "Decide on time off"), Lasting: t("Die Antwort ist schon raus, und eine Zusage gilt. Brauchst du die Tage doch, kannst du darum bitten.", "The answer is out already, and a yes holds. If you need the days after all, you can ask for them.").Both(),
+		About: "Says yes or no to a request for time off, for who leads the person. Only when they said which. Before that say the note and what it leaves behind (why in getToday, behind), and that a yes holds: afterwards one can only ask for days back (askForDaysBack)."},
 		func(d *hr.Do, in decide) (hr.Absence, error) {
 			if err := h.byPerson(d); err != nil {
 				return hr.Absence{}, err
@@ -617,20 +617,30 @@ func (h *HR) away() {
 			}
 			h.about(d, a.Person)
 			at, name := hr.Stretch(a.First, a.Last), d.Name(a.Person)
-			if err := agreed(d, in.Yes, t(name+" hat "+at.DE+" frei: zusagen", "Say yes: "+name+" is off "+at.EN), t(name+" möchte "+at.DE+" frei haben: absagen", "Say no: "+name+" would like to be off "+at.EN), in.Answer); err != nil {
+			if err := agreed(d, in.Yes, t(name+" hat "+at.DE+" frei: fest zusagen", "Say yes for good: "+name+" is off "+at.EN), t(name+" möchte "+at.DE+" frei haben: absagen", "Say no: "+name+" would like to be off "+at.EN), in.Answer); err != nil {
 				return a, err
 			}
 			return a, h.tellDecision(d, a)
 		})
 	add(h, op.Op{Name: "cancelAbsence", Kind: op.Write, Title: t("Freie Tage zurückgegeben", "Took time off back"), Does: t("Freie Tage zurückgeben", "Take time off back"),
-		About: "Takes a request, a leave or a wrong sick note back, all of it or some of its days (first, last). Agreed leave holds for both sides: only the person gives it back."},
+		About: "Takes a request, a leave or a wrong sick note back, all of it or some of its days (first, last). Agreed leave holds for both sides: only the person gives it back. Days that are over stay, but for one they worked on (tellDay first): whoever decides on their leave gives that one back."},
 		func(d *hr.Do, in hr.Back) (hr.Absence, error) {
 			a, err := d.CancelAbsence(in)
 			h.about(d, a.Person)
 			return a, err
 		})
+	add(h, op.Op{Name: "askForDaysBack", Kind: op.Reach, Rare: true, Title: t("Um freie Tage gebeten", "Asked for days off back"), Does: t("Um freie Tage bitten", "Ask for days off back"), Lasting: t("Die Frage ist schon raus.", "The question is out already.").Both(),
+		About: "Asks somebody whether they give days of an agreed leave back, for who leads them. The leave holds unless they say yes themselves: say so."},
+		func(d *hr.Do, in hr.AskBack) (hr.Absence, error) {
+			a, l, err := d.AskForDaysBack(in)
+			if err != nil {
+				return a, err
+			}
+			h.about(d, a.Person)
+			return a, h.letter(d, "back-"+a.ID+"-"+a.Wanted.First.String(), d.Lang(), l)
+		})
 	add(h, op.Op{Name: "saySick", Kind: op.Write, Later: true, Title: t("Krankgemeldet", "Called in sick"), Does: t("Krankmelden", "Call in sick"),
-		About: "Says that someone is sick, or moves the end of it. Answers to when a doctor's note is due, to when the company pays, and which days of leave come back. Never ask or write down what they have. Wish them well."},
+		About: "Says that someone is sick, or moves the end of it. Answers when a doctor's note is due, which days of leave come back, and in says until when pay goes on and what is still open, such as shifts to come: say it. Days confirmed as worked are refused (worked): ask whether those hours are wrong, then clear. Never ask or write down what they have. Wish them well."},
 		func(d *hr.Do, in hr.Sick) (hr.SickState, error) {
 			h.about(d, in.Person)
 			s, err := d.SaySick(in)
@@ -644,7 +654,7 @@ func (h *HR) away() {
 		Last   civil.Date `json:"last,omitzero" jsonschema:"the last day of being sick, left out: yesterday"`
 	}
 	add(h, op.Op{Name: "recovered", Kind: op.Write, Later: true, Title: t("Wieder da", "Back at work"), Does: t("Sich gesund melden", "Say one is back at work"),
-		About: "Says that someone who was sick is back."},
+		About: "Says that someone who was sick is back, or was back sooner than it says."},
 		func(d *hr.Do, in back) (hr.SickState, error) {
 			h.about(d, in.Person)
 			return d.Recovered(in.Person, in.Last)
@@ -654,15 +664,17 @@ func (h *HR) away() {
 		To   civil.Date `json:"to"`
 	}
 	type bars struct {
-		Away     []hr.Bar      `json:"away"`
-		Holidays []holiday     `json:"holidays"`
-		Home     []hr.HomeWork `json:"home,omitempty"`
+		Away     []hr.Bar  `json:"away"`
+		Holidays []holiday `json:"holidays"`
+		// HolidaysTo stands there when the range goes on beyond it.
+		HolidaysTo civil.Date    `json:"holidaysTo,omitzero" jsonschema:"holidays are listed to this day only, away to the end of the range"`
+		Home       []hr.HomeWork `json:"home,omitempty"`
 	}
 	add(h, op.Op{Name: "listAway", Kind: op.Read, Title: t("Kalender ansehen", "See the calendar"),
 		About: "Who is away between two days, and the public holidays. Why someone is away only shows to them, who leads them and who looks after people: say \"away\" to everyone else. home is who works from home on which days, up to ten weeks ahead: they work, they are not away."},
 		func(d *hr.Do, in span) (out bars, err error) {
-			if in.To.Sub(in.From) > 400 {
-				in.To = in.From.Add(400)
+			if in.To.Before(in.From) {
+				return out, fault.New(400, "days", "Der letzte Tag liegt vor dem ersten. | So ist niemand zu finden. | Tausche die beiden Tage.", "The last day lies before the first. | Nobody is found that way. | Swap the two days.")
 			}
 			if out.Away, err = d.Calendar(civil.Span{From: in.From, To: in.To}); err != nil {
 				return out, err
@@ -671,7 +683,11 @@ func (h *HR) away() {
 			if err != nil {
 				return out, err
 			}
-			for day := range (civil.Span{From: in.From, To: in.To}).Each {
+			all := civil.Span{From: in.From, To: civil.Min(in.To, in.From.Add(holidaysFor))}
+			if all.To.Before(in.To) {
+				out.HolidaysTo = all.To
+			}
+			for day := range all.Each {
 				if n := civil.Holiday(r.Settings.State(), day); n != "" {
 					out.Holidays = append(out.Holidays, holiday{day, n, 1})
 				}
@@ -698,6 +714,9 @@ func (h *HR) away() {
 		})
 }
 
+// holidaysFor is how many days ahead holidays are worked out in one go.
+const holidaysFor = 1100
+
 type holiday struct {
 	Day   civil.Date `json:"day"`
 	Name  string     `json:"name"`
@@ -722,7 +741,7 @@ func (h *HR) time() {
 			return d.Days(in.Person, civil.Span{From: in.From, To: in.To}, h.events(d, in.Person))
 		})
 	add(h, op.Op{Name: "tellDay", Kind: op.Write, Later: true, Title: t("Arbeitszeit eingetragen", "Entered working time"), Does: t("Arbeitszeit eintragen", "Enter working time"),
-		About: "Records a day as the person says it was, and so confirms it. Turn what they say into stretches; ask only if beginning or end is missing and getDays has no proposal."},
+		About: "Records a day as the person says it was, and so confirms it. Turn what they say into stretches; ask only if beginning or end is missing and getDays has no proposal. Say what findings say. Work on a day of leave gives that day back, or asks whoever decides (finding on-leave)."},
 		func(d *hr.Do, in hr.Tell) (hr.Day, error) {
 			h.about(d, in.Person)
 			return d.TellDay(in)

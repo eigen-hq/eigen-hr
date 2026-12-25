@@ -1,9 +1,11 @@
 package hr
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/law"
@@ -37,12 +39,26 @@ type Absence struct {
 	Answers string `json:"answers,omitempty"`
 	// Course is what an education leave is for.
 	Course *Course `json:"course,omitempty"`
+	// Behind is what somebody leaves behind with it, see behind.
+	Behind []Text `json:"behind,omitempty" jsonschema:"what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it"`
+	// Wanted: whoever leads them asks for days of it back.
+	Wanted *Wanted `json:"wanted,omitempty"`
+	sameAs string  // the first sickness with the same illness, see asBefore
+}
+
+// Wanted is a question for days of an agreed leave: the person says yes or no.
+type Wanted struct {
+	First civil.Date `json:"first"`
+	Last  civil.Date `json:"last"`
+	Why   string     `json:"why"`
+	By    string     `json:"by"`
 }
 
 // Snag is something that keeps a leave from being agreed on by itself.
 type Snag struct {
-	Code string  `json:"code"` // few-days, unsure, team, plan, soon, ask
+	Code string  `json:"code"` // few-days, few-hours, unsure, team, plan, soon, ask
 	Left float64 `json:"left,omitempty"`
+	Lack int     `json:"lack,omitempty"` // with few-hours: the minutes the hours account is short
 	// Who else is away then, by name.
 	Who []string   `json:"who,omitempty"`
 	Day civil.Date `json:"day,omitzero"`
@@ -70,10 +86,10 @@ var kinds = map[string]struct {
 	"rest":      {}, // after a loss: nobody but the person and who looks after people reads more
 }
 
-const absenceCols = `id, person, kind, first, last, half, state, note, asked, why_wait, decided, decided_by, answer, doctor_to, cut_by, closing, part, occasion`
+const absenceCols = `id, person, kind, first, last, half, state, note, asked, why_wait, decided, decided_by, answer, doctor_to, cut_by, closing, part, occasion, wanted, same_as`
 
 func scanAbsence(r scanner) (a Absence, err error) {
-	err = r.Scan(&a.ID, &a.Person, &a.Kind, &a.First, &a.Last, &a.Half, &a.State, &a.Note, &a.Asked, js[[]Snag]{&a.Waits}, &a.Decided, &a.DecidedBy, &a.Answer, &a.DoctorTo, &a.CutBy, &a.Closing, &a.Part, &a.Occasion)
+	err = r.Scan(&a.ID, &a.Person, &a.Kind, &a.First, &a.Last, &a.Half, &a.State, &a.Note, &a.Asked, js[[]Snag]{&a.Waits}, &a.Decided, &a.DecidedBy, &a.Answer, &a.DoctorTo, &a.CutBy, &a.Closing, &a.Part, &a.Occasion, js[*Wanted]{&a.Wanted}, &a.sameAs)
 	told(a.Waits)
 	return a, err
 }
@@ -137,6 +153,9 @@ func (d *Do) absencesOf(p Person) ([]Absence, error) {
 			if l[i].Answers, err = d.answersName(p); err != nil {
 				return nil, err
 			}
+			if l[i].Behind, err = d.behind(p, l[i]); err != nil {
+				return nil, err
+			}
 		}
 		if p.ID != d.By.ID && !d.By.HR {
 			l[i].Occasion = ""
@@ -192,12 +211,18 @@ func (d *Do) LeaveOf(id string, year int) (LeaveYear, error) {
 }
 
 func (d *Do) leaveOf(p Person, year int) (LeaveYear, error) {
-	return d.leaveWithout(p, year, civil.Date{})
+	return d.leaveWithout(p, year, civil.Date{}, d.today())
+}
+
+// leaveAtEnd is the account of a job's last year as it stands on its last day:
+// what lapses before that day and was not taken is not paid out either.
+func (d *Do) leaveAtEnd(p Person) (LeaveYear, error) {
+	return d.leaveWithout(p, p.End.Year(), civil.Date{}, civil.Max(p.End, d.today()))
 }
 
 // leaveWithout works the account out as if nothing were known of sickness that
-// was over before a day.
-func (d *Do) leaveWithout(p Person, year int, sick civil.Date) (out LeaveYear, err error) {
+// was over before a day, with everything gone that has lapsed by the day on.
+func (d *Do) leaveWithout(p Person, year int, sick, on civil.Date) (out LeaveYear, err error) {
 	out.Year = year
 	if p.Start.IsZero() || p.Start.Year() > year {
 		return out, nil
@@ -277,7 +302,7 @@ func (d *Do) leaveWithout(p Person, year int, sick civil.Date) (out LeaveYear, e
 				rests[i].Lapses, rests[i].Why = own.Lapses, own.Why
 			}
 		}
-		y = y.Settle(today, rests, used, own)
+		y = y.Settle(on, rests, used, own)
 		before = 0
 		if rests = y.Rests; unsure(n) {
 			rests = nil
@@ -331,15 +356,21 @@ type Ask struct {
 	again Absence // looks at this request once more, as if it were not there
 	along string  // a kind of absence that may already be there and goes on
 	crew  *crew   // the plan of their team, once it is read
+	have  *int    // the minutes there are for time in lieu, once they are counted
 }
 
 // Look says what would become of a wish without asking for it: what it
 // costs, whether it is clear, and which days close by would be.
 type Look struct {
-	Days   float64      `json:"days"`
-	Left   float64      `json:"left"` // after it
+	Days float64  `json:"days"`
+	Left *float64 `json:"left,omitempty" jsonschema:"days of leave left after it; only where it costs leave"`
+	// Costs and Holds are for overtime taken as time off, in minutes.
+	Costs  int          `json:"costs,omitempty" jsonschema:"minutes it takes off the hours account, for time in lieu"`
+	Holds  *int         `json:"holds,omitempty" jsonschema:"minutes the hours account holds after it and all other time in lieu to come, below zero: more than is there"`
+	Says   *Text        `json:"says,omitempty"`
 	Snags  []Snag       `json:"snags"`
 	Better []civil.Span `json:"better,omitempty"`
+	Behind []Text       `json:"behind,omitempty" jsonschema:"what it means for the others: shifts that open, who answers for a lead, plans that fall due. Say it"`
 	// Gives is how many days off the company gives for this occasion.
 	Gives float64 `json:"gives,omitempty"`
 	// Answers is who decides, by name, where the rule does not; empty: who
@@ -380,10 +411,55 @@ func (d *Do) check(k Ask) (p Person, c calendar, err error) {
 	}
 	for _, a := range over {
 		if a.ID != k.again.ID && a.Kind != "sick" && a.Kind != k.along && !k.beside(a) {
-			return p, c, fault(409, "overlap", Text{"Da bist du schon weg.", "You are away then already."}, Text{"Für einen Teil dieser Tage steht hier schon etwas.", "Some of these days are taken already."}, Text{"Nimm den anderen Eintrag zurück oder wähle andere Tage.", "Take the other entry back or pick other days."}, "cancelAbsence")
+			return p, c, d.taken(p, a)
 		}
 	}
-	return
+	if k.First.After(d.today()) || k.Kind == "training" || k.Kind == "education" {
+		return
+	}
+	l, err := d.atWork(p, Absence{Kind: cmp.Or(k.along, k.Kind), First: k.First, Last: k.Last, Half: k.Half}, k.First)
+	if err == nil && len(l) > 0 {
+		err = d.worked(p, l, false)
+	}
+	return p, c, err
+}
+
+// taken says what already stands on the days somebody asks for.
+func (d *Do) taken(p Person, a Absence) error {
+	at, mine := stretch(a.First, a.Last), p.ID == d.By.ID
+	what := kindText[a.Kind]
+	if _, private := family[a.Kind]; private && !mine && !d.By.HR {
+		what = Text{"frei", "time off"}
+	}
+	n := first(p.Name)
+	head := Text{"Da ist " + n + " schon weg.", n + " is away then already."}
+	if mine {
+		head = Text{"Da bist du schon weg.", "You are away then already."}
+	}
+	why := Text{"Eingetragen ist schon: " + what.DE + " " + noStop(at.DE) + ".", "Entered already: " + what.EN + " " + at.EN + "."}
+	next, op := Text{"Wähle andere Tage.", "Pick other days."}, ""
+	switch {
+	case a.State == "asked":
+		head = Text{"Für diese Tage wartet schon ein Wunsch von " + n + ".", "A wish by " + n + " is waiting for these days already."}
+		why = Text{"Gefragt ist: " + what.DE + " " + noStop(at.DE) + ".", "Asked for: " + what.EN + " " + at.EN + "."}
+		next, op = Text{"Entscheide zuerst darüber.", "Decide on it first."}, "decideLeave"
+		if mine {
+			head = Text{"Für diese Tage hast du schon gefragt.", "You have asked for these days already."}
+			next, op = Text{"Warte die Antwort ab, oder zieh den Wunsch zurück.", "Wait for the answer, or withdraw the wish."}, "cancelAbsence"
+		}
+	case mine || d.By.HR:
+		next, op = Text{"Wähle andere Tage, oder nimm den Eintrag zurück.", "Pick other days, or take the entry back."}, "cancelAbsence"
+	}
+	return fault(409, "overlap", head, why, next, op)
+}
+
+// noStop is a day at the end of a sentence, which already has its full stop.
+func noStop(s string) string { return strings.TrimSuffix(s, ".") }
+
+// waits finds the request somebody is looking at: the same days, still waiting.
+func (d *Do) waits(p Person, k Ask) (Absence, error) {
+	a, _, err := one(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND state = 'asked' AND closing = '' AND kind = ? AND first = ? AND last = ? AND half = ?`, p.ID, k.Kind, k.First, k.Last, k.Half)
+	return a, err
 }
 
 // beside says that a wish and an absence are the two halves of one day.
@@ -396,6 +472,15 @@ func (d *Do) LookAtLeave(k Ask) (Look, error) {
 	if k.Last.IsZero() {
 		k.Last = k.First
 	}
+	p, err := d.may(k.Person)
+	if err != nil {
+		return Look{}, err
+	}
+	if k.again.ID == "" { // whoever is to decide looks at the very request
+		if k.again, err = d.waits(p, k); err != nil {
+			return Look{}, err
+		}
+	}
 	p, c, err := d.check(k)
 	if err != nil {
 		return Look{}, err
@@ -404,9 +489,15 @@ func (d *Do) LookAtLeave(k Ask) (Look, error) {
 		if k.crew, err = d.staffed(p); err != nil {
 			return Look{}, err
 		}
+		if k.have, err = d.inLieu(p, c, k.again.ID); err != nil {
+			return Look{}, err
+		}
 	}
 	l, err := d.look(p, c, k)
-	if err != nil || len(l.Snags) == 0 {
+	if err != nil {
+		return l, err
+	}
+	if l.Behind, err = d.behind(p, Absence{Person: p.ID, Kind: k.Kind, First: k.First, Last: k.Last, Half: k.Half}); err != nil || len(l.Snags) == 0 {
 		return l, err
 	}
 	if l.Answers, err = d.answersName(p); err != nil || k.Kind == "education" { // a course has its days
@@ -438,7 +529,7 @@ func (d *Do) look(p Person, c calendar, k Ask) (Look, error) {
 		return out, err
 	}
 	if out.Days == 0 {
-		return out, bad("free-anyway", Text{"Da hast du ohnehin frei.", "You are off then anyway."}, Text{"An diesen Tagen arbeitest du nicht, oder es ist Feiertag.", "You do not work on these days, or it is a public holiday."}, Text{"Du brauchst nichts zu beantragen.", "There is nothing to ask for."})
+		return out, d.freeAnyway(p)
 	}
 	if k.Kind == "special" {
 		fits, err := d.fits(p, c, s, k)
@@ -471,11 +562,33 @@ func (d *Do) look(p Person, c calendar, k Ask) (Look, error) {
 				out.Snags = append(out.Snags, Snag{Code: "unsure", Day: civil.YearStart(y)})
 			}
 			had := acc.Left - acc.Asked - min(less, max(0, acc.Carried-acc.Lapsed))
-			out.Left = had - c.days(Absence{Half: k.Half}, cut)
-			if out.Left < 0 {
+			left := had - c.days(Absence{Half: k.Half}, cut)
+			if out.Left = &left; left < 0 {
 				out.Snags = append(out.Snags, Snag{Code: "few-days", Left: had, Day: civil.YearStart(y)})
 			}
-			less = max(0, acc.Left) - max(0, out.Left)
+			less = max(0, acc.Left) - max(0, left)
+		}
+	}
+	if k.Kind == "comp" {
+		// Only what is there is taken without a word: whoever leads decides on
+		// more, as the person would owe the hours.
+		if k.have == nil {
+			if k.have, err = d.inLieu(p, c, k.again.ID); err != nil {
+				return out, err
+			}
+		}
+		out.Costs = c.costs(Absence{First: k.First, Last: k.Last, Half: k.Half}, k.First)
+		holds := *k.have - out.Costs
+		out.Holds = &holds
+		if holds < 0 {
+			out.Snags = append(out.Snags, Snag{Code: "few-hours", Lack: -holds})
+			ahead, err := d.inLieuAhead(p, c, k.again.ID)
+			if err != nil {
+				return out, err
+			}
+			out.Says = new(tooFew(out.Costs, *k.have, ahead))
+		} else {
+			out.Says = &Text{fmt.Sprintf("Das kostet %s vom Zeitkonto. Danach sind noch %s darauf.", clock(out.Costs), clock(holds)), fmt.Sprintf("It takes %s off the time account. After that %s are left on it.", clock(out.Costs), clock(holds))}
 		}
 	}
 	snag, err := d.crowded(p, c, s, k)
@@ -504,6 +617,13 @@ func (d *Do) look(p Person, c calendar, k Ask) (Look, error) {
 	}
 	told(out.Snags)
 	return out, nil
+}
+
+func (d *Do) freeAnyway(p Person) error {
+	if n := first(p.Name); p.ID != d.By.ID {
+		return bad("free-anyway", Text{"Da hat " + n + " ohnehin frei.", n + " is off then anyway."}, Text{"An diesen Tagen arbeitet " + n + " nicht, oder es ist Feiertag.", n + " does not work on these days, or it is a public holiday."}, Text{"Es ist nichts einzutragen.", "There is nothing to enter."})
+	}
+	return bad("free-anyway", Text{"Da hast du ohnehin frei.", "You are off then anyway."}, Text{"An diesen Tagen arbeitest du nicht, oder es ist Feiertag.", "You do not work on these days, or it is a public holiday."}, Text{"Du brauchst nichts zu beantragen.", "There is nothing to ask for."})
 }
 
 // crowded finds the first day too many of the team would be away.
@@ -565,11 +685,14 @@ func (d *Do) AskLeave(k Ask) (Absence, error) {
 		return a, err
 	}
 	a.Days, a.Waits = l.Days, l.Snags
+	if a.Behind, err = d.behind(p, a); err != nil {
+		return a, err
+	}
 	lead, err := d.leads(p)
 	if err != nil {
 		return a, err
 	}
-	few := slices.ContainsFunc(l.Snags, func(s Snag) bool { return s.Code == "few-days" })
+	few := slices.ContainsFunc(l.Snags, func(s Snag) bool { return s.Code == "few-days" || s.Code == "few-hours" })
 	switch {
 	case len(l.Snags) == 0:
 		a.State, a.Decided, a.DecidedBy = "yes", d.stamp(), "rule"
@@ -598,10 +721,14 @@ func (d *Do) saveAbsence(a Absence) error {
 		}
 		waits = asJSON(l)
 	}
-	if err := d.exec(`INSERT INTO absences (`+absenceCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	wanted := ""
+	if a.Wanted != nil {
+		wanted = asJSON(a.Wanted)
+	}
+	if err := d.exec(`INSERT INTO absences (`+absenceCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (id) DO UPDATE SET kind = excluded.kind, first = excluded.first, last = excluded.last, half = excluded.half, state = excluded.state, note = excluded.note, why_wait = excluded.why_wait,
-		decided = excluded.decided, decided_by = excluded.decided_by, answer = excluded.answer, doctor_to = excluded.doctor_to, cut_by = excluded.cut_by, part = excluded.part`,
-		a.ID, a.Person, a.Kind, a.First, a.Last, a.Half, a.State, a.Note, a.Asked, waits, a.Decided, a.DecidedBy, a.Answer, a.DoctorTo, a.CutBy, a.Closing, a.Part, a.Occasion); err != nil {
+		decided = excluded.decided, decided_by = excluded.decided_by, answer = excluded.answer, doctor_to = excluded.doctor_to, cut_by = excluded.cut_by, part = excluded.part, wanted = excluded.wanted, same_as = excluded.same_as`,
+		a.ID, a.Person, a.Kind, a.First, a.Last, a.Half, a.State, a.Note, a.Asked, waits, a.Decided, a.DecidedBy, a.Answer, a.DoctorTo, a.CutBy, a.Closing, a.Part, a.Occasion, wanted, a.sameAs); err != nil {
 		return err
 	}
 	return d.sweep(a.Person, false) // their shifts open, or come back
@@ -646,9 +773,17 @@ func (d *Do) DecideLeave(id string, yes bool, answer string) (Absence, error) {
 	} else if !yes && c.Silence && d.today().After(c.AnswerBy) {
 		return a, c.tooLate()
 	}
+	cal, err := d.calendar(p)
+	if err != nil {
+		return a, err
+	}
+	a.Days = cal.days(a, a.span(d.today()))
 	a.State, a.Decided, a.DecidedBy, a.Answer = "no", d.stamp(), d.By.ID, answer
 	if yes {
 		a.State = "yes"
+		if a.Behind, err = d.behind(p, a); err != nil {
+			return a, err
+		}
 	}
 	return a, d.saveAbsence(a)
 }
@@ -662,30 +797,40 @@ type Back struct {
 
 // CancelAbsence takes an absence back, or some days of it. Leave that was
 // agreed on is binding for both sides, so only the person can give it back,
-// or who looks after people for them; what lies in the past stays.
+// or who looks after people for them; what lies in the past stays. But for a
+// day somebody worked: whoever decides on their leave gives it back.
 func (d *Do) CancelAbsence(b Back) (Absence, error) {
 	a, err := d.absence(b.ID)
 	if err != nil {
 		return a, err
 	}
-	if a.Person != d.By.ID && !d.By.HR {
-		return a, fault(403, "binding", Text{"Zugesagter Urlaub gilt.", "Agreed leave holds."}, Text{"Eine Zusage kann die Firma nicht einseitig zurücknehmen.", "The company cannot take its word back on its own."}, Text{"Sprich mit dem Menschen. Nur er selbst kann die Tage zurückgeben.", "Talk to the person. Only they can give the days back."}, "")
+	worked, err := d.workedOn(a, b)
+	if err != nil {
+		return a, err
 	}
-	if a.Closing != "" && !d.By.HR {
+	if a.Person != d.By.ID && !d.By.HR && !worked {
+		p, err := d.may(a.Person)
+		if err != nil {
+			return a, err
+		}
+		n := first(p.Name)
+		return a, fault(403, "binding", Text{"Zugesagter Urlaub gilt.", "Agreed leave holds."}, Text{"Eine Zusage kann die Firma nicht einseitig zurücknehmen. Nur " + n + " kann die Tage zurückgeben.", "The company cannot take its word back on its own. Only " + n + " can give the days back."}, Text{"Frag " + n + ", ob es geht. Ein Nein ist dann in Ordnung.", "Ask " + n + " whether it is possible. A no is fine then."}, "askForDaysBack")
+	}
+	if a.Closing != "" && !d.By.HR && !worked {
 		return a, fault(409, "closed-then", Text{"Da hat die Firma geschlossen.", "The company is closed then."}, Text{"Die Tage gelten für alle, die es betrifft.", "The days hold for everyone it concerns."}, Text{"Brauchst du eine Ausnahme, sprich mit dem Menschen, der sich um das Personal kümmert.", "If you need an exception, talk to who looks after people."}, "")
 	}
 	if err := d.mayCancel(a); err != nil {
 		return a, err
 	}
 	today := d.today()
-	if a.State == "yes" && a.Kind != "sick" && !d.By.HR && a.First.Before(today) {
-		if a.Last.Before(today) {
-			return a, fault(409, "past", Text{"Das liegt schon hinter dir.", "That is behind you."}, Text{"Vergangene Tage ändert nur, wer sich um Personal kümmert.", "Only who looks after people changes past days."}, Text{"Sag dort Bescheid, was nicht stimmt.", "Tell them what is wrong."}, "")
+	if a.State == "yes" && a.Kind != "sick" && !d.By.HR && !worked && a.First.Before(today) {
+		if a.Last.Before(today) || !b.First.IsZero() && b.First.Before(today) {
+			// Never another day than the one asked for.
+			return a, fault(409, "past", Text{"Das liegt schon hinter dir.", "That is behind you."}, Text{"Einen vergangenen Tag gibt es nur zurück, wenn du da gearbeitet hast.", "A day that is over only comes back if you worked on it."}, Text{"Hast du gearbeitet, trag die Zeit ein. Alles Weitere geht dann von selbst. Stimmt etwas anderes nicht, sag es der Personalstelle.", "If you worked, enter the time. The rest follows by itself. If something else is wrong, tell who looks after people."}, "tellDay")
 		}
 		if b.First.IsZero() {
-			b.Last = a.Last // the rest comes back
+			b.First, b.Last = today, a.Last // the rest comes back
 		}
-		b.First = civil.Max(b.First, today)
 	}
 	if a.Kind == "sick" || a.Last.IsZero() {
 		a.State = "off"
@@ -699,7 +844,13 @@ func (d *Do) CancelAbsence(b Back) (Absence, error) {
 	}
 	back, ok := (civil.Span{From: a.First, To: a.Last}).Cut(civil.Span{From: b.First, To: b.Last})
 	if !ok || back.To.Before(back.From) {
-		return a, bad("days", Text{"Diese Tage gehören nicht dazu.", "These days are not part of it."}, Text{"Frei ist " + stretch(a.First, a.Last).DE + ".", "The time off is " + stretch(a.First, a.Last).EN + "."}, Text{"Wähle Tage daraus.", "Pick days from it."})
+		return a, bad("days", Text{"Diese Tage gehören nicht dazu.", "These days are not part of it."}, Text{"Frei ist " + noStop(stretch(a.First, a.Last).DE) + ".", "The time off is " + stretch(a.First, a.Last).EN + "."}, Text{"Wähle Tage daraus.", "Pick days from it."})
+	}
+	if worked {
+		return a, d.giveBack(&a, back.From)
+	}
+	if err := d.gaveBack(&a, back); err != nil {
+		return a, err
 	}
 	if err = d.cut(&a, back); err == nil && a.Closing == "" {
 		err = d.stillShut(a.Person, back)
@@ -725,24 +876,28 @@ func (d *Do) cut(a *Absence, back civil.Span) error {
 type Sick struct {
 	Person string     `json:"person,omitempty" jsonschema:"who is sick; left out: the person asking"`
 	First  civil.Date `json:"first,omitzero" jsonschema:"the first day, left out: today"`
-	Last   civil.Date `json:"last,omitzero" jsonschema:"the last day, only if it is known"`
+	Last   civil.Date `json:"last,omitzero" jsonschema:"the last day, if it is known or guessed; with doctorTo that day"`
 	Half   bool       `json:"half,omitempty" jsonschema:"went home during the day"`
 	// What someone has is never asked and never kept.
 	DoctorTo civil.Date `json:"doctorTo,omitzero" jsonschema:"to this day a doctor signed them off. Never ask what they have"`
 	Accident string     `json:"accident,omitempty" jsonschema:"the id of the accident at work it comes from, only if they said so"`
+	SameAs   civil.Date `json:"sameAs,omitzero" jsonschema:"a day of an earlier sickness, only if they say themselves that it is the same illness again; the six weeks of pay go on counting then. Never ask which illness"`
+	Clear    bool       `json:"clear,omitempty" jsonschema:"take out the hours of work that stand on these days, after they said that those are wrong"`
 }
 
 // SickState is a sickness with what follows from it.
 type SickState struct {
 	Absence
 	DoctorBy  civil.Date  `json:"doctorBy,omitzero"` // a doctor's word is due then
-	PaidTo    civil.Date  `json:"paidTo,omitzero"`   // the company pays to then
+	PaidTo    civil.Date  `json:"paidTo,omitzero"`   // the company pays to then; none: not at all
 	AtMost    bool        `json:"atMost,omitempty"`  // or shorter: there was an illness before, and only the insurer knows whether it is the same
 	Back      *civil.Span `json:"back,omitempty"`    // days of leave that come back
 	BackDays  float64     `json:"backDays,omitempty"`
 	NeedsWord bool        `json:"needsWord,omitempty"` // leave comes back only with a doctor's word
 	// Accident: there was one shortly before. Ask, and enter the answer with linkAccident.
 	Accident *AccidentLink `json:"accident,omitempty"`
+	Shifts   []civil.Date  `json:"shifts,omitempty" jsonschema:"days they still stand in the plan, as nobody knows until when they are sick"`
+	Says     []Text        `json:"says,omitempty" jsonschema:"until when pay goes on, and what is open. Say it, and ask for the last day where it asks"`
 }
 
 // SaySick starts a sickness or moves its end. It is the person's word:
@@ -757,7 +912,11 @@ func (d *Do) SaySick(k Sick) (SickState, error) {
 		k.First = today
 	}
 	if k.First.After(today.Add(7)) || !k.Last.IsZero() && k.Last.Before(k.First) {
-		return SickState{}, bad("days", Text{"Ab wann bist du krank?", "Since when are you sick?"}, Text{"Der Tag passt nicht.", "The day does not fit."}, Text{"Nenn mir den ersten Tag, den letzten nur, wenn du ihn schon weißt.", "Name the first day, the last one only if you know it."})
+		since := Text{"Ab wann bist du krank?", "Since when are you sick?"}
+		if p.ID != d.By.ID {
+			since = Text{"Ab wann ist " + first(p.Name) + " krank?", "Since when is " + first(p.Name) + " sick?"}
+		}
+		return SickState{}, bad("days", since, Text{"Der Tag passt nicht.", "The day does not fit."}, Text{"Nenn mir den ersten Tag, den letzten nur, wenn er schon klar ist.", "Name the first day, the last one only if it is known."})
 	}
 	c, err := d.calendar(p)
 	if err != nil {
@@ -771,8 +930,14 @@ func (d *Do) SaySick(k Sick) (SickState, error) {
 		return SickState{}, err
 	}
 	// Who went home during the day is sick from the next one on.
+	if k.Last.IsZero() && !k.DoctorTo.IsZero() {
+		k.Last = civil.Max(k.DoctorTo, a.Last) // signed off to then
+	}
 	if ok && (a.Last.IsZero() || !a.Last.Before(k.First) || !a.Half && law.Joins(c.job, c.state, a.Last, k.First)) {
 		a.First = civil.Min(a.First, k.First)
+		if k.Last.IsZero() && (k.Accident != "" || !k.SameAs.IsZero()) && !a.Last.Before(k.First) {
+			k.Last = a.Last // a word on it, not on how long it takes
+		}
 		a.Last = k.Last
 		a.Half = a.Half && a.First == a.Last
 	} else {
@@ -780,6 +945,26 @@ func (d *Do) SaySick(k Sick) (SickState, error) {
 	}
 	if !k.DoctorTo.IsZero() {
 		a.DoctorTo = civil.Max(a.DoctorTo, k.DoctorTo)
+	}
+	l, err := d.atWork(p, a, k.First)
+	if err != nil {
+		return SickState{}, err
+	}
+	if len(l) > 0 && !k.Clear {
+		return SickState{}, d.worked(p, l, true)
+	}
+	for _, x := range l {
+		if _, err := d.TellDay(Tell{Person: p.ID, Day: x.Day, Work: []law.Stretch{}, Note: x.Note, Lines: []TellLine{}}); err != nil {
+			return SickState{}, err
+		}
+	}
+	if !k.SameAs.IsZero() {
+		if a.sameAs, err = d.asBefore(p, a, k.SameAs); err != nil {
+			return SickState{}, err
+		}
+		if err := d.exec(`UPDATE absences SET same_as = ? WHERE same_as = ?`, a.sameAs, a.ID); err != nil {
+			return SickState{}, err
+		}
 	}
 	if err := d.saveAbsence(a); err != nil {
 		return SickState{}, err
@@ -794,12 +979,20 @@ func (d *Do) Recovered(person string, last civil.Date) (SickState, error) {
 	if err != nil {
 		return SickState{}, err
 	}
-	a, ok, err := one(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND kind = 'sick' AND state = 'yes' AND (last = '' OR last >= ?) ORDER BY first DESC LIMIT 1`, p.ID, d.today())
+	on := d.today()
+	if !last.IsZero() {
+		on = civil.Min(on, last.Add(1)) // they were back then, and say so only now
+	}
+	a, ok, err := one(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND kind = 'sick' AND state = 'yes' AND (last = '' OR last >= ?) ORDER BY first <= ? DESC, first DESC LIMIT 1`, p.ID, on, on)
 	if err != nil {
 		return SickState{}, err
 	}
 	if !ok {
-		return SickState{}, fault(409, "not-sick", Text{"Hier steht nicht, dass du krank bist.", "Nothing here says you are sick."}, Text{"Es gibt keine offene Krankmeldung.", "There is no open sick note."}, Text{"Dann ist alles gut.", "Then all is well."}, "")
+		well := Text{"Hier steht nicht, dass du krank bist.", "Nothing here says you are sick."}
+		if p.ID != d.By.ID {
+			well = Text{"Hier steht nicht, dass " + first(p.Name) + " krank ist.", "Nothing here says " + first(p.Name) + " is sick."}
+		}
+		return SickState{}, fault(409, "not-sick", well, Text{"Es gibt keine offene Krankmeldung.", "There is no open sick note."}, Text{"Dann ist alles gut.", "Then all is well."}, "")
 	}
 	if last.IsZero() {
 		last = d.today().Add(-1)
@@ -813,12 +1006,6 @@ func (d *Do) Recovered(person string, last civil.Date) (SickState, error) {
 		return SickState{}, err
 	}
 	return d.sickAfter(p, a, "")
-}
-
-// illBefore are the person's sicknesses of the year before one.
-func (d *Do) illBefore(person string, a Absence) ([]civil.Span, error) {
-	return list(d, func(r scanner) (s civil.Span, err error) { return s, r.Scan(&s.From, &s.To) },
-		`SELECT first, last FROM absences WHERE person = ? AND kind = 'sick' AND state = 'yes' AND last <> '' AND last < ? AND last >= ?`, person, a.First, a.First.AddMonths(-12))
 }
 
 // sickState works out what a sickness means, and with give it hands back the
@@ -835,17 +1022,31 @@ func (d *Do) sickState(p Person, a Absence, give bool) (SickState, error) {
 	span := a.span(d.today())
 	st := SickState{Absence: a}
 	st.Days = c.days(a, span)
-	ill, err := d.illBefore(p.ID, a)
+	ill, same, err := d.illBefore(p, a)
 	if err != nil {
 		return SickState{}, err
 	}
-	r := law.SickFrom(c.job, c.state, span, s.DoctorOn, ill)
+	r := law.SickFrom(c.job, c.state, span, s.DoctorOn, ill, same)
 	if a.DoctorTo.IsZero() || a.DoctorTo.Before(span.To) {
 		if st.DoctorBy = r.Doctor; a.Last.IsZero() && st.DoctorBy.IsZero() {
 			st.DoctorBy = law.DoctorBy(c.job, c.state, a.First, s.DoctorOn)
 		}
 	}
-	st.PaidTo, st.AtMost = r.PaidTo, r.Before > 0
+	if st.PaidTo, st.AtMost = r.PaidTo, r.Before > 0; !p.End.IsZero() {
+		st.PaidTo = civil.Min(st.PaidTo, p.End) // the claim ends with the job (section 8 (2) EntgFG)
+	}
+	if st.PaidTo.Before(r.PaidFrom) {
+		st.PaidTo = civil.Date{}
+	}
+	if a.State == "yes" {
+		st.Says = d.paySays(p, a, r, st)
+	}
+	if st.Shifts, err = d.planned(a); err != nil {
+		return SickState{}, err
+	}
+	if a.Last.IsZero() && a.State == "yes" {
+		st.Says = append(st.Says, d.openSays(p, st.Shifts))
+	}
 	leave, err := list(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND kind = 'leave' AND state = 'yes' AND first <= ? AND last >= ?`, p.ID, span.To, span.From)
 	if err != nil {
 		return st, err
