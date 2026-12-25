@@ -51,7 +51,7 @@ test("closing days: what they cost before the yes, on everyone's page after it, 
 test("a move is agreed on at once, and a leave can be given back in part", async ({ browser }) => {
   const oskar = await as(browser, "oskar.lind", 390);
   await oskar.goto("/leave");
-  await oskar.getByRole("button", { name: "Frei nehmen" }).click();
+  await oskar.getByRole("button", { name: "Frei nehmen", exact: true }).click();
   const sheet = oskar.getByRole("dialog");
   await sheet.getByRole("radio", { name: "Anderes" }).click();
   await sheet.getByRole("radio", { name: "Umzug" }).click();
@@ -66,7 +66,7 @@ test("a move is agreed on at once, and a leave can be given back in part", async
   await lena.goto("/leave");
   await lena.getByRole("button", { name: "Doch nicht" }).click();
   const back = lena.getByRole("dialog");
-  const days = back.getByRole("group", { name: "Tage" }).getByRole("button");
+  const days = back.getByRole("group", { name: "Diese Tage zurückgeben" }).getByRole("button");
   await expect(back.getByRole("button", { name: "Alles zurückgeben" })).toBeVisible();
   for (let i = (await days.count()) - 1; i > 0; i--) await days.nth(i).click();
   await back.getByRole("button", { name: "1 Tag zurückgeben" }).click();

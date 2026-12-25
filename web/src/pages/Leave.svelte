@@ -117,6 +117,7 @@
     gap: 6px;
   }
   .more {
+    padding-block: 12px;
     justify-self: start;
     font-size: var(--t-sm);
   }

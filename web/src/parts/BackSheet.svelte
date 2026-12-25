@@ -12,7 +12,7 @@
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type Absence, type FreeDay } from "../api.ts";
-  import { add, dayName, days, iso, longDay, span, weekday } from "../words.ts";
+  import { add, dayName, days, iso, span, weekday } from "../words.ts";
   let { a, holidays, onclose, ondone }: { a: Absence; holidays: FreeDay[]; onclose: () => void; ondone: () => void } = $props();
   // svelte-ignore state_referenced_locally
   const all = ahead(a, holidays);
@@ -35,8 +35,8 @@
 <Sheet title={t("Welche Tage gibst du zurück?", "Which days do you give back?")} {onclose}>
   <div class="stack">
     <p class="says">{t(`Dein Urlaub ist ${span(a.first, a.last)}. Tipp an, was du behalten möchtest.`, `Your leave is ${span(a.first, a.last)}. Press what you would like to keep.`)}</p>
-    <div class="g" role="group" aria-label={t("Tage", "Days")}>
-      {#each all as d (d)}<button type="button" style:grid-column={weekday(d)} class:on={on.has(d)} aria-pressed={on.has(d)} aria-label={t(`${longDay(d)} zurückgeben`, `Give back ${longDay(d)}`)} onclick={() => flip(d)}><small>{dayName(d, "short")}</small><span>{+d.slice(8)}.{+d.slice(5, 7)}.</span></button>{/each}
+    <div class="g" role="group" aria-label={t("Diese Tage zurückgeben", "Give these days back")}>
+      {#each all as d (d)}<button type="button" style:grid-column={weekday(d)} class:on={on.has(d)} aria-pressed={on.has(d)} onclick={() => flip(d)}><small>{dayName(d, "short")}</small> <span>{+d.slice(8)}.{+d.slice(5, 7)}.</span></button>{/each}
     </div>
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </div>
