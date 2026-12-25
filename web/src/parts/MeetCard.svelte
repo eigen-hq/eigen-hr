@@ -19,7 +19,7 @@
   const close = () => doing.do(async () => (await api.moveApplicant({ id: a.id, stage: "no" }), tell(t("Abgeschlossen.", "Closed."), { undo: true }), again()));
   const ask = () => talk.begin({ ref: `applicant/${a.id}`, label: a.name }, t("Welche Fragen passen ins Gespräch?", "What should we ask in the interview?"));
   const title = $derived(
-    m.over ? t("Euer Gespräch war", "Your interview was")
+    m.over ? (m.kind === "trial" ? t("Der Probetag war", "The trial day was") : t("Euer Gespräch war", "Your interview was"))
     : m.state === "set" ? (m.kind === "trial" ? t("Probearbeiten", "Trial day") : t("Euer Gespräch", "Your interview"))
     : m.state === "none" ? t(`${name} passt keine der Zeiten`, `None of the times fits ${name}`)
     : m.state === "off" ? t(`${name} hat abgesagt`, `${name} called it off`)
@@ -39,7 +39,8 @@
     <div class="acts gap">
       {#if m.away}<button class="b p l" onclick={onnew}>{t("Neue Zeiten ansehen", "See new times")}</button>
       {:else if !m.over}<button class="b l" onclick={ask}><Icon name="ai" size={14} />{t("Fragen vorbereiten", "Prepare questions")}</button><button class="b l" onclick={onnew}>{t("Verschieben", "Move it")}</button>{/if}
-      {#if !m.over}<button class="b q l" onclick={onoff}>{t("Termin absagen", "Call it off")}</button>{/if}
+      {#if m.over}<button class="b l" onclick={onnew}>{m.kind === "trial" ? t("Noch einmal treffen", "Meet once more") : t("Zum Probearbeiten einladen", "Invite to a trial day")}</button>
+      {:else}<button class="b q l" onclick={onoff}>{t("Termin absagen", "Call it off")}</button>{/if}
     </div>
   {:else}
     {#if m.wants?.words}<p class="letter">{t(`„${m.wants.words}“`, `“${m.wants.words}”`)}</p>{/if}

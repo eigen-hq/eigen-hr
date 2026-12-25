@@ -707,6 +707,7 @@ func (d *Do) waitMeet(j Job, a Applicant) (out []Wait, busy bool) {
 		n := d.today().Sub(civil.On(moment(m.Sent)))
 		w.Title = Text{a.Name + " hat noch keine Zeit ausgesucht", a.Name + " has not picked a time yet"}
 		w.Why = Text{fmt.Sprintf("Die Mail ging vor %d Tagen raus. Oft ist sie nur untergegangen, ein freundlicher Satz genügt.", n), fmt.Sprintf("The mail went out %d days ago. Often it just got lost among others, one friendly line is enough.", n)}
+		w.later = true
 		w.Do = &Act{Op: "remindInterview", Label: Text{"Freundlich erinnern", "Send a friendly reminder"}, In: map[string]any{"id": a.ID}}
 		w.Other = []Act{{Label: Text{"Ansehen", "Look at it"}, Page: page}}
 		if a.Mail == "" { // the link went another way, and so does the reminder

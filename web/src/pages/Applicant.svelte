@@ -50,7 +50,7 @@
     const hi = t(`Hallo ${a.name},`, `Hello ${a.name},`), bye = t(`Viele Grüße\n${me.person.name}`, `Best regards\n${me.person.name}`);
     if (w === "off") {
       subject = t("Unser Termin fällt leider aus", "Our date is off, sadly");
-      words = `${hi}\n\n${t("unser Gespräch kann leider nicht stattfinden. Das tut uns leid. Wir melden uns bei dir, wie es weitergeht.", "sadly our interview cannot take place. We are sorry. We will be in touch on how it goes on.")}\n\n${bye}`;
+      words = `${t(`Hallo ${first(a.name)},`, `Hello ${first(a.name)},`)}\n\n${t("unser Gespräch kann leider nicht stattfinden. Das tut uns leid. Wir melden uns bei dir, wie es weitergeht.", "sadly our interview cannot take place. We are sorry. We will be in touch on how it goes on.")}\n\n${bye}`;
     } else if (w === "no") {
       subject = t(`Deine Bewerbung als ${title}`, `Your application as ${title}`);
       words = `${hi}\n\n${t(`danke für deine Bewerbung und die Zeit, die du dir dafür genommen hast. Wir haben uns für jemand anderen entschieden.\n\nWir wünschen dir, dass du bald etwas findest, das gut zu dir passt.`, `thank you for applying and for the time you took. We have decided on someone else.\n\nWe hope you soon find something that suits you well.`)}\n\n${bye}`;
@@ -129,7 +129,7 @@
         {/if}
         <Menu label={t("Mehr", "More")} class="b l round" items={[
           ...(a.mail ? [{ label: t("Etwas schreiben", "Write something"), press: () => begin("mail") }] : []),
-          ...((m && next?.[0] !== "talk" && m.over) || a.stage === "offer" ? [{ label: t("Noch einmal treffen", "Meet once more"), press: () => begin("talk"), hint: t("Zum Beispiel zum Probearbeiten", "For a trial day, say") }] : []),
+          ...((m && next?.[0] !== "talk" && m.over) || a.stage === "offer" ? [{ label: t("Noch einmal treffen", "Meet once more"), press: () => begin("talk") }] : []),
           ...(a.stage === "talk" && next?.[0] !== "offer" ? [{ label: t("Stelle anbieten", "Offer the job"), press: () => begin("offer") }] : []),
           ...(a.stage !== "new" && a.stage !== "hired" && !set ? [{ label: t("Zurück zu neu", "Back to new"), press: () => void doing.do(async () => (await api.moveApplicant({ id, stage: "new" }), one.again())) }] : []),
           { label: t("Einstellen", "Hire"), press: () => begin("hire") },
@@ -262,6 +262,19 @@
     display: grid;
     flex: 1 1 320px;
     gap: 6px;
+  }
+  /* On a phone the menu starts at the page's edge, or it would run out of it. */
+  @media (max-width: 560px) {
+    .me .acts {
+      position: relative;
+    }
+    .me .acts > :global(.m) {
+      position: static;
+    }
+    .me .acts :global([role="menu"]) {
+      right: auto;
+      left: 0;
+    }
   }
   .letter,
   .pre {
