@@ -104,6 +104,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/askPayrollOffice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Asked the payroll office
+         * @description Mails who runs the payroll a question about someone's payslip, or that all are missing, with a private link to send new ones in by.
+         */
+        post: operations["askPayrollOffice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cancelAbsence": {
         parameters: {
             query?: never;
@@ -344,6 +364,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dropPayslip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Took a page out
+         * @description Takes out something that came with the payslips and is none, such as a cover letter, or one that is there twice. One that was handed out stays.
+         */
+        post: operations["dropPayslip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/endJob": {
         parameters: {
             query?: never;
@@ -564,6 +604,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/getPayslip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a payslip
+         * @description One payslip: its month, whose it is, and the file (a PDF).
+         */
+        post: operations["getPayslip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getPayslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See payslips
+         * @description The payslips the payroll office sent back for a month, checked against what is known here: whose each one is, what does not fit (doubts: the agreed pay or a bonus is not on it, it is there twice, nobody knows whose it is), who has none (lack), and which are ready to hand out. ask is the question to the payroll office, ready to send.
+         */
+        post: operations["getPayslips"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/getPerson": {
         parameters: {
             query?: never;
@@ -658,6 +738,26 @@ export interface paths {
          * @description The person's start page: their working day, their leave, what waits for them (each with the one recommended step, ready to call), what the app did by itself, who is away and who starts soon. Use it for: what is up, what do I have to do, who is away today.
          */
         post: operations["getToday"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/handOutPayslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Handed out payslips
+         * @description Hands the payslips of a month to the people they are for: all that fit, or the ones named. Everyone finds theirs in their file and gets a mail that says so, without the payslip in it. Whoever has no account gets it printed. Look at getPayslips first and say what is held back and why.
+         */
+        post: operations["handOutPayslips"];
         delete?: never;
         options?: never;
         head?: never;
@@ -958,6 +1058,26 @@ export interface paths {
          * @description Who was here before this app and about whom nobody has said yet how much leave they have left this year. keepBalances enters it.
          */
         post: operations["listOpenBalances"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listPayslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Payslips of a file
+         * @description The payslips someone was given, newest first, with the month of each. Without a person: the asker's own. Only the person and who looks after people may.
+         */
+        post: operations["listPayslips"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1304,6 +1424,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/placePayslip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Said whose a payslip is
+         * @description Says whose a payslip is when the rule could not tell. Only after a person looked at it: a payslip in the wrong hands cannot be taken back.
+         */
+        post: operations["placePayslip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/postponeProposal": {
         parameters: {
             query?: never;
@@ -1578,6 +1718,26 @@ export interface paths {
          * @description Opens a month again that was handed over by mistake. Tell who runs the payroll: what they were sent, they have.
          */
         post: operations["takeMonthBack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/takePayslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Took payslips in
+         * @description Takes in the PDF with everyone's payslips, or one PDF each, as the payroll office made them: cuts it up by person and checks each one. Nobody gets anything yet; handOutPayslips does that.
+         */
+        post: operations["takePayslips"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2021,6 +2181,49 @@ export interface operations {
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorTo?: string;
                         days: number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    askPayrollOffice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description such as 2026-12 */
+                    month: string;
+                    /** @description whose payslip it is about; left out: all of them are missing */
+                    person?: string;
+                    /** @description the question in your words; left out: what getPayslips has as ask */
+                    words?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        to: string;
+                        words: string;
                     };
                 };
             };
@@ -2781,6 +2984,63 @@ export interface operations {
                         sent?: string;
                         agreed?: string;
                         seen: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    dropPayslip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        month: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        run: string;
+                        person?: string;
+                        name?: string;
+                        guess?: string;
+                        file: string;
+                        pages: number;
+                        given?: string;
+                        by?: string;
+                        again?: boolean;
+                        print?: boolean;
+                        doubts?: {
+                            kind: string;
+                            words: string;
+                        }[];
+                        hint?: null | string;
+                        ask?: null | string;
+                        asked?: string;
                     };
                 };
             };
@@ -3701,6 +3961,132 @@ export interface operations {
             };
         };
     };
+    getPayslip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        month: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        run: string;
+                        person?: string;
+                        name?: string;
+                        guess?: string;
+                        file: string;
+                        pages: number;
+                        given?: string;
+                        by?: string;
+                        again?: boolean;
+                        print?: boolean;
+                        doubts?: {
+                            kind: string;
+                            words: string;
+                        }[];
+                        hint?: null | string;
+                        ask?: null | string;
+                        asked?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    getPayslips: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description such as 2026-12 */
+                    month: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        month: string;
+                        slips: {
+                            id: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            month: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            run: string;
+                            person?: string;
+                            name?: string;
+                            guess?: string;
+                            file: string;
+                            pages: number;
+                            given?: string;
+                            by?: string;
+                            again?: boolean;
+                            print?: boolean;
+                            doubts?: {
+                                kind: string;
+                                words: string;
+                            }[];
+                            hint?: null | string;
+                            ask?: null | string;
+                            asked?: string;
+                        }[];
+                        ready: string[];
+                        lack: {
+                            person: string;
+                            name: string;
+                            ask: string;
+                            asked?: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     getPerson: {
         parameters: {
             query?: never;
@@ -4294,6 +4680,52 @@ export interface operations {
                             years?: number;
                         }[];
                         new?: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    handOutPayslips: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description such as 2026-12 */
+                    month: string;
+                    /** @description the ids to hand out; left out: all that fit */
+                    slips?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description how many got theirs */
+                        people: number;
+                        /** @description how many of them have no account and get it on paper */
+                        print: number;
+                        /** @description how many are held back */
+                        waiting: number;
+                        month: string;
                     };
                 };
             };
@@ -5599,6 +6031,66 @@ export interface operations {
             };
         };
     };
+    listPayslips: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description their id from listStaff; left out: the person asking */
+                    person?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        slips: {
+                            id: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            month: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            run: string;
+                            person?: string;
+                            name?: string;
+                            guess?: string;
+                            file: string;
+                            pages: number;
+                            given?: string;
+                            by?: string;
+                            again?: boolean;
+                            print?: boolean;
+                            doubts?: {
+                                kind: string;
+                                words: string;
+                            }[];
+                            hint?: null | string;
+                            ask?: null | string;
+                            asked?: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     listPeople: {
         parameters: {
             query?: never;
@@ -6541,6 +7033,65 @@ export interface operations {
                             code: string;
                             word?: string;
                         }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    placePayslip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    /** @description whose it is: their id */
+                    person: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        month: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        run: string;
+                        person?: string;
+                        name?: string;
+                        guess?: string;
+                        file: string;
+                        pages: number;
+                        given?: string;
+                        by?: string;
+                        again?: boolean;
+                        print?: boolean;
+                        doubts?: {
+                            kind: string;
+                            words: string;
+                        }[];
+                        hint?: null | string;
+                        ask?: null | string;
+                        asked?: string;
                     };
                 };
             };
@@ -7618,6 +8169,79 @@ export interface operations {
                         sentTo?: string;
                         sentBy?: string;
                         late?: string[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    takePayslips: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description such as 2026-12; the month written on them counts more */
+                    month?: string;
+                    /** @description the uploaded PDFs: one with all payslips, or one each */
+                    files: number[];
+                    /** @description if the PDF is locked with one */
+                    password?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        month: string;
+                        slips: {
+                            id: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            month: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            run: string;
+                            person?: string;
+                            name?: string;
+                            guess?: string;
+                            file: string;
+                            pages: number;
+                            given?: string;
+                            by?: string;
+                            again?: boolean;
+                            print?: boolean;
+                            doubts?: {
+                                kind: string;
+                                words: string;
+                            }[];
+                            hint?: null | string;
+                            ask?: null | string;
+                            asked?: string;
+                        }[];
+                        ready: string[];
+                        lack: {
+                            person: string;
+                            name: string;
+                            ask: string;
+                            asked?: string;
+                        }[];
                     };
                 };
             };
