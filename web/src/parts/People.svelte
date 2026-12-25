@@ -1,13 +1,14 @@
 <script lang="ts">
   // One topic across everyone as beads: lit is done, a ring still has time,
-  // a dark ring is overdue. Who it is stands beside it in words.
+  // a dark ring is overdue. Who it is stands beside it in words, so a screen
+  // reader passes it over.
   import type { Topic } from "../api.ts";
-  import { stand, waiting } from "./proofs.ts";
+  import { stand } from "./proofs.ts";
   let { x }: { x: Topic } = $props();
   const all = $derived(x.people.toReversed());
 </script>
 
-<span class="beads" role="img" aria-label={waiting(x)}>
+<span class="beads" aria-hidden="true">
   {#each all as m, i (m.person)}<i class={m.state} style:--i={i} title="{m.name}: {stand(m)}"></i>{/each}
 </span>
 

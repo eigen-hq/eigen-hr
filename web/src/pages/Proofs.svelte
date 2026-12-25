@@ -54,7 +54,7 @@
 
   // The list to show: every proof on a line. What is about health or where
   // someone is from is left out until somebody asks for exactly that.
-  const exact = (d: string) => new Date(d + "T12:00").toLocaleDateString(t("de-DE", "en-GB"), { day: "numeric", month: "long", year: "numeric" });
+  const exact = (d: string, month: "2-digit" | "long" = "2-digit") => new Date(d + "T12:00").toLocaleDateString(t("de-DE", "en-GB"), { day: "2-digit", month, year: "numeric" });
   let extra = $state.raw<string[]>([]);
   const shown = $derived(v?.topics.filter((x) => !x.quiet || extra.includes(key(x))) ?? []);
   const quiet = $derived(v?.topics.filter((x) => x.quiet) ?? []);
@@ -65,7 +65,7 @@
     <header class="head headrow">
       <div>
         <p class="eyebrow">{t("Nachweise", "Proofs")}{me.company ? `, ${me.company}` : ""}</p>
-        <h1 class="headline">{t(`Stand vom ${exact(iso(new Date()))}`, `As of ${exact(iso(new Date()))}`)}</h1>
+        <h1 class="headline">{t(`Stand vom ${exact(iso(new Date()), "long")}`, `As of ${exact(iso(new Date()), "long")}`)}</h1>
       </div>
       <div class="acts off">
         <button class="b p l" onclick={() => print()}>{t("Drucken oder als PDF sichern", "Print, or save as PDF")}</button>
@@ -78,7 +78,7 @@
         <h2 class="t-title">{x.title}</h2>
         <table>
           <thead><tr><th>{t("Name", "Name")}</th><th>{x.sort === "proof" ? (x.seen ? t("Gesehen am", "Seen on") : t("Vom", "From")) : t("Bestätigt am", "Confirmed on")}</th><th>{x.sort === "proof" && !x.seen ? t("Gilt bis", "Holds until") : t("Wieder dran", "Due again")}</th><th>{t("Stand", "State")}</th></tr></thead>
-          <tbody>{#each x.people.toSorted((a, b) => a.name.localeCompare(b.name)) as m (m.person)}<tr><td>{m.name}</td><td>{m.on ? exact(m.on) : ""}</td><td>{m.until ? exact(m.until) : x.sort === "proof" && m.state === "ok" ? t("unbegrenzt", "no end") : ""}</td><td>{done(m) ? t("in Ordnung", "in order") : m.starts ? t(`fängt am ${exact(m.starts)} an`, `starts on ${exact(m.starts)}`) : m.asks ? t("noch nicht bestätigt", "not confirmed yet") : stand(m)}</td></tr>{/each}</tbody>
+          <tbody>{#each x.people.toSorted((a, b) => a.name.localeCompare(b.name)) as m (m.person)}<tr><td>{m.name}</td><td class="d">{m.on ? exact(m.on) : ""}</td><td class="d">{m.until ? exact(m.until) : x.sort === "proof" && m.state === "ok" ? t("unbegrenzt", "no end") : ""}</td><td>{done(m) ? t("in Ordnung", "in order") : m.starts ? t(`fängt am ${exact(m.starts)} an`, `starts on ${exact(m.starts)}`) : m.asks ? t("noch nicht bestätigt", "not confirmed yet") : stand(m)}</td></tr>{/each}</tbody>
         </table>
       </section>
     {/each}
@@ -257,10 +257,17 @@
   :is(th, td):first-child {
     width: 28%;
   }
+  .d {
+    white-space: nowrap;
+  }
   tr:last-child td {
     border-bottom: 0;
   }
   @media (max-width: 720px) {
+    td {
+      padding-right: 10px;
+      font-size: var(--t-sm);
+    }
     .topics .b {
       min-width: 0;
       min-height: 44px;

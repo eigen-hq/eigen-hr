@@ -1,6 +1,7 @@
 <script lang="ts">
   // What waits to be read, one text after the other, or one text to look up or
   // print. The yes is the reader's own, and so is the question.
+  import { tick } from "svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { data, Doing, fileURL, go, t, tell } from "@cell/app";
   import Empty from "@cell/app/Empty.svelte";
@@ -18,14 +19,20 @@
   const mine = $derived(x?.mine);
   const waits = $derived(!!mine && (x!.held ? mine.state === "said" : mine.state !== "ok"));
   const doing = new Doing();
-  const top = () => document.querySelector("h1")?.scrollIntoView({ block: "center" });
+  // The next text begins at its title, for the eyes and for a screen reader.
+  async function top() {
+    await tick();
+    const h = document.querySelector<HTMLElement>("h1");
+    h?.scrollIntoView({ block: "center" });
+    h?.focus({ preventScroll: true });
+  }
   const yes = () =>
     doing.do(async () => {
       await api.confirmBriefing({ id: x!.id });
       read++;
       if (!id) all.set(all.value!.filter((y) => y.id !== x!.id));
       else await all.again();
-      top();
+      await top();
     }, true);
   const ask = () =>
     doing.do(async () => {
@@ -43,12 +50,13 @@
   {#if all.fault}<Fault fault={all.fault} again={all.again} />
   {:else if !all.value}<div class="wait tall"></div>
   {:else if !x}
+    <h1 class="vh" tabindex="-1">{t("Zum Lesen", "To read")}</h1>
     <section class="card"><Empty mood="happy" title={read ? t("Danke, das war alles", "Thank you, that was all") : t("Nichts zu lesen", "Nothing to read")} text={read ? t("Was du bestätigt hast, findest du in deiner Akte wieder.", "What you confirmed is in your file.") : t("Wenn es etwas gibt, steht es auf deiner Startseite.", "When there is something, it stands on your start page.")}><button class="b p l" onclick={() => go("/")}>{t("Zum heutigen Tag", "To today")}</button></Empty></section>
   {:else}
     {#key x.id}
       <header class="head">
         <p class="eyebrow">{!id && left.length + read > 1 ? t(`${read + 1} von ${left.length + read}`, `${read + 1} of ${left.length + read}`) : x.held ? t("Unterweisung", "Briefing") : t("Zum Lesen", "To read")}{x.byWho && !x.held ? t(`, von ${x.byWho}`, `, from ${x.byWho}`) : ""}</p>
-        <h1 class="headline">{x.title}</h1>
+        <h1 class="headline" tabindex="-1">{x.title}</h1>
         {#if mine?.state === "said"}<p class="lead">{t(`Am ${longDay(mine.on ?? "")} habt ihr das zusammen besprochen. Hier steht noch einmal, worum es ging.`, `You went through this together on ${longDay(mine.on ?? "")}. Here is once more what it was about.`)}</p>{/if}
       </header>
       <div class="cols">
@@ -88,6 +96,9 @@
 <style>
   .tall {
     height: 480px;
+  }
+  h1:focus {
+    outline: none;
   }
   .sheetp {
     min-width: 0;
