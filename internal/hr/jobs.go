@@ -679,6 +679,24 @@ func (d *Do) FindApplicants(who string, erase bool) (out Found, err error) {
 			return out, nil
 		}
 	}
+	// Two more places know people without a file: an accident of somebody from outside, and a lead's wish to hire.
+	type named struct{ name, mail, where string }
+	others, err := list(d, func(r scanner) (x named, err error) { return x, r.Scan(&x.name, &x.mail, &x.where) },
+		`SELECT outsider, '', 'accident' FROM accidents WHERE outsider <> '' UNION ALL SELECT json_extract(input, '$.name'), coalesce(json_extract(input, '$.ownMail'), ''), 'wish' FROM proposal WHERE kind = ?`, WantedHire)
+	if err != nil {
+		return out, err
+	}
+	for _, x := range others {
+		if !is(x.name, x.mail) {
+			continue
+		}
+		if x.where == "accident" {
+			out.Says = also(out.Says, Text{"Aber es gibt einen Eintrag über einen Unfall: " + x.name + ". Auch der gehört in die Antwort.", "But there is a record of an accident: " + x.name + ". It belongs in the answer too."})
+		} else {
+			out.Says = also(out.Says, Text{"Aber eine Leitung wollte " + x.name + " einstellen. Auch was dort steht, gehört in die Antwort.", "But a lead wanted to hire " + x.name + ". What it says there belongs in the answer too."})
+		}
+		return out, nil
+	}
 	// Whoever asks gets an answer within a month, also that there is nothing (GDPR 12 (3), 15 (1)).
 	out.Says = also(out.Says, Text{"Eine Akte gibt es auch nicht. Nach einer Absage lösche ich Bewerbungen nach acht Monaten, mit Einwilligung nach 24. Wer fragt, was ihr speichert, oder es löschen lässt, braucht trotzdem innerhalb eines Monats eine Antwort. Ein Text dafür liegt bereit. Er sagt, dass ihr auch in euren Mails, Ordnern und Lieferscheinen nachgesehen habt. Die kenne ich nicht, also schau dort zuerst nach.",
 		"There is no file either. After a no I delete applications after eight months, with their consent after 24. Whoever asks what you store, or to have it deleted, still needs an answer within a month. A text for it is ready. It says that you looked in your mails, folders and delivery notes too. I do not know those, so look there first."})

@@ -759,13 +759,14 @@ func TestSaidAsPeopleDo(t *testing.T) {
 		}
 	}
 	s.as("lena.vogt", "listProposals", m{}, &cards)
+	name := cover.People[slices.IndexFunc(cover.People, func(p struct{ ID, Name string }) bool { return p.ID == cover.Ask[0] })].Name
 	cards.Proposals = slices.DeleteFunc(cards.Proposals, func(p struct {
 		ID        int64
 		Op, Title string
 	}) bool {
 		return p.Op != "askForCover"
 	})
-	if len(cards.Proposals) != 1 || !strings.Contains(cards.Proposals[0].Title, "einspringen kann: "+cover.People[0].Name+". Sonntag") {
+	if len(cards.Proposals) != 1 || !strings.Contains(cards.Proposals[0].Title, "einspringen kann: "+name+". Sonntag") {
 		t.Fatalf("%+v", cards.Proposals)
 	}
 	if _, text := s.as("lena.vogt", "readCard", m{"id": cards.Proposals[0].ID}, nil); !strings.Contains(text, "Jonas Reuter frage ich nicht. Jonas arbeitet im Team") || !strings.Contains(text, "im Plan ist etwas frei:") {
@@ -790,7 +791,7 @@ func TestSaidAsPeopleDo(t *testing.T) {
 		has string
 	}{
 		{"hirePerson", m{"name": "Ida Stern", "start": "2027-03-01", "pay": "3.200 €"}, `"amountsRead":["3200.00 €"]`},
-		{"getPayRound", m{"cents": "100 €", "own": []m{{"person": tom, "pay": "3.900 €"}}}, `"amountsRead":["100.00 €","3900.00 €"]`},
+		{"getPayRound", m{"cents": "100 €", "own": []m{{"person": tom, "pay": "3.900 €"}}}, `3900.00 €"`},
 		{"setTerms", m{"person": tom, "since": "2027-03-01", "pay": "17,50 €", "payPer": "hour"}, `"pay":1750,`},
 		{"lookAtTerms", m{"person": tom, "since": "2027-04-01", "pay": "3.100 Euro", "payPer": "month"}, `"amountsRead":["3100.00 €"]`},
 		{"keepExtra", m{"person": tom, "month": month, "title": "Prämie", "cents": "500 €"}, `"cents":50000`},

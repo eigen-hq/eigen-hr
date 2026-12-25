@@ -95,6 +95,8 @@ func TestFilesOfAnApplication(t *testing.T) {
 	if s.as("rita.sommer", "listApplicants", m{"find": "ad"}, &found); len(found.Applicants) == 0 || found.Applicants[0].JobTitle != job.Title || found.Reply != "" {
 		t.Errorf("Ada is not found: %+v", found)
 	}
+	s.as("sofia.marino", "noteAccident", m{"outsider": "Kurt Fuhrmann", "firm": "Mühle Nord", "what": "Von der Leiter gefallen."}, &m{})
+	s.as("sofia.marino", "askToHire", m{"name": "Lina Roth", "start": time.Now().AddDate(0, 0, 40).Format(time.DateOnly)}, &m{})
 	for _, x := range []struct {
 		in          m
 		says, reply string // what stands in them; "": there is none
@@ -102,6 +104,8 @@ func TestFilesOfAnApplication(t *testing.T) {
 		{m{"find": "konrad@post.test"}, "innerhalb eines Monats", "nichts gespeichert.\n"},
 		{m{"find": "Max Mustermann", "erase": true}, "auch in euren Mails", "nichts zu löschen."},
 		{m{"find": "Tom Brandt"}, "Aber es gibt eine Akte: Tom Brandt.", ""}, // he works here
+		{m{"find": "Kurt Fuhrmann"}, "Aber es gibt einen Eintrag über einen Unfall: Kurt Fuhrmann.", ""},
+		{m{"find": "Lina Roth"}, "Aber eine Leitung wollte Lina Roth einstellen.", ""},
 		{m{"find": "Potsdam"}, "„Potsdam“ steht in keiner Bewerbung. Nachgesehen habe ich in Namen, Adressen, Anschreiben und Dateien", ""},
 	} {
 		found = hr.Found{}
