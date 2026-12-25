@@ -181,11 +181,14 @@ func (k *Taker) Says() (s Says) {
 	say("Wenn du den Assistenten etwas fragst, liest das KI-Modell mit, das deine Firma dafür gewählt hat.", "When you ask the assistant something, the AI model your company has chosen for it reads along.")
 	day := func(d civil.Date) string { return d.Time().Format("2.1.2006") }
 	if k.Person.End.IsZero() {
-		s.Long = Text{"Arbeitszeit von heute bleibt bis zum " + day(k.Keeps.Time) + ", eine Abrechnung von heute bis zum " + day(k.Keeps.Payslips) + ". Krankmeldungen gehen nach drei Jahren, alles andere bleibt, solange du hier arbeitest. Würdest du heute gehen, wäre deine Akte am " + day(k.Keeps.File) + " gelöscht, und was zum Lohn gehört, am " + day(k.Keeps.Pay) + ".",
-			"Today's working time stays until " + day(k.Keeps.Time) + ", today's payslip until " + day(k.Keeps.Payslips) + ". Sick notes go after three years, everything else stays as long as you work here. If you left today, your file would be gone on " + day(k.Keeps.File) + ", and what belongs to the pay on " + day(k.Keeps.Pay) + "."}
+		s.Long = Text{"Arbeitszeit von heute bleibt bis zum " + day(k.Keeps.Time) + ", eine Abrechnung von heute bis zum " + day(k.Keeps.Payslips) + ". Krankmeldungen gehen nach drei Jahren, alles andere bleibt, solange du hier arbeitest. Würdest du heute gehen, wäre deine Akte am " + day(k.Keeps.File) + " gelöscht, und was zum Lohn gehört, am " + day(k.Keeps.Pay) + ", bis auf die Abrechnungen.",
+			"Today's working time stays until " + day(k.Keeps.Time) + ", today's payslip until " + day(k.Keeps.Payslips) + ". Sick notes go after three years, everything else stays as long as you work here. If you left today, your file would be gone on " + day(k.Keeps.File) + ", and what belongs to the pay on " + day(k.Keeps.Pay) + ", except for payslips."}
 	} else {
 		s.Long = Text{"Am " + day(k.Keeps.File) + " wird deine Akte gelöscht, Arbeitszeiten schon früher. Was zum Lohn gehört, geht am " + day(k.Keeps.Pay) + ".",
 			"Your file is deleted on " + day(k.Keeps.File) + ", working time earlier. What belongs to the pay goes on " + day(k.Keeps.Pay) + "."}
+		if k.Keeps.Payslips != k.Keeps.Pay {
+			s.Long = also(s.Long, Text{"Deine Abrechnungen bleiben bis zum " + day(k.Keeps.Payslips) + ", so lange verlangt es die Buchhaltung.", "Your payslips stay until " + day(k.Keeps.Payslips) + ", the books ask for them that long."})
+		}
 	}
 	return s
 }
@@ -238,7 +241,10 @@ func (d *Do) Take(person, lang string) (*Taker, error) {
 		leaves = d.today()
 	}
 	k.Keeps = Keeps{File: law.FileTo(leaves), Pay: law.PayTo(leaves), Time: law.TimeTo(d.today()), Payslips: law.PayslipTo(d.today())}
-	return k, nil
+	if !p.End.IsZero() {
+		_, k.Keeps.Payslips, err = d.stays(slipLot, p)
+	}
+	return k, err
 }
 
 // TakeApplicant prepares everything about somebody who applied, for who fills the job to hand over.

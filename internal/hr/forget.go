@@ -189,10 +189,14 @@ func (d *Do) Due() (Gone, error) {
 		if !law.FileTo(p.End).Before(today) {
 			continue
 		}
-		last := law.PayTo(p.End).Before(today)
+		_, to, err := d.stays(slipLot, p)
+		if err != nil {
+			return g, err
+		}
+		pay, last := law.PayTo(p.End).Before(today), to.Before(today)
 		n := 0
 		for _, l := range lots {
-			if l.apart || !last && l.tables[0] == payLot.tables[0] {
+			if l.apart || !pay && l.tables[0] == payLot.tables[0] || !last && l.tables[0] == slipLot.tables[0] {
 				continue
 			}
 			for _, t := range l.tables {
@@ -212,7 +216,9 @@ func (d *Do) Due() (Gone, error) {
 		if last {
 			continue
 		}
-		files++
+		if !pay {
+			files++
+		}
 		if err := d.strip(&g, p); err != nil {
 			return g, err
 		}

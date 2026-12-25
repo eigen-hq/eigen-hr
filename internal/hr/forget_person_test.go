@@ -42,6 +42,7 @@ func TestForgetPerson(t *testing.T) {
 	kept := must(hr.KeepPaper(Paper{Person: mia, Kind: "letter", Title: "Streit", File: "3"}))(t)
 	must(o.as("mia").TellDay(Tell{Day: day("2027-01-13"), Work: []law.Stretch{{From: 480, To: 960}}}))(t)
 	must(o.as("mia").AskLeave(Ask{Kind: "leave", First: day("2027-02-01"), Note: "Hochzeit meiner Schwester"}))(t)
+	must(0, hr.exec(`INSERT INTO payslips (id, month, run, person, guess, file, pages, sums, came, given) VALUES ('y1', '2027-03-01', '2027-03-01', ?, '', '9', 1, '[]', '', '2027-04-01')`, mia))(t)
 	must(0, hr.exec(`UPDATE people SET sub = '' WHERE id = ?`, mia))(t)
 	if _, _, err := hr.Forget(mia, nil, true); code(err) != "still-here" {
 		t.Errorf("somebody who works here is deleted: %v", err)
@@ -63,7 +64,7 @@ func TestForgetPerson(t *testing.T) {
 	for _, x := range f.Stays {
 		until[x.What.EN] = x.Until.String()
 	}
-	if len(until) != 3 || until["Working time"] != "2029-12-31" || until["Contracts, references, proofs and briefings"] != "2030-12-31" || until[payLot.EN] != "2033-12-31" {
+	if len(until) != 4 || until["Name and payslips"] != "2035-12-31" || until["Working time"] != "2029-12-31" || until["Contracts, references, proofs and briefings"] != "2030-12-31" || until[payLot.EN] != "2033-12-31" {
 		t.Errorf("stays: %v", until)
 	}
 	f, g, err := hr.Forget(mia, []string{kept.ID, "x') OR 1=1 --"}, true)
@@ -93,11 +94,22 @@ func TestForgetPerson(t *testing.T) {
 		t.Errorf("a second time: %v", err)
 	}
 	// The rest goes by the clock, as if nobody had asked.
+	there := func() (n [3]int) {
+		for i, x := range []string{"terms WHERE person", "payslips WHERE person", "people WHERE id"} {
+			n[i], _, _ = one(o.app(), count, `SELECT count(*) FROM `+x+` = ?`, mia)
+		}
+		return n
+	}
 	o.at = day("2034-01-02").Time().Add(9 * time.Hour)
+	o.drop(t, must(o.app().Due())(t))
+	if n := there(); n != [3]int{0, 1, 1} { // a payslip stays for eight years, with the name on it
+		t.Errorf("terms, payslips, name after six years: %v", n)
+	}
+	o.at = day("2036-01-02").Time().Add(9 * time.Hour)
 	g = must(o.app().Due())(t)
 	o.drop(t, g)
-	if _, ok, _ := one(o.app(), scanPerson, `SELECT `+personCols+` FROM people WHERE id = ?`, mia); ok || !slices.Contains(g.Words, "mia") {
-		t.Errorf("still there: %v, words %v", ok, g.Words)
+	if n := there(); n != [3]int{} || !slices.Contains(g.Words, "mia") || !slices.Contains(g.Files, "9") {
+		t.Errorf("still there: %v, words %v, files %v", n, g.Words, g.Files)
 	}
 
 	// Entered by mistake: nothing rests on it, so all of it goes.

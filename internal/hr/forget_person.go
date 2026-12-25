@@ -77,14 +77,11 @@ func (d *Do) Forget(person string, keep []string, do bool) (Forgetting, Gone, er
 	}
 	for _, l := range lots {
 		to := civil.Date{}
-		if l.to != nil && !all {
-			from := p.End
-			if l.apart {
-				if from, _, err = one(d, func(r scanner) (x civil.Date, err error) { return x, r.Scan(&x) }, `SELECT coalesce(max(day), '') FROM accidents WHERE person = ?`, p.ID); err != nil {
-					return out, g, err
-				}
+		if !all {
+			if l, to, err = d.stays(l, p); err != nil {
+				return out, g, err
 			}
-			if to = l.to(from); from.IsZero() || to.Before(today) {
+			if to.Before(today) {
 				to = civil.Date{}
 			}
 		}
@@ -124,8 +121,8 @@ func (d *Do) Forget(person string, keep []string, do bool) (Forgetting, Gone, er
 			stay += k
 		}
 		if stay > 0 {
-			if l.tables[0] == payLot.tables[0] {
-				stay = 0 // that there is a name goes without a number
+			if t := l.tables[0]; t == payLot.tables[0] || t == slipLot.tables[0] {
+				stay = 0 // that there is a name and a pay goes without a number
 			}
 			out.Stays = append(out.Stays, Portion{l.Text, stay, to, &l.why})
 		}

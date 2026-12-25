@@ -79,7 +79,7 @@ collective agreement has rules of its own on top, which the app does not know.
 | The days someone or their child was ill | The end of the third year after: the law names no time, claims over them are over by then (BGB 195, 199), and health data stays no longer than it is needed (GDPR 5 and 9). What the payroll office was told about a month stays with them |
 | The record of an accident at work, and what was reported about it | Five years after its day (DGUV Vorschrift 1, 24 (6)), also when someone left before that |
 | The file of someone who left | The end of the third year after (BGB 195, 199) |
-| What the pay rests on: terms, absences, months, extras, the details for the payroll | The end of the sixth year after (EStG 41, AO 147). Why someone was away goes with the file |
+| What the pay rests on: terms, absences, months, extras, the details for the payroll | The end of the sixth year after (EStG 41, AO 147). Why someone was away goes with the file. The name goes with the last of it, or with the last payslip |
 | A wish that was answered | Three years after the end of the year it was for, like claims from work (BGB 195) |
 | What someone wrote down before a talk | A year, 15 months for a talk that has no day yet. Nobody else reads it unless they let the other one |
 | What two people agreed on in a talk, a course with its recognition | The end of the third year after (BGB 195, 199) |
@@ -87,7 +87,7 @@ collective agreement has rules of its own on top, which the app does not know.
 | PINs for the clock | Three days after someone's last day; which presses a clock has sent, three days |
 | Single days at home | Until the day is over. Weekdays at home until someone changes them or leaves |
 | The address of a calendar on the phone | Until a new one, until it is switched off, at most until the last day |
-| Payslips | The end of the eighth year after (AO 147). For who left they go with what the pay rests on: the payroll office keeps the records of the books |
+| Payslips | The end of the eighth year after (AO 147), whether their person is still here or has left |
 | Confirmations that were asked for, questions to HR that were answered | A year; the letter itself stays with the file. A house rule stays until someone takes it back |
 | Permission to work, measles, the doctor's paper of someone young | Four weeks after the last day, the last one at 18 (AufenthG 4a (5), JArbSchG 41) |
 | A photo of a proof nobody said yes to | Two days |
@@ -96,7 +96,7 @@ collective agreement has rules of its own on top, which the app does not know.
 | Talks with the assistant, cards it made | Six months after the last word; a card a year after it was decided |
 | What the history says about a change | Three years. After that it only says that somebody changed something |
 
-The app holds no booking receipts, which a company keeps for eight years: they are at the payroll office.
+The app holds no other booking receipts, which a company keeps for eight years too: they are at the payroll office.
 
 When something goes, it goes from the history too. Mails with applications stay in the mailbox they
 came to: that is the company's mailbox, and the app deletes nothing there.
