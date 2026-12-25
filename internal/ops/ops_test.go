@@ -703,7 +703,12 @@ func TestSaidAsPeopleDo(t *testing.T) {
 	var plan struct{ Added string }
 	s.as("lena.vogt", "publishPlan", m{"week": sunday}, &m{})
 	s.as("lena.vogt", "addShift", m{"day": sunday, "from": 480, "to": 720}, &plan)
-	for _, people := range [][]string{{s.id("Oskar Lind")}, {s.id("Tom Brandt"), s.id("Jonas Reuter")}} {
+	var cover struct {
+		Ask    []string
+		People []struct{ ID, Name string }
+	}
+	s.as("lena.vogt", "findCover", m{"shift": plan.Added}, &cover)
+	for _, people := range [][]string{cover.Ask, {cover.Ask[0], s.id("Jonas Reuter")}} {
 		if text, err := says("lena.vogt", "askForCover", m{"shifts": []string{plan.Added}, "people": people}); err != nil {
 			t.Errorf("%v %s", err, text)
 		}
@@ -721,11 +726,22 @@ func TestSaidAsPeopleDo(t *testing.T) {
 	}) bool {
 		return p.Op != "askForCover"
 	})
-	if len(cards.Proposals) != 1 || !strings.Contains(cards.Proposals[0].Title, "einspringen kann: Tom Brandt. Sonntag") {
+	if len(cards.Proposals) != 1 || !strings.Contains(cards.Proposals[0].Title, "einspringen kann: "+cover.People[0].Name+". Sonntag") {
 		t.Fatalf("%+v", cards.Proposals)
 	}
 	if _, text := s.as("lena.vogt", "readCard", m{"id": cards.Proposals[0].ID}, nil); !strings.Contains(text, "Jonas Reuter frage ich nicht. Jonas arbeitet im Team") || !strings.Contains(text, "im Plan ist etwas frei:") {
 		t.Error(text)
+	}
+	// Whoever said yes to a card reads later what came of it, and what they took back themselves.
+	s.as("lena.vogt", "acceptProposal", m{"id": cards.Proposals[0].ID}, &m{})
+	var draft struct{ Undo int64 }
+	text, err = says("lena.vogt", "keepJob", m{"title": "Bäcker (m/w/d)"})
+	if json.Unmarshal([]byte(text), &draft); err != nil || draft.Undo == 0 {
+		t.Fatalf("%v %s", err, text)
+	}
+	s.as("lena.vogt", "undo", m{"act": draft.Undo}, &m{})
+	if _, log := s.as("lena.vogt", "listLog", m{}, nil); strings.Count(log, `"op":"publishPlan"`) != 1 || strings.Count(log, `"op":"askForCover"`) != 1 || strings.Count(log, `"op":"keepJob"`) != 1 || strings.Count(log, `"op":"undo"`) != 1 {
+		t.Error(log)
 	}
 	// Money stands with its currency, so that nobody is hired for 32 euros. A bare number in words is asked for.
 	tom, month := s.id("Tom Brandt"), civil.On(time.Now()).String()[:7]
