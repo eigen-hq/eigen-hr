@@ -233,7 +233,7 @@ func (d *Do) TakeCompany(lang string) (*Taker, []Person, error) {
 		return nil, nil, err
 	}
 	k.Whole, k.parts = true, append(k.parts, talkParts(true)...)
-	all, err := list(d, scanPerson, `SELECT `+personCols+` FROM people ORDER BY name`)
+	all, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE aside = 0 ORDER BY name`)
 	return k, all, err
 }
 
