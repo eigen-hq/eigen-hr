@@ -9,11 +9,12 @@
     "check": "svelte-check --fail-on-warnings",
     "build": "rm -rf dist/assets && vite build",
     "dev": "vite",
+    "icons": "node kit/web/icons.js",
     "e2e": "go build -o node_modules/.cache/hr . && playwright test --trace off"
   },
   "dependencies": {
     "@cell/app": "file:kit/web",
-    "@cell/ui": "https://github.com/eigen-hq/eigen-ui/releases/download/v0.3.1/cell-ui-0.3.1.tgz",
+    "@cell/ui": "https://github.com/eigen-hq/eigen-ui/releases/download/v0.4.13/cell-ui-0.4.13.tgz",
     "svelte": "5.59.1"
   },
   "devDependencies": {

@@ -690,7 +690,7 @@ func (r *crew) waitAsked(me Person) (out []Wait) {
 			continue
 		}
 		at, h := r.soon(s.Day), Text{"von " + hhmm(s.From) + " bis " + hhmm(s.To), "from " + hhmm(s.From) + " to " + hhmm(s.To)}
-		w := Wait{ID: "ask-" + s.ID, Kind: "shift", Title: Text{"Kannst du " + at.DE + " " + h.DE + " einspringen?", "Can you step in " + at.EN + " " + h.EN + "?"},
+		w := Wait{ID: "ask-" + s.ID, Kind: "shift", Due: s.Day, Urgent: s.Day.Sub(r.today()) < 2, Title: Text{"Kannst du " + at.DE + " " + h.DE + " einspringen?", "Can you step in " + at.EN + " " + h.EN + "?"},
 			Why: Text{"Wer zuerst zusagt, hat die Schicht. Geht es nicht, genügt ein Nein ohne Grund.", "The first yes gets the shift. If it does not work, a no without a reason is enough."}, Page: "/plan?week=" + s.Day.Monday().String(),
 			Do: &Act{Op: "takeShift", Label: Text{"Ja, ich komme", "Yes, I will come"}, In: map[string]any{"shift": s.ID}}, Other: []Act{{Op: "passShift", Label: Text{"Geht nicht", "I cannot"}, In: map[string]any{"shift": s.ID}}}}
 		if given {
@@ -775,7 +775,7 @@ func (r *crew) waitLead() (out []Wait) {
 		by := shiftplan.NoticeBy(mon, law.NoticeDays)
 		look := Act{Label: Text{"Ansehen", "Look at it"}, Page: page}
 		send.Label = Text{"Dem Team schicken", "Send to the team"}
-		w := Wait{ID: "plan-" + r.team + mon.String(), Kind: "plan", later: by.Sub(today) > 1, Title: Text{"Der Plan " + at.DE + " ist fertig", "The plan " + at.EN + " is ready"}, Do: &send, Other: []Act{look},
+		w := Wait{ID: "plan-" + r.team + mon.String(), Kind: "plan", Due: by, later: by.Sub(today) > 1, Title: Text{"Der Plan " + at.DE + " ist fertig", "The plan " + at.EN + " is ready"}, Do: &send, Other: []Act{look},
 			Why: Text{"Alles ist besetzt.", "Everything is filled."}}
 		if gaps > 0 {
 			open := Text{fmt.Sprintf("sind %d Schichten", gaps), fmt.Sprintf("%d shifts are", gaps)}
@@ -840,7 +840,7 @@ func (r *crew) waitOpen(who string, l []Shift) (Wait, bool) {
 	}
 	s, p := l[0], Person{}
 	look := Act{Label: Text{"Im Plan ansehen", "See it in the plan"}, Page: "/plan?team=" + r.team + "&week=" + s.Day.Monday().String()}
-	w := Wait{ID: "open-" + r.team + who + s.ID, Kind: "shift", Do: &look}
+	w := Wait{ID: "open-" + r.team + who + s.ID, Kind: "shift", Due: s.Day, Urgent: s.Day.Sub(r.today()) < 2, Do: &look}
 	at, h := r.soon(s.Day), Text{" von " + hhmm(s.From) + " bis " + hhmm(s.To), " from " + hhmm(s.From) + " to " + hhmm(s.To)}
 	w.Title = Text{"Für die Schicht " + at.DE + h.DE + " fehlt noch jemand", "Somebody is missing for the shift " + at.EN + h.EN}
 	if who != "" {

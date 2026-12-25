@@ -6,7 +6,6 @@
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type Applicant } from "../api.ts";
-  import { done } from "../said.ts";
   import Leaf from "./Leaf.svelte";
   import { kinds, lasts, parts, utc } from "./meet.ts";
   let { me, a, lead, onclose, ondone }: { me: Me; a: Applicant; lead?: { id: string; name: string }; onclose: () => void; ondone: () => void } = $props();
@@ -44,7 +43,7 @@
       await api.offerInterview({ id: a.id, kind, minutes: l!.minutes, with: l!.with, place: (place ?? l!.place) || undefined, times: chosen, agreed: agreed || undefined, told: told || undefined, subject: agreed ? undefined : subject, words: agreed ? undefined : words });
       if (told && !agreed) tell(t("Die Zeiten sind offen. Jetzt fehlt nur noch der Link.", "The times are open. Now only the link is missing."));
       else if (told) tell(t("Eingetragen. Der Kalendereintrag kommt per Mail zu dir.", "Entered. The calendar entry comes to you by mail."));
-      else done("offerInterview", agreed ? t("Steht. Die Bestätigung ist unterwegs.", "Set. The confirmation is on its way.") : t("Unterwegs. Sobald eine Zeit gewählt ist, hörst du von mir.", "On its way. As soon as a time is picked you hear from me."));
+      else tell(agreed ? t("Steht. Die Bestätigung ist unterwegs.", "Set. The confirmation is on its way.") : t("Unterwegs. Sobald eine Zeit gewählt ist, hörst du von mir.", "On its way. As soon as a time is picked you hear from me."));
       ondone();
       onclose();
     }, true);

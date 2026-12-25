@@ -28,8 +28,11 @@
   import TermsSheet from "../parts/TermsSheet.svelte";
   import TakeSheet from "../parts/TakeSheet.svelte";
   import Wanted from "../parts/Wanted.svelte";
-  import { contracts, days, hours, howLong, kind, longDay, missing, off, papers, span, steps, week, weekLetters } from "../words.ts";
-  let { me, id, view }: { me: Me; id: string; view?: string } = $props();
+  import { contracts, days, hours, howLong, kind, longDay, missing, off, papers, part, span, steps, week, weekLetters } from "../words.ts";
+  let { me }: { me: Me } = $props();
+  // svelte-ignore state_referenced_locally
+  const own = part(0) === "me", id = own || part(1) === "me" ? String(me.more.id) : part(1);
+  const view = $derived(part(own ? 1 : 2) || undefined);
   const file = data(() => api.getPerson({ person: id }), ["people", "terms", "payfacts", "absences", "papers", "steps", "settings"]);
   const staff = data(() => api.listStaff({}), ["people"]);
   const f = $derived(file.value);

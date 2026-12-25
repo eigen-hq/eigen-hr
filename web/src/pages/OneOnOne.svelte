@@ -11,8 +11,9 @@
   import { api, type Point } from "../api.ts";
   import Points from "../parts/Points.svelte";
   import Speak from "../parts/Speak.svelte";
-  import { dayName, iso, longDay, quoted } from "../words.ts";
-  let { me, id }: { me: Me; id: string } = $props();
+  import { dayName, iso, longDay, part, quoted } from "../words.ts";
+  let { me }: { me: Me } = $props();
+  const id = part(1);
   const one = data(() => api.getOneOnOne({ id }), ["talks"]);
   const x = $derived(one.value);
   const mine = $derived(x?.person === me.more.id);

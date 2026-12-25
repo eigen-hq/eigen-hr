@@ -109,7 +109,7 @@
   .big {
     width: 44px;
     height: 44px;
-    font-size: 20px;
+    font-size: 1.25rem;
   }
   .wk {
     display: grid;

@@ -13,7 +13,8 @@
   import ProjectSheet from "../parts/ProjectSheet.svelte";
   import TeamHours from "../parts/TeamHours.svelte";
   import { account, add, clock, dayName, finding, holiday, hours, iso, kind, longDay, monday } from "../words.ts";
-  let { me, person }: { me: Me; person?: string } = $props();
+  let { me }: { me: Me } = $props();
+  const person = $derived(at.query.get("person") ?? undefined);
   const today = iso(new Date());
   const from = $derived(at.query.get("week") || monday(at.query.get("day") || today));
   const sheet = data(() => api.getDays({ person, from, to: add(from, 6) }), ["days", "bookings", "absences", "projects", "terms"]);
@@ -34,7 +35,7 @@
   // A card can lead right into a day, or to how the account came about.
   const picked = $derived(tapped ?? v?.days.find((d) => d.day === at.query.get("day")));
   const story = $derived(link(from) + (link(from).includes("?") ? "&" : "?") + "account=1");
-  const agree = (d: Day) => doing.do(async () => (await api.agreeDays({ days: [d.day] }), tell(t("Gut, der Tag bleibt so.", "Good, the day stays like that."), { undo: true }), sheet.again()));
+  const agree = (d: Day) => doing.do(async () => ((await api.agreeDays({ days: [d.day] })) && tell(t("Gut, der Tag bleibt so.", "Good, the day stays like that."), { undo: true }), sheet.again()));
   const doing = new Doing();
   const confirm = (a: string, b: string) =>
     doing.do(async () => {

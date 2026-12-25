@@ -64,6 +64,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/addRoutine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set up a standing order
+         * @description Takes a standing order: something this person wants done again and again at a fixed time. You then do it by yourself, as them, and what you find lies on their desk. For "tell me every Monday who has not been in touch", "each Friday at 3: what came in this week", "on the 1st, which invoices are overdue", "check every morning whether". Not for something that is wanted once. If they look at routines while they write, what they write is a standing order, also where they name no time: take the one that suits it. When it is set up, say back in one sentence when it runs, as when has it, and when for the first time; they can change that in words.
+         */
+        post: operations["addRoutine"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/addShift": {
         parameters: {
             query?: never;
@@ -904,6 +924,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dropCalendarAddress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deleted the calendar address
+         * @description Ends the person's calendar subscription: the address stops at once, and their calendar gets nothing new from here.
+         */
+        post: operations["dropCalendarAddress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dropHouseRule": {
         parameters: {
             query?: never;
@@ -998,6 +1038,26 @@ export interface paths {
          * @description Takes a proof that was entered by mistake out of the file, with its picture. The one before it holds again.
          */
         post: operations["dropProof"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dropRoutine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deleted a standing order
+         * @description Ends a standing order of this person. For "you need not tell me that any more". To stop it only for a while, pause it with updateRoutine.
+         */
+        post: operations["dropRoutine"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1218,6 +1278,26 @@ export interface paths {
          * @description One text people confirm, or the points of a briefing somebody holds, with its words, and older versions for who gave it. Ids come from getProofs or getToday.
          */
         post: operations["getBriefing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getCalendarAddress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Calendar address
+         * @description Whether the person sees their dates from here in their own calendar (phone, Google, Outlook), and the page where they add it. Use it for: how do I get this into my calendar. The page adds it with one button; you never get to see the address.
+         */
+        post: operations["getCalendarAddress"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1475,7 +1555,7 @@ export interface paths {
         put?: never;
         /**
          * See one's own calendar
-         * @description Whether the asker has their shifts and days off in the calendar of their phone, by a private address it comes to by itself, and when it last did. They switch it on at page, in the browser: the address is a secret, so you never see it and cannot pass it on. Without it, send them there with a link.
+         * @description What the asker's own calendar gets from here once they subscribed (getCalendarAddress says whether they did and where): shifts where their team works by a plan, their days off without a reason, and for a lead who of the team is off, if they want that. Sickness is never in it.
          */
         post: operations["getMyCalendar"];
         delete?: never;
@@ -2075,7 +2155,7 @@ export interface paths {
         put?: never;
         /**
          * Changed one's own calendar
-         * @description Switches the asker's calendar on the phone off, also right when the address got into wrong hands, or says for a lead whether days off in the team are in it.
+         * @description Says for a lead whether the days off of their team stand in their own calendar.
          */
         post: operations["keepCalendar"];
         delete?: never;
@@ -2764,6 +2844,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/listRoutines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See standing orders
+         * @description The person's own standing orders: what they want done again and again, such as every Monday telling them who has gone quiet. Each with when it runs, when it runs next, and what became of it the last time. Look here before you add, change or stop one.
+         */
+        post: operations["listRoutines"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/listStaff": {
         parameters: {
             query?: never;
@@ -2798,6 +2898,26 @@ export interface paths {
          * @description Lists the person's own conversations with the agent, newest first. Not for an AI: it is the conversation itself.
          */
         post: operations["listTalks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listWaiting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What waits for me
+         * @description Everything in this app that waits for this person to decide or do, most important first. Use it for: what is waiting for me, what do I have to do here.
+         */
+        post: operations["listWaiting"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3124,26 +3244,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/newCalendarLink": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Got the address of one's own calendar
-         * @description Makes the private address a phone fetches the asker's shifts and days off from, shown this once. The one before stops. Not for an AI: Wer die Adresse hat, sieht die Schichten. Whoever has the address sees the shifts.
-         */
-        post: operations["newCalendarLink"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/newClockCode": {
         parameters: {
             query?: never;
@@ -3415,7 +3515,7 @@ export interface paths {
         put?: never;
         /**
          * Put off
-         * @description Puts a prepared step off until a day or time; it comes back by itself.
+         * @description Puts a prepared step off until a day or time; it comes back by itself. With a time that has passed it is back at once, also one agreed for later.
          */
         post: operations["postponeProposal"];
         delete?: never;
@@ -3704,6 +3804,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/renewCalendarAddress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * New calendar address
+         * @description Gives the person's calendar a new address, for when the old one got into the wrong hands. The old one stops at once, so they add the calendar anew on every device; the page has the new one.
+         */
+        post: operations["renewCalendarAddress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rewritePlan": {
         parameters: {
             query?: never;
@@ -3724,6 +3844,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runRoutine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Did a standing order right away
+         * @description Carries out a standing order once, now, in the background; what it finds lies on their desk in a few minutes. Its fixed times stay as they are. If they want to know right here, do the task yourself instead.
+         */
+        post: operations["runRoutine"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/say": {
         parameters: {
             query?: never;
@@ -3738,6 +3878,26 @@ export interface paths {
          * @description Says something to the app's agent. The answer comes live and is in getTalk. Not for an AI: it is the conversation itself.
          */
         post: operations["say"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sayLater": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write to the agent
+         * @description Says something to the app's agent that waited on a device without a network. The answer is in the talk. Not for an AI: it is the conversation itself.
+         */
+        post: operations["sayLater"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4264,6 +4424,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/updateRoutine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Changed a standing order
+         * @description Changes a standing order of this person: what to do, the days, the time, or pauses it and lets it run again. Give only what is different. Say back when it runs from now on.
+         */
+        post: operations["updateRoutine"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workFromHome": {
         parameters: {
             query?: never;
@@ -4317,6 +4497,8 @@ export interface operations {
                 "application/json": {
                     /** @description the proposal's number */
                     id: number;
+                    /** @description when to do it, if not now: a time in UTC (RFC 3339) */
+                    at?: string;
                     /** @description fields of its input the person changed on the page, by name */
                     changes?: {
                         [key: string]: unknown;
@@ -4355,11 +4537,11 @@ export interface operations {
                             /** @description higher comes first */
                             rank: number;
                             /**
-                             * @description open, later, done, no, gone (no longer needed) or failed
+                             * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
                              * @enum {string}
                              */
-                            state: "open" | "later" | "done" | "no" | "gone" | "failed";
-                            /** @description when it comes back, for later */
+                            state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
+                            /** @description when it comes back, for later; when it is done, for timed */
                             until?: string;
                             /** @description what the person said to it */
                             answer?: string;
@@ -4602,6 +4784,83 @@ export interface operations {
             };
         };
     };
+    addRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description what it is about in two to six words, in their language, without the when */
+                    title: string;
+                    /** @description what to do each time, as close to their own words as can be, without the when. It is read later without this conversation: names instead of "them" or "this one" */
+                    task: string;
+                    /** @description weekdays, 1 is Monday and 7 is Sunday; left out: every day */
+                    days?: number[];
+                    /** @description once a month instead of on weekdays: the day, 1 to 31; a shorter month takes its last day */
+                    monthDay?: number;
+                    /** @description the time of day where the company is, such as 15:00; left out: 08:00 */
+                    time?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        title: string;
+                        /** @description what to do each time, in the person's words */
+                        task: string;
+                        /** @description weekdays, 1 is Monday; empty: every day, or once a month where monthDay is set */
+                        days: number[];
+                        /** @description once a month on this day; a shorter month takes its last */
+                        monthDay?: number;
+                        /** @description the time of day where the company is */
+                        time: string;
+                        paused: boolean;
+                        /** @description when it runs, in words, to say it back to them */
+                        when: string;
+                        /** @description when it runs next (UTC); missing while it is paused */
+                        next?: string;
+                        /** @description the agent is at it right now */
+                        running: boolean;
+                        /** @description it did not work just now and is tried once more at this time (UTC) */
+                        again?: string;
+                        /** @description what became of it the last time; missing before the first */
+                        last?: {
+                            at: string;
+                            /**
+                             * @description said: it found something; nothing: there was nothing to say; failed: it did not work
+                             * @enum {string}
+                             */
+                            how: "said" | "nothing" | "failed";
+                            /** @description the conversation it was done in */
+                            talk: number;
+                            /** @description the number of the card with what it found */
+                            card?: number;
+                        };
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     addShift: {
         parameters: {
             query?: never;
@@ -4770,7 +5029,12 @@ export interface operations {
     agreeDays: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Your own name for this call: sent again within 14 days, it counts once. */
+                "Idempotency-Key"?: string;
+                /** @description When the person did it, if that was earlier; at most 14 days ago. */
+                "X-At"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -4794,6 +5058,13 @@ export interface operations {
                         days: number;
                     };
                 };
+            };
+            /** @description This key was here before, so nothing was done again. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description It did not work: what happened, why and what helps. */
             default: {
@@ -7045,6 +7316,9 @@ export interface operations {
                             page?: string;
                             /** @description what a server said, for whoever looks into it */
                             raw?: string;
+                            urgent?: boolean;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            due?: string;
                         };
                         /** @description a day, such as 2026-12-24; empty: none */
                         payMonth?: string;
@@ -7343,11 +7617,11 @@ export interface operations {
                         /** @description higher comes first */
                         rank: number;
                         /**
-                         * @description open, later, done, no, gone (no longer needed) or failed
+                         * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
                          * @enum {string}
                          */
-                        state: "open" | "later" | "done" | "no" | "gone" | "failed";
-                        /** @description when it comes back, for later */
+                        state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
+                        /** @description when it comes back, for later; when it is done, for timed */
                         until?: string;
                         /** @description what the person said to it */
                         answer?: string;
@@ -7646,6 +7920,48 @@ export interface operations {
             };
         };
     };
+    dropCalendarAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description the person has an address, so their calendar can read along */
+                        there: boolean;
+                        /** @description since when it holds */
+                        since?: string;
+                        /** @description where in the app the person finds the address and adds it to their calendar */
+                        page: string;
+                        /** @description the address itself. It opens the calendar like a password, so only the page gets it. Never ask the person for it: send them to page */
+                        address?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     dropHouseRule: {
         parameters: {
             query?: never;
@@ -7910,6 +8226,75 @@ export interface operations {
                         at: string;
                         /** @description a newer one took its place */
                         over?: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    dropRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description its number, from listRoutines */
+                    id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        title: string;
+                        /** @description what to do each time, in the person's words */
+                        task: string;
+                        /** @description weekdays, 1 is Monday; empty: every day, or once a month where monthDay is set */
+                        days: number[];
+                        /** @description once a month on this day; a shorter month takes its last */
+                        monthDay?: number;
+                        /** @description the time of day where the company is */
+                        time: string;
+                        paused: boolean;
+                        /** @description when it runs, in words, to say it back to them */
+                        when: string;
+                        /** @description when it runs next (UTC); missing while it is paused */
+                        next?: string;
+                        /** @description the agent is at it right now */
+                        running: boolean;
+                        /** @description it did not work just now and is tried once more at this time (UTC) */
+                        again?: string;
+                        /** @description what became of it the last time; missing before the first */
+                        last?: {
+                            at: string;
+                            /**
+                             * @description said: it found something; nothing: there was nothing to say; failed: it did not work
+                             * @enum {string}
+                             */
+                            how: "said" | "nothing" | "failed";
+                            /** @description the conversation it was done in */
+                            talk: number;
+                            /** @description the number of the card with what it found */
+                            card?: number;
+                        };
                     };
                 };
             };
@@ -8969,6 +9354,51 @@ export interface operations {
             };
         };
     };
+    getCalendarAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description true once the person wants it: makes an address if there is none yet */
+                    create?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description the person has an address, so their calendar can read along */
+                        there: boolean;
+                        /** @description since when it holds */
+                        since?: string;
+                        /** @description where in the app the person finds the address and adds it to their calendar */
+                        page: string;
+                        /** @description the address itself. It opens the calendar like a password, so only the page gets it. Never ask the person for it: send them to page */
+                        address?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     getConfirmation: {
         parameters: {
             query?: never;
@@ -9400,6 +9830,9 @@ export interface operations {
                             page?: string;
                             /** @description what a server said, for whoever looks into it */
                             raw?: string;
+                            urgent?: boolean;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            due?: string;
                         };
                         /** @description a day, such as 2026-12-24; empty: none */
                         payMonth?: string;
@@ -9623,6 +10056,7 @@ export interface operations {
                             groups: string[];
                             admin: boolean;
                             lang: string;
+                            home?: string;
                         };
                         app: string;
                         /** @description the app's name for people */
@@ -9650,6 +10084,8 @@ export interface operations {
                         speech: boolean;
                         /** @description other apps of the cell can be used from here */
                         tools: boolean;
+                        /** @description people see each other's prepared steps here and can hand them on */
+                        team: boolean;
                         more: {
                             [key: string]: unknown;
                         };
@@ -9833,13 +10269,9 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        on: boolean;
-                        made?: string;
-                        used?: string;
-                        team: boolean;
-                        leads: boolean;
                         plan: boolean;
-                        page: string;
+                        leads: boolean;
+                        team: boolean;
                     };
                 };
             };
@@ -11043,11 +11475,11 @@ export interface operations {
                         /** @description higher comes first */
                         rank: number;
                         /**
-                         * @description open, later, done, no, gone (no longer needed) or failed
+                         * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
                          * @enum {string}
                          */
-                        state: "open" | "later" | "done" | "no" | "gone" | "failed";
-                        /** @description when it comes back, for later */
+                        state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
+                        /** @description when it comes back, for later; when it is done, for timed */
                         until?: string;
                         /** @description what the person said to it */
                         answer?: string;
@@ -11686,6 +12118,9 @@ export interface operations {
                             page?: string;
                             /** @description what a server said, for whoever looks into it */
                             raw?: string;
+                            urgent?: boolean;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            due?: string;
                         }[];
                         did: {
                             person?: string;
@@ -12866,10 +13301,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description true switches it off: the address opens nothing from then on */
-                    off?: boolean;
-                    /** @description for a lead: also who of their team has a day off, first names only */
-                    team?: null | boolean;
+                    /** @description also who of their team has a day off, first names only */
+                    team: boolean;
                 };
             };
         };
@@ -12881,13 +13314,9 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        on: boolean;
-                        made?: string;
-                        used?: string;
-                        team: boolean;
-                        leads: boolean;
                         plan: boolean;
-                        page: string;
+                        leads: boolean;
+                        team: boolean;
                     };
                 };
             };
@@ -14867,6 +15296,8 @@ export interface operations {
                             /** @description the operation that takes it back instead of undo */
                             counter?: string;
                         }[];
+                        /** @description there are older ones: ask again with before */
+                        more?: boolean;
                     };
                 };
             };
@@ -15156,8 +15587,10 @@ export interface operations {
                 "application/json": {
                     /** @description only those about this thing, such as company/12 */
                     ref?: string;
-                    /** @description open (when left out), later, done, no, gone, failed or all */
+                    /** @description open (when left out), later, timed, done, no, gone, failed or all */
                     state?: string;
+                    /** @description also those that wait for a colleague (for says whom), where the app lets the person see them */
+                    team?: boolean;
                 };
             };
         };
@@ -15192,11 +15625,11 @@ export interface operations {
                             /** @description higher comes first */
                             rank: number;
                             /**
-                             * @description open, later, done, no, gone (no longer needed) or failed
+                             * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
                              * @enum {string}
                              */
-                            state: "open" | "later" | "done" | "no" | "gone" | "failed";
-                            /** @description when it comes back, for later */
+                            state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
+                            /** @description when it comes back, for later; when it is done, for timed */
                             until?: string;
                             /** @description what the person said to it */
                             answer?: string;
@@ -15249,6 +15682,74 @@ export interface operations {
                             answer?: string;
                             answered?: string;
                             by?: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    listRoutines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        routines: {
+                            id: number;
+                            title: string;
+                            /** @description what to do each time, in the person's words */
+                            task: string;
+                            /** @description weekdays, 1 is Monday; empty: every day, or once a month where monthDay is set */
+                            days: number[];
+                            /** @description once a month on this day; a shorter month takes its last */
+                            monthDay?: number;
+                            /** @description the time of day where the company is */
+                            time: string;
+                            paused: boolean;
+                            /** @description when it runs, in words, to say it back to them */
+                            when: string;
+                            /** @description when it runs next (UTC); missing while it is paused */
+                            next?: string;
+                            /** @description the agent is at it right now */
+                            running: boolean;
+                            /** @description it did not work just now and is tried once more at this time (UTC) */
+                            again?: string;
+                            /** @description what became of it the last time; missing before the first */
+                            last?: {
+                                at: string;
+                                /**
+                                 * @description said: it found something; nothing: there was nothing to say; failed: it did not work
+                                 * @enum {string}
+                                 */
+                                how: "said" | "nothing" | "failed";
+                                /** @description the conversation it was done in */
+                                talk: number;
+                                /** @description the number of the card with what it found */
+                                card?: number;
+                            };
                         }[];
                     };
                 };
@@ -15339,6 +15840,68 @@ export interface operations {
                             ref?: string;
                             at: string;
                             lastAt: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    listWaiting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tasks: {
+                            "@type": string;
+                            /** @description the same as long as it is the same matter */
+                            uid: string;
+                            title: string;
+                            /** @description why, and what happens without it */
+                            description?: string;
+                            progress: string;
+                            /** @description 1 is urgent, 9 can wait longest */
+                            priority: number;
+                            due?: string;
+                            timeZone?: string;
+                            updated: string;
+                            links: {
+                                [key: string]: {
+                                    "@type": string;
+                                    href: string;
+                                };
+                            };
+                            /** @description buttons: a tool of this app and what to call it with once the person pressed it; the first is what we recommend */
+                            "cell.internal:actions"?: {
+                                title: string;
+                                tool: string;
+                                arguments: {
+                                    [key: string]: unknown;
+                                };
+                            }[];
                         }[];
                     };
                 };
@@ -16610,44 +17173,6 @@ export interface operations {
             };
         };
     };
-    newCalendarLink: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @description for a lead: also who of their team has a day off, first names only */
-                    team?: boolean;
-                };
-            };
-        };
-        responses: {
-            /** @description Done. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        url: string;
-                    };
-                };
-            };
-            /** @description It did not work: what happened, why and what helps. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Fault"];
-                };
-            };
-        };
-    };
     newClockCode: {
         parameters: {
             query?: never;
@@ -17539,11 +18064,11 @@ export interface operations {
                         /** @description higher comes first */
                         rank: number;
                         /**
-                         * @description open, later, done, no, gone (no longer needed) or failed
+                         * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
                          * @enum {string}
                          */
-                        state: "open" | "later" | "done" | "no" | "gone" | "failed";
-                        /** @description when it comes back, for later */
+                        state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
+                        /** @description when it comes back, for later; when it is done, for timed */
                         until?: string;
                         /** @description what the person said to it */
                         answer?: string;
@@ -18389,7 +18914,12 @@ export interface operations {
     recovered: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Your own name for this call: sent again within 14 days, it counts once. */
+                "Idempotency-Key"?: string;
+                /** @description When the person did it, if that was earlier; at most 14 days ago. */
+                "X-At"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -18465,6 +18995,13 @@ export interface operations {
                         };
                     };
                 };
+            };
+            /** @description This key was here before, so nothing was done again. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description It did not work: what happened, why and what helps. */
             default: {
@@ -18636,6 +19173,48 @@ export interface operations {
             };
         };
     };
+    renewCalendarAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description the person has an address, so their calendar can read along */
+                        there: boolean;
+                        /** @description since when it holds */
+                        since?: string;
+                        /** @description where in the app the person finds the address and adds it to their calendar */
+                        page: string;
+                        /** @description the address itself. It opens the calendar like a password, so only the page gets it. Never ask the person for it: send them to page */
+                        address?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     rewritePlan: {
         parameters: {
             query?: never;
@@ -18735,6 +19314,75 @@ export interface operations {
             };
         };
     };
+    runRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description its number, from listRoutines */
+                    id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        title: string;
+                        /** @description what to do each time, in the person's words */
+                        task: string;
+                        /** @description weekdays, 1 is Monday; empty: every day, or once a month where monthDay is set */
+                        days: number[];
+                        /** @description once a month on this day; a shorter month takes its last */
+                        monthDay?: number;
+                        /** @description the time of day where the company is */
+                        time: string;
+                        paused: boolean;
+                        /** @description when it runs, in words, to say it back to them */
+                        when: string;
+                        /** @description when it runs next (UTC); missing while it is paused */
+                        next?: string;
+                        /** @description the agent is at it right now */
+                        running: boolean;
+                        /** @description it did not work just now and is tried once more at this time (UTC) */
+                        again?: string;
+                        /** @description what became of it the last time; missing before the first */
+                        last?: {
+                            at: string;
+                            /**
+                             * @description said: it found something; nothing: there was nothing to say; failed: it did not work
+                             * @enum {string}
+                             */
+                            how: "said" | "nothing" | "failed";
+                            /** @description the conversation it was done in */
+                            talk: number;
+                            /** @description the number of the card with what it found */
+                            card?: number;
+                        };
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     say: {
         parameters: {
             query?: never;
@@ -18814,10 +19462,70 @@ export interface operations {
             };
         };
     };
+    sayLater: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Your own name for this call: sent again within 14 days, it counts once. */
+                "Idempotency-Key"?: string;
+                /** @description When the person did it, if that was earlier; at most 14 days ago. */
+                "X-At"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the conversation to go on with; left out, a new one starts */
+                    talk?: number;
+                    text: string;
+                    /** @description files uploaded before, by number; a recording is written down first */
+                    files?: number[];
+                    /** @description what the person looked at, such as company/12 */
+                    ref?: string;
+                    /** @description it was on its way through say when the network went, so it may have arrived */
+                    tried?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description This key was here before, so nothing was done again. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     saySick: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Your own name for this call: sent again within 14 days, it counts once. */
+                "Idempotency-Key"?: string;
+                /** @description When the person did it, if that was earlier; at most 14 days ago. */
+                "X-At"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -18902,6 +19610,13 @@ export interface operations {
                         };
                     };
                 };
+            };
+            /** @description This key was here before, so nothing was done again. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description It did not work: what happened, why and what helps. */
             default: {
@@ -19369,7 +20084,12 @@ export interface operations {
     startWork: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Your own name for this call: sent again within 14 days, it counts once. */
+                "Idempotency-Key"?: string;
+                /** @description When the person did it, if that was earlier; at most 14 days ago. */
+                "X-At"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -19458,6 +20178,13 @@ export interface operations {
                         sent?: boolean;
                     };
                 };
+            };
+            /** @description This key was here before, so nothing was done again. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description It did not work: what happened, why and what helps. */
             default: {
@@ -19508,7 +20235,12 @@ export interface operations {
     stopWork: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Your own name for this call: sent again within 14 days, it counts once. */
+                "Idempotency-Key"?: string;
+                /** @description When the person did it, if that was earlier; at most 14 days ago. */
+                "X-At"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -19597,6 +20329,13 @@ export interface operations {
                         sent?: boolean;
                     };
                 };
+            };
+            /** @description This key was here before, so nothing was done again. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description It did not work: what happened, why and what helps. */
             default: {
@@ -20257,7 +20996,12 @@ export interface operations {
     tellDay: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Your own name for this call: sent again within 14 days, it counts once. */
+                "Idempotency-Key"?: string;
+                /** @description When the person did it, if that was earlier; at most 14 days ago. */
+                "X-At"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -20369,6 +21113,13 @@ export interface operations {
                         sent?: boolean;
                     };
                 };
+            };
+            /** @description This key was here before, so nothing was done again. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description It did not work: what happened, why and what helps. */
             default: {
@@ -20591,6 +21342,86 @@ export interface operations {
                         back: number;
                         /** @description rows someone changed again since, left as they are */
                         kept: number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    updateRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description its number, from listRoutines */
+                    id: number;
+                    title?: null | string;
+                    /** @description what to do each time, whole and without the when */
+                    task?: null | string;
+                    /** @description weekdays, 1 is Monday and 7 is Sunday; empty: every day. Takes the place of monthDay */
+                    days?: number[];
+                    /** @description once a month: the day, 1 to 31. Takes the place of days */
+                    monthDay?: null | number;
+                    /** @description the time of day where the company is, such as 15:00 */
+                    time?: null | string;
+                    /** @description true: it does not run until it is set to false */
+                    paused?: null | boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        title: string;
+                        /** @description what to do each time, in the person's words */
+                        task: string;
+                        /** @description weekdays, 1 is Monday; empty: every day, or once a month where monthDay is set */
+                        days: number[];
+                        /** @description once a month on this day; a shorter month takes its last */
+                        monthDay?: number;
+                        /** @description the time of day where the company is */
+                        time: string;
+                        paused: boolean;
+                        /** @description when it runs, in words, to say it back to them */
+                        when: string;
+                        /** @description when it runs next (UTC); missing while it is paused */
+                        next?: string;
+                        /** @description the agent is at it right now */
+                        running: boolean;
+                        /** @description it did not work just now and is tried once more at this time (UTC) */
+                        again?: string;
+                        /** @description what became of it the last time; missing before the first */
+                        last?: {
+                            at: string;
+                            /**
+                             * @description said: it found something; nothing: there was nothing to say; failed: it did not work
+                             * @enum {string}
+                             */
+                            how: "said" | "nothing" | "failed";
+                            /** @description the conversation it was done in */
+                            talk: number;
+                            /** @description the number of the card with what it found */
+                            card?: number;
+                        };
                     };
                 };
             };

@@ -2,11 +2,13 @@
   // The company's own rules. Every one works without anyone choosing it, so
   // each says what it does and can be left alone.
   import Icon from "@cell/ui/Icon.svelte";
-  import { data, Doing, lang, t, tell, type Me } from "@cell/app";
+  import { data, Doing, lang, signOut, t, tell, type Me } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
+  import Install from "@cell/app/Install.svelte";
   import Log from "@cell/app/Log.svelte";
   import Look from "@cell/app/Look.svelte";
+  import Routines from "@cell/app/Routines.svelte";
   import { api, type Rules } from "../api.ts";
   import Special from "../parts/Special.svelte";
   import Clocks from "../parts/Clocks.svelte";
@@ -15,6 +17,7 @@
   import TradeCard from "../parts/TradeCard.svelte";
   import { dayName, longDay, regions } from "../words.ts";
   import House from "../parts/House.svelte";
+  import OwnCalendar from "../parts/OwnCalendar.svelte";
   let { me }: { me: Me } = $props();
   const may = $derived(!!me.more.hr || me.person.admin);
   const rules = data(async () => (may ? api.getRules({}) : undefined), ["settings", "freedays"]);
@@ -36,9 +39,16 @@
   const add = () => doing.do(async () => (rules.set(await api.keepFreeDay({ day: free, name: what.trim() || undefined, share: 1 })), (free = what = "")));
   const own = $derived(rules.value?.free ?? []);
   const groups = $derived<[string, string][]>(may && s ? [["firm", t("Firma", "Company")], ["off", t("Urlaub", "Leave")], ["hours", t("Zeit und Lohn", "Time and pay")], ["you", t("Für dich", "For you")]] : []);
+  const orders = $derived(
+    me.more.hr
+      ? [t("Jeden Montag um 8 Uhr: Wer ist diese Woche nicht da, und wo wird es eng?", "Every Monday at 8: who is away this week, and where does it get tight?"), t("Am 20. jedes Monats: Was fehlt noch für den Lohn?", "On the 20th of every month: what is still missing for the payroll?"), t("Jeden Freitag um 14 Uhr: Welche Bewerbungen warten auf eine Antwort?", "Every Friday at 2 pm: which applications wait for an answer?")]
+      : me.more.lead
+        ? [t("Jeden Montag um 8 Uhr: Wer aus meinem Team ist diese Woche nicht da?", "Every Monday at 8: who of my team is away this week?"), t("Jeden Donnerstag um 15 Uhr: Fehlt nächste Woche noch jemand im Plan?", "Every Thursday at 3 pm: is anybody still missing in next week's plan?")]
+        : [t("Am 1. jedes Monats: Wie viel Urlaub habe ich noch, und wie steht mein Zeitkonto?", "On the 1st of every month: how much leave do I have left, and how does my time account stand?"), t("Jeden Freitag um 16 Uhr: Welche Tage habe ich noch nicht bestätigt?", "Every Friday at 4 pm: which days have I not confirmed yet?")],
+  );
   // The place one came for, once it is there.
   $effect(() => {
-    if (s && location.hash) document.querySelector(location.hash)?.scrollIntoView({ block: "start" });
+    if ((s || !may) && location.hash) document.querySelector(location.hash)?.scrollIntoView({ block: "start" });
   });
   const types: [keyof Rules["settings"]["datev"], string][] = [["hours", t("Lohnart Stunden", "Wage type hours")], ["extra", t("Lohnart Mehrarbeit", "Wage type overtime")], ["night", t("Lohnart Nacht", "Wage type night")], ["sunday", t("Lohnart Sonntag", "Wage type Sunday")], ["holiday", t("Lohnart Feiertag", "Wage type holiday")]];
 </script>
@@ -157,10 +167,17 @@
           <h2 class="ct"><Icon name="palette" />{t("Wie es für dich aussieht", "How it looks to you")}</h2>
           <Look />
           <hr />
-          <div class="meline"><Avatar name={me.person.name} size={36} /><div><b>{me.person.name}</b><small>{me.person.email}</small></div>{#if !me.demo}<a class="b" href="/auth/logout">{t("Abmelden", "Sign out")}</a>{/if}</div>
+          <div class="meline"><Avatar name={me.person.name} size={36} /><div><b>{me.person.name}</b><small>{me.person.email}</small></div>{#if !me.demo}<button class="b" onclick={signOut}>{t("Abmelden", "Sign out")}</button>{/if}</div>
         </section>
+        <OwnCalendar />
+        <Install />
       </div>
       <div>
+        <section class="card" id="routines">
+          <h2 class="ct"><Icon name="clock" />{t("Mach das regelmäßig für mich", "Do this for me regularly")}</h2>
+          <p class="says small gap0">{t("Ich tue es von selbst, immer wieder. Was ich finde, liegt dann auf Heute.", "I do it by myself, again and again. What I find is then on Today.")}</p>
+          <Routines ideas={orders} />
+        </section>
         {#if !may}{#if me.more.lead}<Clocks />{/if}<House {me} />{/if}
         {#if me.more.hr}
           <section class="card" id="take">
@@ -191,6 +208,9 @@
   }
   .gap {
     margin-top: 14px;
+  }
+  .gap0 {
+    margin-bottom: 14px;
   }
   small {
     display: block;

@@ -6,9 +6,11 @@
   import { data, day, Doing, first, go, t, tell, type Me } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import Prose from "@cell/app/Prose.svelte";
+  import { part } from "../words.ts";
   import { api } from "../api.ts";
   import Letterhead from "../parts/Letterhead.svelte";
-  let { me, id }: { me: Me; id: string } = $props();
+  let { me }: { me: Me } = $props();
+  const id = part(1);
   const one = data(() => api.getConfirmation({ id }), ["confirmations", "people", "terms", "absences", "settings"]);
   const c = $derived(one.value), mine = $derived(c?.person === me.more.id), may = $derived(!!me.more.hr && !c?.mine && !c?.closed);
   const doing = new Doing();
@@ -78,7 +80,7 @@
     border-radius: var(--r-card);
     background: light-dark(#fff, var(--surface));
     box-shadow: var(--shadow-lg);
-    font-size: 15px;
+    font-size: 0.9375rem;
     line-height: 1.65;
   }
   h2 {

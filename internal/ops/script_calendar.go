@@ -12,7 +12,7 @@ import (
 func hearCalendar(today civil.Date, has func(l ...string) bool) (string, map[string]any) {
 	switch {
 	case has("kalender", "calendar") && has("mein", "handy", "telefon", "my ", "phone"):
-		return "getMyCalendar", map[string]any{}
+		return "getCalendarAddress", map[string]any{}
 	case !has("zu hause", "zuhause", "homeoffice", "from home", "at home") || has("krank", "sick", "kind", "child", "wer ", "who "):
 		return "", nil
 	case has("morgen", "tomorrow"):
@@ -35,8 +35,8 @@ func hearCalendar(today civil.Date, has func(l ...string) bool) (string, map[str
 
 func tellCalendar(op string, x map[string]any, pick func(de, en string) string) string {
 	switch op {
-	case "getMyCalendar":
-		if x["on"] == true {
+	case "getCalendarAddress":
+		if x["there"] == true {
 			return pick("Dein Kalender läuft schon. Eine neue Adresse bekommst du hier: [In deinen Kalender](#calendar).", "Your calendar is running already. You get a new address here: [Into your calendar](#calendar).")
 		}
 		return pick("Das schaltest du selbst ein, die Adresse gehört nur dir: [In deinen Kalender](#calendar).", "You switch that on yourself, the address is yours alone: [Into your calendar](#calendar).")

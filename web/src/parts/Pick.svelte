@@ -110,11 +110,12 @@
   .g button:not(:disabled):hover span {
     background: var(--tint2);
   }
-  .out {
-    opacity: 0.35;
-  }
   .rest {
     color: var(--mute);
+  }
+  .out {
+    color: var(--mute);
+    font-size: var(--t-cap);
   }
   .own span {
     box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--ink) 30%, transparent);

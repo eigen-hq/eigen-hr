@@ -29,8 +29,8 @@
   const doing = new Doing();
   const save = () =>
     doing.do(async () => {
-      await api.tellDay({ person, day: day.day, work: times, break: pause || undefined, note: note.trim() || undefined, lines: lines.filter((l) => l.project && minutes(l.time)).map((l) => ({ project: l.project, activity: l.activity || undefined, minutes: minutes(l.time), note: l.note || undefined })) });
-      tell(t("Der Tag zählt.", "The day counts."), { undo: true });
+      const kept = await api.tellDay({ person, day: day.day, work: times, break: pause || undefined, note: note.trim() || undefined, lines: lines.filter((l) => l.project && minutes(l.time)).map((l) => ({ project: l.project, activity: l.activity || undefined, minutes: minutes(l.time), note: l.note || undefined })) });
+      if (kept) tell(t("Der Tag zählt.", "The day counts."), { undo: true });
       ondone?.();
       onclose();
     }, true);
@@ -42,7 +42,7 @@
     {#if day.sent}<p class="hint"><Icon name="info" size={15} />{shut ? t(`Der ${monthName(day.day)} ist schon beim Lohnbüro. Stimmt hier etwas nicht, sag es der Personalstelle. Sie ändert den Tag, und der Unterschied kommt mit dem nächsten Lohn.`, `The payroll office has ${monthName(day.day)} already. If something is not right here, tell who looks after people. They change the day, and the difference comes with the next pay.`) : t(`Der ${monthName(day.day)} ist schon beim Lohnbüro. Ändere den Tag trotzdem: Auf dem Zeitkonto zählt es sofort, und was den Lohn betrifft, geht mit dem nächsten Monat von selbst mit.`, `The payroll office has ${monthName(day.day)} already. Change the day anyway: it counts on the time account at once, and what matters for the pay goes along with the next month by itself.`)}</p>{/if}
     {#if day.byName}<p class="hint"><Icon name="write" size={15} />{day.was ? t(`${day.byName} hat diesen Tag geändert. Vorher stand hier ${day.was.work.length ? `${clock(day.was.work[0]!.from)} bis ${clock(day.was.work.at(-1)!.to)} Uhr, ${hours(day.was.minutes)}` : "nichts"}.`, `${day.byName} changed this day. Before, it said ${day.was.work.length ? `${clock(day.was.work[0]!.from)} to ${clock(day.was.work.at(-1)!.to)}, ${hours(day.was.minutes)}` : "nothing"}.`) : t(`${day.byName} hat diesen Tag eingetragen.`, `${day.byName} entered this day.`)}</p>{/if}
     <div class="sum"><span class="t-num">{hours(Math.max(0, all))}</span>{#if day.due}<span class="t2">{t(`von ${hours(day.due)}`, `of ${hours(day.due)}`)}</span>{/if}</div>
-    <DayBar work={times} range={axis(times)} ticks />
+    <DayBar work={times} range={axis(times)} ticks label={times.length ? "" : t("Noch keine Zeiten", "No times yet")} />
     {#each work as s, i (i)}
       <div class="line">
         <label class="field"><span class:vh={i > 0}>{t("Von", "From")}</span><input type="time" bind:value={s.a} /></label>

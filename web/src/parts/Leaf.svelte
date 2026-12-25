@@ -46,11 +46,11 @@
   }
   .leaf i {
     color: var(--t2);
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-style: normal;
   }
   .leaf b {
-    font-size: 19px;
+    font-size: 1.1875rem;
     letter-spacing: -0.02em;
   }
   .mid {

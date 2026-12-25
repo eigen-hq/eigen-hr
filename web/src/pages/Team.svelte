@@ -61,7 +61,8 @@
   {:else if !off.value || !staff.value}<div class="wait tall"></div>
   {:else}
     <section class="card cal">
-      <div class="scroll">
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+      <div class="scroll" role="region" tabindex="0" aria-label={t("Wer wann nicht da ist", "Who is away when")}>
         <div class="g top" style:--n={LEN}>
           <span></span>
           {#each months as { m, n: w } (m)}<b class="m" style:grid-column="span {w}">{w > 3 ? monthName(m + "-01", w > 8 ? "long" : "short") : ""}</b>{/each}
@@ -78,7 +79,10 @@
               {#each days as d, i (d)}<i class="c" class:rest={weekday(d) === 0 || weekday(d) === 6 || free.has(d)} class:now={d === today} style:grid-column={i + 2}>{#if homes.has(p.id + d)}<span role="img" aria-label={t(`Zu Hause am ${longDay(d)}`, `At home on ${longDay(d)}`)} title={t("Arbeitet zu Hause", "Works from home")}><Icon name="home" size={13} /></span>{/if}</i>{/each}
               {#if p.stage === "coming"}<span class="bar first" style:grid-column="{between(from, p.start!) + 2} / span 4">{t("fängt an", "starts")}</span>{/if}
               {#each of.get(p.id) ?? [] as a, i (a.id ?? i)}
-                {#if a.last >= from && a.first <= to}<span class="bar {a.kind ?? ''}" class:asked={a.state === "asked"} class:open={a.open} class:am={a.part === "morning"} class:pm={a.part === "afternoon"} style:grid-column={place(a)} title={`${a.kind ? kind(a.kind) : t("Nicht da", "Away")}${a.part === "morning" ? t(" am Vormittag", " in the morning") : a.part === "afternoon" ? t(" am Nachmittag", " in the afternoon") : ""}, ${a.open ? t(`seit ${longDay(a.first)}`, `since ${longDay(a.first)}`) : span(a.first, a.last)}${a.state === "asked" ? t(", noch nicht entschieden", ", not decided yet") : ""}`}></span>{/if}
+                {#if a.last >= from && a.first <= to}
+                  {@const says = `${a.kind ? kind(a.kind) : t("Nicht da", "Away")}${a.part === "morning" ? t(" am Vormittag", " in the morning") : a.part === "afternoon" ? t(" am Nachmittag", " in the afternoon") : ""}, ${a.open ? t(`seit ${longDay(a.first)}`, `since ${longDay(a.first)}`) : span(a.first, a.last)}${a.state === "asked" ? t(", noch nicht entschieden", ", not decided yet") : ""}`}
+                  <span class="bar {a.kind ?? ''}" class:asked={a.state === "asked"} class:open={a.open} class:am={a.part === "morning"} class:pm={a.part === "afternoon"} style:grid-column={place(a)} title={says}><span class="vh">{says}</span></span>
+                {/if}
               {/each}
             </div>
           {/each}

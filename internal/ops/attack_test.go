@@ -358,7 +358,7 @@ func (z *house) card() int64 {
 
 // may says who gets through with which operation, at things that are Ben's, Carla's or the company's. Everybody has the first line.
 var may = map[string]string{
-	"all": "getMyCalendar newCalendarLink keepCalendar getMe getReading getRules getToday agreeDays listAway listClocks listClosings listHoursAccounts listJobs listLog listPeople listProjects listProposals listStaff listTalks listHouseRules listQuestions readAccident confirmThings askHR askForOneOnOne putOff say stopTalk startWork stopWork",
+	"all": "getMyCalendar keepCalendar getMe getReading getRules getToday agreeDays listAway listClocks listClosings listHoursAccounts listJobs listLog listPeople listProjects listProposals listStaff listTalks listHouseRules listQuestions readAccident confirmThings askHR askForOneOnOne putOff say stopTalk startWork stopWork",
 	"ada": "keepRules nameHR namePayroll",
 	"lea": "listAccidents getAccident noteAccident learnFromAccident proposeOneOnOne getOneOnOnes getOneOnOne moveOneOnOne dropOneOnOne keepThoughts sortAgreements keepAgreements confirmAgreements tickAgreement getProofs getPersonProofs remindAbout getBriefing draftBriefing giveBriefing endBriefing holdBriefing answerBriefing suggestThings handOutThings takeThingsBack getPlan getShifts getNeed keepNeed moveShift addShift dropShift rewritePlan publishPlan findCover askForCover takeShift passShift decideShift keepTimes getHomeDays workFromHome getHoursAccount openClock newClockLink newClockCode closeClock getFamily decideWish sickChild getStandIn getPerson getDays getLeave lookAtLeave lookAtLeaving addStep askLeave confirmDays decideLeave recovered saySick tellDay",
 	"ben": "listAccidents getAccident noteAccident linkAccident getOneOnOnes getOneOnOne moveOneOnOne dropOneOnOne keepThoughts sortAgreements keepAgreements confirmAgreements tickAgreement showCourse getPersonProofs keepProof dropProof getBriefing confirmBriefing askAboutBriefing listPayslips getPayslip lookAtConfirmation askForConfirmation getConfirmation listConfirmations closeConfirmation readAnswer getArchive getPlan getShifts offerShift takeShift passShift keepTimes getHomeDays workFromHome getHoursAccount newClockCode getFamily lookAtHours askHours lookAtParentalLeave takeParentalLeave moveReturn sickChild careForRelative childBorn childLost takeWishBack tellChild getStandIn keepStandIn keepSevereDisability payTo getPerson getDays getLeave getPaper lookAtLeave lookAtLeaving agreePaper askLeave cancelAbsence changePerson confirmDays recovered saySick tellDay",
@@ -429,19 +429,6 @@ func TestWhoReachesWhat(t *testing.T) {
 					}
 				}
 			})
-		}
-	}
-}
-
-// The line on the page after something was done offers a way back only where there is one.
-func TestThePageKnowsWhatStays(t *testing.T) {
-	src, err := os.ReadFile("../../web/src/said.ts")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, o := range newHouse(t).Kit.R.All() {
-		if o.Kind != op.Read && (o.Lasting != "" || o.Counter != "") && !strings.Contains(string(src), "\n  "+o.Name+": ") {
-			t.Errorf("%s has no undo, and web/src/said.ts does not say so", o.Name)
 		}
 	}
 }

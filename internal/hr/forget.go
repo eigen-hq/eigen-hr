@@ -141,7 +141,7 @@ func (d *Do) Due() (Gone, error) {
 	if err := d.forgetClock(); err != nil {
 		return g, err
 	}
-	if err := d.forgetFeeds(); err != nil {
+	if err := d.exec(`DELETE FROM x_teamdays WHERE person IN (SELECT id FROM people WHERE end <> '' AND end < ?)`, today); err != nil {
 		return g, err
 	}
 	// Where somebody worked is over with the day.

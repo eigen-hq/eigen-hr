@@ -8,8 +8,9 @@
   import Prose from "@cell/app/Prose.svelte";
   import { api, type Paper } from "../api.ts";
   import Letterhead from "../parts/Letterhead.svelte";
-  import { missing, papers } from "../words.ts";
-  let { me, id }: { me: Me; id: string } = $props();
+  import { missing, papers, part } from "../words.ts";
+  let { me }: { me: Me } = $props();
+  const id = part(1);
   const paper = data(() => api.getPaper({ id }), ["papers"]);
   const staff = data(() => api.listStaff({}), ["people"]);
   const p = $derived(paper.value);
@@ -130,7 +131,7 @@
     border-radius: var(--r-card);
     background: light-dark(#fff, var(--surface));
     box-shadow: var(--shadow-lg);
-    font-size: 15px;
+    font-size: 0.9375rem;
     line-height: 1.65;
     overflow-wrap: anywhere;
   }

@@ -135,8 +135,8 @@
     flex: none;
     gap: 4px;
   }
-  .zero {
-    opacity: 0.45;
+  .zero b {
+    color: var(--mute);
   }
   .gap {
     margin-top: 10px;

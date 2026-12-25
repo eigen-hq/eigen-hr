@@ -6,8 +6,9 @@
   import { data, fileURL, month, t, type Me } from "@cell/app";
   import { api } from "../api.ts";
   import Sides from "../parts/Sides.svelte";
-  import { longDay } from "../words.ts";
-  let { me, id }: { me: Me; id: string } = $props();
+  import { longDay, part } from "../words.ts";
+  let { me }: { me: Me } = $props();
+  const id = part(1);
   const slip = data(() => api.getPayslip({ id }), []);
   const s = $derived(slip.value), mine = $derived(s?.person === me.more.id);
   const others = data(async () => (s?.person ? (await api.listPayslips({ person: s.person })).slips : []), ["payslips"]);

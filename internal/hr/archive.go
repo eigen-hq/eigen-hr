@@ -76,8 +76,8 @@ var parts = []part{
 	{table: "cannot", Text: Text{"Wann es nie geht", "Times that never work"}, cols: []column{{"times", Text{"Zeiten", "Times"}, asTimes}}},
 	{table: "homes", Text: Text{"Arbeit zu Hause", "Work from home"}, order: "day", cols: []column{
 		{"day", Text{"Wann", "When"}, asHome}, {"here", Text{"Doch bei der Arbeit", "At work after all"}, asYes}}},
-	{table: "x_feeds", Text: Text{"Kalender auf dem Telefon", "Calendar on the phone"}, cols: []column{
-		{"made", Text{"Eingeschaltet", "Switched on"}, asDate}, {"used", Text{"Zuletzt geholt", "Last fetched"}, asTime}, {"team", Text{"Mit dem Team", "With the team"}, asYes}}},
+	{table: "x_teamdays", Text: Text{"Freie Tage des Teams im eigenen Kalender", "Days off of the team in one's own calendar"}, cols: []column{
+		{"person", Text{"Gewählt", "Chosen"}, func(k *Taker, _ any) string { return asYes(k, int64(1)) }}}},
 	{table: "shifts", Text: Text{"Schichten", "Shifts"}, only: out, order: "day DESC", cols: []column{
 		{"day", Text{"Tag", "Day"}, asDay}, {"begins", Text{"Von", "From"}, asClock}, {"ends", Text{"Bis", "To"}, asClock}, {"brk", Text{"Pause", "Break"}, asMin}, {"team", Text{"Team", "Team"}, asIs}, {"skill", Text{"Aufgabe", "Job"}, asIs}}},
 	{table: "planned", Text: Text{"Stunden laut Plan", "Hours by the plan"}, order: "monday DESC", cols: []column{
@@ -120,7 +120,7 @@ var stateText = map[string]Text{"asked": {"angefragt", "asked for"}, "yes": {"zu
 const out = `EXISTS (SELECT 1 FROM plans WHERE plans.team = shifts.team AND shifts.day >= plans.since AND shifts.day < date(plans.monday, '+7 days'))`
 
 // others are columns that say something about somebody else, or nothing to anybody.
-var others = map[string]bool{"rid": true, "sub": true, "x_feeds.token": true, "x_feeds.tag": true, "x_feeds.changed": true, "accidents.open_to": true, "absences.why_wait": true, "courses.absence": true, "courses.silence": true, "payslips.guess": true, "payslips.sums": true, "payslips.file": true, "papers.file": true,
+var others = map[string]bool{"rid": true, "sub": true, "accidents.open_to": true, "absences.why_wait": true, "courses.absence": true, "courses.silence": true, "payslips.guess": true, "payslips.sums": true, "payslips.file": true, "papers.file": true,
 	"shifts.was": true, "shifts.why": true, "shifts.wish": true, "shifts.asked": true, "shifts.hand": true, "shifts.gone": true}
 
 // Taker writes data down for someone to take along.

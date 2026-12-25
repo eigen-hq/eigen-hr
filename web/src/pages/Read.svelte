@@ -8,9 +8,9 @@
   import Fault from "@cell/app/Fault.svelte";
   import Prose from "@cell/app/Prose.svelte";
   import { api, type Told } from "../api.ts";
-  import { longDay } from "../words.ts";
+  import { longDay, part } from "../words.ts";
   import { tables } from "../parts/proofs.ts";
-  let { id }: { id?: string } = $props();
+  const id = part(1) || undefined;
   const all = data(async () => (id ? [await api.getBriefing({ id })] : (await api.getReading({})).texts), tables);
   let later = $state.raw<string[]>([]), read = $state(0), asking = $state(false), question = $state("");
   // Asked about something: it comes back once it was answered.
@@ -106,7 +106,7 @@
     border-radius: var(--r-card);
     background: light-dark(#fff, var(--surface));
     box-shadow: var(--shadow-lg);
-    font-size: 16px;
+    font-size: 1rem;
     line-height: 1.65;
     overflow-wrap: anywhere;
   }

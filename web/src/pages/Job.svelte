@@ -13,9 +13,10 @@
   import AdSheet from "../parts/AdSheet.svelte";
   import JobSheet from "../parts/JobSheet.svelte";
   import { moment, type Meet } from "../parts/meet.ts";
-  import { done } from "../said.ts";
-  import { adNote, quoted } from "../words.ts";
-  let { me, id }: { me: Me; id: string } = $props();
+  import { told } from "../back.ts";
+  import { adNote, part, quoted } from "../words.ts";
+  let { me }: { me: Me } = $props();
+  const id = part(1);
   const jobs = data(() => api.listJobs({}), ["jobs", "applicants"]);
   const people = data(() => api.listApplicants({ job: id }), ["applicants", "remarks", "meets"]);
   const j = $derived(jobs.value?.jobs.find((x) => x.id === id));
@@ -25,7 +26,7 @@
   let edit = $state(false), copying = $state(false), add = $state(false), name = $state(""), mail = $state(""), words = $state(""), files = $state.raw<File[]>([]);
   const doing = new Doing();
   const url = $derived(j ? `${location.origin}/join/${j.slug}` : "");
-  const publish = () => doing.do(async () => (done("openJob", t("Die Stelle ist online.", "The job is online."), await api.openJob({ id })), jobs.again()), true);
+  const publish = () => doing.do(async () => (await api.openJob({ id }), told(t("Die Stelle ist online.", "The job is online."), () => api.closeJob({ id })), jobs.again()), true);
   const shut = () => doing.do(async () => (await api.closeJob({ id }), tell(t("Die Stelle ist nicht mehr online. Wer noch wartet, freut sich über eine Antwort.", "The job is no longer online. Whoever still waits is glad about an answer."), { undo: true }), jobs.again()), true);
   const take = () =>
     doing.do(async () => {

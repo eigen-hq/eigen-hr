@@ -3,21 +3,23 @@
   // its reason and the one step that is best, the others wait as a line.
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
-  import { call, Doing, first, go, t, talk } from "@cell/app";
+  import { at, call, Doing, first, go, t, talk, tell } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import { openAccount, type Handover } from "../account.ts";
-  import type { Act, Paper, Wait } from "../api.ts";
-  import { done } from "../said.ts";
+  import { api, type Act, type Paper, type Wait } from "../api.ts";
+  import { told } from "../back.ts";
   import { iso, longDay } from "../words.ts";
   import AccountSheet from "./AccountSheet.svelte";
   import Answer from "./Answer.svelte";
   let { waits, again }: { waits: Wait[]; again: () => void } = $props();
-  let picked = $state<string>();
+  // One that a link from outside names stands open, wherever it is in the list.
+  let picked = $state(at.query.get("wait") ?? undefined);
   const open = $derived(waits.some((w) => w.id === picked) ? picked : waits[0]?.id);
   const doing = new Doing();
   /** The step that still wants a word or a day from the person. */
-  let asks = $state.raw<Act>(), word = $state(""), all = $state(false);
+  // svelte-ignore state_referenced_locally
+  let asks = $state.raw<Act>(), word = $state(""), all = $state(waits.findIndex((w) => w.id === picked) > 5);
   let given = $state.raw<Handover & { step: string }>();
   const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", payslip: "card", payslips: "card", confirmation: "files", question: "chat", doctor: "files", term: "calendar", letter: "mail", mail: "mail", reference: "write", setup: "set", family: "home", away: "calendar", wish: "clock", hours: "clock", changed: "write", pin: "key", shift: "user", plan: "calendar", proof: "shield", read: "bk", thing: "key", line: "info", meet: "calendar", course: "bk", talk: "chat" };
   const shown = $derived(all ? waits : waits.slice(0, 6));
@@ -65,6 +67,13 @@
     tickAgreement: () => t("Schön, das ist geschafft.", "Good, that is done."),
     closeAccount: () => t("Das Konto schließt am letzten Tag von selbst.", "The account closes by itself on the last day."),
   };
+  /** What the log does not take back, with the call that does. */
+  const backs: Record<string, (out: any) => Promise<unknown>> = {
+    askLeave: (a) => api.cancelAbsence({ id: a.id }),
+    openJob: (j) => api.closeJob({ id: j.id }),
+    proposeOneOnOne: (x) => api.dropOneOnOne({ id: x.id }),
+    tickAgreement: (x) => api.tickAgreement({ id: x.id, done: !x.done }),
+  };
   async function press(a: Act, w: Wait, value?: string) {
     if (!a.op) return go(a.page ?? "/");
     if (a.op === "openAccount" && w.person)
@@ -80,7 +89,10 @@
       asks = undefined;
       picked = undefined;
       if (/^draft|^offerReturnTalk/.test(a.op)) return go("/papers/" + out.id);
-      done(a.op, did[a.op]?.(out) ?? t("Erledigt.", "Done."), out);
+      if (!out) return again(); // it waits on this device for a connection, and that was said
+      const says = did[a.op]?.(out) ?? t("Erledigt.", "Done."), back = backs[a.op];
+      if (back) told(says, () => back(out));
+      else tell(says, { undo: true });
       // Other terms need a paper that both agree to.
       if (a.op === "setTerms") void go("/papers/" + (await call<Paper>("draftContract", { person: w.person })).id);
       again();

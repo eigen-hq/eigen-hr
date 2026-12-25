@@ -294,7 +294,7 @@
     border-radius: 50%;
     background: var(--ink);
     color: var(--bg-page);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 700;
     line-height: 1;
   }

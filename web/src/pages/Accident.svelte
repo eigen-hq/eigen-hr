@@ -10,8 +10,9 @@
   import { on, portal, tables, when } from "../parts/accident/accident.ts";
   import Letterhead from "../parts/Letterhead.svelte";
   import Lost from "../parts/Lost.svelte";
-  import { add, days, dayName, iso, longDay } from "../words.ts";
-  let { me, id }: { me: Me; id: string } = $props();
+  import { add, dayName, days, iso, longDay, part } from "../words.ts";
+  let { me }: { me: Me } = $props();
+  const id = part(1);
   const one = data(() => api.getAccident({ id }), tables);
   const a = $derived(one.value);
   const mine = $derived(a?.person === me.more.id), hr = $derived(!!me.more.hr);

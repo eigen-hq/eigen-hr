@@ -711,7 +711,7 @@ func (d *Do) waitPINs() ([]Wait, error) {
 	l, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE (lead = ? OR ?) AND id IN (SELECT person FROM x_pins WHERE tries >= 15 OR pin = '' AND tries >= 5) ORDER BY name COLLATE NOCASE`, d.By.ID, d.By.HR)
 	for _, p := range l {
 		n := first(p.Name)
-		out = append(out, Wait{ID: "pin-" + p.ID, Kind: "pin", Person: p.ID, Name: p.Name, Title: Text{n + " kommt an der Uhr nicht weiter", n + " is stuck at the clock"},
+		out = append(out, Wait{ID: "pin-" + p.ID, Kind: "pin", Urgent: true, Person: p.ID, Name: p.Name, Title: Text{n + " kommt an der Uhr nicht weiter", n + " is stuck at the clock"},
 			Why: Text{"Es gab zu viele falsche Versuche. Mit einem Code von dir wählt " + n + " eine neue PIN. Bis dahin fehlen die Zeiten.", "There were too many wrong tries. With a code from you " + n + " picks a new PIN. Until then the hours are missing."},
 			Do:  &Act{Label: Text{"Code holen", "Get a code"}, Page: "/settings?code=" + p.ID}, Page: "/settings"})
 	}

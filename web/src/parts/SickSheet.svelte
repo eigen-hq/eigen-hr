@@ -26,9 +26,9 @@
   const save = () =>
     doing.do(async () => {
       const a = await api.saySick({ person, first: since, last: until || undefined, half: half && since === today, doctorTo: note || undefined, accident });
-      tell(person ? t("Eingetragen.", "Entered.") : t("Gute Besserung. Ich habe Bescheid gesagt.", "Get well soon. I have told them."), { undo: true });
+      if (a) tell(person ? t("Eingetragen.", "Entered.") : t("Gute Besserung. Ich habe Bescheid gesagt.", "Get well soon. I have told them."), { undo: true });
       ondone?.();
-      if (a.accident) link = a.accident;
+      if (a?.accident) link = a.accident;
       else onclose();
     }, true);
   let link = $state.raw<{ id: string; asks: string }>(), hurt = $state(false);

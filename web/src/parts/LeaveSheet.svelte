@@ -5,7 +5,7 @@
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type LeaveLook } from "../api.ts";
-  import { done } from "../said.ts";
+  import { told } from "../back.ts";
   import { add, days, holiday, iso, kinds, occasion, snag, span } from "../words.ts";
   import CoursePaper from "./CoursePaper.svelte";
   import Pick from "./Pick.svelte";
@@ -55,7 +55,7 @@
   const save = () =>
     doing.do(async () => {
       const a = await api.askLeave({ ...wish, note: note.trim() || undefined, course: kind === "education" ? course.trim() || undefined : undefined });
-      done("askLeave", a.state === "yes" ? t("Steht. Schöne freie Tage!", "Done. Enjoy the time off!") : t("Gefragt. Ich melde mich, sobald es eine Antwort gibt.", "Asked. I will tell you as soon as there is an answer."), a);
+      told(a.state === "yes" ? t("Steht. Schöne freie Tage!", "Done. Enjoy the time off!") : t("Gefragt. Ich melde mich, sobald es eine Antwort gibt.", "Asked. I will tell you as soon as there is an answer."), () => api.cancelAbsence({ id: a.id }));
       ondone?.();
       onclose();
     }, true);

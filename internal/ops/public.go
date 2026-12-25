@@ -131,7 +131,6 @@ func (h *HR) stranger(ctx context.Context, lang, op string, title words.T) (cont
 
 func (h *HR) Public(k *app.Kit, mux *http.ServeMux) {
 	h.clockPages(k, mux)
-	h.calendarPage(k, mux)
 	mux.HandleFunc("GET /join/{file}", func(w http.ResponseWriter, r *http.Request) {
 		name := r.PathValue("file")
 		if name != "page.css" && name != "jakarta.woff2" {

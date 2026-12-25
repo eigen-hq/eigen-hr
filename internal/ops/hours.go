@@ -38,7 +38,7 @@ func (h *HR) hours() {
 	type agreed struct {
 		Days int `json:"days" jsonschema:"how many there were"`
 	}
-	add(h, op.Op{Name: "agreeDays", Kind: op.Write, Title: t("Eingetragene Tage bestätigt", "Agreed to days"),
+	add(h, op.Op{Name: "agreeDays", Kind: op.Write, Later: true, Title: t("Eingetragene Tage bestätigt", "Agreed to days"),
 		About: "Says for the person that days someone else entered or changed for them (look in getDays) are right. Only when they said so. To change one, use tellDay."},
 		func(d *hr.Do, in agree) (agreed, error) {
 			if err := h.byPerson(d); err != nil {

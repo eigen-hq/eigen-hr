@@ -50,6 +50,9 @@ type Wait struct {
 	Other  []Act  `json:"other,omitempty"` // at most two more
 	Page   string `json:"page,omitempty"`  // where to read more
 	Raw    string `json:"raw,omitempty" jsonschema:"what a server said, for whoever looks into it"`
+	// Urgent is what cannot wait until the next morning; Due is the day it has to be done, where there is one.
+	Urgent bool       `json:"urgent,omitempty"`
+	Due    civil.Date `json:"due,omitzero"`
 	later  bool   // it has days to spare, so everything else comes first
 }
 

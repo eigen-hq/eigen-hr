@@ -5,7 +5,7 @@
   import { data, daysTo, Doing, first, go, t, type Me } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import { api, type Point } from "../api.ts";
-  import { done } from "../said.ts";
+  import { told } from "../back.ts";
   import { dayName, longDay } from "../words.ts";
   import Points from "./Points.svelte";
   let { me, id }: { me: Me; id: string } = $props();
@@ -24,7 +24,7 @@
   const ask = (w: { id: string; name: string }) =>
     doing.do(async () => {
       const x = await api.askForOneOnOne({ with: w.id });
-      done("askForOneOnOne", t(`${first(w.name)} weiß Bescheid und schlägt dir einen Tag vor.`, `${first(w.name)} knows and proposes a day to you.`), x);
+      told(t(`${first(w.name)} weiß Bescheid und schlägt dir einen Tag vor.`, `${first(w.name)} knows and proposes a day to you.`), () => api.dropOneOnOne({ id: x.id }));
       own.again();
     }, true);
   const propose = () => doing.do(async () => go("/oneonone/" + (await api.proposeOneOnOne({ person: id })).id), true);

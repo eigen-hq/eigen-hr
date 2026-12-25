@@ -334,7 +334,7 @@ func (d *Do) waitAccidents() ([]Wait, error) {
 	}
 	out, asked := []Wait{}, false
 	for _, a := range l {
-		w := Wait{ID: "accident-" + a.ID, Kind: "accident", Person: a.Person, Name: a.Name}
+		w := Wait{ID: "accident-" + a.ID, Kind: "accident", Person: a.Person, Name: a.Name, Due: a.Due, Urgent: !a.Due.IsZero() && a.Due.Sub(today) < 2}
 		name, on, mine := first(a.Name), onDay(a.Day, today), a.Person == d.By.ID
 		unsaid := slices.IndexFunc(a.Away, func(x AccidentAway) bool { return x.Answer == "" })
 		switch by := byDay(a.Due); {

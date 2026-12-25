@@ -1,7 +1,10 @@
 // The words of this app, each once: kinds of time off, contracts, steps.
 // The program says the same ones in mails and in the talk.
-import { day, lang, num, shortDay, t, type T } from "@cell/app";
+import { at, day, lang, num, shortDay, t, type T } from "@cell/app";
 type Snag = { code: string; left?: number; who?: string[]; day?: string };
+
+/** The n-th word of the address one is at, from 0: 1 is p_7 in /people/p_7. */
+export const part = (n: number) => decodeURIComponent(at.path.split("/")[n + 1] ?? "");
 
 /** A length of time: 7:30 h. */
 export const hours = (min: number) => `${min < 0 ? "−" : ""}${Math.floor(Math.abs(min) / 60)}:${String(Math.abs(min) % 60).padStart(2, "0")} h`;

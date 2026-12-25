@@ -5,14 +5,13 @@
   import { ago, data, day, Doing, first, t, talk, tell } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import { api, type Applicant } from "../api.ts";
-  import { done } from "../said.ts";
   import Leaf from "./Leaf.svelte";
   import { lasts, parts, placed, type Meet } from "./meet.ts";
   let { a, m, again, onnew, onoff }: { a: Applicant; m: Meet; again: () => void; onnew: () => void; onoff: () => void } = $props();
   const doing = new Doing();
   const name = $derived(first(a.name)), dead = $derived(m.state === "open" && !m.still.length);
   const waited = $derived(Math.floor((Date.now() - new Date(m.sent).getTime()) / 864e5));
-  const remind = () => doing.do(async () => (await api.remindInterview({ id: a.id }), done("remindInterview", t("Die Erinnerung ist unterwegs.", "The reminder is on its way.")), again()));
+  const remind = () => doing.do(async () => (await api.remindInterview({ id: a.id }), tell(t("Die Erinnerung ist unterwegs.", "The reminder is on its way.")), again()));
   // Fetched beforehand: a browser only copies right at the press.
   const link = data(async () => (m.state === "open" ? (await api.getInterviewLink({ id: a.id })).url : ""), []);
   const copy = () => navigator.clipboard.writeText(link.value!).then(() => tell(t(`Der Link ist kopiert. Er gehört nur ${name}.`, `The link is copied. It is for ${name} alone.`)));

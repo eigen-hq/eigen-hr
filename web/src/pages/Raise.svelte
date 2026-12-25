@@ -160,7 +160,7 @@
     padding: 2px 18px;
     border-radius: var(--r-md);
     background: var(--field);
-    font-size: 40px;
+    font-size: 2.5rem;
     font-weight: 600;
     letter-spacing: var(--tr-d);
   }
@@ -176,7 +176,7 @@
     background: none;
     color: inherit;
     font: inherit;
-    font-size: 40px !important; /* larger than the kit's size for fields on a phone */
+    font-size: 2.5rem !important; /* larger than the kit's size for fields on a phone */
     text-align: right;
     font-variant-numeric: tabular-nums;
   }

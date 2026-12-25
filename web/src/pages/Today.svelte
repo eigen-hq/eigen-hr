@@ -2,7 +2,7 @@
   // The day at a glance: what waits for this person, their own day, their
   // leave, and who is not here.
   import Icon from "@cell/ui/Icon.svelte";
-  import { data, day, daysTo, Doing, first, list as names, t, tell, type Data, type Me } from "@cell/app";
+  import { data, day, daysTo, Doing, first, later, list as names, net, t, tell, type Data, type Me } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
@@ -17,8 +17,9 @@
   import LeaveSheet from "../parts/LeaveSheet.svelte";
   import NextShift from "../parts/NextShift.svelte";
   import SickSheet from "../parts/SickSheet.svelte";
+  import Away from "../parts/Away.svelte";
   import Waiting from "../parts/Waiting.svelte";
-  import { account, add, clock, days, dayName, holiday, hours, kind, longDay, span } from "../words.ts";
+  import { account, add, clock, days, dayName, holiday, hours, iso, kind, longDay, span } from "../words.ts";
 
   let { me, today, made, waits }: { me: Me; today: Data<Today>; /** What the agent laid down for a yes. */ made: Data<P[]>; waits: Today["waits"] } = $props();
   const v = $derived(today.value);
@@ -39,12 +40,20 @@
   );
 
   const d = $derived(v?.new ? undefined : v?.day);
-  const work = $derived(d?.work.length ? d.work : (d?.proposed?.work ?? []));
-  const running = $derived(!!d?.running);
+  // What was pressed without a connection shows at once, with the time it was pressed.
+  const kept = $derived(later.inputs.filter((x) => !x.wrong && (x.op === "startWork" || x.op === "stopWork") && iso(new Date(x.at)) === d?.day));
+  const told = $derived(
+    kept.reduce((l, x) => {
+      const at = new Date(x.at), min = at.getHours() * 60 + at.getMinutes();
+      return x.op === "startWork" ? [...l, { from: min, to: min }] : l.length ? [...l.slice(0, -1), { from: l.at(-1)!.from, to: min }] : l;
+    }, d?.work ?? []),
+  );
+  const work = $derived(told.length ? told : (d?.proposed?.work ?? []));
+  const running = $derived(kept.length ? kept.at(-1)!.op === "startWork" : !!d?.running);
   const shown = $derived(running && work.length ? [...work.slice(0, -1), { from: work.at(-1)!.from, to: Math.max(now, work.at(-1)!.from) }] : work);
   const sofar = $derived(shown.reduce((a, s) => a + s.to - s.from, 0) - (d?.break ?? 0));
   const over = $derived(!!d?.proposed?.work.length && now >= d.proposed.work.at(-1)!.to - 15);
-  const run = (f: () => Promise<unknown>, says?: string) => doing.do(async () => (await f(), says && tell(says, { undo: true }), today.again()));
+  const run = (f: () => Promise<unknown>, says?: string) => doing.do(async () => ((await f()) && says && tell(says, { undo: true }), today.again()));
   const right = () => run(() => api.tellDay({ day: d!.day, work: d!.proposed!.work, break: d!.proposed!.break, lines: d!.proposed!.lines.map((l) => ({ project: l.project, minutes: l.minutes, note: l.note || undefined })) }), t("Danke, der Tag zählt.", "Thank you, the day counts."));
 </script>
 
@@ -54,7 +63,8 @@
     <h1 class="headline">{hello}, {first(me.person.name)}. {#if v}<span class="says1">{says}</span>{/if}</h1>
   </header>
 
-  {#if today.fault}<Fault fault={today.fault} again={today.again} />
+  {#if today.fault && net.away}<div class="cols"><Away /></div>
+  {:else if today.fault}<Fault fault={today.fault} again={today.again} />
   {:else if !v}<div class="cols"><div class="wait tall"></div><div class="wait tall"></div></div>
   {:else}
     <div class="cols">
@@ -88,31 +98,31 @@
             {:else if d.away}
               <p class="t-title">{kind(d.away)}</p>
               <p class="says">{v.next ? t(`Bis ${longDay(v.next.last || v.next.first)}. ${["leave", "special", "comp"].includes(d.away) ? "Genieß es, hier" : "Hier"} läuft alles weiter.`, `Until ${longDay(v.next.last || v.next.first)}. ${["leave", "special", "comp"].includes(d.away) ? "Enjoy it, everything" : "Everything"} goes on here.`) : t("Hier läuft alles weiter.", "Everything goes on here.")}</p>
-            {:else if d.state === "free" && !d.work.length}
+            {:else if d.state === "free" && !told.length}
               <p class="t-title">{holiday(d.holiday) || t("Heute hast du frei", "You are off today")}</p>
               <p class="says">{t("Falls du trotzdem arbeitest, sag mir kurz Bescheid.", "Should you work anyway, just tell me.")}</p>
               <div class="acts"><button class="b l" disabled={doing.now} onclick={() => run(() => api.startWork({}))}>{t("Ich fange doch an", "I am starting anyway")}</button></div>
             {:else}
-              <p class="t-num">{d.work.length ? hours(running ? sofar : d.minutes) : over ? hours(shown.reduce((a, s) => a + s.to - s.from, 0)) : `${clock(work[0]?.from ?? 540)} ${t("Uhr", "")}`}</p>
+              <p class="t-num">{told.length ? hours(running || kept.length ? sofar : d.minutes) : over ? hours(shown.reduce((a, s) => a + s.to - s.from, 0)) : `${clock(work[0]?.from ?? 540)} ${t("Uhr", "")}`}</p>
               <p class="says sub">
                 {#if running}{t(`Du arbeitest seit ${clock(work.at(-1)!.from)} Uhr.`, `Working since ${clock(work.at(-1)!.from)}.`)}
-                {:else if d.work.length}{d.confirmed ? t("Steht so im Buch.", "It is on the books.") : t("Heute gearbeitet.", "Worked today.")}
+                {:else if told.length}{d.confirmed ? t("Steht so im Buch.", "It is on the books.") : t("Heute gearbeitet.", "Worked today.")}
                 {:else if over && d.shift}{t("So steht es im Plan. Stimmt das für heute?", "That is what the plan says. Is that right for today?")}
                 {:else if d.shift}{t("Dann beginnt deine Schicht.", "That is when your shift begins.")}
                 {:else if over}{d.proposed?.usual ? t("So sieht dein Tag sonst aus. Stimmt das für heute?", "That is how your day usually looks. Is that right for today?") : t("Das ergibt sich aus deinen Stunden. Stimmt das für heute?", "That follows from your hours. Is that right for today?")}
                 {:else if d.proposed?.usual}{t("So fängst du sonst an.", "That is when you usually start.")}
                 {:else}{t("Drück einfach, wenn du anfängst. Nach ein paar Tagen kenne ich deine Zeiten.", "Just press when you start. After a few days I know your hours.")}{/if}
               </p>
-              <DayBar work={shown} idea={!d.work.length} {running} {now} range={axis([...shown, { from: Math.min(now, 1200), to: Math.min(now, 1380) }])} ticks height={18} />
+              <DayBar work={shown} idea={!told.length} {running} {now} range={axis([...shown, { from: Math.min(now, 1200), to: Math.min(now, 1380) }])} ticks height={18} />
               <div class="acts">
                 {#if running}
                   <button class="b p l" disabled={doing.now} onclick={() => run(() => api.stopWork({}), t("Schönen Feierabend!", "Enjoy your evening!"))}><Icon name="stop" size={14} />{t("Feierabend", "Done for today")}</button>
-                {:else if !d.work.length && over}
+                {:else if !told.length && over}
                   <button class="b p l" disabled={doing.now} onclick={right}><Icon name="check" size={14} />{t("Stimmt so", "That is right")}</button>
                 {:else if !d.confirmed}
-                  <button class="b p l" disabled={doing.now} onclick={() => run(() => api.startWork({}))}>{d.work.length ? t("Weiter geht es", "Back to work") : t("Ich fange an", "I am starting")}</button>
+                  <button class="b p l" disabled={doing.now} onclick={() => run(() => api.startWork({}))}>{told.length ? t("Weiter geht es", "Back to work") : t("Ich fange an", "I am starting")}</button>
                 {/if}
-                <button class="b l" onclick={() => (sheet = "day")}>{d.work.length ? t("Ändern", "Change") : t("War anders", "It was different")}</button>
+                <button class="b l" onclick={() => (sheet = "day")}>{told.length ? t("Ändern", "Change") : t("War anders", "It was different")}</button>
                 <a class="b q l" href="/time?day={add(d.day, -1)}">{t("Gestern ändern", "Change yesterday")}</a>
               </div>
               {#if v.home}<HomeToday day={d.day} now={v.home.now} again={today.again} />{/if}

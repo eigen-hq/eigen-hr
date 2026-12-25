@@ -56,7 +56,11 @@ func (looking) ExecContext(context.Context, string, ...any) (sql.Result, error) 
 // do prepares a piece of work for whoever the context says.
 func (h *HR) do(ctx context.Context, db hr.DB) (*hr.Do, error) {
 	p := who.From(ctx)
-	d := &hr.Do{Ctx: ctx, DB: db, Now: h.Clock(), In: h.k.Config.Zone, Company: h.k.Config.Company, By: hr.Actor{Username: p.Username, Name: p.Name, Admin: p.Admin}}
+	now := h.Clock()
+	if ago := time.Since(op.At(ctx)); ago > time.Second { // pressed without a network, and only here now
+		now = now.Add(-ago)
+	}
+	d := &hr.Do{Ctx: ctx, DB: db, Now: now, In: h.k.Config.Zone, Company: h.k.Config.Company, By: hr.Actor{Username: p.Username, Name: p.Name, Admin: p.Admin}}
 	if p.Sub == "" {
 		d.By.HR, d.By.App = true, true
 		return d, nil
@@ -598,7 +602,7 @@ func (h *HR) away() {
 			h.about(d, a.Person)
 			return a, err
 		})
-	add(h, op.Op{Name: "saySick", Kind: op.Write, Title: t("Krankgemeldet", "Called in sick"),
+	add(h, op.Op{Name: "saySick", Kind: op.Write, Later: true, Title: t("Krankgemeldet", "Called in sick"),
 		About: "Says that someone is sick, or moves the end of it. Answers to when a doctor's note is due, to when the company pays, and which days of leave come back. Never ask or write down what they have. Wish them well."},
 		func(d *hr.Do, in hr.Sick) (hr.SickState, error) {
 			h.about(d, in.Person)
@@ -612,7 +616,7 @@ func (h *HR) away() {
 		Person string     `json:"person,omitempty"`
 		Last   civil.Date `json:"last,omitzero" jsonschema:"the last day of being sick, left out: yesterday"`
 	}
-	add(h, op.Op{Name: "recovered", Kind: op.Write, Title: t("Wieder da", "Back at work"),
+	add(h, op.Op{Name: "recovered", Kind: op.Write, Later: true, Title: t("Wieder da", "Back at work"),
 		About: "Says that someone who was sick is back."},
 		func(d *hr.Do, in back) (hr.SickState, error) {
 			h.about(d, in.Person)
@@ -690,7 +694,7 @@ func (h *HR) time() {
 			}
 			return d.Days(in.Person, civil.Span{From: in.From, To: in.To}, h.events(d, in.Person))
 		})
-	add(h, op.Op{Name: "tellDay", Kind: op.Write, Title: t("Arbeitszeit eingetragen", "Entered working time"),
+	add(h, op.Op{Name: "tellDay", Kind: op.Write, Later: true, Title: t("Arbeitszeit eingetragen", "Entered working time"),
 		About: "Records a day as the person says it was, and so confirms it. Turn what they say into stretches; ask only if beginning or end is missing and getDays has no proposal."},
 		func(d *hr.Do, in hr.Tell) (hr.Day, error) {
 			h.about(d, in.Person)
@@ -705,12 +709,12 @@ func (h *HR) time() {
 			h.about(d, in.Person)
 			return d.ConfirmDays(in.Person, civil.Span{From: in.From, To: in.To}, h.events(d, in.Person))
 		})
-	add(h, op.Op{Name: "startWork", Kind: op.Write, Title: t("Angefangen", "Started work"), About: "The person starts working now, or goes on after a break."},
+	add(h, op.Op{Name: "startWork", Kind: op.Write, Later: true, Title: t("Angefangen", "Started work"), About: "The person starts working now, or goes on after a break."},
 		func(d *hr.Do, _ none) (hr.Day, error) {
 			h.about(d, "")
 			return d.StartWork()
 		})
-	add(h, op.Op{Name: "stopWork", Kind: op.Write, Title: t("Aufgehört", "Stopped work"), About: "The person stops working now, for a break or for the day."},
+	add(h, op.Op{Name: "stopWork", Kind: op.Write, Later: true, Title: t("Aufgehört", "Stopped work"), About: "The person stops working now, for a break or for the day."},
 		func(d *hr.Do, _ none) (hr.Day, error) {
 			h.about(d, "")
 			return d.StopWork()

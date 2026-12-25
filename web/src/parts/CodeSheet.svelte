@@ -34,7 +34,7 @@
     padding: var(--s5);
     border-radius: var(--r-lg);
     background: var(--field);
-    font-size: 48px;
+    font-size: 3rem;
     font-weight: 700;
     letter-spacing: 0.04em;
     text-align: center;

@@ -7,10 +7,11 @@
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type Month } from "../api.ts";
-  import { contracts, days, hours, longDay, missing, monthName } from "../words.ts";
+  import { contracts, days, hours, longDay, missing, monthName, part } from "../words.ts";
   import { cents } from "../parts/number.ts";
   import Slips from "../parts/Slips.svelte";
-  let { me, month }: { me: Me; month?: string } = $props();
+  let { me }: { me: Me } = $props();
+  const month = part(1) || undefined;
   const one = data(() => api.getMonth({ month }), ["days", "absences", "months", "extras", "terms", "payfacts", "people"]);
   const rules = data(() => api.getRules({}), ["settings"]);
   const m = $derived(one.value);
@@ -194,12 +195,13 @@
   }
   .gaps li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 12px;
   }
   .gaps div {
     display: grid;
-    flex: 1;
+    flex: 1 1 9rem;
     min-width: 0;
   }
   .ic {

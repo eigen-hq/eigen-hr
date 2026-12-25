@@ -14,8 +14,9 @@
   import MeetCard from "../parts/MeetCard.svelte";
   import MeetSheet from "../parts/MeetSheet.svelte";
   import { moment } from "../parts/meet.ts";
-  import { longDay, quoted } from "../words.ts";
-  let { me, id }: { me: Me; id: string } = $props();
+  import { longDay, part, quoted } from "../words.ts";
+  let { me }: { me: Me } = $props();
+  const id = part(1);
   const one = data(() => api.getApplicant({ id }), ["applicants", "remarks", "meets"]);
   const made = data(async () => (await call<{ proposals: P[] }>("listProposals", { ref: `applicant/${id}` })).proposals.filter((p) => !p.talk), ["proposal"]);
   const jobs = data(() => api.listJobs({}), ["jobs"]);
@@ -287,7 +288,7 @@
   }
   .letter {
     max-width: 68ch;
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   mark {
     padding: 1px 0;

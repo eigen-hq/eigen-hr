@@ -302,7 +302,7 @@ func (d *Do) waitLines(s *shelf) ([]Wait, error) {
 		}
 		year := itoa(s.day.Year() - 1)
 		if l.Key == "disabled" && l.Over() && (s.day.Month() == time.February || s.day.Month() == time.March) && !slices.Contains(s.watch.Seen, "levy-"+year) {
-			out = append(out, Wait{ID: "levy", Kind: "line", Title: Text{"Bis Ende März der Arbeitsagentur die Zahlen für " + year + " melden", "Report the figures for " + year + " to the employment agency by the end of March"},
+			out = append(out, Wait{ID: "levy", Kind: "line", Due: civil.Of(s.day.Year(), time.March, 31), Title: Text{"Bis Ende März der Arbeitsagentur die Zahlen für " + year + " melden", "Report the figures for " + year + " to the employment agency by the end of March"},
 				Why: Text{"Mit zwanzig Arbeitsplätzen oder mehr meldet ihr einmal im Jahr, wie viele Menschen mit schwerer Behinderung bei euch arbeiten. Das geht kostenlos mit dem Programm IW-Elan. Oft macht es das Lohnbüro, frag kurz nach.", "With twenty jobs or more you report once a year how many people with a severe disability work here. The free program IW-Elan does it. Often the payroll office takes care of it, so ask them."},
 				Do:  &Act{Op: "seenLine", Label: Text{"Ist gemeldet", "It is reported"}, In: map[string]any{"line": "levy-" + year}}})
 		}
