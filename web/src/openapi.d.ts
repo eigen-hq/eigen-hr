@@ -4555,7 +4555,7 @@ export interface paths {
         put?: never;
         /**
          * Enter working time
-         * @description Records a day as the person says it was, and so confirms it. Turn what they say into stretches; ask only if beginning or end is missing and getDays has no proposal. Tell them the day back as the answer has it, with its times. Say what findings say. Work on a day of leave gives that day back, or asks whoever decides (finding on-leave).
+         * @description Records a day as the person says it was, and so confirms it. Turn what they say into stretches; ask only if beginning or end is missing and getDays has no proposal. Tell them the day back as the answer has it, with its times. Say what findings say, also whether somebody hears of it who had entered the day differently. Work on a day of leave gives that day back, or asks whoever decides (finding on-leave).
          */
         post: operations["tellDay"];
         delete?: never;
@@ -18091,8 +18091,6 @@ export interface operations {
                 "application/json": {
                     /** @description whose time off; left out: the person asking */
                     person?: string;
-                    /** @description leave: holiday from the account; special: a wedding, a funeral, moving; unpaid; comp: overtime taken as time off; training: the company sends them; education: a course of their own that the state gives paid days for (Bildungszeit, Bildungsurlaub), costs no leave; cure: a stay for their health in a clinic (Kur, Reha), see approved. For sickness use saySick, for a sick child sickChild, around a birth tellChild and takeParentalLeave, for a relative careForRelative */
-                    kind: string;
                     /** @description the first day off */
                     first: string;
                     /** @description the last day off, left out for a single day */
@@ -18111,6 +18109,8 @@ export interface operations {
                     course?: string;
                     /** @description with education: the uploaded paper that says the state recognizes the course, a photo is enough; it comes from who runs the course */
                     file?: number;
+                    /** @description left out: leave; else a kind of askLeave */
+                    kind?: string;
                 };
             };
         };

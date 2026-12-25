@@ -403,6 +403,10 @@ func (d *Do) TellDay(t Tell) (Day, error) {
 	if err != nil {
 		return Day{}, err
 	}
+	over, other, err := one(d, scanDay, `SELECT `+dayCols+` FROM days WHERE person = ? AND day = ? AND confirmed_by <> ''`, p.ID, t.Day)
+	if err != nil {
+		return Day{}, err
+	}
 	if err := d.exec(`INSERT INTO days (person, day, work, brk, note, running, confirmed, confirmed_by, was, seen, changed) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, '', ?)
 		ON CONFLICT (person, day) DO UPDATE SET work = excluded.work, brk = excluded.brk, note = excluded.note, running = 0, confirmed = excluded.confirmed, confirmed_by = excluded.confirmed_by, was = excluded.was, seen = '', changed = excluded.changed`,
 		p.ID, t.Day, asJSON(t.Work), w.Breaks, t.Note, d.stamp(), by, was, d.stamp()); err != nil {
@@ -412,7 +416,11 @@ func (d *Do) TellDay(t Tell) (Day, error) {
 	if err != nil {
 		return x, err
 	}
-	return d.freed(p, x)
+	x, err = d.freed(p, x)
+	if other && by == "" && pausedText(over) != pausedText(x) {
+		x.Over = &over
+	}
+	return x, err
 }
 
 func (d *Do) day(person string, day civil.Date) (Day, error) {

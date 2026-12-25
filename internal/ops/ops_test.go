@@ -691,12 +691,28 @@ func TestSaidAsPeopleDo(t *testing.T) {
 		in  m
 		has string
 	}{
-		{"keepTimes", m{"times": []m{{"weekday": 2, "from": "14:00", "to": "24:00"}}}, `"from":840,"to":1440`},
-		{"addShift", m{"team": "Backstube", "day": civil.On(time.Now()).Monday().Add(23).String(), "from": "20:00", "to": "2:00", "anyway": true}, `"from":1200,"to":1560`},
+		{"keepTimes", m{"times": []m{{"weekday": 2, "from": "14:00", "to": "24:00"}}}, `"from":"14:00","to":"24:00"`},
+		{"addShift", m{"team": "Backstube", "day": civil.On(time.Now()).Monday().Add(23).String(), "from": "20:00", "to": "2:00", "anyway": true}, `"from":"20:00","to":"2:00"`},
+		{"lookAtLeave", m{"first": civil.On(time.Now()).Monday().Add(100).String()}, `"left":`},
+		{"getShifts", m{"person": s.id("Tom Brandt")}, `"from":"`},
+		{"getNeed", m{"team": "Backstube"}, `"from":"4:00","to":"12:30"`},
 	} {
 		if text, err := says("lena.vogt", c.op, c.in); err != nil || !strings.Contains(text, c.has) {
 			t.Errorf("%s: %v %s", c.op, err, text)
+		} else if regexp.MustCompile(`"(from|to)":\d`).MatchString(text) {
+			t.Errorf("%s says a time in minutes: %s", c.op, text)
 		}
+	}
+	// A day somebody else changed has its clock times too, and who changed it hears that the person sees it differently.
+	jonas := s.id("Jonas Reuter")
+	if text, err := says("rita.sommer", "tellDay", m{"person": jonas, "day": day, "work": []m{{"from": "8:00", "to": "12:00"}}}); err != nil || !strings.Contains(text, `"was":{"break":0,"minutes":495,"work":[{"from":"8:00","to":"12:00"},{"from":"12:30"`) {
+		t.Errorf("%v %s", err, text)
+	}
+	if text, err = says("jonas.reuter", "tellDay", m{"day": day, "work": []m{{"from": "8:00", "to": "12:00"}, {"from": "12:30", "to": "16:45"}}}); err != nil || !strings.Contains(text, "Rita hatte dort 8:00 bis 12:00 Uhr eingetragen. Jetzt gilt, was du sagst. Rita bekommt eine Mail dazu.") {
+		t.Errorf("%v %s", err, text)
+	}
+	if l, err := store.All[string](t.Context(), s.k.DB, `SELECT payload FROM kit_job WHERE kind = 'mail' AND key LIKE 'day-%'`); err != nil || len(l) != 1 || !strings.Contains(l[0], "8:00 bis 16:45 Uhr mit 30 Minuten Pause") {
+		t.Errorf("%v %v", err, l)
 	}
 	// Money stands with its currency, so that nobody is hired for 32 euros. A bare number in words is asked for.
 	tom, month := s.id("Tom Brandt"), civil.On(time.Now()).String()[:7]

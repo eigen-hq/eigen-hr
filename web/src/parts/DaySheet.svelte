@@ -31,7 +31,7 @@
   const save = () =>
     doing.do(async () => {
       const kept = await api.tellDay({ person, day: day.day, work: times, break: pause || undefined, note: note.trim() || undefined, lines: lines.filter((l) => l.project && minutes(l.time)).map((l) => ({ project: l.project, activity: l.activity || undefined, minutes: minutes(l.time), note: l.note || undefined })) });
-      const leave = kept?.findings.find((f) => /leave|on-sick/.test(f.code));
+      const leave = kept?.findings.find((f) => /leave|on-sick|told-again/.test(f.code));
       if (kept) tell(leave ? leave.says : t("Der Tag zählt.", "The day counts."), { undo: true });
       ondone?.();
       onclose();

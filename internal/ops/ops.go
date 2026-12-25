@@ -640,9 +640,16 @@ func (h *HR) aboutPaper(d *hr.Do, p hr.Paper) {
 }
 
 func (h *HR) away() {
+	type look struct {
+		hr.Ask
+		Kind string `json:"kind,omitempty" jsonschema:"left out: leave; else a kind of askLeave"`
+	}
 	add(h, op.Op{Name: "lookAtLeave", Kind: op.Read, Title: t("Freie Tage prüfen", "Check days off"),
 		About: "Answers whether someone could take these days off, without asking for them: what they cost, what is left then, what stands in the way (snags, each with its sentence in says), who decides then (answers; without a name whoever looks after people), days close by that would be clear, for a special leave how many days the company gives for it, for a course (education) what the law of the state gives and what keeps it from being a right (study), and who decides where a person has to."},
-		func(d *hr.Do, in hr.Ask) (hr.Look, error) { return d.LookAtLeave(in) })
+		func(d *hr.Do, in look) (hr.Look, error) {
+			in.Ask.Kind = cmp.Or(in.Kind, "leave")
+			return d.LookAtLeave(in.Ask)
+		})
 	add(h, op.Op{Name: "askLeave", Kind: op.Write, Title: t("Freie Tage genommen", "Asked for time off"), Does: t("Frei nehmen", "Ask for time off"), Counter: "cancelAbsence",
 		About: "Asks for time off. A clear wish is agreed on at once (state yes); the rest waits for who leads the person (state asked), with the reasons in waits, a sentence each (says), and who decides in answers (without a name: whoever looks after people). Say which of the two it was, why it waits and for whom. A cure or rehab (kind cure) is a right once it is approved: enter it at once; told again with other days it moves. cancelAbsence takes it back."},
 		func(d *hr.Do, in hr.Ask) (hr.Absence, error) {
@@ -810,15 +817,23 @@ func (h *HR) time() {
 		Work []stint `json:"work" jsonschema:"the stretches worked, such as 8:00 to 12:00 and 12:30 to 16:30. The gaps between them are breaks"`
 	}
 	add(h, op.Op{Name: "tellDay", Kind: op.Write, Later: true, Brief: op.Short(briefTold), Title: t("Arbeitszeit eingetragen", "Entered working time"), Does: t("Arbeitszeit eintragen", "Enter working time"),
-		About: "Records a day as the person says it was, and so confirms it. Turn what they say into stretches; ask only if beginning or end is missing and getDays has no proposal. Tell them the day back as the answer has it, with its times. Say what findings say. Work on a day of leave gives that day back, or asks whoever decides (finding on-leave)."},
+		About: "Records a day as the person says it was, and so confirms it. Turn what they say into stretches; ask only if beginning or end is missing and getDays has no proposal. Tell them the day back as the answer has it, with its times. Say what findings say, also whether somebody hears of it who had entered the day differently. Work on a day of leave gives that day back, or asks whoever decides (finding on-leave)."},
 		func(d *hr.Do, in tell) (hr.Day, error) {
 			h.aboutDays(d, in.Person, in.Day, in.Day)
 			for _, s := range in.Work {
 				in.Tell.Work = append(in.Tell.Work, s.stretch())
 			}
-			return d.TellDay(in.Tell)
+			x, err := d.TellDay(in.Tell)
+			if err != nil || x.Over == nil {
+				return x, err
+			}
+			says, l, err := d.ToldAgain(x, h.canMail(d.Ctx) == nil)
+			if x.Findings = append(x.Findings, says); err != nil || l == nil {
+				return x, err
+			}
+			return x, h.planLetters(d, "day-"+x.Day.String(), []hr.Letter{*l})
 		})
-	add(h, op.Op{Name: "confirmDays", Kind: op.Write, Title: t("Tage bestätigt", "Confirmed days"), Does: t("Tage bestätigen", "Confirm days"),
+	add(h, op.Op{Name: "confirmDays", Kind: op.Write, Brief: op.Short(briefDays), Title: t("Tage bestätigt", "Confirmed days"), Does: t("Tage bestätigen", "Confirm days"),
 		About: "Takes the proposals for all untold days of a stretch as they are, up to yesterday, with the projects they name (proposed.lines in getDays): say those with their hours first. Only when the person said that is how it was."},
 		func(d *hr.Do, in days) (hr.Sheet, error) {
 			if err := h.byPerson(d); err != nil {
@@ -827,12 +842,12 @@ func (h *HR) time() {
 			h.aboutDays(d, in.Person, in.From, in.To)
 			return d.ConfirmDays(in.Person, civil.Span{From: in.From, To: in.To}, h.events(d, in.Person))
 		})
-	add(h, op.Op{Name: "startWork", Kind: op.Write, Later: true, Title: t("Angefangen", "Started work"), Does: t("Arbeit beginnen", "Start work"), About: "The person starts working now, or goes on after a break."},
+	add(h, op.Op{Name: "startWork", Kind: op.Write, Later: true, Brief: op.Short(briefTold), Title: t("Angefangen", "Started work"), Does: t("Arbeit beginnen", "Start work"), About: "The person starts working now, or goes on after a break."},
 		func(d *hr.Do, _ none) (hr.Day, error) {
 			h.about(d, "")
 			return d.StartWork()
 		})
-	add(h, op.Op{Name: "stopWork", Kind: op.Write, Later: true, Title: t("Aufgehört", "Stopped work"), Does: t("Arbeit beenden", "Stop work"), About: "The person stops working now, for a break or for the day."},
+	add(h, op.Op{Name: "stopWork", Kind: op.Write, Later: true, Brief: op.Short(briefTold), Title: t("Aufgehört", "Stopped work"), Does: t("Arbeit beenden", "Stop work"), About: "The person stops working now, for a break or for the day."},
 		func(d *hr.Do, _ none) (hr.Day, error) {
 			h.about(d, "")
 			return d.StopWork()

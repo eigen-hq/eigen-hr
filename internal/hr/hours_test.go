@@ -217,6 +217,16 @@ func TestChangedByOthers(t *testing.T) {
 	if x := must(tom.day(o.id["tom"], day("2027-01-13")))(t); x.Look || x.By != "" || x.Was != nil {
 		t.Errorf("his own word again: %+v", x)
 	}
+	// Lena hears of it only where it is not what she said herself.
+	if x := must(tom.TellDay(Tell{Day: day("2027-01-12"), Work: []law.Stretch{{From: 240, To: 540}, {From: 600, To: 960}}}))(t); x.Over != nil {
+		t.Errorf("the same hours: %+v", x.Over)
+	}
+	must(lena.TellDay(Tell{Person: o.id["tom"], Work: nine(480)}))(t)
+	if x := must(tom.TellDay(Tell{Work: nine(360)}))(t); x.Over == nil {
+		t.Error("nobody knows that Lena had it otherwise")
+	} else if says, l, err := tom.ToldAgain(x, false); err != nil || l != nil || !strings.Contains(says.Says.DE, "erfährt davon nicht von selbst") {
+		t.Errorf("no mail can go out: %v %v %v", says, l, err)
+	}
 }
 
 // Nobody stopped the clock yesterday: today starts all the same, and the

@@ -584,6 +584,44 @@ type Changed struct {
 	Was    *Was   `json:"was,omitempty"` // how the person had it
 	Look   bool   `json:"look,omitempty" jsonschema:"somebody else entered or changed the day, and the person has not looked at it yet: they are asked, and agreeDays says it is right"`
 	seen   string
+	// Over is the day as somebody else had it until the person told it again.
+	Over *Day `json:"-"`
+}
+
+// ToldAgain is what to say when a person tells a day again that somebody else had entered or changed: to them, and to
+// who it was, where a mail reaches them.
+func (d *Do) ToldAgain(x Day, mails bool) (says Finding, l *Letter, err error) {
+	who, err := d.person(x.Over.By)
+	if err != nil {
+		return says, nil, err
+	}
+	p, err := d.person(x.Person)
+	if err != nil {
+		return says, nil, err
+	}
+	n, at := first(who.Name), Text{daysDE[x.Day.Weekday()] + ", " + long(x.Day).DE, x.Day.Weekday().String() + ", " + long(x.Day).EN}
+	was, now := pausedText(*x.Over), pausedText(x)
+	says = Finding{law.Finding{Code: "told-again", Day: x.Day}, Text{n + " hatte dort " + was.DE + " eingetragen. Jetzt gilt, was du sagst.", n + " had entered " + was.EN + ". What you say counts now."}}
+	if !mails || who.Reach() == "" || !who.End.IsZero() && who.End.Before(d.today()) {
+		says.Says = also(says.Says, Text{n + " erfährt davon nicht von selbst. Sag kurz Bescheid.", n + " does not hear of it by itself. Best tell them."})
+		return says, nil, nil
+	}
+	says.Says = also(says.Says, Text{n + " bekommt eine Mail dazu.", n + " gets a mail about it."})
+	return says, &Letter{To: who, Page: "/time?person=" + p.ID + "&day=" + x.Day.String(), Button: Text{"Tag ansehen", "See the day"},
+		Subject: Text{first(p.Name) + " hat einen Tag anders eingetragen als du", first(p.Name) + " entered a day differently than you"},
+		Body: Text{"Hallo " + n + ",\n\nfür " + at.DE + ", hattest du bei " + p.Name + " " + was.DE + " eingetragen. " + first(p.Name) + " hat den Tag jetzt selbst eingetragen: " + now.DE + ". Das gilt. Siehst du es anders, redet kurz miteinander.",
+			"Hello " + n + ",\n\nfor " + at.EN + ", you had entered " + was.EN + " for " + p.Name + ". " + first(p.Name) + " has now entered the day themselves: " + now.EN + ". That counts. If you see it differently, have a quick word with each other."}}, nil
+}
+
+// pausedText is a day with its break.
+func pausedText(x Day) Text {
+	t := workText(x)
+	if gaps := (law.Worked{Work: x.Work, Breaks: x.Break}); len(x.Work) > 0 {
+		if n := x.Work[len(x.Work)-1].To - x.Work[0].From - gaps.Minutes(); n > 0 {
+			t = Text{t.DE + " mit " + itoa(n) + " Minuten Pause", t.EN + " with a break of " + itoa(n) + " minutes"}
+		}
+	}
+	return t
 }
 
 // changed says who else is telling someone's day, and how the person had it.

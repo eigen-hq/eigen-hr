@@ -2,11 +2,13 @@ package ops
 
 import (
 	"context"
+	"maps"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/dayplan"
 	"github.com/eigen-hq/eigen-hr/internal/hr"
 	"github.com/eigen-hq/eigen-hr/internal/law"
+	"github.com/eigen-hq/eigen-hr/internal/shiftplan"
 	"github.com/eigen-hq/eigen-kit/who"
 )
 
@@ -42,6 +44,15 @@ func asSaid(l ...law.Stretch) (out []hours) {
 	return out
 }
 
+// clocks is asSaid of one, where the end of a day is 24:00 and not its beginning.
+func clocks(from, to int) hours {
+	x := hours{civil.AsClock(from), civil.AsClock(to)}
+	if to == 1440 {
+		x.To = "24:00"
+	}
+	return x
+}
+
 type briefPlanned struct {
 	dayplan.Plan
 	Work []hours `json:"work"`
@@ -52,12 +63,18 @@ type briefDay struct {
 	Work     []hours       `json:"work,omitempty"`
 	Proposed *briefPlanned `json:"proposed,omitempty"`
 	Shift    *hours        `json:"shift,omitempty"`
+	Was      *briefWas     `json:"was,omitempty"`
 	Person   string        `json:"person,omitempty"`
 	Break    int           `json:"break,omitempty"`
 	Minutes  int           `json:"minutes,omitempty"`
 	Due      int           `json:"due,omitempty"`
 	Moves    int           `json:"moves,omitempty"`
 	Lines    []briefLine   `json:"lines,omitempty"`
+}
+
+type briefWas struct {
+	hr.Was
+	Work []hours `json:"work"`
 }
 
 type briefLine struct {
@@ -74,6 +91,9 @@ func inBrief(d hr.Day) briefDay {
 	}
 	if d.Shift != nil {
 		x.Shift = &asSaid(*d.Shift)[0]
+	}
+	if d.Was != nil {
+		x.Was = &briefWas{*d.Was, asSaid(d.Was.Work...)}
 	}
 	for _, l := range d.Lines {
 		x.Lines = append(x.Lines, briefLine{Booking: l})
@@ -137,14 +157,26 @@ func (h *HR) briefToday(ctx context.Context, t hr.Today) any {
 	}
 	out := struct {
 		hr.Today
-		Day   briefDay   `json:"day"`
-		Leave briefLeave `json:"leave"`
-		Cards []card     `json:"proposals,omitempty"`
+		Day   briefDay    `json:"day"`
+		Leave briefLeave  `json:"leave"`
+		Shift *briefShift `json:"shift,omitempty"`
+		Cards []card      `json:"proposals,omitempty"`
 	}{Today: t, Day: inBrief(t.Day), Leave: leaveInBrief(t.Leave)}
+	if t.Shift != nil {
+		x := ownShift(*t.Shift)
+		out.Shift = &x
+	}
 	out.Waits = append([]hr.Wait{}, t.Waits...)
 	for i, w := range out.Waits {
 		if w.Do != nil && w.Do.Op != "" {
 			out.Waits[i].Page = ""
+		}
+		if w.Do != nil {
+			if l, ok := w.Do.In["work"].([]law.Stretch); ok {
+				do := *w.Do
+				do.In = maps.Clone(do.In)
+				do.In["work"], out.Waits[i].Do = asSaid(l...), &do
+			}
 		}
 	}
 	l, err := h.k.Desk.Open(ctx, who.From(ctx).Sub)
@@ -220,11 +252,106 @@ type briefShift struct {
 	Team   string   `json:"team,omitempty"`
 	Person string   `json:"person,omitempty"`
 	Why    *hr.Text `json:"why,omitempty"`
+	With   []string `json:"with,omitempty"`
+}
+
+func inClock(s hr.Shift) briefShift {
+	at := clocks(s.From, s.To)
+	return briefShift{Shift: s, From: at.From, To: at.To, Team: s.Team, Person: s.Person, Why: s.Why}
+}
+
+func ownShift(s hr.MyShift) briefShift {
+	x := inClock(s.Shift)
+	x.With = s.With
+	return x
+}
+
+func inClocks(l []hr.Shift) []briefShift {
+	out := []briefShift{}
+	for _, s := range l {
+		out = append(out, inClock(s))
+	}
+	return out
+}
+
+func briefOne(_ context.Context, s hr.Shift) any { return inClock(s) }
+
+type briefBlock struct {
+	shiftplan.Block
+	From string `json:"from"`
+	To   string `json:"to"`
+}
+
+func inBlocks(l []shiftplan.Block) []briefBlock {
+	out := []briefBlock{}
+	for _, b := range l {
+		at := clocks(b.From, b.To)
+		out = append(out, briefBlock{b, at.From, at.To})
+	}
+	return out
+}
+
+// briefMine are somebody's own shifts and the times they cannot.
+func briefMine(_ context.Context, m hr.MyShifts) any {
+	out := struct {
+		hr.MyShifts
+		Shifts []briefShift `json:"shifts"`
+		Free   []briefShift `json:"free"`
+		Cannot []briefBlock `json:"cannot"`
+		Trades []briefShift `json:"trades,omitempty"`
+	}{MyShifts: m, Shifts: []briefShift{}, Free: inClocks(m.Free), Cannot: inBlocks(m.Cannot), Trades: inClocks(m.Trades)}
+	for _, s := range m.Shifts {
+		out.Shifts = append(out.Shifts, ownShift(s))
+	}
+	return out
+}
+
+type briefCan struct {
+	hr.CoverPerson
+	From string `json:"from,omitempty"`
+	To   string `json:"to,omitempty"`
+}
+
+func briefCover(_ context.Context, c hr.Cover) any {
+	out := struct {
+		hr.Cover
+		Shift  briefShift `json:"shift"`
+		People []briefCan `json:"people"`
+	}{Cover: c, Shift: inClock(c.Shift), People: []briefCan{}}
+	for _, p := range c.People {
+		x := briefCan{CoverPerson: p}
+		if p.To != 0 {
+			at := clocks(p.From, p.To)
+			x.From, x.To = at.From, at.To
+		}
+		out.People = append(out.People, x)
+	}
+	return out
+}
+
+type briefNeeds struct {
+	hr.Need
+	From string `json:"from"`
+	To   string `json:"to"`
+}
+
+func briefNeed(_ context.Context, n hr.Needs) any {
+	type all hr.Needs
+	out := struct {
+		all
+		Needs []briefNeeds `json:"needs"`
+	}{all(n), []briefNeeds{}}
+	for _, x := range n.Needs {
+		at := clocks(x.From, x.To)
+		out.Needs = append(out.Needs, briefNeeds{x, at.From, at.To})
+	}
+	return out
 }
 
 type briefPerson struct {
 	hr.PlanPerson
-	Why *hr.Text `json:"why,omitempty"`
+	Cannot []briefBlock `json:"cannot,omitempty"`
+	Why    *hr.Text     `json:"why,omitempty"`
 }
 
 // briefPlan tells why somebody stands in the plan once, as it is mostly the
@@ -237,7 +364,8 @@ func briefPlan(_ context.Context, p hr.Plan) any {
 	}{Plan: p, People: []briefPerson{}, Shifts: []briefShift{}}
 	why := map[string]*hr.Text{}
 	for _, s := range p.Shifts {
-		x := briefShift{Shift: s, From: civil.AsClock(s.From), To: civil.AsClock(s.To), Why: s.Why}
+		x := inClock(s)
+		x.Team, x.Person = "", ""
 		if s.Person != "" && s.Why != nil {
 			if why[s.Person] == nil {
 				why[s.Person] = s.Why
@@ -249,7 +377,7 @@ func briefPlan(_ context.Context, p hr.Plan) any {
 		out.Shifts = append(out.Shifts, x)
 	}
 	for _, m := range p.People {
-		out.People = append(out.People, briefPerson{m, why[m.ID]})
+		out.People = append(out.People, briefPerson{m, inBlocks(m.Cannot), why[m.ID]})
 	}
 	return out
 }
