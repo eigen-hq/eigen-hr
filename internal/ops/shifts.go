@@ -14,7 +14,7 @@ import (
 
 type byWeek struct {
 	Team string     `json:"team,omitempty" jsonschema:"left out: the asker's"`
-	Week civil.Date `json:"week,omitzero" jsonschema:"any day of the week; left out: the one that runs, or the next one if there is no plan for it"`
+	Week civil.Date `json:"week,omitzero" jsonschema:"any day of the week; left out: the one that runs, or the next one if nobody works any more in this one"`
 }
 
 type byShift struct {

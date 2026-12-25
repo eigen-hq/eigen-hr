@@ -155,7 +155,7 @@ func (t *Team) Take(s Shift) { t.move(s, -1) }
 
 func (t *Team) move(s Shift, n int) {
 	m := t.byID[s.Person]
-	if m == nil {
+	if m == nil || n < 0 && m.on[s.Day].ID != s.ID {
 		return
 	}
 	if n > 0 {
@@ -346,14 +346,30 @@ func (m *member) cost(s Shift) int {
 // Fill writes the week of this Monday: every shift nobody decided on gets who
 // fits best, or stays open. extra adds shifts for who would get too few hours.
 func (t *Team) Fill(mon civil.Date, shifts []Shift, extra bool) []Shift {
-	out := slices.Clone(shifts)
-	for i := range out {
-		if out[i].Person != "" && !out[i].Hand {
-			out[i].Person = "" // decided anew each time
+	for _, s := range shifts {
+		if s.Person != "" && s.Hand {
+			t.Put(s)
 		}
-		if out[i].Person != "" {
-			t.Put(out[i])
+	}
+	// What somebody has already stays theirs while the rules allow it.
+	stays := func(s Shift) bool {
+		m := t.byID[s.Person]
+		ok := m != nil && Candidate{Hits: m.check(s, false)}.Free()
+		if ok {
+			t.Put(s)
 		}
+		return ok
+	}
+	out, beside := []Shift{}, []Shift{}
+	for _, s := range shifts {
+		if s.Extra && !s.Hand {
+			beside = append(beside, s)
+			continue
+		}
+		if s.Person != "" && !s.Hand && !stays(s) {
+			s.Person = ""
+		}
+		out = append(out, s)
 	}
 	can := make([][]bool, len(out))
 	left := []int{}
@@ -416,6 +432,12 @@ func (t *Team) Fill(mon civil.Date, shifts []Shift, extra bool) []Shift {
 			m.loose = loose
 		}
 		gaps = slices.DeleteFunc(gaps, func(i int) bool { return t.shuffle(out, i, map[int]bool{}, 4) })
+	}
+	// Beside the need comes last: whoever is needed elsewhere goes there.
+	for _, s := range beside {
+		if stays(s) {
+			out = append(out, s)
+		}
 	}
 	if extra {
 		out = t.extras(mon, out)
@@ -497,7 +519,6 @@ func (t *Team) shuffle(out []Shift, gap int, seen map[int]bool, deep int) bool {
 // extras gives who is short of hours a shift beside the others, where the
 // team is thinnest: the hours are agreed, so they are owed either way.
 func (t *Team) extras(mon civil.Date, out []Shift) []Shift {
-	need := len(out)
 	at := map[civil.Date]int{}
 	for _, s := range out {
 		if s.Person != "" {
@@ -507,9 +528,9 @@ func (t *Team) extras(mon civil.Date, out []Shift) []Shift {
 	for _, m := range t.members {
 		for !m.Enough[mon] {
 			best, low := -1, 0
-			for i, s := range out[:need] {
-				if s.Hand || len(m.check(s, true)) > 0 {
-					continue // what somebody set by hand is no pattern for others
+			for i, s := range out {
+				if s.Extra || s.Hand || len(m.check(s, true)) > 0 {
+					continue // only what the team needs is a pattern for more
 				}
 				if c := m.cost(s) + 100*at[s.Day]; best < 0 || c < low {
 					best, low = i, c

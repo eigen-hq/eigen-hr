@@ -118,7 +118,7 @@ func (d *Do) planning(team string) (*crew, error) {
 }
 
 // Plan shows a week of a team. No week named: the one that runs, or the next
-// if nothing is out for it.
+// once nobody works any more in this one.
 func (d *Do) Plan(team string, day civil.Date) (Plan, error) {
 	t, all, err := d.planTeam(team)
 	if err != nil {
@@ -131,7 +131,8 @@ func (d *Do) Plan(team string, day civil.Date) (Plan, error) {
 	this := d.today().Monday()
 	if day.IsZero() {
 		day = this
-		if _, out := r.out[this]; !out && (t.Lead || len(r.out) > 0) {
+		_, out := r.out[this]
+		if ahead := slices.ContainsFunc(r.week(this), func(s Shift) bool { return !s.Day.Before(r.today()) }); !(out && ahead) && (t.Lead || len(r.out) > 0) {
 			day = this.Add(7)
 		}
 	}
@@ -168,6 +169,9 @@ func (r *crew) show(t PlanTeam, all []PlanTeam, mon civil.Date) Plan {
 	}
 	planned := map[string]int{}
 	for _, s := range shifts {
+		if s.vacant() {
+			continue
+		}
 		if s.Person != "" {
 			planned[s.Person] += s.minutes(r.jobs[s.Person].MinorOn(s.Day))
 		}
@@ -337,7 +341,7 @@ func hitText(h shiftplan.Hit, name string, s Shift) Text {
 // ShiftMove changes one shift: who works it, when, on which day.
 type ShiftMove struct {
 	Shift  string     `json:"shift" jsonschema:"the shift's id, from getPlan"`
-	Person string     `json:"person,omitempty" jsonschema:"who shall work it. In a week that is out, someone who has a shift that day swaps with who had this one"`
+	Person string     `json:"person,omitempty" jsonschema:"who shall work it. Someone who has a shift that day swaps with who had this one"`
 	Open   bool       `json:"open,omitempty" jsonschema:"nobody shall work it for now"`
 	Day    civil.Date `json:"day,omitzero" jsonschema:"another day of the same week"`
 	From   int        `json:"from,omitempty" jsonschema:"minutes from midnight"`
@@ -458,6 +462,24 @@ func (r *crew) keep(s Shift) error {
 	return r.saveShift(s)
 }
 
+// hold keeps the rest of a week that is not out as it stands, so one change
+// does not upset the others. Only whom the change is about is planned anew,
+// or they would get too many hours, or too few.
+func (r *crew) hold(mon civil.Date, but string) error {
+	for _, s := range r.drafts[mon] {
+		var err error
+		if s.Person == but && !s.Hand {
+			err = r.exec(`DELETE FROM shifts WHERE id = ?`, s.ID)
+		} else if s.Person != "" && !s.Hand {
+			err = r.saveShift(s)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // expect fixes what the week asks of somebody who had no part in it so far.
 func (r *crew) expect(person string, mon civil.Date) error {
 	p, ok := r.who(person)
@@ -487,7 +509,7 @@ func (d *Do) MoveShift(m ShiftMove) (Plan, error) {
 	}
 	switch {
 	case m.Open:
-		now.Person = ""
+		now.Person, now.Extra = "", false
 	case m.Person != "":
 		now.Person = m.Person
 	}
@@ -498,7 +520,7 @@ func (d *Do) MoveShift(m ShiftMove) (Plan, error) {
 	var swap *Shift
 	_, out := r.out[mon]
 	if now.Person != "" {
-		if other, has := r.on(now.Person, now.Day); has && out && other.ID != s.ID && s.Person != "" && s.Person != now.Person && s.Day == now.Day {
+		if other, has := r.on(now.Person, now.Day); has && other.ID != s.ID && s.Person != "" && s.Person != now.Person && s.Day == now.Day {
 			r.put.Take(r.plan(other))
 			other.Person, other.Hand = s.Person, true
 			swap = &other
@@ -512,6 +534,11 @@ func (d *Do) MoveShift(m ShiftMove) (Plan, error) {
 		if err := r.fits(swap.Person, *swap, m.Anyway); err != nil {
 			return Plan{}, err
 		}
+	}
+	if err := r.hold(mon, now.Person); err != nil {
+		return Plan{}, err
+	}
+	if swap != nil {
 		if err := r.keep(*swap); err != nil {
 			return Plan{}, err
 		}
@@ -576,6 +603,9 @@ func (d *Do) AddShift(n NewShift) (Plan, error) {
 			return Plan{}, err
 		}
 	}
+	if err := r.hold(s.Day.Monday(), s.Person); err != nil {
+		return Plan{}, err
+	}
 	if err := r.keep(s); err != nil {
 		return Plan{}, err
 	}
@@ -589,6 +619,9 @@ func (d *Do) DropShift(id string) (Plan, error) {
 		return Plan{}, err
 	}
 	mon := s.Day.Monday()
+	if err := r.hold(mon, ""); err != nil {
+		return Plan{}, err
+	}
 	if err := d.exec(`DELETE FROM shifts WHERE id = ?`, s.ID); err != nil {
 		return Plan{}, err
 	}
@@ -892,6 +925,10 @@ func (d *Do) KeepNeed(team string, needs []Need) (Needs, error) {
 				return Needs{}, err
 			}
 		}
+	}
+	// What only stood there from the plan before is planned anew.
+	if err := d.exec(`DELETE FROM shifts WHERE team = ? AND NOT hand AND NOT gone AND person <> '' AND NOT `+isOut, r.team); err != nil {
+		return Needs{}, err
 	}
 	return d.Need(r.team)
 }

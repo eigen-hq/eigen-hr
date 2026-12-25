@@ -51,6 +51,10 @@ type Shift struct {
 	askedAt string
 }
 
+// vacant holds for a shift that was only there for the hours of somebody who
+// is away now: nobody is missing.
+func (s Shift) vacant() bool { return s.Extra && s.Person == "" }
+
 const shiftCols = `id, team, day, begins, ends, brk, skill, person, was, hand, extra, gone, why, offered, wish, asked`
 
 func scanShift(r scanner) (s Shift, err error) {
@@ -365,6 +369,9 @@ func (r *crew) draft(mon civil.Date) {
 			continue
 		}
 		if p, ok := r.who(s.Person); s.Person != "" && (!ok || r.off(p, s.Day, true)) {
+			if s.Extra {
+				continue
+			}
 			s.Person, s.Hand = "", false // they cannot after all, so somebody else is found
 		}
 		hand[s.ID] = s
@@ -373,8 +380,8 @@ func (r *crew) draft(mon civil.Date) {
 	for day := r.since(mon); day.Monday() == mon; day = day.Add(1) {
 		for _, n := range r.needs {
 			at, left := place(n.ID, day), r.must(n, day)
-			for id := range hand {
-				if strings.HasPrefix(id, at) {
+			for id, s := range hand {
+				if strings.HasPrefix(id, at) && !s.Extra {
 					left--
 				}
 			}

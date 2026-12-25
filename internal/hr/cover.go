@@ -43,6 +43,11 @@ func (d *Do) sweep(person string) error {
 		off, last := r.off(p, s.Day, false), len(s.Was)-1
 		switch {
 		case s.Person == person && off:
+			if !s.Extra {
+				if s.Extra, err = d.stepUp(s); err != nil {
+					return err
+				}
+			}
 			s.Person, s.Was, s.Offered, s.Wish, s.why = "", append(s.Was, person), false, "", ""
 		case s.Person == "" && !off && last >= 0 && s.Was[last] == person:
 			s.Person, s.Was, s.askedAt, s.Wish = person, s.Was[:last], "", ""
@@ -57,6 +62,16 @@ func (d *Do) sweep(person string) error {
 		}
 	}
 	return nil
+}
+
+// stepUp makes a colleague who is there beside the need in the same hours the
+// one the team needs, so nobody has to be found.
+func (d *Do) stepUp(s Shift) (bool, error) {
+	id, ok, err := one(d, text, `SELECT id FROM shifts WHERE extra = 1 AND person <> '' AND id <> ? AND team = ? AND day = ? AND begins = ? AND ends = ? AND skill = ? LIMIT 1`, s.ID, s.Team, s.Day, s.From, s.To, s.Skill)
+	if err != nil || !ok {
+		return false, err
+	}
+	return true, d.exec(`UPDATE shifts SET extra = 0 WHERE id = ?`, id)
 }
 
 // shifts is the plan's part of the daily round: an open sickness goes on for
@@ -512,7 +527,7 @@ func (d *Do) Shifts(person string) (MyShifts, error) {
 // could says whether somebody can take a shift that is to be had: the rules
 // allow it, and they have not said no.
 func (r *crew) could(person string, s Shift) bool {
-	if s.Person != "" && !s.Offered || s.Person == person || s.Wish != "" || r.begins(s) < 0 {
+	if s.Person != "" && !s.Offered || s.Person == person || s.vacant() || s.Wish != "" || r.begins(s) < 0 {
 		return false
 	}
 	if slices.ContainsFunc(r.asked[s.ID], func(a ask) bool { return a.person == person && a.no }) {
@@ -678,7 +693,7 @@ func (r *crew) waitLead() (out []Wait) {
 			out = append(out, w)
 			continue
 		}
-		if s.Person != "" {
+		if s.Person != "" || s.vacant() {
 			continue
 		}
 		who := ""
@@ -729,7 +744,7 @@ func (r *crew) waitLead() (out []Wait) {
 		by := shiftplan.NoticeBy(mon, law.NoticeDays)
 		look := Act{Label: Text{"Ansehen", "Look at it"}, Page: page}
 		send.Label = Text{"Dem Team schicken", "Send to the team"}
-		w := Wait{ID: "plan-" + r.team + mon.String(), Kind: "plan", Page: page, Title: Text{"Der Plan " + at.DE + " ist fertig", "The plan " + at.EN + " is ready"}, Do: &send, Other: []Act{look},
+		w := Wait{ID: "plan-" + r.team + mon.String(), Kind: "plan", later: by.Sub(today) > 1, Title: Text{"Der Plan " + at.DE + " ist fertig", "The plan " + at.EN + " is ready"}, Do: &send, Other: []Act{look},
 			Why: Text{"Alles ist besetzt.", "Everything is filled."}}
 		if gaps > 0 {
 			open := Text{fmt.Sprintf("sind %d Schichten", gaps), fmt.Sprintf("%d shifts are", gaps)}
@@ -752,6 +767,17 @@ func (r *crew) waitLead() (out []Wait) {
 		break // one week at a time
 	}
 	return out
+}
+
+// laterLast puts what has days to spare behind everything else.
+func laterLast(a, b Wait) int {
+	switch {
+	case a.later == b.later:
+		return 0
+	case a.later:
+		return 1
+	}
+	return -1
 }
 
 // waitOpen is one card for the open shifts of one person, or of nobody. While
@@ -783,7 +809,7 @@ func (r *crew) waitOpen(who string, l []Shift) (Wait, bool) {
 	}
 	s, p := l[0], Person{}
 	look := Act{Label: Text{"Im Plan ansehen", "See it in the plan"}, Page: "/plan?team=" + r.team + "&week=" + s.Day.Monday().String()}
-	w := Wait{ID: "open-" + r.team + who + s.ID, Kind: "shift", Page: look.Page, Do: &look}
+	w := Wait{ID: "open-" + r.team + who + s.ID, Kind: "shift", Do: &look}
 	at, h := r.soon(s.Day), Text{" von " + hhmm(s.From) + " bis " + hhmm(s.To), " from " + hhmm(s.From) + " to " + hhmm(s.To)}
 	w.Title = Text{"Für die Schicht " + at.DE + h.DE + " fehlt noch jemand", "Somebody is missing for the shift " + at.EN + h.EN}
 	if who != "" {
@@ -816,7 +842,10 @@ func (r *crew) waitOpen(who string, l []Shift) (Wait, bool) {
 		if late {
 			w.Why = Text{w.Why.DE + "Bisher hat niemand zugesagt. ", w.Why.EN + "Nobody has said yes so far. "}
 		}
-		w.Why = Text{w.Why.DE + can.DE + " Wer zuerst zusagt, hat die Schicht. Fragst du nicht, bleibt sie offen.", w.Why.EN + can.EN + " The first yes gets the shift. If you do not ask, it stays open."}
+		if first := (Text{" Wer zuerst zusagt, hat die Schicht.", " The first yes gets the shift."}); len(names) > 1 {
+			can = Text{can.DE + first.DE, can.EN + first.EN}
+		}
+		w.Why = Text{w.Why.DE + can.DE + " Fragst du nicht, bleibt sie offen.", w.Why.EN + can.EN + " If you do not ask, it stays open."}
 		w.Do, w.Other = &Act{Op: "askForCover", Label: label, In: map[string]any{"shifts": ids}}, []Act{look}
 	case late:
 		w.Why = Text{w.Why.DE + "Gefragt sind alle, die können, aber niemand hat geantwortet. Ruf am besten kurz an.", w.Why.EN + "Everybody who can has been asked, but nobody has answered. Best give them a call."}

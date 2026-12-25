@@ -115,10 +115,15 @@ func TestPlanByHand(t *testing.T) {
 			late = s
 		}
 	}
-	tom := o.id["tom"]
+	tom, before := o.id["tom"], p.Shifts
 	p, err := lena.MoveShift(ShiftMove{Shift: late.ID, Person: tom, Anyway: true})
 	if err != nil {
 		t.Fatal(err)
+	}
+	for _, x := range before {
+		if x.Person != tom && x.ID != late.ID && of(p, x.Person, x.Day.String()) == nil {
+			t.Errorf("one change upsets the others: %s %s", x.Day, x.Name)
+		}
 	}
 	s := of(p, tom, "2027-01-18")
 	if s == nil || s.From != 900 || !s.Hand || of(p, tom, "2027-01-19") != nil {
@@ -131,6 +136,17 @@ func TestPlanByHand(t *testing.T) {
 			}
 			break
 		}
+	}
+	// Whoever has a shift that day swaps, in a plan that is not out as well.
+	var a, b Shift
+	for _, x := range p.Shifts {
+		if x.Day == day("2027-01-22") && x.Person != "" && x.Person != tom {
+			a, b = b, x
+		}
+	}
+	q := must(lena.MoveShift(ShiftMove{Shift: a.ID, Person: b.Person, Anyway: true}))(t)
+	if x, y := of(q, b.Person, "2027-01-22"), of(q, a.Person, "2027-01-22"); x == nil || y == nil || x.From != a.From || y.From != b.From || !x.Hand || !y.Hand {
+		t.Errorf("no swap: %+v %+v", x, y)
 	}
 	must(lena.KeepTimes(o.id["ali"], []shiftplan.Block{{Weekday: time.Wednesday, From: 0, To: 1440}}))(t)
 	if p = must(lena.Plan("", civil.Date{}))(t); of(p, o.id["ali"], "2027-01-20") != nil {
@@ -290,6 +306,22 @@ func TestCoverFindsItself(t *testing.T) {
 	must(0, o.as("lena").ForgetAsks())(t)
 	if n, _, _ := one(o.as("lena"), count, `SELECT count(*) FROM x_asks`); n != 0 {
 		t.Errorf("%d answers kept", n)
+	}
+}
+
+// Where more are there than it takes, nobody is missing when one falls ill.
+func TestEnoughAreThere(t *testing.T) {
+	o := newOffice(t)
+	must(o.as("lena").KeepNeed("", []Need{{From: 480, To: 990, Week: [7]int{0, 1, 1, 1, 1, 1, 0}}}))(t)
+	must(0, func() error { _, _, err := o.as("lena").PublishPlan("", day("2027-01-18")); return err }())(t)
+	o.at = time.Date(2027, 1, 22, 5, 0, 0, 0, time.UTC)
+	for i, name := range []string{"mia", "ali", "tom"} {
+		must(o.as(name).SaySick(Sick{}))(t)
+		p := must(o.as("lena").Plan("", civil.Date{}))(t)
+		need := slices.DeleteFunc(p.Shifts, func(s Shift) bool { return s.Day != day("2027-01-22") || s.Extra })
+		if len(need) != 1 || need[0].Person == "" || len(p.Tell) > 0 {
+			t.Fatalf("%d are ill, Lena is there: %+v %v", i+1, need, p.Tell)
+		}
 	}
 }
 

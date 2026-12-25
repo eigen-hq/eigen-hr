@@ -47,6 +47,7 @@ type Wait struct {
 	Do     *Act   `json:"do,omitempty"`    // the one recommended
 	Other  []Act  `json:"other,omitempty"` // at most two more
 	Page   string `json:"page,omitempty"`  // where to read more
+	later  bool   // it has days to spare, so everything else comes first
 }
 
 // Act is a call that is ready to go.
@@ -177,6 +178,7 @@ func (d *Do) Waits() ([]Wait, error) {
 		}
 		out = append(out, w...)
 	}
+	slices.SortStableFunc(out, laterLast)
 	return out, nil
 }
 
