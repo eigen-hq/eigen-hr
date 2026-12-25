@@ -15,6 +15,12 @@
   let kid = $state(child);
   const year = data(async () => (kid ? (await api.getFamily({ person })).sick : undefined), ["absences"]);
   const doing = new Doing();
+  // What was in the way of these days says nothing about other ones.
+  $effect(() => {
+    if ([kid, since, until, half].length) doing.fault = undefined;
+  });
+  /** They are off anyway: nothing to enter, only to close. */
+  const free = $derived(kid && doing.fault?.code === "free-anyway");
   const home = () =>
     doing.do(async () => {
       const a = await api.sickChild({ person, first: since, last: until || since });
@@ -128,8 +134,9 @@
     {/if}
   </div>
   {#snippet foot()}
-    <button class="b p l" disabled={doing.now} onclick={() => void (kid ? home() : save())}>{kid && !person ? t("Ich bleibe zu Hause", "I stay at home") : person ? t("Eintragen", "Enter it") : t("Krank melden", "Say I am ill")}</button>
-    <button class="b q l" onclick={onclose}>{t("Doch nicht", "Not after all")}</button>
+    {#if free}<button class="b p l" onclick={onclose}>{t("Alles klar", "All right")}</button>
+    {:else}<button class="b p l" disabled={doing.now} onclick={() => void (kid ? home() : save())}>{kid && !person ? t("Ich bleibe zu Hause", "I stay at home") : person ? t("Eintragen", "Enter it") : t("Krank melden", "Say I am ill")}</button>
+    <button class="b q l" onclick={onclose}>{t("Doch nicht", "Not after all")}</button>{/if}
   {/snippet}
 </Sheet>
 {/if}
