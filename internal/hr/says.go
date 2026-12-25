@@ -24,7 +24,7 @@ func (s Snag) words() Text {
 	case s.Code == "few-days":
 		return Text{fmt.Sprintf("Für %d ist kein Urlaub mehr übrig.", year), fmt.Sprintf("There is no leave left for %d.", year)}
 	case s.Code == "few-hours":
-		return Text{"Dafür fehlen " + clock(s.Lack) + " auf dem Stundenkonto.", "The hours account is " + clock(s.Lack) + " short for that."}
+		return Text{"Dafür fehlen " + clock(s.Lack) + " auf dem Zeitkonto.", "The time account is " + clock(s.Lack) + " short for that."}
 	case s.Code == "unsure":
 		return Text{fmt.Sprintf("Wie viel Urlaub %d noch übrig ist, hat noch niemand eingetragen.", year), fmt.Sprintf("Nobody has entered yet how much leave is left in %d.", year)}
 	case s.Code == "team" && len(s.Who) == 1:

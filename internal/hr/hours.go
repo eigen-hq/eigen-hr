@@ -261,6 +261,24 @@ func (d *Do) inLieu(p Person, c calendar, but string) (*int, error) {
 	return &n, err
 }
 
+// tooFew says that time in lieu costs more than there is, once the days off
+// planned already are taken off.
+func tooFew(costs, have, ahead int) Text {
+	out := Text{"Das kostet " + clock(costs) + " vom Zeitkonto,", "It takes " + clock(costs) + " off the time account,"}
+	switch {
+	case have > 0:
+		out = also(out, Text{"da sind aber nur " + clock(have) + ".", "which holds only " + clock(have) + "."})
+	case have == 0:
+		out = also(out, Text{"da ist aber nichts mehr drauf.", "which holds nothing any more."})
+	default:
+		out = also(out, Text{"da fehlen aber schon " + clock(-have) + ".", "which is " + clock(-have) + " short already."})
+	}
+	if ahead > 0 {
+		out = also(out, Text{"Die freien Tage, die schon geplant sind, habe ich abgezogen.", "The days off planned already are taken off."})
+	}
+	return out
+}
+
 // costs is what time in lieu takes off the account from a day on.
 func (c calendar) costs(a Absence, from civil.Date) (n int) {
 	for day := range (civil.Span{From: civil.Max(a.First, from), To: a.Last}).Each {

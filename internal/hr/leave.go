@@ -578,9 +578,13 @@ func (d *Do) look(p Person, c calendar, k Ask) (Look, error) {
 		out.Holds = &holds
 		if holds < 0 {
 			out.Snags = append(out.Snags, Snag{Code: "few-hours", Lack: -holds})
-			out.Says = &Text{fmt.Sprintf("Das kostet %s vom Stundenkonto, da sind aber nur %s.", clock(out.Costs), clock(max(0, *k.have))), fmt.Sprintf("It takes %s off the hours account, which holds only %s.", clock(out.Costs), clock(max(0, *k.have)))}
+			ahead, err := d.inLieuAhead(p, c, k.again.ID)
+			if err != nil {
+				return out, err
+			}
+			out.Says = new(tooFew(out.Costs, *k.have, ahead))
 		} else {
-			out.Says = &Text{fmt.Sprintf("Das kostet %s vom Stundenkonto. Danach sind noch %s darauf.", clock(out.Costs), clock(holds)), fmt.Sprintf("It takes %s off the hours account. After that %s are left on it.", clock(out.Costs), clock(holds))}
+			out.Says = &Text{fmt.Sprintf("Das kostet %s vom Zeitkonto. Danach sind noch %s darauf.", clock(out.Costs), clock(holds)), fmt.Sprintf("It takes %s off the time account. After that %s are left on it.", clock(out.Costs), clock(holds))}
 		}
 	}
 	snag, err := d.crowded(p, c, s, k)

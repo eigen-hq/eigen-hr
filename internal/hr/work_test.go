@@ -402,9 +402,12 @@ func TestTimeInLieu(t *testing.T) {
 		t.Errorf("Lena reads: %+v", w)
 	}
 	must(o.as("lena").DecideLeave(a.ID, true, ""))(t)
+	if l = must(tom.LookAtLeave(Ask{Kind: "comp", First: day("2027-01-19")}))(t); !strings.Contains(l.Says.DE, "da fehlen aber schon 7:00 h.") {
+		t.Errorf("below zero is said as hours that lack: %+v", l.Says)
+	}
 	// What is planned already is not there a second time.
 	must(o.as("rita").CorrectHours(Correct{Person: o.id["tom"], Minutes: 660, Why: "Übertrag fehlte."}))(t)
-	if l = must(tom.LookAtLeave(Ask{Kind: "comp", First: day("2027-01-20")}))(t); *l.Holds != 720-960 {
+	if l = must(tom.LookAtLeave(Ask{Kind: "comp", First: day("2027-01-20")}))(t); *l.Holds != 720-960 || l.Says.DE != "Das kostet 8:00 h vom Zeitkonto, da sind aber nur 4:00 h. Die freien Tage, die schon geplant sind, habe ich abgezogen." {
 		t.Errorf("two days with hours for one and a half: %+v", l)
 	}
 	if l = must(tom.LookAtLeave(Ask{Kind: "comp", First: day("2027-01-20"), Half: true}))(t); *l.Holds != 0 || len(l.Snags) != 0 {

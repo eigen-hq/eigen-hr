@@ -83,7 +83,7 @@
                   {@render row(p)}
                   <li class="ways">
                     <div class="seg" role="radiogroup" aria-label={t(`Was gilt für die fehlenden Tage von ${p.name}?`, `What covers the missing days of ${p.name}?`)}>{#each ways as [k, w] (k)}<button type="button" role="radio" aria-checked={p.fill === k} onclick={() => (fill = { ...fill, [p.person]: k })}>{w}</button>{/each}</div>
-                    <small>{p.fill === "comp" ? t("Geht vom Stundenkonto ab.", "Comes off the hours account.") : p.fill === "paid" ? t("Die Firma bezahlt die Tage.", "The company pays the days.") : t("Ich frage nach. Ohne ein Ja bezahlt ihr die Tage.", "I ask. Without a yes you pay the days.")}</small>
+                    <small>{p.fill === "comp" ? t("Geht vom Zeitkonto ab.", "Comes off the time account.") : p.fill === "paid" ? t("Die Firma bezahlt die Tage.", "The company pays the days.") : t("Ich frage nach. Ohne ein Ja bezahlt ihr die Tage.", "I ask. Without a yes you pay the days.")}</small>
                   </li>
                 {/each}
               </ul>
