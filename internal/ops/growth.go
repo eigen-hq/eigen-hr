@@ -85,10 +85,18 @@ func (h *HR) oneOnOnes() {
 		About: "One talk of the asker's: its day, what both know for it (facts, worked out by the app and the same for both), what the asker thought about before and what the other one lets them read, and what was agreed." + fair + private},
 		func(d *hr.Do, in byID) (hr.Talk, error) { return d.OneTalk(in.ID) })
 	const heard = " The other one gets a mail."
+	type propose struct {
+		hr.NewTalk
+		At civil.Clock `json:"at,omitzero" jsonschema:"when that day, such as 14:00; only if they named a time"`
+	}
+	asked := func(d *hr.Do, in propose) (hr.Talk, error) {
+		in.NewTalk.At = in.At.Min
+		return d.ProposeTalk(in.NewTalk)
+	}
 	quiet(h, op.Op{Name: "proposeOneOnOne", Kind: op.Reach, Title: t("Gespräch vorgeschlagen", "Proposed a talk"), Does: t("Gespräch vorschlagen", "Propose a talk"), Counter: "dropOneOnOne",
 		About: "Sets a day, and a time if they name one, for a talk with somebody the asker leads, and tells them kindly by mail. Yearly only for the talk once a year: no grades, no form, three questions to think about. The app finds the time for that one by itself (getToday), so only when someone asks for it. A talk with who leads the asker: askForOneOnOne." + private},
-		func(d *hr.Do, in hr.NewTalk) (hr.Talk, error) {
-			x, err := d.ProposeTalk(in)
+		func(d *hr.Do, in propose) (hr.Talk, error) {
+			x, err := asked(d, in)
 			if err != nil {
 				return x, err
 			}
@@ -104,7 +112,7 @@ func (h *HR) oneOnOnes() {
 			return x, h.toOther(d, x, hr.Text{DE: me + " möchte sich Zeit für dich nehmen", EN: me + " would like to take time for you"}, hr.Text{
 				DE: at.DE + " möchte " + me + " in Ruhe mit dir reden: wie es für dich läuft und wie es weitergehen soll. Es gibt keine Noten und keinen Bogen.\n\nDrei Fragen zum Nachdenken, wenn du magst:\n\n- Was läuft gut?\n- Was soll anders werden?\n- Was möchtest du lernen oder als Nächstes machen?\n\nDu musst nichts vorbereiten. Schreibst du etwas auf, entscheidest du, ob " + me + " es vorher liest. Passt der Tag nicht, wähl einfach einen anderen.",
 				EN: at.EN + " " + me + " would like to talk with you in peace: how it is going for you and what should come next. There are no grades and there is no form.\n\nThree questions to think about, if you like:\n\n- What goes well?\n- What should change?\n- What would you like to learn or do next?\n\nYou need not prepare anything. If you write something down, you decide whether " + me + " reads it before. If the day does not suit you, just pick another one."})
-		}, withOther(h, func(d *hr.Do, in hr.NewTalk) (hr.Talk, error) { return d.ProposeTalk(in) }, func(in hr.NewTalk, name string, at hr.Text) hr.Text {
+		}, withOther(h, asked, func(in propose, name string, at hr.Text) hr.Text {
 			if in.Yearly {
 				return hr.Text{DE: name + " das jährliche Gespräch" + at.DE + " vorschlagen", EN: "Propose the yearly talk to " + name + at.EN}
 			}
@@ -128,9 +136,9 @@ func (h *HR) oneOnOnes() {
 			return hr.Text{DE: name + " um ein Gespräch bitten", EN: "Ask " + name + " for a talk"}
 		}))
 	type move struct {
-		ID  string     `json:"id"`
-		Day civil.Date `json:"day,omitzero" jsonschema:"left out: the day stays"`
-		At  int        `json:"at,omitempty" jsonschema:"when that day, in minutes from midnight; left out: the time stays"`
+		ID  string      `json:"id"`
+		Day civil.Date  `json:"day,omitzero" jsonschema:"left out: the day stays"`
+		At  civil.Clock `json:"at,omitzero" jsonschema:"when that day, such as 14:00; left out: the time stays"`
 	}
 	quiet(h, op.Op{Name: "moveOneOnOne", Kind: op.Reach, Rare: true, Title: t("Tag für ein Gespräch gewählt", "Picked a day for a talk"), Does: t("Tag für ein Gespräch wählen", "Pick a day for a talk"), Counter: "moveOneOnOne",
 		About: "Sets the day of a talk somebody asked for, or moves one to another day or time. Either of the two may." + heard + private},
@@ -139,7 +147,7 @@ func (h *HR) oneOnOnes() {
 			if err != nil {
 				return was, err
 			}
-			x, err := d.MoveTalk(in.ID, in.Day, in.At)
+			x, err := d.MoveTalk(in.ID, in.Day, in.At.Min)
 			if err != nil {
 				return x, err
 			}
@@ -149,7 +157,7 @@ func (h *HR) oneOnOnes() {
 				s, b = hr.Text{DE: me + " hat Zeit für dich", EN: me + " has time for you"}, hr.Text{DE: at.DE + " sprecht ihr miteinander, du und " + me + ". Passt das nicht, wähl einfach einen anderen Tag.", EN: "you talk with each other " + at.EN + ", you and " + me + ". If that does not suit you, just pick another day."}
 			}
 			return x, h.toOther(d, x, s, b)
-		}, withOther(h, func(d *hr.Do, in move) (hr.Talk, error) { return d.MoveTalk(in.ID, in.Day, in.At) }, func(_ move, name string, at hr.Text) hr.Text {
+		}, withOther(h, func(d *hr.Do, in move) (hr.Talk, error) { return d.MoveTalk(in.ID, in.Day, in.At.Min) }, func(_ move, name string, at hr.Text) hr.Text {
 			return hr.Text{DE: name + " vorschlagen," + at.DE + " zu sprechen", EN: "Propose to " + name + " to talk" + at.EN}
 		}))
 	quiet(h, op.Op{Name: "dropOneOnOne", Kind: op.Reach, Rare: true, Title: t("Gespräch abgesagt", "Called a talk off"), Does: t("Gespräch absagen", "Call a talk off"), Lasting: t("Die Absage ist verschickt.", "The other one has been told.").Both(),

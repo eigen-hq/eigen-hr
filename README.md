@@ -28,7 +28,7 @@ The name is a working title. In the code it is only `hr`.
   big button. It works without a network. And the hours account shows the days that made it.
 - **The shift plan writes itself.** From how the team worked, leave, rest and agreed hours. When
   someone falls ill it knows who can step in, asks them on a yes, and the first to agree has it.
-  Everyone gets their own shifts in the calendar of their phone.
+  Everyone gets their own shifts in the calendar of their phone, and two people can swap theirs.
 - **Contracts and letters.** Drafted from the terms, agreed on with one press where the law allows
   that, on paper where it does not.
 - **Applicants.** A page with your open jobs, and a mailbox such as jobs@ that it reads. It shows what
@@ -50,6 +50,8 @@ The name is a working title. In the code it is only `hr`.
   for DATEV. It never works out pay itself. The payslips come back through a private link, are checked
   against what was handed over, and one yes gives everyone theirs. Each says what is different from the
   one before.
+- **Nobody has to wonder.** What someone asked for stands on their page until there is an answer: with
+  whom it lies, since when, and by which day the law wants one.
 - **Forgets, and says so.** Applications, times and files go when the law says so
   ([docs/law.md](docs/law.md)). Who asks to be deleted hears what is gone, what stays, by which law
   and until when. And everyone sees on which days their file was opened.

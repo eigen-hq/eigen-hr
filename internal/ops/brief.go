@@ -3,7 +3,10 @@ package ops
 import (
 	"context"
 
+	"github.com/eigen-hq/eigen-hr/internal/civil"
+	"github.com/eigen-hq/eigen-hr/internal/dayplan"
 	"github.com/eigen-hq/eigen-hr/internal/hr"
+	"github.com/eigen-hq/eigen-hr/internal/law"
 	"github.com/eigen-hq/eigen-kit/who"
 )
 
@@ -14,14 +17,47 @@ import (
 // A field here with the name of one in the type it holds stands in its place:
 // left empty, it is gone.
 
+// oclock is how a time of day may be said.
+const oclock = "a time of day such as 8:30, or the minutes from midnight (510); an end before the beginning is on the next day"
+
+// stint is a stretch of a day as people say it, with a clock.
+type stint struct {
+	From civil.Clock `json:"from"`
+	To   civil.Clock `json:"to"`
+}
+
+func (s stint) stretch() law.Stretch { return law.Stretch{From: s.From.Min, To: s.To.Since(s.From)} }
+
+// hours is one as an AI reads it, so that it never has to work out a clock from
+// minutes. It may send it back like that.
+type hours struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+}
+
+func asSaid(l ...law.Stretch) (out []hours) {
+	for _, s := range l {
+		out = append(out, hours{civil.AsClock(s.From), civil.AsClock(s.To)})
+	}
+	return out
+}
+
+type briefPlanned struct {
+	dayplan.Plan
+	Work []hours `json:"work"`
+}
+
 type briefDay struct {
 	hr.Day
-	Person  string      `json:"person,omitempty"`
-	Break   int         `json:"break,omitempty"`
-	Minutes int         `json:"minutes,omitempty"`
-	Due     int         `json:"due,omitempty"`
-	Moves   int         `json:"moves,omitempty"`
-	Lines   []briefLine `json:"lines,omitempty"`
+	Work     []hours       `json:"work,omitempty"`
+	Proposed *briefPlanned `json:"proposed,omitempty"`
+	Shift    *hours        `json:"shift,omitempty"`
+	Person   string        `json:"person,omitempty"`
+	Break    int           `json:"break,omitempty"`
+	Minutes  int           `json:"minutes,omitempty"`
+	Due      int           `json:"due,omitempty"`
+	Moves    int           `json:"moves,omitempty"`
+	Lines    []briefLine   `json:"lines,omitempty"`
 }
 
 type briefLine struct {
@@ -32,12 +68,20 @@ type briefLine struct {
 }
 
 func inBrief(d hr.Day) briefDay {
-	x := briefDay{Day: d, Break: d.Break, Minutes: d.Minutes, Due: d.Due, Moves: d.Moves}
+	x := briefDay{Day: d, Work: asSaid(d.Work...), Break: d.Break, Minutes: d.Minutes, Due: d.Due, Moves: d.Moves}
+	if d.Proposed != nil {
+		x.Proposed = &briefPlanned{*d.Proposed, asSaid(d.Proposed.Work...)}
+	}
+	if d.Shift != nil {
+		x.Shift = &asSaid(*d.Shift)[0]
+	}
 	for _, l := range d.Lines {
 		x.Lines = append(x.Lines, briefLine{Booking: l})
 	}
 	return x
 }
+
+func briefTold(_ context.Context, d hr.Day) any { return inBrief(d) }
 
 type briefProject struct {
 	hr.Project
@@ -152,6 +196,8 @@ func briefProofs(_ context.Context, o hr.Overview) any {
 
 type briefShift struct {
 	hr.Shift
+	From   string   `json:"from"`
+	To     string   `json:"to"`
 	Team   string   `json:"team,omitempty"`
 	Person string   `json:"person,omitempty"`
 	Why    *hr.Text `json:"why,omitempty"`
@@ -172,7 +218,7 @@ func briefPlan(_ context.Context, p hr.Plan) any {
 	}{Plan: p, People: []briefPerson{}, Shifts: []briefShift{}}
 	why := map[string]*hr.Text{}
 	for _, s := range p.Shifts {
-		x := briefShift{Shift: s, Why: s.Why}
+		x := briefShift{Shift: s, From: civil.AsClock(s.From), To: civil.AsClock(s.To), Why: s.Why}
 		if s.Person != "" && s.Why != nil {
 			if why[s.Person] == nil {
 				why[s.Person] = s.Why

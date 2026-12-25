@@ -1415,7 +1415,7 @@ export interface paths {
         put?: never;
         /**
          * See working time
-         * @description Someone's days: when they worked (minutes from midnight), what is due, holidays and time off, what went into which project, what the law says about it (findings), the balance of hours. A day nobody told yet has a proposal of how it most likely was: it does not count until confirmed.
+         * @description Someone's days: when they worked, what is due, holidays and time off, what went into which project, what the law says about it (findings), the balance of hours. A day nobody told yet has a proposal of how it most likely was: it does not count until confirmed.
          */
         post: operations["getDays"];
         delete?: never;
@@ -4535,7 +4535,7 @@ export interface paths {
         put?: never;
         /**
          * Enter working time
-         * @description Records a day as the person says it was, and so confirms it. Turn what they say into stretches; ask only if beginning or end is missing and getDays has no proposal. Say what findings say. Work on a day of leave gives that day back, or asks whoever decides (finding on-leave).
+         * @description Records a day as the person says it was, and so confirms it. Turn what they say into stretches; ask only if beginning or end is missing and getDays has no proposal. Tell them the day back as the answer has it, with its times. Say what findings say. Work on a day of leave gives that day back, or asks whoever decides (finding on-leave).
          */
         post: operations["tellDay"];
         delete?: never;
@@ -5181,10 +5181,6 @@ export interface operations {
                     team?: string;
                     /** @description a day, such as 2026-12-24; empty: none */
                     day: string;
-                    /** @description minutes from midnight */
-                    from: number;
-                    /** @description minutes from midnight, past midnight more than 1440 */
-                    to: number;
                     break?: number;
                     /** @description a job title, only where it takes one */
                     skill?: string;
@@ -5192,6 +5188,10 @@ export interface operations {
                     person?: string;
                     /** @description only after a person heard what speaks against it and wants it all the same */
                     anyway?: boolean;
+                    /** @description a time of day such as 8:30, or the minutes from midnight (510); an end before the beginning is on the next day */
+                    from: string | number;
+                    /** @description a time of day such as 8:30, or the minutes from midnight (510); an end before the beginning is on the next day */
+                    to: string | number;
                 };
             };
         };
@@ -7693,6 +7693,8 @@ export interface operations {
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 day: string;
                                 project: string;
+                                /** @description what the project is called */
+                                name?: string;
                                 activity?: string;
                                 minutes: number;
                                 note?: string;
@@ -10442,6 +10444,8 @@ export interface operations {
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 day: string;
                                 project: string;
+                                /** @description what the project is called */
+                                name?: string;
                                 activity?: string;
                                 minutes: number;
                                 note?: string;
@@ -13142,6 +13146,8 @@ export interface operations {
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 day: string;
                                 project: string;
+                                /** @description what the project is called */
+                                name?: string;
                                 activity?: string;
                                 minutes: number;
                                 note?: string;
@@ -15205,10 +15211,6 @@ export interface operations {
                     needs: {
                         /** @description left out for a new one */
                         id?: string;
-                        /** @description minutes from midnight: 6:30 is 390 */
-                        from: number;
-                        /** @description minutes from midnight; past midnight more than 1440 */
-                        to: number;
                         /** @description minutes of break in it, at least what the law asks for; left out: that */
                         break?: number;
                         /** @description the job title it takes, such as Konditorin, only where not everybody can do it */
@@ -15219,6 +15221,10 @@ export interface operations {
                         days?: {
                             [key: string]: number;
                         };
+                        /** @description a time of day such as 8:30, or the minutes from midnight (510); an end before the beginning is on the next day */
+                        from: string | number;
+                        /** @description a time of day such as 8:30, or the minutes from midnight (510); an end before the beginning is on the next day */
+                        to: string | number;
                     }[];
                 };
             };
@@ -15860,14 +15866,14 @@ export interface operations {
                     day?: string;
                     /** @description with day: that day works after all */
                     works?: boolean;
-                    /** @description with day: the hours that do not work, left out: the whole day. Without: all times of the week they cannot work; replaces the list. "Tuesdays not after 2 pm" is weekday 2 from 840 to 1440 */
+                    /** @description with day: the hours that do not work, left out: the whole day. Without: all times of the week they cannot work; replaces the list. "Tuesdays not after 2 pm" is weekday 2 from 14:00 to 24:00 */
                     times?: {
                         /** @description 0 is Sunday, 6 is Saturday; left out with day */
                         weekday?: number;
-                        /** @description minutes from midnight */
-                        from: number;
-                        /** @description minutes from midnight, the whole day is 0 to 1440 */
-                        to: number;
+                        /** @description a time of day such as 8:30, or the minutes from midnight (510); an end before the beginning is on the next day */
+                        from: string | number;
+                        /** @description until when; 24:00 is the end of the day */
+                        to: string | number;
                     }[];
                 };
             };
@@ -18667,8 +18673,8 @@ export interface operations {
                     id: string;
                     /** @description left out: the day stays */
                     day?: string;
-                    /** @description when that day, in minutes from midnight; left out: the time stays */
-                    at?: number;
+                    /** @description when that day, such as 14:00; left out: the time stays */
+                    at?: string | number;
                 };
             };
         };
@@ -18839,14 +18845,14 @@ export interface operations {
                     open?: boolean;
                     /** @description another day of the same week */
                     day?: string;
-                    /** @description minutes from midnight */
-                    from?: number;
-                    /** @description minutes from midnight, past midnight more than 1440 */
-                    to?: number;
                     /** @description minutes */
                     break?: number;
                     /** @description only after a person heard what speaks against it and wants it all the same. What the law forbids stays refused */
                     anyway?: boolean;
+                    /** @description a time of day such as 8:30, or the minutes from midnight (510); an end before the beginning is on the next day */
+                    from?: string | number;
+                    /** @description a time of day such as 8:30, or the minutes from midnight (510); an end before the beginning is on the next day */
+                    to?: string | number;
                 };
             };
         };
@@ -19206,8 +19212,6 @@ export interface operations {
                     what?: null | string;
                     /** @description left out: today */
                     day?: string;
-                    /** @description when, in minutes from midnight, only if they said it */
-                    minute?: null | number;
                     /** @description true: on the way to work or home */
                     way?: null | boolean;
                     /** @description where, only if they said it */
@@ -19226,6 +19230,8 @@ export interface operations {
                     traits?: string[];
                     /** @description true: there is one of the same day already, and this is another */
                     second?: boolean;
+                    /** @description at what time, such as 10:20, only if they said it */
+                    minute?: null | string | number;
                 };
             };
         };
@@ -20093,10 +20099,10 @@ export interface operations {
                     yearly?: boolean;
                     /** @description left out: the first quiet day that suits both */
                     day?: string;
-                    /** @description when that day, in minutes from midnight: 14:00 is 840; only if they named a time */
-                    at?: number;
                     /** @description what it is about, in the asker's words: the other one reads it and need not worry. Not for the yearly one */
                     about?: string;
+                    /** @description when that day, such as 14:00; only if they named a time */
+                    at?: string | number;
                 };
             };
         };
@@ -22342,6 +22348,8 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
                             project: string;
+                            /** @description what the project is called */
+                            name?: string;
                             activity?: string;
                             minutes: number;
                             note?: string;
@@ -22495,6 +22503,8 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
                             project: string;
+                            /** @description what the project is called */
+                            name?: string;
                             activity?: string;
                             minutes: number;
                             note?: string;
@@ -23257,23 +23267,25 @@ export interface operations {
                     person?: string;
                     /** @description left out: today */
                     day?: string;
-                    /** @description the stretches worked, in minutes from midnight: 8:00 to 12:00 is from 480 to 720. The gaps between them are breaks */
-                    work: {
-                        from: number;
-                        to: number;
-                    }[];
                     /** @description minutes of break inside a stretch, not the gaps */
                     break?: number;
                     note?: string;
                     /** @description what the time went into; left out, what is booked stays */
                     lines?: {
-                        /** @description the project's id, from listProjects */
+                        /** @description the project as the person calls it: its name, its number such as P-2041, or its id */
                         project: string;
-                        /** @description the activity's id, if the project has some */
+                        /** @description what kind of work, by name or id, if the project has activities */
                         activity?: string;
                         minutes: number;
                         /** @description what was done, may stand on an invoice */
                         note?: string;
+                    }[];
+                    /** @description the stretches worked, such as 8:00 to 12:00 and 12:30 to 16:30. The gaps between them are breaks */
+                    work: {
+                        /** @description a time of day such as 8:30, or the minutes from midnight (510); an end before the beginning is on the next day */
+                        from: string | number;
+                        /** @description a time of day such as 8:30, or the minutes from midnight (510); an end before the beginning is on the next day */
+                        to: string | number;
                     }[];
                 };
             };
@@ -23320,6 +23332,8 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
                             project: string;
+                            /** @description what the project is called */
+                            name?: string;
                             activity?: string;
                             minutes: number;
                             note?: string;

@@ -643,7 +643,7 @@ func TestLongAnswersInShort(t *testing.T) {
 		has, not []string
 	}{
 		{"rita.sommer", "getProofs", m{}, 13000, []string{`"fine":["`, `"state":"late"`, `Darf ich die Teigmaschine selbst reinigen`, `"unconfirmed":true`}, []string{`"key"`, `"state":"ok"`}},
-		{"rita.sommer", "getPlan", m{}, 6000, []string{`"why"`, `"from":240`, `"planned"`}, []string{`"team":"Backstube","day"`}},
+		{"rita.sommer", "getPlan", m{}, 6000, []string{`"why"`, `"from":"4:00","to":"12:30"`, `"planned"`}, []string{`"team":"Backstube","day"`}},
 		{"klara.busch", "getDays", m{}, 2500, []string{`"balance"`, `"name":"Neue Rezepte"`}, []string{`"managers"`, `"minutes":0`}},
 		{"carla.weiss", "getToday", m{}, 6000, []string{`Deine Frage: Gibt es Jobräder?`}, nil},
 	} {
@@ -660,6 +660,41 @@ func TestLongAnswersInShort(t *testing.T) {
 			if strings.Contains(text, w) {
 				t.Errorf("%s has %s in %s", c.op, w, text)
 			}
+		}
+	}
+}
+
+// Nobody works out minutes from midnight or looks up ids: an assistant says a day as the person did, and reads it back like that.
+func TestSaidAsPeopleDo(t *testing.T) {
+	s := open(t)
+	says := func(user, name string, in m) (string, error) {
+		p := bakery[slices.IndexFunc(bakery, func(p who.Person) bool { return p.Username == user })]
+		p.Via, p.Lang = who.Assistant, "de"
+		raw, _ := json.Marshal(in)
+		_, text, err := s.k.R.Tell(who.With(t.Context(), p), name, raw)
+		return string(text), err
+	}
+	day := civil.On(time.Now()).Add(-1).String()
+	text, err := says("jonas.reuter", "tellDay", m{"day": day, "work": []m{{"from": "8:00", "to": "12:00"}, {"from": "12:30", "to": "16:45"}}, "lines": []m{{"project": "p-2041", "activity": "Planung", "minutes": 90}, {"project": "Messe", "minutes": 30}}})
+	if err != nil || !strings.Contains(text, `{"from":"8:00","to":"12:00"},{"from":"12:30","to":"16:45"}`) || !strings.Contains(text, `"name":"Hochzeit Arslan und Keller","activity":"plan"`) || !strings.Contains(text, `"name":"Frühstück für die Messe"`) || !strings.Contains(text, `"minutes":495`) {
+		t.Errorf("%v %s", err, text)
+	}
+	if _, err := says("jonas.reuter", "tellDay", m{"day": day, "work": []m{{"from": "8:00", "to": "12:00"}}, "lines": []m{{"project": "Umbau", "minutes": 90}}}); err == nil || fault.Of(err).Code != "which-project" || !strings.Contains(fault.Of(err).Says.De, "Neue Rezepte") {
+		t.Errorf("%+v", fault.Of(err))
+	}
+	if _, err := says("jonas.reuter", "tellDay", m{"day": day, "work": []m{{"from": "acht", "to": "12:00"}}}); err == nil {
+		t.Error("that is no time of day")
+	}
+	for _, c := range []struct {
+		op  string
+		in  m
+		has string
+	}{
+		{"keepTimes", m{"times": []m{{"weekday": 2, "from": "14:00", "to": "24:00"}}}, `"from":840,"to":1440`},
+		{"addShift", m{"team": "Backstube", "day": civil.On(time.Now()).Monday().Add(23).String(), "from": "20:00", "to": "2:00", "anyway": true}, `"from":1200,"to":1560`},
+	} {
+		if text, err := says("lena.vogt", c.op, c.in); err != nil || !strings.Contains(text, c.has) {
+			t.Errorf("%s: %v %s", c.op, err, text)
 		}
 	}
 }

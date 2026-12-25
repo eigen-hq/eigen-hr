@@ -191,6 +191,7 @@ func (h *HR) Setup(k *app.Kit) error {
 	}
 	r := k.R
 	op.Shape[civil.Date](r, &jsonschema.Schema{Type: "string", Description: "a day, such as 2026-12-24; empty: none"})
+	op.Shape[civil.Clock](r, &jsonschema.Schema{Types: []string{"string", "integer"}, Description: oclock})
 	op.Shape[hr.Text](r, &jsonschema.Schema{Type: "string"})
 	op.Enum(r, law.Company, law.Person)
 	states := []civil.State{""}
@@ -757,7 +758,7 @@ func (h *HR) time() {
 		To     civil.Date `json:"to,omitzero" jsonschema:"left out: today"`
 	}
 	add(h, op.Op{Name: "getDays", Kind: op.Read, Brief: op.Short(briefDays), Title: t("Arbeitszeit ansehen", "See working time"),
-		About: "Someone's days: when they worked (minutes from midnight), what is due, holidays and time off, what went into which project, what the law says about it (findings), the balance of hours. A day nobody told yet has a proposal of how it most likely was: it does not count until confirmed."},
+		About: "Someone's days: when they worked, what is due, holidays and time off, what went into which project, what the law says about it (findings), the balance of hours. A day nobody told yet has a proposal of how it most likely was: it does not count until confirmed."},
 		func(d *hr.Do, in days) (hr.Sheet, error) {
 			if in.To.IsZero() {
 				in.To = d.Day()
@@ -767,11 +768,18 @@ func (h *HR) time() {
 			}
 			return d.Days(in.Person, civil.Span{From: in.From, To: in.To}, h.events(d, in.Person))
 		})
-	add(h, op.Op{Name: "tellDay", Kind: op.Write, Later: true, Title: t("Arbeitszeit eingetragen", "Entered working time"), Does: t("Arbeitszeit eintragen", "Enter working time"),
-		About: "Records a day as the person says it was, and so confirms it. Turn what they say into stretches; ask only if beginning or end is missing and getDays has no proposal. Say what findings say. Work on a day of leave gives that day back, or asks whoever decides (finding on-leave)."},
-		func(d *hr.Do, in hr.Tell) (hr.Day, error) {
+	type tell struct {
+		hr.Tell
+		Work []stint `json:"work" jsonschema:"the stretches worked, such as 8:00 to 12:00 and 12:30 to 16:30. The gaps between them are breaks"`
+	}
+	add(h, op.Op{Name: "tellDay", Kind: op.Write, Later: true, Brief: op.Short(briefTold), Title: t("Arbeitszeit eingetragen", "Entered working time"), Does: t("Arbeitszeit eintragen", "Enter working time"),
+		About: "Records a day as the person says it was, and so confirms it. Turn what they say into stretches; ask only if beginning or end is missing and getDays has no proposal. Tell them the day back as the answer has it, with its times. Say what findings say. Work on a day of leave gives that day back, or asks whoever decides (finding on-leave)."},
+		func(d *hr.Do, in tell) (hr.Day, error) {
 			h.about(d, in.Person)
-			return d.TellDay(in)
+			for _, s := range in.Work {
+				in.Tell.Work = append(in.Tell.Work, s.stretch())
+			}
+			return d.TellDay(in.Tell)
 		})
 	add(h, op.Op{Name: "confirmDays", Kind: op.Write, Title: t("Tage bestätigt", "Confirmed days"), Does: t("Tage bestätigen", "Confirm days"),
 		About: "Takes the proposals for all untold days of a stretch as they are, up to yesterday. Only when the person said that is how it was."},

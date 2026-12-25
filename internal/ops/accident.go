@@ -38,12 +38,19 @@ func (h *HR) accidents() {
 			}
 			return a, err
 		})
+	type hurt struct {
+		hr.AccidentIn
+		Minute *civil.Clock `json:"minute,omitempty" jsonschema:"at what time, such as 10:20, only if they said it"`
+	}
 	add(h, op.Op{Name: "noteAccident", Kind: op.Write, Rare: true, Title: t("Unfall aufgeschrieben", "Wrote down an accident"), Does: t("Unfall aufschreiben", "Write down an accident"),
 		About: "Writes down that somebody got hurt at work or on the way there, a burn or a small cut too. One sentence is enough: call it at once with what they said, and fill in only what is in their words, never a guess. People do it for themselves, a lead for their team, who looks after people for everyone. " +
 			"Then ask what is still open (asks), one question at a time, and call it again with the id and the answer; stop when they do not know or do not want to. Say which doctor to see (says) if they were not at one. Never ask whose fault it was. " +
 			"If it is bad, say first: call 112. If somebody died, is badly hurt, or several people are hurt, tell them to call the accident insurer and the state's safety authority now, by phone: that does not wait for a report, and this app does not do it."},
-		func(d *hr.Do, in hr.AccidentIn) (hr.AccidentPaper, error) {
-			a, err := d.NoteAccident(in)
+		func(d *hr.Do, in hurt) (hr.AccidentPaper, error) {
+			if in.Minute != nil {
+				in.AccidentIn.Minute = &in.Minute.Min
+			}
+			a, err := d.NoteAccident(in.AccidentIn)
 			if err != nil {
 				return hr.AccidentPaper{}, err
 			}

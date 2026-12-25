@@ -3,6 +3,7 @@ package hr
 import (
 	"slices"
 	"sort"
+	"strings"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/dayplan"
@@ -47,6 +48,7 @@ type Booking struct {
 	Person     string     `json:"person"`
 	Day        civil.Date `json:"day"`
 	Project    string     `json:"project"`
+	Name       string     `json:"name,omitempty" jsonschema:"what the project is called"`
 	Activity   string     `json:"activity,omitempty"`
 	Minutes    int        `json:"minutes"`
 	Note       string     `json:"note,omitempty"`
@@ -145,6 +147,9 @@ func (d *Do) sheet(p Person, span civil.Span, events map[civil.Date][]dayplan.Ev
 		byDay[t.Day] = t
 		for _, l := range lines {
 			if l.Day == t.Day {
+				if i := slices.IndexFunc(projects, func(p Project) bool { return p.ID == l.Project }); i >= 0 {
+					l.Name = projects[i].Name
+				}
 				t.Lines = append(t.Lines, l)
 			}
 		}
@@ -354,8 +359,8 @@ type Tell struct {
 
 // TellLine is time on a project as a person or an agent says it.
 type TellLine struct {
-	Project  string `json:"project" jsonschema:"the project's id, from listProjects"`
-	Activity string `json:"activity,omitempty" jsonschema:"the activity's id, if the project has some"`
+	Project  string `json:"project" jsonschema:"the project as the person calls it: its name, its number such as P-2041, or its id"`
+	Activity string `json:"activity,omitempty" jsonschema:"what kind of work, by name or id, if the project has activities"`
 	Minutes  int    `json:"minutes"`
 	Note     string `json:"note,omitempty" jsonschema:"what was done, may stand on an invoice"`
 }
@@ -434,6 +439,51 @@ func (d *Do) checkDay(p Person, day civil.Date) error {
 	return err
 }
 
+// projectBy finds a project by its id, its number or its name, as people say it.
+// It takes what is meant only where it can be nothing else, and otherwise names
+// what it could be.
+func (d *Do) projectBy(said string) (Project, error) {
+	l, err := list(d, scanProject, `SELECT `+projectCols+` FROM projects ORDER BY open DESC, name COLLATE NOCASE`)
+	if err != nil {
+		return Project{}, err
+	}
+	near, word := []Project{}, strings.ToLower(strings.TrimSpace(said))
+	for _, same := range []func(Project) bool{
+		func(p Project) bool { return p.ID == said },
+		func(p Project) bool { return word != "" && strings.EqualFold(p.Number, word) },
+		func(p Project) bool { return strings.EqualFold(p.Name, word) },
+		func(p Project) bool {
+			return p.Open && (strings.Contains(strings.ToLower(p.Name), word) || strings.Contains(strings.ToLower(p.Customer), word))
+		},
+	} {
+		near = slices.DeleteFunc(slices.Clone(l), func(p Project) bool { return !same(p) })
+		if open := slices.DeleteFunc(slices.Clone(near), func(p Project) bool { return !p.Open }); len(near) > 1 && len(open) == 1 {
+			near = open
+		}
+		if len(near) == 1 {
+			return near[0], nil
+		}
+		if len(near) > 1 {
+			break
+		}
+	}
+	if len(near) == 0 {
+		near = slices.DeleteFunc(l, func(p Project) bool { return !p.Open })
+	}
+	names := []string{}
+	for _, p := range near[:min(len(near), 8)] {
+		if p.Number != "" {
+			p.Name += " (" + p.Number + ")"
+		}
+		names = append(names, p.Name)
+	}
+	why := Text{"Zur Wahl stehen: " + join(names) + ".", "There are: " + join(names) + "."}
+	if len(names) == 0 {
+		why = Text{"Gerade ist keines offen.", "None is open right now."}
+	}
+	return Project{}, fault(404, "which-project", Text{"Welches Projekt ist gemeint?", "Which project is meant?"}, why, Text{"Nenn das Projekt mit seinem ganzen Namen oder seiner Nummer.", "Name the project by its full name or its number."}, "listProjects")
+}
+
 // book puts the day's time on projects. What an invoice holds stays as it is.
 func (d *Do) book(p Person, day civil.Date, lines []TellLine) error {
 	has, err := list(d, scanBooking, `SELECT `+bookingCols+` FROM bookings WHERE person = ? AND day = ?`, p.ID, day)
@@ -445,12 +495,13 @@ func (d *Do) book(p Person, day civil.Date, lines []TellLine) error {
 		if l.Project == "" || l.Minutes <= 0 {
 			continue
 		}
-		pr, ok, err := one(d, scanProject, `SELECT `+projectCols+` FROM projects WHERE id = ?`, l.Project)
+		pr, err := d.projectBy(l.Project)
 		if err != nil {
 			return err
 		}
-		if !ok {
-			return notFound("Dieses Projekt", "This project")
+		l.Project = pr.ID
+		if i := slices.IndexFunc(pr.Activities, func(a Activity) bool { return a.ID != l.Activity && strings.EqualFold(a.Name, l.Activity) }); i >= 0 {
+			l.Activity = pr.Activities[i].ID
 		}
 		b := Booking{ID: newID("b")}
 		for _, h := range has {
