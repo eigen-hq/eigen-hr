@@ -64,7 +64,7 @@
       [c?.rests && (c.born || c.rests.from <= today || !later.length) ? t("Mutterschutz bis", "Protected until") : "", c?.rests?.to],
       [later.length ? t("Elternzeit bis", "Parental leave until") : "", later.findLast((s) => !f?.back || s.to < f.back)?.to],
       [f?.back ? t("Wieder da", "Back") : "", f?.back],
-      [f?.back ? t("Noch einmal zu Hause ab", "At home once more from") : "", later.find((s) => s.from > f!.back!)?.from],
+      [f?.back ? t("Wieder zu Hause ab", "At home again from") : "", later.find((s) => s.from > f!.back!)?.from],
     ] as [string, string | undefined][]).filter(([l, d]) => l && d) as [string, string][],
   );
   const wishes = $derived((f?.wishes ?? []).filter((w) => w.state === "asked" || (w.decided && between(w.decided.slice(0, 10), today) < 45)).slice(0, 3));

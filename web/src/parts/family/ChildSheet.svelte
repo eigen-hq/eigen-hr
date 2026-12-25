@@ -45,7 +45,7 @@
           </div>
         </div>
       {/if}
-      <p class="says small">{name ? t(`Trag es nur ein, wenn ${name} es dir selbst gesagt hat. Außer dir erfährt es niemand.`, `Enter it only if ${name} told you. Nobody hears of it but you.`) : t("Wer sich hier um Personal kümmert, erfährt es, damit du gleich geschützt bist. Sonst niemand. Kollegen sehen später nur, dass du nicht da bist.", "Who looks after people here hears of it, so that you are protected at once. Nobody else does. Colleagues later only see that you are away.")}</p>
+      <p class="says small">{name ? t(`Trag es nur ein, wenn ${name} es dir selbst gesagt hat. Außer dir erfährt es niemand.`, `Enter it only if ${name} told you. Nobody hears of it but you.`) : role === "mother" ? t("Wer sich hier um Personal kümmert, erfährt es, damit du gleich geschützt bist. Sonst niemand. Kollegen sehen später nur, dass du nicht da bist.", "Who looks after people here hears of it, so that you are protected at once. Nobody else does. Colleagues later only see that you are away.") : t("Wer sich hier um Personal kümmert, erfährt es, sonst niemand. Kollegen sehen später nur, dass du nicht da bist.", "Who looks after people here hears of it, nobody else does. Colleagues later only see that you are away.")}</p>
     {/if}
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
     {#if child}

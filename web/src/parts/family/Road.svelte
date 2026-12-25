@@ -16,7 +16,8 @@
     const out: string[] = [];
     for (let d = add(from.slice(0, 7) + "-01", 32).slice(0, 7) + "-01"; d < add(to, -8); d = add(d, 32).slice(0, 7) + "-01") out.push(d);
     const step = Math.ceil(out.length / Math.max(2, Math.min(7, wide / 62)));
-    return out.filter((_, i) => i % step === 0);
+    // The last one stays only where it fits with its year.
+    return out.filter((d, i) => i % step === 0 && (at(d) / 100) * wide + 58 < wide);
   });
   const says = $derived([birth && (child?.born ? t(`Geburt am ${longDay(birth)}`, `Born on ${longDay(birth)}`) : t(`Geburt um den ${longDay(birth)}`, `Birth around ${longDay(birth)}`)), ...home.map((s) => t(`zu Hause vom ${longDay(s.from)} bis ${longDay(s.to)}`, `at home from ${longDay(s.from)} to ${longDay(s.to)}`))].filter(Boolean).join(", "));
 </script>

@@ -59,7 +59,7 @@
     </div>
     <div class="wk" role="group" aria-label={t("An welchen Tagen?", "On which days?")}>
       {#each order.filter((d) => d !== 0 || plan[0]) as d (d)}
-        <button type="button" aria-pressed={!!plan[d]} aria-label={dayName(`2024-01-0${d === 0 ? 7 : d}`)} disabled={!!plan[d] && n === 1} onclick={() => toggle(d)}>
+        <button type="button" aria-pressed={!!plan[d]} aria-label="{weekLetters[order.indexOf(d)]} {plan[d] ? `${h(plan[d]!)} h` : t("frei", "off")}, {dayName(`2024-01-0${d === 0 ? 7 : d}`)}" disabled={!!plan[d] && n === 1} onclick={() => toggle(d)}>
           <span class="bar"><i style:height="{plan[d] ? Math.max(14, (plan[d]! / 600) * 100) : 0}%"></i></span>
           <b>{weekLetters[order.indexOf(d)]}</b><small>{plan[d] ? `${h(plan[d]!)} h` : t("frei", "off")}</small>
         </button>
