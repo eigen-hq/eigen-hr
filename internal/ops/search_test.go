@@ -33,7 +33,9 @@ func TestSearch(t *testing.T) {
 		{"tom.brandt", "Was gibt es Neues bei Novak?", "person Mia Novak"},
 		{"tom.brandt", "Kann mein Hund mit ins Büro?", "rule Darf ich meinen Hund mitbringen?"},
 		{"tom.brandt", "Hunde", "rule Darf ich meinen Hund mitbringen?"},
+		{"tom.brandt", "Fahrrad", "rule Kann ich mein Fahrrad im Hof abstellen?"}, // „links neben der Rampe“
 		{"tom.brandt", "neue rezepte", "project Neue Rezepte"},
+		{"rita.sommer", "Wie lange ist die Kündigungsfrist?", "paper Arbeitsvertrag"}, // by what stands in it
 		{"rita.sommer", last, "applicant " + kim.Name},
 		{"rita.sommer", kim.Mail, "applicant " + kim.Name},
 	} {
@@ -41,7 +43,7 @@ func TestSearch(t *testing.T) {
 			t.Errorf("%s finds for %q: %q, not %q", c.user, c.q, got, c.want)
 		}
 	}
-	for user, q := range map[string]string{"tom.brandt": last, "klara.busch": kim.Mail, "paul.winter": "  "} {
+	for user, q := range map[string]string{"tom.brandt": last, "lena.vogt": "Kündigungsfrist", "carla.weiss": "Nebenjob", "klara.busch": kim.Mail, "paul.winter": "  "} {
 		if got := find(user, q); len(got) > 0 {
 			t.Errorf("%s finds for %q what is not theirs: %q", user, q, got)
 		}
@@ -52,6 +54,9 @@ func TestSearch(t *testing.T) {
 		t.Fatal("who looks after people finds no contract")
 	}
 	for _, h := range all.Results {
+		if h.Title != "Arbeitsvertrag" {
+			continue // one that only speaks of it
+		}
 		if got := find("tom.brandt", "Arbeitsvertrag "+h.Text.DE); h.Kind != "paper" || strings.Contains(strings.Join(got, " "), "paper") {
 			t.Errorf("a colleague finds for the contract of %s: %q", h.Text.DE, got)
 		}
@@ -64,6 +69,9 @@ func TestSearch(t *testing.T) {
 	s.as("rita.sommer", "sendPaper", m{"id": letter.ID}, nil)
 	if got := find("tom.brandt", "zehn jahre"); len(got) != 1 || got[0] != "paper Dank für zehn Jahre" {
 		t.Errorf("one's own letter: %q", got)
+	}
+	if got := find("tom.brandt", "danke"); len(got) != 1 || got[0] != "paper Dank für zehn Jahre" {
+		t.Errorf("one's own letter by its words: %q", got)
 	}
 	if got := find("lena.vogt", "zehn jahre"); len(got) > 0 {
 		t.Errorf("a lead finds a letter: %q", got)

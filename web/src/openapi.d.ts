@@ -4155,7 +4155,7 @@ export interface paths {
         put?: never;
         /**
          * Search
-         * @description Finds people, applications, jobs, papers, projects and how things are done here (kind rule, its answer in text) by a name, a few words or a whole question, each only where the person asking sees it. Every hit has its id for the other tools, and the page that shows it.
+         * @description Finds people, applications, jobs, papers, projects and how things are done here (kind rule, its answer in text) by a name, a few words or a whole question, each only where the person asking sees it. Papers are found by their title, then those written here by their words too, with the line in text; what stands in an uploaded file is not searched. Every hit has its id for the other tools, and the page that shows it.
          */
         post: operations["search"];
         delete?: never;
