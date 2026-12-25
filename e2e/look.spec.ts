@@ -26,6 +26,11 @@ for (const tone of ["dark", "light"] as const)
       const { confirmations } = await ask("listConfirmations", { person: people.find((p: { name: string }) => p.name === "Sofia Marino").id });
       const { papers } = await ask("getPerson", { person: people.find((p: { name: string }) => p.name === "Tom Brandt").id });
       const mine = [`/payroll/${month}`, `/payslips/${slips[0].id}`, `/confirmations/${confirmations[0].id}`, `/papers/${papers.find((p: { kind: string }) => p.kind === "certificate").id}`];
+      // A talk she asked for, and the last one of a year.
+      const ritas = people.find((p: { name: string }) => p.name === "Rita Sommer"), talks = () => ask("getOneOnOnes", { person: ritas.id });
+      if (!(await talks()).now.length) await ask("askForOneOnOne", { with: (await talks()).ask[0].id });
+      const { now, before } = await talks();
+      mine.push(`/oneonone/${now[0].id}`, `/oneonone/${before[0].id}`);
       for (const path of [...pages, `/settings?clock=${clock.id}`, wall, `/people/${mia.id}`, `/jobs/${job.id}`, `/applicants/${applicants[0].id}`, `/join/${job.slug}`, ...mine]) {
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
