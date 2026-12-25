@@ -113,6 +113,10 @@ func (n AdNote) words() Text {
 	case "range":
 		return Text{de + " sagt nicht, wie viel es höchstens ist. Mit einer Obergrenze weiß jeder, woran er ist.", "The pay has no upper end. With one, everyone knows where they stand."}
 	case "wage":
+		if !n.on.IsZero() {
+			at := long(n.on)
+			return Text{"Das liegt unter dem Mindestlohn, der am " + at.DE + " gilt. Für diese Stunden sind es dann mindestens " + n.Word + ".", "That is below the minimum wage that holds on " + at.EN + ". For these hours it is at least " + n.Word + " then."}
+		}
 		return Text{"Das liegt unter dem Mindestlohn. Für diese Stunden sind es mindestens " + n.Word + ".", "That is below the minimum wage. For these hours it is at least " + n.Word + "."}
 	case "hours":
 		return Text{"Vollzeit oder Teilzeit? Mit den Stunden finden euch die Richtigen, auch bei Google.", "Full time or part time? With the hours the right people find you, on Google too."}

@@ -26,7 +26,9 @@ const sum = `(\d{1,3}(?:[., ]\d{3})+|\d+)(?:[.,](\d{1,2}))?`
 var (
 	payRange = regexp.MustCompile(`(?i)(?:von\s+|zwischen\s+|between\s+|from\s+)?(?:€\s*)?` + sum + `\s*(?:€|euro|eur)?\s*(?:bis|und|to|and|-|–)\s*(?:zu\s+)?(?:€\s*)?` + sum + `\s*(?:€|euros?|eur)?`)
 	payOne   = regexp.MustCompile(`(?i)(ab\s+|from\s+)?(?:€\s*` + sum + `|` + sum + `\s*(?:€|euros?|eur))`)
-	payPer   = regexp.MustCompile(`(?i)^\s*(?:brutto\s*)?(?:(?:im|pro|je|in der|an?|per|/)\s*)?(stunde|std\.?|hour|h|monat|month|jahr|year)?\b\s*(?:brutto)?[\s,;.]*`)
+	payPer   = regexp.MustCompile(`(?i)^\s*(?:brutto\s*)?(?:(?:im|pro|je|in der|die|den|das|an?|per|/)\s*)?(stunde|stündlich|std\.?|hourly|hour|h|monatlich|monat|monthly|month|jährlich|jahr|yearly|annually|year)?\b\s*(?:brutto)?[\s,;.]*`)
+	// A pay for a week, a day or a shift is none an ad has numbers for: it stays in words.
+	payOther = regexp.MustCompile(`(?i)^\s*(?:brutto\s*)?(?:(?:pro|je|in der|am|die|den|an?|per|/)\s*)?(?:woche|wöchentlich|tag|täglich|schicht|quartal|week|day|dai|shift)`)
 )
 
 func cents(whole, part string) int64 {
@@ -61,6 +63,9 @@ func readPay(s string) (p PayRange, rest string) {
 		return PayRange{}, s
 	}
 	tail := s[at[1]:]
+	if payOther.MatchString(tail) {
+		return PayRange{}, s
+	}
 	word := payPer.FindStringSubmatch(tail)
 	switch w := strings.ToLower(word[1]); {
 	case strings.HasPrefix(w, "st"), strings.HasPrefix(w, "h"):
@@ -154,12 +159,13 @@ func (j Job) Address() (street, postcode, town string, ok bool) {
 	return j.Street, m[1], strings.TrimSpace(m[2]), true
 }
 
-// adPay looks at what an ad says about pay.
+// adPay looks at what an ad says about pay. The minimum wage is the one of the day the job begins.
 func adPay(j Job, today civil.Date) (out []AdNote) {
-	least := law.LeastPay(today, 0, true, false)
+	day := civil.Max(today, j.Start)
+	least := law.LeastPay(day, 0, true, false)
 	if from, _ := j.weekly(); j.Per == "month" && from > 0 {
-		n, _ := law.In(today)
-		least = law.LeastPay(today, int(from*60), false, j.From <= n.Minijob())
+		n, _ := law.In(day)
+		least = law.LeastPay(day, int(from*60), false, j.From <= n.Minijob())
 	}
 	switch {
 	case j.From == 0:
@@ -169,7 +175,11 @@ func adPay(j Job, today civil.Date) (out []AdNote) {
 	}
 	// Trainees and interns have rules of their own (section 22 MiLoG).
 	if w, _ := j.weekly(); j.From > 0 && j.From < least && (j.Per == "hour" || j.Per == "month" && w > 0) && !strings.Contains(strings.ToLower(j.Title), "ausbildung") && !strings.Contains(strings.ToLower(j.Title), "praktik") {
-		out = append(out, AdNote{Code: "wage", Word: roundMoney(least).DE})
+		n := AdNote{Code: "wage", Word: roundMoney(least).DE}
+		if day != today {
+			n.on = day
+		}
+		out = append(out, n)
 	}
 	return out
 }
@@ -225,10 +235,11 @@ func (d *Do) OfferPay(j Job) (*PayRange, error) {
 		return nil, nil
 	}
 	p, step := &PayRange{Per: "hour"}, 50.0
-	least := law.LeastPay(d.today(), 0, true, false)
+	day := civil.Max(d.today(), j.Start)
+	least := law.LeastPay(day, 0, true, false)
 	if from, to := j.weekly(); from > 0 {
 		p.Per, step = "month", 5000
-		lo, hi, least = lo*from*52/12, hi*to*52/12, law.LeastPay(d.today(), int(from*60), false, false)
+		lo, hi, least = lo*from*52/12, hi*to*52/12, law.LeastPay(day, int(from*60), false, false)
 	}
 	p.From, p.To = int64(math.Floor(lo/step)*step), int64(math.Ceil(hi*1.05/step)*step)
 	if p.From < least {

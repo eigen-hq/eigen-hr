@@ -387,6 +387,7 @@ type AdNote struct {
 	Code string `json:"code"` // gender, age, native, photo, history, pay, range, wage, hours, address
 	Word string `json:"word,omitempty"`
 	Says Text   `json:"says,omitzero"`
+	on   civil.Date // wage: the day it is measured by, when that is not today
 }
 
 var adWords = []struct{ code, word string }{
