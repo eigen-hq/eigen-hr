@@ -514,7 +514,8 @@ func TestWhoMayUseWhat(t *testing.T) {
 			}
 		}
 		for _, o := range z.Kit.R.Tools(ctx) {
-			if name != "jo" && slices.Contains(hr.ForHiring, o.Name) || name != "lea" && name != "jo" && slices.Contains(hr.ForLeads, o.Name) || slices.Contains(hr.ForHR, o.Name) {
+			// Whoever leads a team may ask for somebody.
+			if name != "jo" && slices.Contains(hr.ForHiring, o.Name) && (name != "lea" || o.Name != "keepJob") || name != "lea" && name != "jo" && slices.Contains(hr.ForLeads, o.Name) || slices.Contains(hr.ForHR, o.Name) {
 				t.Errorf("%s carries %s along", name, o.Name)
 			}
 		}

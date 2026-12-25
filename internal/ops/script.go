@@ -306,7 +306,7 @@ func quotes(q string) map[string]any {
 		if !ok {
 			continue
 		}
-		n := map[string]any{"need": need}
+		n := map[string]any{"need": need, "has": false}
 	find:
 		for _, s := range regexp.MustCompile(`[^.!?\n]+`).FindAllString(letter, -1) {
 			for w := range strings.FieldsSeq(strings.ToLower(need)) {
