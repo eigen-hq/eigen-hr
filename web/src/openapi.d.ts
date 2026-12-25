@@ -395,7 +395,7 @@ export interface paths {
         put?: never;
         /**
          * Take time off back
-         * @description Takes a request, a leave or a wrong sick note back, all of it or some of its days (first, last). Agreed leave holds for both sides: only the person gives it back.
+         * @description Takes a request, a leave or a wrong sick note back, all of it or some of its days (first, last). Agreed leave holds for both sides: only the person gives it back. Days that are over stay, but for one they worked on (tellDay first): whoever decides on their leave gives that one back.
          */
         post: operations["cancelAbsence"];
         delete?: never;
@@ -3695,7 +3695,7 @@ export interface paths {
         put?: never;
         /**
          * Put off
-         * @description Lets a suggestion on the start page rest for four weeks: about a time account or a talk (waits of kind hours and talk in getToday).
+         * @description Lets a suggestion on the start page rest for four weeks: about a time account or a talk (waits of kind hours and talk in getToday). For a day worked during leave (worked-) it is the no: the day stays leave.
          */
         post: operations["putOff"];
         delete?: never;
@@ -4435,7 +4435,7 @@ export interface paths {
         put?: never;
         /**
          * Enter working time
-         * @description Records a day as the person says it was, and so confirms it. Turn what they say into stretches; ask only if beginning or end is missing and getDays has no proposal.
+         * @description Records a day as the person says it was, and so confirms it. Turn what they say into stretches; ask only if beginning or end is missing and getDays has no proposal. Say what findings say. Work on a day of leave gives that day back, or asks whoever decides (finding on-leave).
          */
         post: operations["tellDay"];
         delete?: never;

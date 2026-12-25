@@ -206,6 +206,9 @@ func (d *Do) sheet(p Person, span civil.Span, events map[civil.Date][]dayplan.Ev
 		if x.Findings = findings(law.CheckDay(w, before, c.state, c.job.MinorOn(day))); x.Running {
 			x.Findings = []Finding{}
 		}
+		if x.Confirmed != "" && x.Minutes > 0 && full > 0 && slices.Contains([]string{"leave", "special", "unpaid"}, x.Away) && (!x.HalfAway || x.Minutes >= full) {
+			x.Findings = append(x.Findings, Finding{Finding: law.Finding{Code: onLeave, Day: day}})
+		}
 		if x.Lines == nil {
 			x.Lines = []Booking{}
 		}
@@ -252,6 +255,13 @@ func (d *Do) sheet(p Person, span civil.Span, events map[civil.Date][]dayplan.Ev
 			continue
 		}
 		x.Sent = slices.Contains(sent, day.MonthStart())
+		for i := range x.Findings {
+			if x.Findings[i].Code == onLeave {
+				if x.Findings[i].Says, err = d.onLeaveWords(p, x.Away, day); err != nil {
+					return out, err
+				}
+			}
+		}
 		if x.State == "open" && len(x.Work) == 0 {
 			due, on := x.Due, plan[day].shift
 			if on != nil {
@@ -371,7 +381,11 @@ func (d *Do) TellDay(t Tell) (Day, error) {
 		p.ID, t.Day, asJSON(t.Work), w.Breaks, t.Note, d.stamp(), by, was, d.stamp()); err != nil {
 		return Day{}, err
 	}
-	return d.day(p.ID, t.Day)
+	x, err := d.day(p.ID, t.Day)
+	if err != nil {
+		return x, err
+	}
+	return d.freed(p, x)
 }
 
 func (d *Do) day(person string, day civil.Date) (Day, error) {

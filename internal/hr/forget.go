@@ -243,6 +243,9 @@ func (d *Do) Due() (Gone, error) {
 			return g, err
 		}
 	}
+	if _, err := d.gone(&g, "later", `until < ?`, today); err != nil { // they name days people worked
+		return g, err
+	}
 	_, err = d.gone(&g, "notes", `at < ? AND kind NOT IN ('return', 'leave-word')`, today.AddMonths(-14))
 	return g, err
 }

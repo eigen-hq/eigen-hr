@@ -31,7 +31,8 @@
   const save = () =>
     doing.do(async () => {
       const kept = await api.tellDay({ person, day: day.day, work: times, break: pause || undefined, note: note.trim() || undefined, lines: lines.filter((l) => l.project && minutes(l.time)).map((l) => ({ project: l.project, activity: l.activity || undefined, minutes: minutes(l.time), note: l.note || undefined })) });
-      if (kept) tell(t("Der Tag zählt.", "The day counts."), { undo: true });
+      const leave = kept?.findings.find((f) => /leave/.test(f.code));
+      if (kept) tell(leave ? leave.says : t("Der Tag zählt.", "The day counts."), { undo: true });
       ondone?.();
       onclose();
     }, true);
@@ -58,7 +59,8 @@
     </div>
     {#if must && gaps < must}<p class="hint"><Icon name="info" size={15} />{t(`Bei dieser Länge gehören ${must} Minuten Pause dazu, hier sind es ${gaps}.`, `A day this long needs ${must} minutes of break, here it is ${gaps}.`)}</p>{/if}
     {#if all > 600}<p class="hint"><Icon name="info" size={15} />{t("Mehr als zehn Stunden am Tag sind nicht erlaubt. Trag trotzdem ein, was war.", "More than ten hours a day are not allowed. Enter what it was anyway.")}</p>{/if}
-    {#each day.findings.filter((f) => f.code === "rest-short") as f (f.code)}<p class="hint"><Icon name="info" size={15} />{f.says}</p>{/each}
+    {#if day.away === "leave" && !day.halfAway && all > 0 && !day.work.length}<p class="hint"><Icon name="sun" size={15} />{person ? t("Für diesen Tag steht Urlaub. Trägst du hier Arbeit ein, kommt der Urlaubstag zurück.", "This day is entered as leave. If you enter work here, the day of leave comes back.") : t("Für diesen Tag steht Urlaub. Trag ruhig ein, was war. Ich frage dann gleich, ob du den Urlaubstag zurückbekommst.", "This day is entered as leave. Do enter how it was. I then ask at once whether you get the day of leave back.")}</p>{/if}
+    {#each day.findings.filter((f) => f.code === "rest-short" || f.code === "on-leave") as f (f.code)}<p class="hint"><Icon name="info" size={15} />{f.says}</p>{/each}
 
     {#if projects.value?.projects.length}
       <h3>{t("Wofür?", "What for?")}{#if booked}<small>{t(`${hours(booked)} auf Projekten`, `${hours(booked)} on projects`)}</small>{/if}</h3>

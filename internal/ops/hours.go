@@ -52,6 +52,6 @@ func (h *HR) hours() {
 		Wait string `json:"wait" jsonschema:"the id of what waits, from getToday"`
 	}
 	add(h, op.Op{Name: "putOff", Kind: op.Write, Rare: true, Title: t("Später", "Later"), Does: t("Auf später legen", "Put off"),
-		About: "Lets a suggestion on the start page rest for four weeks: about a time account or a talk (waits of kind hours and talk in getToday)."},
+		About: "Lets a suggestion on the start page rest for four weeks: about a time account or a talk (waits of kind hours and talk in getToday). For a day worked during leave (worked-) it is the no: the day stays leave."},
 		func(d *hr.Do, in off) (none, error) { return none{}, d.PutOff(in.Wait) })
 }

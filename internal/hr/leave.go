@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/law"
@@ -681,30 +682,35 @@ type Back struct {
 
 // CancelAbsence takes an absence back, or some days of it. Leave that was
 // agreed on is binding for both sides, so only the person can give it back,
-// or who looks after people for them; what lies in the past stays.
+// or who looks after people for them; what lies in the past stays. But for a
+// day somebody worked: whoever decides on their leave gives it back.
 func (d *Do) CancelAbsence(b Back) (Absence, error) {
 	a, err := d.absence(b.ID)
 	if err != nil {
 		return a, err
 	}
-	if a.Person != d.By.ID && !d.By.HR {
+	worked, err := d.workedOn(a, b)
+	if err != nil {
+		return a, err
+	}
+	if a.Person != d.By.ID && !d.By.HR && !worked {
 		return a, fault(403, "binding", Text{"Zugesagter Urlaub gilt.", "Agreed leave holds."}, Text{"Eine Zusage kann die Firma nicht einseitig zurücknehmen.", "The company cannot take its word back on its own."}, Text{"Sprich mit dem Menschen. Nur er selbst kann die Tage zurückgeben.", "Talk to the person. Only they can give the days back."}, "")
 	}
-	if a.Closing != "" && !d.By.HR {
+	if a.Closing != "" && !d.By.HR && !worked {
 		return a, fault(409, "closed-then", Text{"Da hat die Firma geschlossen.", "The company is closed then."}, Text{"Die Tage gelten für alle, die es betrifft.", "The days hold for everyone it concerns."}, Text{"Brauchst du eine Ausnahme, sprich mit dem Menschen, der sich um das Personal kümmert.", "If you need an exception, talk to who looks after people."}, "")
 	}
 	if err := d.mayCancel(a); err != nil {
 		return a, err
 	}
 	today := d.today()
-	if a.State == "yes" && a.Kind != "sick" && !d.By.HR && a.First.Before(today) {
-		if a.Last.Before(today) {
-			return a, fault(409, "past", Text{"Das liegt schon hinter dir.", "That is behind you."}, Text{"Vergangene Tage ändert nur, wer sich um Personal kümmert.", "Only who looks after people changes past days."}, Text{"Sag dort Bescheid, was nicht stimmt.", "Tell them what is wrong."}, "")
+	if a.State == "yes" && a.Kind != "sick" && !d.By.HR && !worked && a.First.Before(today) {
+		if a.Last.Before(today) || !b.First.IsZero() && b.First.Before(today) {
+			// Never another day than the one asked for.
+			return a, fault(409, "past", Text{"Das liegt schon hinter dir.", "That is behind you."}, Text{"Einen vergangenen Tag gibt es nur zurück, wenn du da gearbeitet hast.", "A day that is over only comes back if you worked on it."}, Text{"Hast du gearbeitet, trag die Zeit ein. Alles Weitere geht dann von selbst. Stimmt etwas anderes nicht, sag es der Personalstelle.", "If you worked, enter the time. The rest follows by itself. If something else is wrong, tell who looks after people."}, "tellDay")
 		}
 		if b.First.IsZero() {
-			b.Last = a.Last // the rest comes back
+			b.First, b.Last = today, a.Last // the rest comes back
 		}
-		b.First = civil.Max(b.First, today)
 	}
 	if a.Kind == "sick" || a.Last.IsZero() {
 		a.State = "off"
@@ -718,7 +724,10 @@ func (d *Do) CancelAbsence(b Back) (Absence, error) {
 	}
 	back, ok := (civil.Span{From: a.First, To: a.Last}).Cut(civil.Span{From: b.First, To: b.Last})
 	if !ok || back.To.Before(back.From) {
-		return a, bad("days", Text{"Diese Tage gehören nicht dazu.", "These days are not part of it."}, Text{"Frei ist " + stretch(a.First, a.Last).DE + ".", "The time off is " + stretch(a.First, a.Last).EN + "."}, Text{"Wähle Tage daraus.", "Pick days from it."})
+		return a, bad("days", Text{"Diese Tage gehören nicht dazu.", "These days are not part of it."}, Text{"Frei ist " + strings.TrimSuffix(stretch(a.First, a.Last).DE, ".") + ".", "The time off is " + stretch(a.First, a.Last).EN + "."}, Text{"Wähle Tage daraus.", "Pick days from it."})
+	}
+	if worked {
+		return a, d.giveBack(&a, back.From)
 	}
 	if err = d.cut(&a, back); err == nil && a.Closing == "" {
 		err = d.stillShut(a.Person, back)

@@ -623,7 +623,7 @@ func (h *HR) away() {
 			return a, h.tellDecision(d, a)
 		})
 	add(h, op.Op{Name: "cancelAbsence", Kind: op.Write, Title: t("Freie Tage zurückgegeben", "Took time off back"), Does: t("Freie Tage zurückgeben", "Take time off back"),
-		About: "Takes a request, a leave or a wrong sick note back, all of it or some of its days (first, last). Agreed leave holds for both sides: only the person gives it back."},
+		About: "Takes a request, a leave or a wrong sick note back, all of it or some of its days (first, last). Agreed leave holds for both sides: only the person gives it back. Days that are over stay, but for one they worked on (tellDay first): whoever decides on their leave gives that one back."},
 		func(d *hr.Do, in hr.Back) (hr.Absence, error) {
 			a, err := d.CancelAbsence(in)
 			h.about(d, a.Person)
@@ -722,7 +722,7 @@ func (h *HR) time() {
 			return d.Days(in.Person, civil.Span{From: in.From, To: in.To}, h.events(d, in.Person))
 		})
 	add(h, op.Op{Name: "tellDay", Kind: op.Write, Later: true, Title: t("Arbeitszeit eingetragen", "Entered working time"), Does: t("Arbeitszeit eintragen", "Enter working time"),
-		About: "Records a day as the person says it was, and so confirms it. Turn what they say into stretches; ask only if beginning or end is missing and getDays has no proposal."},
+		About: "Records a day as the person says it was, and so confirms it. Turn what they say into stretches; ask only if beginning or end is missing and getDays has no proposal. Say what findings say. Work on a day of leave gives that day back, or asks whoever decides (finding on-leave)."},
 		func(d *hr.Do, in hr.Tell) (hr.Day, error) {
 			h.about(d, in.Person)
 			return d.TellDay(in)

@@ -230,13 +230,25 @@ func forgotWait(s Sheet) *Wait {
 	return nil
 }
 
-// PutOff lets something on the start page rest for four weeks.
+// PutOff lets something on the start page rest for four weeks. A day worked
+// during leave is answered with it: it stays leave.
 func (d *Do) PutOff(wait string) error {
 	if d.By.ID == "" {
 		return errNotYours
 	}
-	if at, _, _ := strings.Cut(wait, "-"); !slices.Contains([]string{"hours", "talk", "point"}, at) {
+	at, _, _ := strings.Cut(wait, "-")
+	until := d.today().Add(28)
+	if at == "worked" {
+		l, err := d.waitWorked()
+		if err != nil {
+			return err
+		}
+		if !slices.ContainsFunc(l, func(w Wait) bool { return w.ID == wait }) {
+			return errNotYours
+		}
+		until = d.today().AddMonths(12 * 3) // as long as days are kept
+	} else if !slices.Contains([]string{"hours", "talk", "point"}, at) {
 		return bad("no-later", Text{"Das kann nicht warten.", "This cannot wait."}, Text{"Verschieben lassen sich nur Vorschläge zum Zeitkonto und rund um ein Gespräch.", "Only suggestions about a time account and around a talk can be put off."}, Text{"Schau es dir jetzt an.", "Have a look at it now."})
 	}
-	return d.exec(`INSERT INTO later (person, wait, until) VALUES (?, ?, ?) ON CONFLICT (person, wait) DO UPDATE SET until = excluded.until`, d.By.ID, wait, d.today().Add(28))
+	return d.exec(`INSERT INTO later (person, wait, until) VALUES (?, ?, ?) ON CONFLICT (person, wait) DO UPDATE SET until = excluded.until`, d.By.ID, wait, until)
 }
