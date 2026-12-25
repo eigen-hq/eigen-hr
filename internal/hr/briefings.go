@@ -2,6 +2,7 @@ package hr
 
 import (
 	"cmp"
+	"fmt"
 	"slices"
 	"strings"
 
@@ -22,6 +23,7 @@ type Briefing struct {
 	By      string     `json:"by"`
 	Since   civil.Date `json:"since"`
 	Renewed civil.Date `json:"renewed"`
+	Due     civil.Date `json:"due,omitzero" jsonschema:"the day everyone is to have read or heard it by, where one was named"`
 }
 
 // Aim is who a briefing is for; nothing said is everyone.
@@ -42,10 +44,10 @@ func (a Aim) at(p Person) bool {
 	return slices.Contains(a.Teams, p.Team) || slices.Contains(a.Titles, p.Title)
 }
 
-const briefingCols = `id, key, title, held, every, aim, no, by, since, renewed`
+const briefingCols = `id, key, title, held, every, aim, no, by, since, renewed, due`
 
 func scanBriefing(r scanner) (b Briefing, err error) {
-	return b, r.Scan(&b.ID, &b.Key, &b.Title, &b.Held, &b.Every, js[Aim]{&b.Aim}, &b.No, &b.By, &b.Since, &b.Renewed)
+	return b, r.Scan(&b.ID, &b.Key, &b.Title, &b.Held, &b.Every, js[Aim]{&b.Aim}, &b.No, &b.By, &b.Since, &b.Renewed, &b.Due)
 }
 
 // Confirm is one person's word that they read or heard something.
@@ -76,7 +78,7 @@ func boss(p Person) bool {
 // How long before a briefing is due again it is said, and how much time there
 // is for a first one: a week to read a text, four weeks to hold a briefing for
 // people who have been here for a while. Who is new hears it before the first
-// work (section 12 (1) ArbSchG).
+// work (section 12 (1) ArbSchG), and reads before it what a day was named for.
 const againAhead, readIn, holdIn = 14, 7, 28
 
 // told is where the briefings of someone stand.
@@ -98,6 +100,8 @@ func (s *shelf) told(p Person) []Duty {
 		n.Asks, n.Paper = c.Asks, c.Paper
 		ok = ok && (b.Held || c.At != "") // only a question so far
 		switch {
+		case !b.Due.IsZero() && (ok && c.No < b.No || !ok && (!b.Held || !p.Start.After(from))):
+			n.Due, n.named = civil.Max(b.Due, p.Start), true
 		case ok && b.Held && c.At == "":
 			n.State, n.On = "said", c.Held
 			out = append(out, n)
@@ -149,11 +153,13 @@ func scanVersion(r scanner) (v Version, err error) {
 // BriefText is a briefing with its words.
 type BriefText struct {
 	Briefing
-	Words string    `json:"words,omitempty"`
-	File  string    `json:"file,omitempty"`
-	ByWho string    `json:"byWho,omitempty"`
-	Mine  *Duty     `json:"mine,omitempty" jsonschema:"where it stands for the person asking"`
-	Old   []Version `json:"old,omitempty" jsonschema:"the versions before, for who looks after people"`
+	Words  string    `json:"words,omitempty"`
+	File   string    `json:"file,omitempty"`
+	ByWho  string    `json:"byWho,omitempty"`
+	Mine   *Duty     `json:"mine,omitempty" jsonschema:"where it stands for the person asking"`
+	Says   *Text     `json:"says,omitempty" jsonschema:"for who gave it and who leads people it is for: who confirmed it, who has not and by when, ready to say"`
+	People []Mark    `json:"people,omitempty" jsonschema:"where it stands with each of them"`
+	Old    []Version `json:"old,omitempty" jsonschema:"the versions before, for who looks after people"`
 }
 
 func (d *Do) briefing(id string) (Briefing, error) {
@@ -165,32 +171,152 @@ func (d *Do) briefing(id string) (Briefing, error) {
 }
 
 // Briefing opens one: for who it is for, who gave it, who leads someone it is
-// for, and who looks after people.
+// for, and who looks after people. Whoever asks for more than themselves sees
+// where it stands with their people.
 func (d *Do) Briefing(id string) (BriefText, error) {
 	b, err := d.briefing(id)
 	if err != nil {
 		return BriefText{}, err
 	}
+	lead, err := d.IsLead()
+	if err != nil {
+		return BriefText{}, err
+	}
 	var mine *Duty
-	if d.By.ID != "" {
-		s, err := d.shelf(d.By.ID)
+	var people []Mark
+	if only := d.By.ID; only != "" || d.By.HR {
+		if d.By.HR || lead {
+			only = ""
+		}
+		s, err := d.shelf(only)
 		if err != nil {
 			return BriefText{}, err
 		}
 		for _, p := range s.people {
 			for _, n := range s.told(p) {
-				if n.Topic == id {
+				if n.Topic != id {
+					continue
+				}
+				if p.ID == d.By.ID {
 					mine = &n
+				}
+				if d.By.HR || s.leads(d.By.ID, p) {
+					people = append(people, s.mark(p, n))
 				}
 			}
 		}
 	}
-	if mine == nil && !d.By.HR && b.By != d.By.ID {
-		if lead, err := d.IsLead(); err != nil || !lead || b.Aim.Lead != "" {
-			return BriefText{}, notFound("Diesen Text", "This text")
+	if mine == nil && !d.By.HR && b.By != d.By.ID && (!lead || b.Aim.Lead != "") {
+		return BriefText{}, notFound("Diesen Text", "This text")
+	}
+	out, err := d.withWords(b, mine)
+	if err != nil || !d.By.HR && b.By != d.By.ID && len(people) == 0 {
+		return out, err
+	}
+	byState(people)
+	says, err := d.missing(b, people)
+	ok := 0
+	for _, m := range people {
+		if m.State == "ok" || m.State == "soon" {
+			ok++
 		}
 	}
-	return d.withWords(b, mine)
+	switch n := len(people); {
+	case ok == 1 && n > 1:
+		says = also(Text{fmt.Sprintf("1 von %d hat es bestätigt.", n), fmt.Sprintf("1 of %d has confirmed it.", n)}, says)
+	case n == 0:
+		says = Text{"Gerade arbeitet hier niemand, für den das gedacht ist.", "Nobody it is meant for works here right now."}
+	case ok == 0:
+		says = also(Text{"Noch niemand hat es bestätigt.", "Nobody has confirmed it yet."}, says)
+	case ok < n:
+		says = also(Text{fmt.Sprintf("%d von %d haben es bestätigt.", ok, n), fmt.Sprintf("%d of %d have confirmed it.", ok, n)}, says)
+	case n == 1:
+		says = also(Text{first(people[0].Name) + " hat es bestätigt.", first(people[0].Name) + " has confirmed it."}, says)
+	default:
+		says = also(Text{fmt.Sprintf("Alle %d haben es bestätigt.", n), fmt.Sprintf("All %d have confirmed it.", n)}, says)
+	}
+	out.People, out.Says = people, &says
+	return out, err
+}
+
+// missing is who has not confirmed a text and by when they are to, by name.
+func (d *Do) missing(b Briefing, people []Mark) (Text, error) {
+	today, out := d.today(), Text{}
+	line := func(de, en string, is func(Mark) bool) {
+		var l []string
+		for _, m := range people {
+			if m.State != "ok" && is(m) {
+				l = append(l, first(m.Name))
+			}
+		}
+		if n := len(l) - 10; n > 1 { // the rest stands in the list
+			l = append(l[:10], itoa(n))
+			out = also(out, Text{de + ": " + join(l[:10]) + " und " + l[10] + " weitere.", en + ": " + join(l[:10]) + " and " + l[10] + " more."})
+		} else if len(l) > 0 {
+			out = also(out, Text{de + ": " + and(l, "und") + ".", en + ": " + and(l, "and") + "."})
+		}
+	}
+	days := []civil.Date{}
+	for _, m := range people {
+		if m.State != "ok" && m.State != "said" && !slices.Contains(days, m.Due) {
+			days = append(days, m.Due)
+		}
+	}
+	slices.SortFunc(days, civil.Date.Sub)
+	for _, x := range days {
+		at := func(m Mark) bool { return m.State != "said" && m.State != "soon" && m.Due == x && m.Starts != x }
+		switch {
+		case x.Before(today):
+			line("Überfällig, Zeit war bis "+theDay(x).DE, "Late, it was due by "+theDay(x).EN, at)
+		case x == today:
+			line("Zeit nur noch heute", "Due today", at)
+		default:
+			line("Zeit bis "+theDay(x).DE, "Time until "+theDay(x).EN, at)
+		}
+		line("Vor der ersten Arbeit "+OnDay(x).DE, "Before the first work "+OnDay(x).EN, func(m Mark) bool { return m.State != "said" && m.Due == x && m.Starts == x })
+		line("Wieder dran bis "+theDay(x).DE, "Due again by "+theDay(x).EN, func(m Mark) bool { return m.State == "soon" && m.Due == x })
+	}
+	line("Besprochen, nur die eigene Bestätigung fehlt noch", "Gone through, only their own yes is missing", func(m Mark) bool { return m.State == "said" })
+	line("Mit einer offenen Frage dazu", "With an open question about it", func(m Mark) bool { return m.Asks != "" })
+	line("Ohne Konto, also auf Papier", "Without an account, so on paper", func(m Mark) bool { return m.Bare && (m.Starts.IsZero() || m.Starts == m.Due) })
+	if b.Due.IsZero() || b.Due.Before(today) {
+		return out, nil
+	}
+	// Who is off until then reads it when they are back: it is said before the
+	// day, never why.
+	off, err := list(d, text, `SELECT person FROM absences WHERE state = 'yes' AND half = 0 AND first <= ? AND (last = '' OR last >= ?)`, today.Add(1), b.Due)
+	line("Bis dahin nicht da", "Away until then", func(m Mark) bool { return m.Due == b.Due && slices.Contains(off, m.Person) })
+	return out, err
+}
+
+// Given is a text that was just handed out or changed: how people hear of it,
+// and until when each of them has time.
+func (d *Do) Given(b Briefing, g Give) (BriefText, error) {
+	out, err := d.Briefing(b.ID)
+	if err != nil {
+		return out, err
+	}
+	people := out.People
+	out.Words, out.Old, out.People = "", nil, nil // what they just wrote, and a list that stands in getBriefing
+	if len(people) == 0 || g.ID != "" && g.Words == "" && g.File == "" && g.Due == nil {
+		return out, nil
+	}
+	says, err := d.missing(b, people)
+	how := Text{"Es steht jetzt bei allen auf der Startseite, und eine Mail kommt morgen früh.", "It is on everyone's start page now, and a mail comes tomorrow morning."}
+	if b.Held {
+		how = Text{"Die Leitungen sehen es jetzt auf ihrer Startseite, und eine Mail kommt morgen früh.", "The leads see it on their start page now, and a mail comes tomorrow morning."}
+	}
+	switch {
+	case b.Due == d.today():
+		how = also(how, Text{"Für heute ist das zu spät, sag es also auch selbst.", "That is too late for today, so say it yourself as well."})
+	case b.Due.IsZero() && b.Held && g.ID != "":
+		how = Text{"Gespeichert. Wer es schon gehört hat, hört das Neue beim nächsten Mal. Soll es früher sein, nenn einen Tag.", "Saved. Whoever has heard it already hears what is new the next time. If it has to be sooner, name a day."}
+	case b.Due.IsZero():
+		says = also(says, Text{"Soll es früher sein, nenn einen Tag.", "If it has to be sooner, name a day."})
+	}
+	says = also(how, says)
+	out.Says = &says
+	return out, err
 }
 
 // Topic is what a reminder is about, by the name people know.
@@ -246,14 +372,45 @@ func (n Duty) yours() bool { return n.Sort == "read" && n.due() || n.State == "s
 
 // Give is something handed out to read, or a briefing to hold.
 type Give struct {
-	ID    string `json:"id,omitempty" jsonschema:"to change one that is there: its id. New words are a new version, and everyone is asked again"`
-	Key   string `json:"key,omitempty" jsonschema:"the draft it came from, from draftBriefing"`
-	Title string `json:"title,omitempty"`
-	Words string `json:"words,omitempty" jsonschema:"the text, as Markdown"`
-	File  string `json:"file,omitempty" jsonschema:"or an uploaded file, by its id"`
-	Held  *bool  `json:"held,omitempty" jsonschema:"true: the lead of each person holds it in person, the words are the points to speak about"`
-	Every *int   `json:"every,omitempty" jsonschema:"months until it comes back; 0: once"`
-	Aim   *Aim   `json:"aim,omitempty" jsonschema:"who it is for; left out: everyone"`
+	ID    string      `json:"id,omitempty" jsonschema:"to change one that is there: its id. New words are a new version, and everyone is asked again"`
+	Key   string      `json:"key,omitempty" jsonschema:"the draft it came from, from draftBriefing"`
+	Title string      `json:"title,omitempty"`
+	Words string      `json:"words,omitempty" jsonschema:"the text, as Markdown"`
+	File  string      `json:"file,omitempty" jsonschema:"or an uploaded file, by its id"`
+	Held  *bool       `json:"held,omitempty" jsonschema:"true: the lead of each person holds it in person, the words are the points to speak about"`
+	Every *int        `json:"every,omitempty" jsonschema:"months until it comes back; 0: once"`
+	Aim   *Aim        `json:"aim,omitempty" jsonschema:"who it is for; left out: everyone"`
+	Due   *civil.Date `json:"due,omitempty" jsonschema:"the last day for it; left out: a week to read, four weeks to hold"`
+}
+
+// Giving is what a yes to it does, in one line: what goes out, and the day most
+// people have it by.
+func (d *Do) Giving(g Give) (Text, error) {
+	b, by := Briefing{Title: g.Title}, civil.Date{}
+	if g.ID != "" {
+		var err error
+		if b, err = d.briefing(g.ID); err != nil {
+			return Text{}, err
+		}
+		b.Title = cmp.Or(g.Title, b.Title)
+	}
+	if g.Held != nil {
+		b.Held = *g.Held
+	}
+	out, wait := Text{"Zum Lesen geben: " + b.Title, "Give to read: " + b.Title}, readIn
+	if b.Held {
+		out, wait = Text{"Eine Unterweisung ansetzen: " + b.Title, "Plan a briefing: " + b.Title}, holdIn
+	}
+	switch {
+	case g.Due != nil:
+		by = *g.Due
+	case g.ID == "" || !b.Held && (g.Words != "" || g.File != ""):
+		by = d.today().Add(wait)
+	}
+	if by.IsZero() {
+		return out, nil
+	}
+	return Text{out.DE + ", bis " + theDay(by).DE, out.EN + ", by " + theDay(by).EN}, nil
 }
 
 // KeepBriefing gives people something to read or plans a briefing. A lead does
@@ -287,6 +444,12 @@ func (d *Do) KeepBriefing(g Give) (Briefing, error) {
 	if g.Aim != nil {
 		b.Aim = *g.Aim
 	}
+	if g.Due != nil && *g.Due != b.Due {
+		if !g.Due.IsZero() && g.Due.Before(d.today()) {
+			return b, bad("past-due", Text{"Dieser Tag ist schon vorbei.", "This day is over already."}, Text{"Bis dahin kann es niemand mehr lesen.", "Nobody can read it by then."}, Text{"Nimm heute oder einen Tag danach.", "Take today or a day after it."})
+		}
+		b.Due = *g.Due
+	}
 	if !d.By.HR {
 		b.Aim = Aim{Lead: d.By.ID, Titles: b.Aim.Titles}
 	}
@@ -308,10 +471,13 @@ func (d *Do) KeepBriefing(g Give) (Briefing, error) {
 	}
 	if words != "" || g.File != "" {
 		b.No, b.Renewed = b.No+1, d.today()
+		if g.Due == nil { // the day was for the words before
+			b.Due = civil.Date{}
+		}
 	}
-	if err := d.exec(`INSERT INTO briefings (`+briefingCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		ON CONFLICT (id) DO UPDATE SET title = excluded.title, held = excluded.held, every = excluded.every, aim = excluded.aim, no = excluded.no, renewed = excluded.renewed`,
-		b.ID, b.Key, b.Title, b.Held, b.Every, asJSON(b.Aim), b.No, b.By, b.Since, b.Renewed); err != nil {
+	if err := d.exec(`INSERT INTO briefings (`+briefingCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (id) DO UPDATE SET title = excluded.title, held = excluded.held, every = excluded.every, aim = excluded.aim, no = excluded.no, renewed = excluded.renewed, due = excluded.due`,
+		b.ID, b.Key, b.Title, b.Held, b.Every, asJSON(b.Aim), b.No, b.By, b.Since, b.Renewed, b.Due); err != nil {
 		return b, err
 	}
 	if words == "" && g.File == "" {
@@ -410,6 +576,7 @@ func (d *Do) Say(id, asks string) (BriefText, error) {
 		return b, err
 	}
 	b.Mine.Asks = c.Asks
+	b.Says, b.People = nil, nil // it is the asker's own yes, not the list
 	return b, nil
 }
 

@@ -39,7 +39,7 @@ func (d *Do) waitProofs() ([]Wait, error) {
 			out = append(out, w...)
 		}
 	}
-	out = append(out, d.waitTeam(s)...)
+	out = append(append(out, d.waitTeam(s)...), d.waitUnread(s)...)
 	if !d.By.HR {
 		return out, nil
 	}
@@ -87,6 +87,14 @@ func (d *Do) waitMine(s *shelf, p Person) ([]Wait, error) {
 			w.Title = Text{fmt.Sprintf("%s Texte zum Lesen und Bestätigen", number(n).DE), fmt.Sprintf("%s texts to read and confirm", number(n).EN)}
 			w.Do.Label = Text{"Lesen", "Read them"}
 			w.Why = Text{"Einer nach dem anderen, jeder dauert etwa zwei Minuten. Danach bestätigst du ihn mit einem Klick.", "One after the other, about two minutes each. Then you confirm it with one press."}
+		}
+		for _, n := range read {
+			if by := s.please(n.Due); n.named && by.DE != "" {
+				if len(read) > 1 {
+					by = Text{"„" + n.Title.DE + "“: " + by.DE, "“" + n.Title.EN + "”: " + by.EN}
+				}
+				w.Why = also(w.Why, by)
+			}
 		}
 		out = append(out, w)
 	}
@@ -159,6 +167,14 @@ func askFor(p Person, n Duty) Wait {
 	return w
 }
 
+// please is the day somebody named, while it is still to come.
+func (s *shelf) please(due civil.Date) Text {
+	if due.Before(s.day) {
+		return Text{}
+	}
+	return Text{"Bitte bis " + theDay(due).DE + ".", "Please by " + theDay(due).EN + "."}
+}
+
 // waitTeam is what a lead does for their people, or who looks after people for
 // those nobody leads: hold a briefing, look at a licence, answer a question.
 func (d *Do) waitTeam(s *shelf) []Wait {
@@ -191,7 +207,7 @@ func (d *Do) waitTeam(s *shelf) []Wait {
 		if l := hold[b.ID]; len(l) > 0 {
 			who := names(l)
 			out = append(out, Wait{ID: "hold-" + b.ID, Kind: "read", Page: "/proofs?hold=" + b.ID, Title: Text{b.Title + ": zehn Minuten mit " + who.DE, b.Title + ": ten minutes with " + who.EN},
-				Why: Text{"Die Stichpunkte liegen bereit. Geht sie dort durch, wo ihr arbeitet, und trag danach ein, wer dabei war. Passiert ein Unfall ohne Unterweisung, haftet die Firma.", "The points are ready. Go through them where you work, and enter afterwards who was there. If there is an accident without a briefing, the company is liable."},
+				Why: also(s.please(b.Due), Text{"Die Stichpunkte liegen bereit. Geht sie dort durch, wo ihr arbeitet, und trag danach ein, wer dabei war. Passiert ein Unfall ohne Unterweisung, haftet die Firma.", "The points are ready. Go through them where you work, and enter afterwards who was there. If there is an accident without a briefing, the company is liable."}),
 				Do:  &Act{Label: Text{"Stichpunkte ansehen", "See the points"}, Page: "/proofs?hold=" + b.ID}})
 		}
 	}
@@ -254,15 +270,21 @@ func (d *Do) waitStuck(s *shelf) []Wait {
 			Why: Text{fmt.Sprintf("Für %d Leute braucht ihr %s. Ein Tag reicht, die Berufsgenossenschaft zahlt ihn.", len(s.people), n.DE), fmt.Sprintf("For %d people you need %s. One day is enough, the accident insurer pays it.", len(s.people), n.EN)},
 			Do:  &Act{Label: Text{"Jemanden eintragen", "Enter someone"}, Page: "/proofs?add=firstaid"}})
 	}
-	// Texts nobody confirmed in three weeks, for who gave them.
+	return out
+}
+
+// waitUnread is who has not confirmed a text, for who gave it: the day after
+// the one they named, else after three weeks.
+func (d *Do) waitUnread(s *shelf) []Wait {
+	out := []Wait{}
 	for _, b := range s.briefs {
-		if b.Held || b.By != d.By.ID && b.By != "" {
+		if b.Held || b.By != d.By.ID && (b.By != "" || !d.By.HR) {
 			continue
 		}
 		var l []string
 		for _, p := range s.people {
 			for _, n := range s.told(p) {
-				if n.Topic == b.ID && n.State == "late" && s.day.Sub(n.Due) >= 14 && !s.away[p.ID] && p.ID != d.By.ID {
+				if n.Topic == b.ID && n.State == "late" && (n.named || s.day.Sub(n.Due) >= 14) && !s.away[p.ID] && p.ID != d.By.ID {
 					l = append(l, first(p.Name))
 				}
 			}
@@ -456,9 +478,16 @@ func (r *round) proofs() error {
 			if err != nil {
 				return err
 			}
-			if err := r.once(Note{Key: "hold-" + b.ID + "-" + lead + "-" + s.day.String()[:7], Person: lead, Kind: "hold", Words: Text{"Daran erinnert: " + b.Title, "Reminded you: " + b.Title}},
+			// Once a month, and at once when a day was named.
+			at, by := s.day.String()[:7], s.please(b.Due)
+			if by.DE != "" {
+				at = b.Due.String()
+			}
+			ask := also(also(Text{"Es ist Zeit, mit deinen Leuten durchzugehen, worauf es ankommt: " + b.Title + ".", "It is time to go through what matters with your people: " + b.Title + "."}, by),
+				Text{"Die Stichpunkte liegen bereit. Danach trägst du ein, wer dabei war.", "The points are ready. Afterwards you enter who was there."})
+			if err := r.once(Note{Key: "hold-" + b.ID + "-" + lead + "-" + at, Person: lead, Kind: "hold", Words: Text{"Daran erinnert: " + b.Title, "Reminded you: " + b.Title}},
 				&Letter{To: to, Subject: Text{"Zehn Minuten mit deinem Team: " + b.Title, "Ten minutes with your team: " + b.Title}, Page: "/proofs?hold=" + b.ID, Button: Text{"Stichpunkte ansehen", "See the points"},
-					Body: Text{"Hallo " + first(to.Name) + ",\n\nes ist wieder Zeit, mit deinen Leuten durchzugehen, worauf es ankommt: " + b.Title + ". Die Stichpunkte liegen bereit. Danach trägst du ein, wer dabei war.", "Hello " + first(to.Name) + ",\n\nit is time again to go through what matters with your people: " + b.Title + ". The points are ready. Afterwards you enter who was there."}}); err != nil {
+					Body: Text{"Hallo " + first(to.Name) + ",\n\n" + ask.DE, "Hello " + first(to.Name) + ",\n\n" + ask.EN}}); err != nil {
 				return err
 			}
 		}
@@ -467,15 +496,17 @@ func (r *round) proofs() error {
 }
 
 // reading writes one mail about everything somebody has to read, on the first
-// day and again a week later. Now: a person asked for it to go out again.
+// day and again a week later, or the day before the one somebody named. Now: a
+// person asked for it to go out again.
 func (r *round) reading(p Person, read []Duty, now bool) error {
 	if p.Sub == "" || p.Mail == "" && p.OwnMail == "" {
 		return nil // without an account nobody can confirm: they sign on paper
 	}
 	var fresh []string
+	l := Text{}
 	for _, n := range read {
 		stage := "1"
-		if n.Due.Before(r.day) || n.State == "said" && r.day.Sub(n.On) >= 7 {
+		if n.Due.Before(r.day) || n.named && n.Due.Sub(r.day) <= 1 || n.State == "said" && r.day.Sub(n.On) >= 7 {
 			stage = "2"
 		}
 		if now {
@@ -488,14 +519,18 @@ func (r *round) reading(p Person, read []Duty, now bool) error {
 		}
 		if ok {
 			fresh = append(fresh, n.Title.DE)
+			at := Text{}
+			if n.named && !n.Due.Before(r.day) {
+				at = Text{" (bis " + theDay(n.Due).DE + ")", " (by " + theDay(n.Due).EN + ")"}
+			}
+			l = Text{l.DE + "\n- " + n.Title.DE + at.DE, l.EN + "\n- " + n.Title.EN + at.EN}
 		}
 	}
 	if len(fresh) == 0 {
 		return nil
 	}
-	l := "\n- " + strings.Join(fresh, "\n- ")
 	r.out = append(r.out, Letter{To: p, Page: "/read", Button: Text{"Lesen und bestätigen", "Read and confirm"}, Subject: Text{"Bitte lies kurz: " + fresh[0], "Please read: " + fresh[0]},
-		Body: Text{"Hallo " + first(p.Name) + ",\n\ndas ist für dich zum Lesen und Bestätigen:\n" + l + "\n\nEs dauert ein paar Minuten und geht auch am Handy. Ist etwas unklar, stell deine Frage gleich dort.", "Hello " + first(p.Name) + ",\n\nthis is for you to read and confirm:\n" + l + "\n\nIt takes a few minutes and works on the phone. If something is unclear, ask right there."}})
+		Body: Text{"Hallo " + first(p.Name) + ",\n\ndas ist für dich zum Lesen und Bestätigen:\n" + l.DE + "\n\nEs dauert ein paar Minuten und geht auch am Handy. Ist etwas unklar, stell deine Frage gleich dort.", "Hello " + first(p.Name) + ",\n\nthis is for you to read and confirm:\n" + l.EN + "\n\nIt takes a few minutes and works on the phone. If something is unclear, ask right there."}})
 	return nil
 }
 

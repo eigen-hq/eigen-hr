@@ -75,6 +75,7 @@ type Duty struct {
 	Paper bool       `json:"paper,omitempty" jsonschema:"signed on paper"`
 	Seen  bool       `json:"seen,omitempty" jsonschema:"somebody looks at the original; a picture does not do"`
 	Key   string     `json:"key,omitempty"`
+	named bool       // somebody named the day
 }
 
 // due says whether a person has to do something about it.
@@ -299,6 +300,20 @@ type Mark struct {
 	Duty
 }
 
+func (s *shelf) mark(p Person, n Duty) Mark {
+	m := Mark{Person: p.ID, Name: p.Name, Bare: p.Sub == "", Duty: n}
+	if p.Start.After(s.day) {
+		m.Starts = p.Start
+	}
+	return m
+}
+
+// byState puts first who it waits for most.
+func byState(l []Mark) {
+	rank := []string{"late", "soon", "open", "said", "ok"}
+	slices.SortStableFunc(l, func(a, b Mark) int { return slices.Index(rank, a.State) - slices.Index(rank, b.State) })
+}
+
 // Overview is the page of proofs.
 type Overview struct {
 	Company string  `json:"company" jsonschema:"whose list it is"`
@@ -359,11 +374,7 @@ func (d *Do) Proofs() (Overview, error) {
 			i = len(out.Topics)
 			at[key], out.Topics = i, append(out.Topics, t)
 		}
-		m := Mark{Person: p.ID, Name: p.Name, Bare: p.Sub == "", Duty: n}
-		if p.Start.After(s.day) {
-			m.Starts = p.Start
-		}
-		out.Topics[i].People = append(out.Topics[i].People, m)
+		out.Topics[i].People = append(out.Topics[i].People, s.mark(p, n))
 		// A lead looks at licences; the other papers are not theirs to chase.
 		if n.due() && (d.By.HR || n.Sort != "proof" || n.Seen) {
 			out.Topics[i].Open++
@@ -394,9 +405,8 @@ func (d *Do) Proofs() (Overview, error) {
 			add(p, n, Topic{ID: b.ID, Sort: n.Sort, Title: n.Title, Why: briefWhy(b), Every: b.Every, By: d.Name(b.By), Mine: d.By.HR || b.By == d.By.ID})
 		}
 	}
-	rank := map[string]int{"late": 0, "soon": 1, "open": 2, "said": 3, "ok": 4}
 	for i := range out.Topics {
-		slices.SortStableFunc(out.Topics[i].People, func(a, b Mark) int { return rank[a.State] - rank[b.State] })
+		byState(out.Topics[i].People)
 	}
 	slices.SortStableFunc(out.Topics, func(a, b Topic) int { return cmp.Compare(min(b.Open, 1), min(a.Open, 1)) })
 	out.Things, err = d.handed(s)

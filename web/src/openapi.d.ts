@@ -1315,7 +1315,7 @@ export interface paths {
         put?: never;
         /**
          * Open a text
-         * @description One text people confirm, or the points of a briefing somebody holds, with its words, and older versions for who gave it. Ids come from getProofs or getToday.
+         * @description One text people confirm, or the points of a briefing somebody holds, with its words. For who gave it or leads people it is for also who has confirmed it and who has not. Ids come from getProofs or getToday.
          */
         post: operations["getBriefing"];
         delete?: never;
@@ -5488,6 +5488,8 @@ export interface operations {
                         since: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         renewed: string;
+                        /** @description the day everyone is to have read or heard it by, where one was named */
+                        due?: string;
                         words?: string;
                         file?: string;
                         byWho?: string;
@@ -5519,6 +5521,42 @@ export interface operations {
                             seen?: boolean;
                             key?: string;
                         };
+                        /** @description for who gave it and who leads people it is for: who confirmed it, who has not and by when, ready to say */
+                        says?: null | string;
+                        /** @description where it stands with each of them */
+                        people?: {
+                            person: string;
+                            name: string;
+                            /** @description their first day, while it is still to come */
+                            starts?: string;
+                            /** @description they have no account, so they sign on paper */
+                            noAccount?: boolean;
+                            /** @description the kind of proof, or the briefing's id */
+                            topic: string;
+                            /** @description proof, read (a text to confirm) or held (a briefing in person) */
+                            sort: string;
+                            title: string;
+                            /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
+                            state: string;
+                            /** @description when it runs out or comes back */
+                            until?: string;
+                            /** @description when it is to be there */
+                            due?: string;
+                            /** @description the day it was given, read or held */
+                            on?: string;
+                            file?: string;
+                            /** @description the proof's own id */
+                            id?: string;
+                            /** @description they say they have none to show */
+                            lost?: boolean;
+                            /** @description a question they have about it */
+                            asks?: string;
+                            /** @description signed on paper */
+                            paper?: boolean;
+                            /** @description somebody looks at the original; a picture does not do */
+                            seen?: boolean;
+                            key?: string;
+                        }[];
                         /** @description the versions before, for who looks after people */
                         old?: {
                             no: number;
@@ -7115,6 +7153,8 @@ export interface operations {
                         since: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         renewed: string;
+                        /** @description the day everyone is to have read or heard it by, where one was named */
+                        due?: string;
                         words?: string;
                         file?: string;
                         byWho?: string;
@@ -7146,6 +7186,42 @@ export interface operations {
                             seen?: boolean;
                             key?: string;
                         };
+                        /** @description for who gave it and who leads people it is for: who confirmed it, who has not and by when, ready to say */
+                        says?: null | string;
+                        /** @description where it stands with each of them */
+                        people?: {
+                            person: string;
+                            name: string;
+                            /** @description their first day, while it is still to come */
+                            starts?: string;
+                            /** @description they have no account, so they sign on paper */
+                            noAccount?: boolean;
+                            /** @description the kind of proof, or the briefing's id */
+                            topic: string;
+                            /** @description proof, read (a text to confirm) or held (a briefing in person) */
+                            sort: string;
+                            title: string;
+                            /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
+                            state: string;
+                            /** @description when it runs out or comes back */
+                            until?: string;
+                            /** @description when it is to be there */
+                            due?: string;
+                            /** @description the day it was given, read or held */
+                            on?: string;
+                            file?: string;
+                            /** @description the proof's own id */
+                            id?: string;
+                            /** @description they say they have none to show */
+                            lost?: boolean;
+                            /** @description a question they have about it */
+                            asks?: string;
+                            /** @description signed on paper */
+                            paper?: boolean;
+                            /** @description somebody looks at the original; a picture does not do */
+                            seen?: boolean;
+                            key?: string;
+                        }[];
                         /** @description the versions before, for who looks after people */
                         old?: {
                             no: number;
@@ -8611,6 +8687,8 @@ export interface operations {
                         since: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         renewed: string;
+                        /** @description the day everyone is to have read or heard it by, where one was named */
+                        due?: string;
                     };
                 };
             };
@@ -9656,6 +9734,8 @@ export interface operations {
                         since: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         renewed: string;
+                        /** @description the day everyone is to have read or heard it by, where one was named */
+                        due?: string;
                         words?: string;
                         file?: string;
                         byWho?: string;
@@ -9687,6 +9767,42 @@ export interface operations {
                             seen?: boolean;
                             key?: string;
                         };
+                        /** @description for who gave it and who leads people it is for: who confirmed it, who has not and by when, ready to say */
+                        says?: null | string;
+                        /** @description where it stands with each of them */
+                        people?: {
+                            person: string;
+                            name: string;
+                            /** @description their first day, while it is still to come */
+                            starts?: string;
+                            /** @description they have no account, so they sign on paper */
+                            noAccount?: boolean;
+                            /** @description the kind of proof, or the briefing's id */
+                            topic: string;
+                            /** @description proof, read (a text to confirm) or held (a briefing in person) */
+                            sort: string;
+                            title: string;
+                            /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
+                            state: string;
+                            /** @description when it runs out or comes back */
+                            until?: string;
+                            /** @description when it is to be there */
+                            due?: string;
+                            /** @description the day it was given, read or held */
+                            on?: string;
+                            file?: string;
+                            /** @description the proof's own id */
+                            id?: string;
+                            /** @description they say they have none to show */
+                            lost?: boolean;
+                            /** @description a question they have about it */
+                            asks?: string;
+                            /** @description signed on paper */
+                            paper?: boolean;
+                            /** @description somebody looks at the original; a picture does not do */
+                            seen?: boolean;
+                            key?: string;
+                        }[];
                         /** @description the versions before, for who looks after people */
                         old?: {
                             no: number;
@@ -11954,6 +12070,8 @@ export interface operations {
                             since: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             renewed: string;
+                            /** @description the day everyone is to have read or heard it by, where one was named */
+                            due?: string;
                             words?: string;
                             file?: string;
                             byWho?: string;
@@ -11985,6 +12103,42 @@ export interface operations {
                                 seen?: boolean;
                                 key?: string;
                             };
+                            /** @description for who gave it and who leads people it is for: who confirmed it, who has not and by when, ready to say */
+                            says?: null | string;
+                            /** @description where it stands with each of them */
+                            people?: {
+                                person: string;
+                                name: string;
+                                /** @description their first day, while it is still to come */
+                                starts?: string;
+                                /** @description they have no account, so they sign on paper */
+                                noAccount?: boolean;
+                                /** @description the kind of proof, or the briefing's id */
+                                topic: string;
+                                /** @description proof, read (a text to confirm) or held (a briefing in person) */
+                                sort: string;
+                                title: string;
+                                /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
+                                state: string;
+                                /** @description when it runs out or comes back */
+                                until?: string;
+                                /** @description when it is to be there */
+                                due?: string;
+                                /** @description the day it was given, read or held */
+                                on?: string;
+                                file?: string;
+                                /** @description the proof's own id */
+                                id?: string;
+                                /** @description they say they have none to show */
+                                lost?: boolean;
+                                /** @description a question they have about it */
+                                asks?: string;
+                                /** @description signed on paper */
+                                paper?: boolean;
+                                /** @description somebody looks at the original; a picture does not do */
+                                seen?: boolean;
+                                key?: string;
+                            }[];
                             /** @description the versions before, for who looks after people */
                             old?: {
                                 no: number;
@@ -12688,6 +12842,8 @@ export interface operations {
                         /** @description everyone but these teams */
                         notTeams?: string[];
                     };
+                    /** @description the last day to read or to hold it, such as the day before a new rule starts; left out: a week to read, four weeks to hold. Who starts later does it before the first work */
+                    due?: null | string;
                 };
             };
         };
@@ -12723,6 +12879,82 @@ export interface operations {
                         since: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         renewed: string;
+                        /** @description the day everyone is to have read or heard it by, where one was named */
+                        due?: string;
+                        words?: string;
+                        file?: string;
+                        byWho?: string;
+                        /** @description where it stands for the person asking */
+                        mine?: {
+                            /** @description the kind of proof, or the briefing's id */
+                            topic: string;
+                            /** @description proof, read (a text to confirm) or held (a briefing in person) */
+                            sort: string;
+                            title: string;
+                            /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
+                            state: string;
+                            /** @description when it runs out or comes back */
+                            until?: string;
+                            /** @description when it is to be there */
+                            due?: string;
+                            /** @description the day it was given, read or held */
+                            on?: string;
+                            file?: string;
+                            /** @description the proof's own id */
+                            id?: string;
+                            /** @description they say they have none to show */
+                            lost?: boolean;
+                            /** @description a question they have about it */
+                            asks?: string;
+                            /** @description signed on paper */
+                            paper?: boolean;
+                            /** @description somebody looks at the original; a picture does not do */
+                            seen?: boolean;
+                            key?: string;
+                        };
+                        /** @description for who gave it and who leads people it is for: who confirmed it, who has not and by when, ready to say */
+                        says?: null | string;
+                        /** @description where it stands with each of them */
+                        people?: {
+                            person: string;
+                            name: string;
+                            /** @description their first day, while it is still to come */
+                            starts?: string;
+                            /** @description they have no account, so they sign on paper */
+                            noAccount?: boolean;
+                            /** @description the kind of proof, or the briefing's id */
+                            topic: string;
+                            /** @description proof, read (a text to confirm) or held (a briefing in person) */
+                            sort: string;
+                            title: string;
+                            /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
+                            state: string;
+                            /** @description when it runs out or comes back */
+                            until?: string;
+                            /** @description when it is to be there */
+                            due?: string;
+                            /** @description the day it was given, read or held */
+                            on?: string;
+                            file?: string;
+                            /** @description the proof's own id */
+                            id?: string;
+                            /** @description they say they have none to show */
+                            lost?: boolean;
+                            /** @description a question they have about it */
+                            asks?: string;
+                            /** @description signed on paper */
+                            paper?: boolean;
+                            /** @description somebody looks at the original; a picture does not do */
+                            seen?: boolean;
+                            key?: string;
+                        }[];
+                        /** @description the versions before, for who looks after people */
+                        old?: {
+                            no: number;
+                            words?: string;
+                            file?: string;
+                            at: string;
+                        }[];
                     };
                 };
             };
@@ -13609,6 +13841,8 @@ export interface operations {
                         since: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         renewed: string;
+                        /** @description the day everyone is to have read or heard it by, where one was named */
+                        due?: string;
                     };
                 };
             };

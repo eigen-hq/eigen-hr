@@ -260,6 +260,67 @@ func TestBriefings(t *testing.T) {
 		t.Error("a lead's text went to the wrong people")
 	}
 	refused(t, second(tom.KeepBriefing(Give{Title: "x", Words: "y"})), "not-yours")
+
+	// A rule that starts on a Saturday is read by Friday, by who starts later
+	// before the first work, and whoever gave it hears who has it and who not.
+	must(hr.Hire(Hire{NewTerms: NewTerms{Hours: 40, Days: 5}, Name: "Omar Neu", Team: "Backstube", Lead: o.id["lena"], Start: day("2027-02-10")}))(t)
+	must(hr.AskLeave(Ask{Person: o.id["ali"], Kind: "leave", First: day("2027-02-02"), Last: day("2027-02-08")}))(t)
+	o.on("2027-02-01")
+	lena, oven := o.as("lena"), Give{Title: "Der neue Ofen", Words: "Er ist heiß.", Due: ptr(day("2027-02-05"))}
+	refused(t, second(lena.KeepBriefing(Give{Title: "x", Words: "y", Due: ptr(day("2027-01-31"))})), "past-due")
+	if x := must(lena.Giving(oven))(t); x.DE != "Zum Lesen geben: Der neue Ofen, bis Freitag, 5. Februar" {
+		t.Error(x)
+	}
+	if x := must(lena.Giving(Give{Title: "Ofen", Words: "x"}))(t); x.DE != "Zum Lesen geben: Ofen, bis Montag, 8. Februar" {
+		t.Error(x) // a yes shows the day nobody named, too
+	}
+	b := must(lena.KeepBriefing(oven))(t)
+	const who = "Zeit bis Freitag, 5. Februar: ali, mia, Nele und tom. Vor der ersten Arbeit am Mittwoch, 10. Februar: Omar. Ohne Konto, also auf Papier: Nele und Omar. Bis dahin nicht da: ali."
+	if x := must(lena.Given(b, oven))(t); x.Says.DE != "Es steht jetzt bei allen auf der Startseite, und eine Mail kommt morgen früh. "+who || x.Words != "" || x.People != nil {
+		t.Errorf("%+v", x)
+	}
+	mails := func(on, to string) (out string) {
+		o.on(on)
+		for _, x := range must(o.app().Round())(t) {
+			if x.To.ID == o.id[to] && x.Page == "/read" && strings.Contains(x.Body.DE, "Ofen") {
+				out += x.Body.DE
+			}
+		}
+		return out
+	}
+	if x := mails("2027-02-02", "mia"); !strings.Contains(x, "- Der neue Ofen (bis Freitag, 5. Februar)") {
+		t.Error(x)
+	}
+	must(o.as("tom").Say(b.ID, ""))(t)
+	if mails("2027-02-03", "mia") != "" || mails("2027-02-04", "mia") == "" || mails("2027-02-05", "mia") != "" {
+		t.Error("the second mail goes the day before, and only then")
+	}
+	if x := must(o.as("tom").Briefing(b.ID))(t); x.Says != nil || x.People != nil {
+		t.Errorf("a reader saw who has read it: %+v", x)
+	}
+	if _, ok := o.waits("lena", "unread-"); ok {
+		t.Error("the day is not over yet")
+	}
+	o.on("2027-02-06")
+	if x := must(o.as("lena").Briefing(b.ID))(t); len(x.People) != 5 || x.People[4].State != "ok" || !strings.HasPrefix(x.Says.DE, "1 von 5 hat es bestätigt. Überfällig, Zeit war bis Freitag, 5. Februar: ali, mia und Nele. Vor der") {
+		t.Error(x.Says)
+	}
+	if w, ok := o.waits("lena", "unread-"); !ok || w.Title.DE != "Der neue Ofen: noch nicht bestätigt von mia und Nele" {
+		t.Errorf("%+v", w)
+	}
+	// New points of a briefing wait for the next time, unless a day is named.
+	hr = o.as("rita")
+	points := must(hr.KeepBriefing(Give{ID: safety.Topic, Words: "Neue Punkte."}))(t)
+	if x := must(hr.Given(points, Give{ID: safety.Topic, Words: "Neue Punkte."}))(t); o.need("tom", "safety").State != "ok" || !strings.HasPrefix(x.Says.DE, "Gespeichert. Wer es schon gehört hat, hört das Neue beim nächsten Mal.") {
+		t.Errorf("%+v", x.Says)
+	}
+	must(hr.KeepBriefing(Give{ID: safety.Topic, Words: "Noch neuere Punkte.", Due: ptr(day("2027-02-12"))}))(t)
+	if n := o.need("tom", "safety"); n.State != "open" || n.Due != day("2027-02-12") {
+		t.Errorf("%+v", n)
+	}
+	if w, ok := o.waits("lena", "hold-"); !ok || !strings.HasPrefix(w.Why.DE, "Bitte bis Freitag, 12. Februar. Die Stichpunkte") {
+		t.Errorf("%+v", w)
+	}
 	refused(t, second(o.as("lena").EndBriefing(privacy.Topic)), "not-yours")
 }
 

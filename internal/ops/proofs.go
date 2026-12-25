@@ -305,7 +305,7 @@ func (h *HR) briefings() {
 			return texts{l}, err
 		})
 	add(h, op.Op{Name: "getBriefing", Kind: op.Read, Title: t("Text öffnen", "Open a text"),
-		About: "One text people confirm, or the points of a briefing somebody holds, with its words, and older versions for who gave it. Ids come from getProofs or getToday."},
+		About: "One text people confirm, or the points of a briefing somebody holds, with its words. For who gave it or leads people it is for also who has confirmed it and who has not. Ids come from getProofs or getToday."},
 		func(d *hr.Do, in byID) (hr.BriefText, error) { return d.Briefing(in.ID) })
 	type wish struct {
 		Key     string `json:"key" jsonschema:"safety (the yearly safety briefing), hygiene, privacy (GDPR article 13), equal (complaints under the AGG), idcard (carry an ID), report (reporting wrongdoing), house (house rules)"`
@@ -333,31 +333,26 @@ func (h *HR) briefings() {
 		})
 	add(h, op.Op{Name: "giveBriefing", Kind: op.Reach, Rare: true, Title: t("Zum Lesen gegeben", "Gave something to read"), Does: t("Zum Lesen geben", "Give something to read"),
 		About: "Gives people a text or a file to read and confirm, or plans a briefing their leads hold in person (held). For everyone, teams or job titles; a lead gives it to their own people. With an id it changes one that is there: new words are a new version, everyone is asked again and the old one is kept. Start from draftBriefing where there is one."},
-		func(d *hr.Do, in give) (hr.Briefing, error) {
-			g := hr.Give{ID: in.ID, Key: in.Key, Title: in.Title, Words: in.Words, Held: in.Held, Every: in.Every, Aim: in.Aim}
+		func(d *hr.Do, in give) (hr.BriefText, error) {
+			g := in.is()
 			if in.File != 0 {
 				if err := h.theirs(d, in.File); err != nil {
-					return hr.Briefing{}, err
+					return hr.BriefText{}, err
 				}
-				g.File = strconv.FormatInt(in.File, 10)
 			}
 			b, err := d.KeepBriefing(g)
-			store.Note(d.Ctx, ref("briefing", b.ID), b.Title)
-			return b, err
-		}, op.Card(func(ctx context.Context, in give) (string, string) {
-			title := in.Title
-			if title == "" && in.ID != "" {
-				b, _ := Look(ctx, h, func(d *hr.Do) (hr.BriefText, error) { return d.Briefing(in.ID) })
-				title = b.Title
+			if err != nil {
+				return hr.BriefText{}, err
 			}
+			store.Note(d.Ctx, ref("briefing", b.ID), b.Title)
+			return d.Given(b, g)
+		}, op.Card(func(ctx context.Context, in give) (string, string) {
+			title, _ := Look(ctx, h, func(d *hr.Do) (hr.Text, error) { return d.Giving(in.is()) })
 			at := ""
 			if in.ID != "" {
 				at = ref("briefing", in.ID)
 			}
-			if in.Held != nil && *in.Held {
-				return t("Eine Unterweisung ansetzen: "+title, "Plan a briefing: "+title).In(who.From(ctx).Lang), at
-			}
-			return t("Zum Lesen geben: "+title, "Give to read: "+title).In(who.From(ctx).Lang), at
+			return title.In(who.From(ctx).Lang), at
 		}), shows(h, func(d *hr.Do, in give) (hr.Text, error) {
 			if in.File != 0 {
 				return h.fileToRead(strconv.FormatInt(in.File, 10)), nil
@@ -451,14 +446,23 @@ func (h *HR) briefings() {
 
 // give is a text on its way to people.
 type give struct {
-	ID    string  `json:"id,omitempty" jsonschema:"to change one that is there"`
-	Key   string  `json:"key,omitempty" jsonschema:"of the draft it came from"`
-	Title string  `json:"title,omitempty"`
-	Words string  `json:"words,omitempty" jsonschema:"the text, as Markdown"`
-	File  int64   `json:"file,omitempty" jsonschema:"or an uploaded file"`
-	Held  *bool   `json:"held,omitempty" jsonschema:"true: their leads hold it in person, the words are the points to talk about"`
-	Every *int    `json:"every,omitempty" jsonschema:"months until it comes back; 0: once"`
-	Aim   *hr.Aim `json:"aim,omitempty" jsonschema:"who it is for; left out: everyone"`
+	ID    string      `json:"id,omitempty" jsonschema:"to change one that is there"`
+	Key   string      `json:"key,omitempty" jsonschema:"of the draft it came from"`
+	Title string      `json:"title,omitempty"`
+	Words string      `json:"words,omitempty" jsonschema:"the text, as Markdown"`
+	File  int64       `json:"file,omitempty" jsonschema:"or an uploaded file"`
+	Held  *bool       `json:"held,omitempty" jsonschema:"true: their leads hold it in person, the words are the points to talk about"`
+	Every *int        `json:"every,omitempty" jsonschema:"months until it comes back; 0: once"`
+	Aim   *hr.Aim     `json:"aim,omitempty" jsonschema:"who it is for; left out: everyone"`
+	Due   *civil.Date `json:"due,omitempty" jsonschema:"the last day to read or to hold it, such as the day before a new rule starts; left out: a week to read, four weeks to hold. Who starts later does it before the first work"`
+}
+
+func (in give) is() hr.Give {
+	g := hr.Give{ID: in.ID, Key: in.Key, Title: in.Title, Words: in.Words, Held: in.Held, Every: in.Every, Aim: in.Aim, Due: in.Due}
+	if in.File != 0 {
+		g.File = strconv.FormatInt(in.File, 10)
+	}
+	return g
 }
 
 // fit has a model work what is special about the company into a draft. The

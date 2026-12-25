@@ -776,7 +776,11 @@ func (d *Do) quietDay(p Person, lead string, from civil.Date, alone bool) (civil
 
 // OnDay is a day with its name: on Wednesday, 13 January.
 func OnDay(d civil.Date) Text {
-	return Text{fmt.Sprintf("am %s, %d. %s", daysDE[d.Weekday()], d.Day(), monthName(d).DE), "on " + d.Time().Format("Monday, 2 January")}
+	return Text{"am " + theDay(d).DE, "on " + theDay(d).EN}
+}
+
+func theDay(d civil.Date) Text {
+	return Text{fmt.Sprintf("%s, %d. %s", daysDE[d.Weekday()], d.Day(), monthName(d).DE), d.Time().Format("Monday, 2 January")}
 }
 
 // When is the day of a talk, with the time if there is one.

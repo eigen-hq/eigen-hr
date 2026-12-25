@@ -11,6 +11,7 @@ test("a text goes out, a question comes first, and only then the yes", async ({ 
   await sheet.getByLabel("Text", { exact: true }).fill("Er wird um halb vier eingeschaltet. Wer zuerst da ist, macht das.");
   await sheet.getByRole("radio", { name: "Teams" }).click();
   await sheet.getByRole("button", { name: "Backstube" }).click();
+  await sheet.getByLabel("Bis wann lesen?").fill(new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10));
   await sheet.getByRole("button", { name: "Zum Lesen geben" }).click();
   await expect(rita.getByRole("button", { name: /^Der neue Ofen/ })).toBeVisible();
 
@@ -21,6 +22,7 @@ test("a text goes out, a question comes first, and only then the yes", async ({ 
   await expect(tom.getByRole("heading", { name: "Hausregeln" })).toBeVisible();
   await tom.getByRole("button", { name: "Gelesen und verstanden" }).click();
   await expect(tom.getByRole("heading", { name: "Der neue Ofen" })).toBeVisible();
+  await expect(tom.getByText(/^Bitte bis \d/)).toBeVisible();
   await tom.getByRole("button", { name: "Ich habe eine Frage" }).click();
   await tom.getByLabel("Was ist unklar?").fill("Und am Sonntag?");
   await tom.getByRole("button", { name: "Fragen", exact: true }).click();

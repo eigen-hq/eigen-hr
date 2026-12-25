@@ -58,6 +58,7 @@
       <header class="head">
         <p class="eyebrow">{!id && left.length + read > 1 ? t(`${read + 1} von ${left.length + read}`, `${read + 1} of ${left.length + read}`) : x.held ? t("Unterweisung", "Briefing") : t("Zum Lesen", "To read")}{x.byWho && !x.held ? t(`, von ${x.byWho}`, `, from ${x.byWho}`) : ""}</p>
         <h1 class="headline" tabindex="-1">{x.title}</h1>
+        {#if waits && x.due && mine?.due && mine.state === "open"}<p class="lead">{t(`Bitte bis ${longDay(mine.due)}.`, `Please by ${longDay(mine.due)}.`)}</p>{/if}
         {#if mine?.state === "said"}<p class="lead">{t(`Am ${longDay(mine.on ?? "")} habt ihr das zusammen besprochen. Hier steht noch einmal, worum es ging.`, `You went through this together on ${longDay(mine.on ?? "")}. Here is once more what it was about.`)}</p>{/if}
       </header>
       <div class="cols">

@@ -7,6 +7,7 @@
   import Prose from "@cell/app/Prose.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api } from "../api.ts";
+  import { iso, longDay } from "../words.ts";
   let { me, id = "", start = "", there = [], onclose, ondone }: { me: Me; /** One that is there, to change. */ id?: string; /** The draft to begin with. */ start?: string; /** Drafts in use already. */ there?: string[]; onclose: () => void; ondone?: () => void } = $props();
   const hr = $derived(!!me.more.hr);
   const staff = data(() => api.listStaff({}), []);
@@ -19,7 +20,8 @@
     ["report", t("Wenn dir etwas Unrechtes auffällt", "If you notice something wrong"), t("Ab fünfzig Leuten nötig, vorher freiwillig.", "Needed from fifty people on, before that by choice.")],
   ];
   let step = $state<"pick" | "write">("pick"), key = $state(""), title = $state(""), words = $state(""), file = $state<{ id: number; name: string }>();
-  let held = $state(false), yearly = $state(0), to = $state<"all" | "teams" | "titles">("all"), some = $state.raw<string[]>([]), writing = $state(false), wish = $state("");
+  let held = $state(false), yearly = $state(0), to = $state<"all" | "teams" | "titles">("all"), some = $state.raw<string[]>([]), writing = $state(false), wish = $state(""), due = $state(""), was = "";
+  const today = iso(new Date());
   const doing = new Doing();
   const open = (k: string) =>
     doing.do(async () => {
@@ -35,6 +37,7 @@
     void doing.do(async () => {
       const b = await api.getBriefing({ id });
       (key = b.key ?? ""), (title = b.title), (words = b.words ?? ""), (held = b.held), (yearly = b.every ?? 0);
+      if (b.due && b.due >= today) due = was = b.due;
       if (b.file) file = { id: +b.file, name: b.title };
       if (b.aim.teams?.length) (to = "teams"), (some = b.aim.teams);
       else if (b.aim.titles?.length) (to = "titles"), (some = b.aim.titles);
@@ -58,8 +61,9 @@
     doing.do(async () => {
       // Teams that are left out of a text about food stay left out.
       const aim = to === "all" ? (id ? undefined : {}) : { [to]: some };
-      await api.giveBriefing({ id: id || undefined, key: key || undefined, title, words, file: file?.id, held, every: yearly, aim });
-      tell(id ? t("Gespeichert. Hat sich der Text geändert, lesen ihn alle noch einmal.", "Saved. If the text changed, everyone reads it again.") : held ? t("Die Leitungen bekommen Bescheid.", "The leads hear of it.") : t("Alle finden es auf ihrer Startseite, und eine Mail kommt morgen früh.", "Everyone finds it on their start page, and a mail comes tomorrow morning."), { undo: true });
+      await api.giveBriefing({ id: id || undefined, key: key || undefined, title, words, file: file?.id, held, every: yearly, aim, due: due || was ? due : undefined });
+      const by = due && t(` Zeit ist bis ${longDay(due)}.`, ` There is time until ${longDay(due)}.`);
+      tell((id ? t("Gespeichert. Hat sich der Text geändert, lesen ihn alle noch einmal.", "Saved. If the text changed, everyone reads it again.") : held ? t("Die Leitungen bekommen Bescheid.", "The leads hear of it.") : t("Alle finden es auf ihrer Startseite, und eine Mail kommt morgen früh.", "Everyone finds it on their start page, and a mail comes tomorrow morning.")) + by, { undo: true });
       ondone?.();
       onclose();
     }, true);
@@ -97,6 +101,7 @@
         </div></div>
       </div>
       {#if to !== "all"}<div class="acts" role="group" aria-label={t("Wer genau?", "Who exactly?")}>{#each choices as x (x)}<button class="chip" aria-pressed={some.includes(x)} onclick={() => flip(x)}>{x}</button>{/each}</div>{/if}
+      <label class="field"><span>{held ? t("Bis wann besprechen?", "Gone through by when?") : t("Bis wann lesen?", "Read by when?")}</span><input type="date" bind:value={due} min={today} /><small>{held ? t("Ohne Tag sind es vier Wochen. Neue hören es vor der ersten Arbeit.", "Without a day it is four weeks. Who is new hears it before the first work.") : t("Ohne Tag ist es eine Woche. Beginnt etwas Neues, nimm den Tag davor.", "Without a day it is a week. If something new begins, take the day before.")}</small></label>
       <label class="check"><input type="checkbox" checked={yearly > 0} onchange={(e) => (yearly = e.currentTarget.checked ? 12 : 0)} /><span>{yearly > 12 ? t(`Kommt alle ${yearly} Monate wieder`, `Comes back every ${yearly} months`) : t("Kommt jedes Jahr wieder", "Comes back every year")}</span></label>
       <label class="check"><input type="checkbox" bind:checked={held} /><span>{t("Die Leitung spricht es mit ihren Leuten durch", "The lead goes through it with their people")}</span></label>
     {/if}
