@@ -55,6 +55,9 @@
     confirmThings: () => t("Danke.", "Thank you."),
     handOutThings: () => t("Eingetragen. Es wird mit einem Klick bestätigt.", "Entered. It is confirmed with one press."),
     takeThingsBack: () => t("Eingetragen, alles ist zurück.", "Entered, everything is back."),
+    linkAccident: () => t("Danke, dann weiß ich Bescheid.", "Thank you, then I know."),
+    accidentReported: () => t("Gut, dann ist das erledigt.", "Good, then that is done."),
+    learnFromAccident: () => t("Danke. Das ist damit erledigt.", "Thank you. That is done with it."),
     closeAccount: () => t("Das Konto schließt am letzten Tag von selbst.", "The account closes by itself on the last day."),
   };
   async function press(a: Act, w: Wait, value?: string) {
@@ -106,7 +109,7 @@
               <label class="field"><span>{t("Krankgeschrieben bis", "Signed off until")}</span><input type="date" bind:value={word} required /></label>
             {:else}
               <!-- svelte-ignore a11y_autofocus -->
-              <input class="in" bind:value={word} autofocus placeholder={asks.op === "decideWish" ? t("Der Grund, am besten mit einem Vorschlag", "The reason, best with a suggestion") : t("Ein Satz dazu, wenn du magst", "A sentence with it, if you like")} required={asks.op === "decideWish"} aria-label={t("Ein Satz dazu", "A sentence with it")} />
+              <input class="in" bind:value={word} autofocus placeholder={asks.op === "decideWish" ? t("Der Grund, am besten mit einem Vorschlag", "The reason, best with a suggestion") : asks.op === "learnFromAccident" ? t("Die langen Handschuhe hängen jetzt am Ofen", "The long gloves now hang by the oven") : t("Ein Satz dazu, wenn du magst", "A sentence with it, if you like")} required={["decideWish", "learnFromAccident"].includes(asks.op ?? "")} aria-label={t("Ein Satz dazu", "A sentence with it")} />
             {/if}
             <button class="b p l" disabled={doing.now}>{asks.label}</button>
             <button type="button" class="b q l" onclick={() => (asks = undefined)}>{t("Zurück", "Back")}</button>

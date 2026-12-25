@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accidentReported": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The accident is reported
+         * @description Notes that a person told the accident insurer about an accident, and keeps what the report said on that day. Only when they say they did it: the app cannot report it and does not. The person it is about gets a mail that they may read it.
+         */
+        post: operations["accidentReported"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/addApplicant": {
         parameters: {
             query?: never;
@@ -998,6 +1018,26 @@ export interface paths {
          * @description Who can take a shift by the rules (rest, hours, what it takes, not away), who fits best first, and what speaks against the others. For who leads the team.
          */
         post: operations["findCover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getAccident": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See an accident
+         * @description One accident with what nobody said yet (asks) and, once somebody cannot work for more than three days because of it, the finished report to the accident insurer (lines) with the last day for it (due). Read the lines out or lay them out to copy; a person enters them on the insurer's page, https://serviceportal-uv.dguv.de, the app sends nothing there. The person it is about may read and keep the report too.
+         */
+        post: operations["getAccident"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2144,6 +2184,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learnFromAccident": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Said what helps after an accident
+         * @description Keeps one sentence on what helps so that an accident does not happen again, and adds it to the points of the safety briefing, without a name. For who leads the person and who looks after people. Offer it once, never as blame; without words it means that there is nothing to change.
+         */
+        post: operations["learnFromAccident"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/linkAccident": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Said whether it comes from the accident
+         * @description Enters whether a sickness comes from an accident before it. saySick answers with that question (accident) when there was one: ask it in one sentence and enter the yes or no, never your own guess. With a yes the app counts the days, prepares the report to the accident insurer in time, and the payroll office reads that it was an accident at work.
+         */
+        post: operations["linkAccident"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listAccidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See accidents
+         * @description The accidents at work written down for someone, small ones too, newest first: the first-aid record that the law wants kept for five years (Verbandbuch). A lead reads that something happened, when and where, and not what was hurt (closed).
+         */
+        post: operations["listAccidents"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/listApplicants": {
         parameters: {
             query?: never;
@@ -2864,6 +2964,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/noteAccident": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Wrote down an accident
+         * @description Writes down that somebody got hurt at work or on the way there, a burn or a small cut too. One sentence is enough: call it at once with what they said, and fill in only what is in their words, never a guess. People do it for themselves, a lead for their team, who looks after people for everyone. Then ask what is still open (asks), one question at a time, and call it again with the id and the answer; stop when they do not know or do not want to. Say which doctor to see (says) if they were not at one. Never ask whose fault it was. If it is bad, say first: call 112. If somebody died, is badly hurt, or several people are hurt, tell them to call the accident insurer and the state's safety authority now, by phone: that does not wait for a report, and this app does not do it.
+         */
+        post: operations["noteAccident"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/noteApplicant": {
         parameters: {
             query?: never;
@@ -3138,6 +3258,26 @@ export interface paths {
          * @description Gives everyone who earns less than the minimum wage, now or from the day it next rises, what the law asks for from that day on. getToday says who that is. For any other pay use setTerms.
          */
         post: operations["raiseToMinimumWage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/readAccident": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a sentence about an accident
+         * @description For the page: finds day, time, place, injury, who helped and who saw it in a sentence about an accident, each only where it stands there word for word. It keeps nothing. An assistant reads the sentence itself and calls noteAccident.
+         */
+        post: operations["readAccident"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3893,6 +4033,90 @@ export interface operations {
                         result?: {
                             [key: string]: unknown;
                         };
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    accidentReported: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    /** @description the day it went out; left out: today */
+                    on?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        name: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        day: string;
+                        /** @description when, in minutes from midnight; missing: nobody said */
+                        minute?: null | number;
+                        /** @description on the way to work or home */
+                        way?: boolean;
+                        place?: string;
+                        what?: string;
+                        injury?: string;
+                        /** @description who helped, and how */
+                        aid?: string;
+                        witness?: string;
+                        /** @description who wrote it down, by name */
+                        by: string;
+                        at: string;
+                        /** @description what was hurt is not open to the asker: say so if asked, and do not guess */
+                        closed?: boolean;
+                        /** @description who treated it first, with the address */
+                        doctor?: string;
+                        /** @description stopped working because of it: once, later or no */
+                        stopped?: string;
+                        /** @description home: working from home; violence: somebody attacked them; family: related to the owner; none */
+                        traits?: string[];
+                        /** @description when they were sick after it */
+                        away?: {
+                            absence: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last?: string;
+                            /** @description yes or no: it comes from the accident. Missing: ask, and enter it with linkAccident */
+                            answer?: string;
+                        }[];
+                        /** @description calendar days they could not work because of it, the day itself not counted */
+                        days?: number;
+                        /** @description the last day to report it to the accident insurer; missing: nothing to report */
+                        due?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        reported?: string;
+                        /** @description what helps so that it does not happen again */
+                        lesson?: string;
+                        /** @description none, kept, or taught: it stands in the safety briefing */
+                        learned?: string;
                     };
                 };
             };
@@ -7395,6 +7619,120 @@ export interface operations {
             };
         };
     };
+    getAccident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        name: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        day: string;
+                        /** @description when, in minutes from midnight; missing: nobody said */
+                        minute?: null | number;
+                        /** @description on the way to work or home */
+                        way?: boolean;
+                        place?: string;
+                        what?: string;
+                        injury?: string;
+                        /** @description who helped, and how */
+                        aid?: string;
+                        witness?: string;
+                        /** @description who wrote it down, by name */
+                        by: string;
+                        at: string;
+                        /** @description what was hurt is not open to the asker: say so if asked, and do not guess */
+                        closed?: boolean;
+                        /** @description who treated it first, with the address */
+                        doctor?: string;
+                        /** @description stopped working because of it: once, later or no */
+                        stopped?: string;
+                        /** @description home: working from home; violence: somebody attacked them; family: related to the owner; none */
+                        traits?: string[];
+                        /** @description when they were sick after it */
+                        away?: {
+                            absence: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last?: string;
+                            /** @description yes or no: it comes from the accident. Missing: ask, and enter it with linkAccident */
+                            answer?: string;
+                        }[];
+                        /** @description calendar days they could not work because of it, the day itself not counted */
+                        days?: number;
+                        /** @description the last day to report it to the accident insurer; missing: nothing to report */
+                        due?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        reported?: string;
+                        /** @description what helps so that it does not happen again */
+                        lesson?: string;
+                        /** @description none, kept, or taught: it stands in the safety briefing */
+                        learned?: string;
+                        /** @description what nobody said yet, the most important first. Ask one at a time, and leave it where they do not know */
+                        asks: {
+                            /** @description the input of noteAccident that takes the answer; insurer: accidentInsurer and accidentNumber of keepRules; hours: work of tellDay; file: page says where it is entered */
+                            field: string;
+                            asks: string;
+                            why: string;
+                            options?: {
+                                key: string;
+                                label: string;
+                            }[];
+                            /** @description more than one of the options may be true */
+                            many?: boolean;
+                            /** @description for the insurer: which one it is, only its number is missing */
+                            known?: string;
+                            page?: string;
+                        }[];
+                        /** @description the report to the accident insurer, as it stands. A person sends it, the app never does */
+                        lines?: {
+                            label: string;
+                            value: string;
+                            open?: boolean;
+                        }[];
+                        /** @description what else the one who reports it has to know */
+                        also?: string[];
+                        /** @description which doctor to see; say it while they have not seen one */
+                        says?: string;
+                        /** @description a sickness after it that nobody asked about yet */
+                        link?: {
+                            /** @description the accident, for linkAccident */
+                            id: string;
+                            asks: string;
+                        };
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     getAct: {
         parameters: {
             query?: never;
@@ -8384,6 +8722,7 @@ export interface operations {
                                 to: string;
                                 half?: boolean;
                                 ask?: boolean;
+                                work?: boolean;
                             }[];
                         }[];
                         news: {
@@ -9591,6 +9930,8 @@ export interface operations {
                                 name?: string;
                                 days: number;
                             }[];
+                            accidentInsurer: string;
+                            accidentNumber: string;
                         };
                         free: {
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -9972,6 +10313,11 @@ export interface operations {
                             };
                             backDays?: number;
                             needsWord?: boolean;
+                            accident?: {
+                                /** @description the accident, for linkAccident */
+                                id: string;
+                                asks: string;
+                            };
                         };
                         next?: {
                             id: string;
@@ -10442,6 +10788,7 @@ export interface operations {
                                 to: string;
                                 half?: boolean;
                                 ask?: boolean;
+                                work?: boolean;
                             }[];
                         }[];
                         news: {
@@ -11311,6 +11658,8 @@ export interface operations {
                                 name?: string;
                                 days: number;
                             }[];
+                            accidentInsurer: string;
+                            accidentNumber: string;
                         };
                         free: {
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -11824,6 +12173,10 @@ export interface operations {
                         name?: string;
                         days: number;
                     }[];
+                    /** @description where the company is insured against accidents at work: BGN, BGHW, BGW, BG BAU, BGHM, BG Verkehr, VBG, BG ETEM, BG RCI, or another one by its name */
+                    accidentInsurer?: null | string;
+                    /** @description the company's number there (Unternehmensnummer), from the notice about its contributions */
+                    accidentNumber?: null | string;
                 };
             };
         };
@@ -11870,6 +12223,8 @@ export interface operations {
                                 name?: string;
                                 days: number;
                             }[];
+                            accidentInsurer: string;
+                            accidentNumber: string;
                         };
                         free: {
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -12158,6 +12513,265 @@ export interface operations {
                         teams?: {
                             team: string;
                             food: boolean;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    learnFromAccident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the accident */
+                    id: string;
+                    /** @description one sentence on what helps so that it does not happen again, without names and without blame; left out: nothing to change */
+                    words?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        name: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        day: string;
+                        /** @description when, in minutes from midnight; missing: nobody said */
+                        minute?: null | number;
+                        /** @description on the way to work or home */
+                        way?: boolean;
+                        place?: string;
+                        what?: string;
+                        injury?: string;
+                        /** @description who helped, and how */
+                        aid?: string;
+                        witness?: string;
+                        /** @description who wrote it down, by name */
+                        by: string;
+                        at: string;
+                        /** @description what was hurt is not open to the asker: say so if asked, and do not guess */
+                        closed?: boolean;
+                        /** @description who treated it first, with the address */
+                        doctor?: string;
+                        /** @description stopped working because of it: once, later or no */
+                        stopped?: string;
+                        /** @description home: working from home; violence: somebody attacked them; family: related to the owner; none */
+                        traits?: string[];
+                        /** @description when they were sick after it */
+                        away?: {
+                            absence: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last?: string;
+                            /** @description yes or no: it comes from the accident. Missing: ask, and enter it with linkAccident */
+                            answer?: string;
+                        }[];
+                        /** @description calendar days they could not work because of it, the day itself not counted */
+                        days?: number;
+                        /** @description the last day to report it to the accident insurer; missing: nothing to report */
+                        due?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        reported?: string;
+                        /** @description what helps so that it does not happen again */
+                        lesson?: string;
+                        /** @description none, kept, or taught: it stands in the safety briefing */
+                        learned?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    linkAccident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the accident */
+                    id: string;
+                    /** @description which sickness; left out: the one that waits for an answer */
+                    absence?: string;
+                    /** @description true: it comes from the accident */
+                    yes: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        name: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        day: string;
+                        /** @description when, in minutes from midnight; missing: nobody said */
+                        minute?: null | number;
+                        /** @description on the way to work or home */
+                        way?: boolean;
+                        place?: string;
+                        what?: string;
+                        injury?: string;
+                        /** @description who helped, and how */
+                        aid?: string;
+                        witness?: string;
+                        /** @description who wrote it down, by name */
+                        by: string;
+                        at: string;
+                        /** @description what was hurt is not open to the asker: say so if asked, and do not guess */
+                        closed?: boolean;
+                        /** @description who treated it first, with the address */
+                        doctor?: string;
+                        /** @description stopped working because of it: once, later or no */
+                        stopped?: string;
+                        /** @description home: working from home; violence: somebody attacked them; family: related to the owner; none */
+                        traits?: string[];
+                        /** @description when they were sick after it */
+                        away?: {
+                            absence: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last?: string;
+                            /** @description yes or no: it comes from the accident. Missing: ask, and enter it with linkAccident */
+                            answer?: string;
+                        }[];
+                        /** @description calendar days they could not work because of it, the day itself not counted */
+                        days?: number;
+                        /** @description the last day to report it to the accident insurer; missing: nothing to report */
+                        due?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        reported?: string;
+                        /** @description what helps so that it does not happen again */
+                        lesson?: string;
+                        /** @description none, kept, or taught: it stands in the safety briefing */
+                        learned?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    listAccidents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description whose; left out: the asker's own */
+                    person?: string;
+                    /** @description everyone's of the last five years, for who looks after people */
+                    all?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        accidents: {
+                            id: string;
+                            person: string;
+                            name: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            /** @description when, in minutes from midnight; missing: nobody said */
+                            minute?: null | number;
+                            /** @description on the way to work or home */
+                            way?: boolean;
+                            place?: string;
+                            what?: string;
+                            injury?: string;
+                            /** @description who helped, and how */
+                            aid?: string;
+                            witness?: string;
+                            /** @description who wrote it down, by name */
+                            by: string;
+                            at: string;
+                            /** @description what was hurt is not open to the asker: say so if asked, and do not guess */
+                            closed?: boolean;
+                            /** @description who treated it first, with the address */
+                            doctor?: string;
+                            /** @description stopped working because of it: once, later or no */
+                            stopped?: string;
+                            /** @description home: working from home; violence: somebody attacked them; family: related to the owner; none */
+                            traits?: string[];
+                            /** @description when they were sick after it */
+                            away?: {
+                                absence: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                first: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                last?: string;
+                                /** @description yes or no: it comes from the accident. Missing: ask, and enter it with linkAccident */
+                                answer?: string;
+                            }[];
+                            /** @description calendar days they could not work because of it, the day itself not counted */
+                            days?: number;
+                            /** @description the last day to report it to the accident insurer; missing: nothing to report */
+                            due?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            reported?: string;
+                            /** @description what helps so that it does not happen again */
+                            lesson?: string;
+                            /** @description none, kept, or taught: it stands in the safety briefing */
+                            learned?: string;
                         }[];
                     };
                 };
@@ -14177,6 +14791,8 @@ export interface operations {
                                 name?: string;
                                 days: number;
                             }[];
+                            accidentInsurer: string;
+                            accidentNumber: string;
                         };
                         free: {
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -14256,6 +14872,8 @@ export interface operations {
                                 name?: string;
                                 days: number;
                             }[];
+                            accidentInsurer: string;
+                            accidentNumber: string;
                         };
                         free: {
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -14378,6 +14996,147 @@ export interface operations {
                     "application/json": {
                         name: string;
                         url: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    noteAccident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description to add to one that is there or put it right: its id, and only what is new */
+                    id?: string;
+                    /** @description who got hurt; left out: the person asking */
+                    person?: string;
+                    /** @description what happened, in their own words */
+                    what?: null | string;
+                    /** @description left out: today */
+                    day?: string;
+                    /** @description when, in minutes from midnight, only if they said it */
+                    minute?: null | number;
+                    /** @description true: on the way to work or home */
+                    way?: null | boolean;
+                    /** @description where, only if they said it */
+                    place?: null | string;
+                    /** @description what was hurt and how, such as left forearm, burnt; only if they said it */
+                    injury?: null | string;
+                    /** @description who helped and how, or that nobody had to; only if they said it */
+                    aid?: null | string;
+                    /** @description who saw it, or that nobody did; only if they said it */
+                    witness?: null | string;
+                    /** @description the doctor or hospital that treated it first, with the address */
+                    doctor?: null | string;
+                    /** @description whether they stopped working because of it: once, later (the same day) or no */
+                    stopped?: null | string;
+                    /** @description home, violence, family, or only none */
+                    traits?: string[];
+                    /** @description true: there is one of the same day already, and this is another */
+                    second?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        name: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        day: string;
+                        /** @description when, in minutes from midnight; missing: nobody said */
+                        minute?: null | number;
+                        /** @description on the way to work or home */
+                        way?: boolean;
+                        place?: string;
+                        what?: string;
+                        injury?: string;
+                        /** @description who helped, and how */
+                        aid?: string;
+                        witness?: string;
+                        /** @description who wrote it down, by name */
+                        by: string;
+                        at: string;
+                        /** @description what was hurt is not open to the asker: say so if asked, and do not guess */
+                        closed?: boolean;
+                        /** @description who treated it first, with the address */
+                        doctor?: string;
+                        /** @description stopped working because of it: once, later or no */
+                        stopped?: string;
+                        /** @description home: working from home; violence: somebody attacked them; family: related to the owner; none */
+                        traits?: string[];
+                        /** @description when they were sick after it */
+                        away?: {
+                            absence: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last?: string;
+                            /** @description yes or no: it comes from the accident. Missing: ask, and enter it with linkAccident */
+                            answer?: string;
+                        }[];
+                        /** @description calendar days they could not work because of it, the day itself not counted */
+                        days?: number;
+                        /** @description the last day to report it to the accident insurer; missing: nothing to report */
+                        due?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        reported?: string;
+                        /** @description what helps so that it does not happen again */
+                        lesson?: string;
+                        /** @description none, kept, or taught: it stands in the safety briefing */
+                        learned?: string;
+                        /** @description what nobody said yet, the most important first. Ask one at a time, and leave it where they do not know */
+                        asks: {
+                            /** @description the input of noteAccident that takes the answer; insurer: accidentInsurer and accidentNumber of keepRules; hours: work of tellDay; file: page says where it is entered */
+                            field: string;
+                            asks: string;
+                            why: string;
+                            options?: {
+                                key: string;
+                                label: string;
+                            }[];
+                            /** @description more than one of the options may be true */
+                            many?: boolean;
+                            /** @description for the insurer: which one it is, only its number is missing */
+                            known?: string;
+                            page?: string;
+                        }[];
+                        /** @description the report to the accident insurer, as it stands. A person sends it, the app never does */
+                        lines?: {
+                            label: string;
+                            value: string;
+                            open?: boolean;
+                        }[];
+                        /** @description what else the one who reports it has to know */
+                        also?: string[];
+                        /** @description which doctor to see; say it while they have not seen one */
+                        says?: string;
+                        /** @description a sickness after it that nobody asked about yet */
+                        link?: {
+                            /** @description the accident, for linkAccident */
+                            id: string;
+                            asks: string;
+                        };
                     };
                 };
             };
@@ -15233,6 +15992,70 @@ export interface operations {
             };
         };
     };
+    readAccident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    words: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description to add to one that is there or put it right: its id, and only what is new */
+                        id?: string;
+                        /** @description who got hurt; left out: the person asking */
+                        person?: string;
+                        /** @description what happened, in their own words */
+                        what?: null | string;
+                        /** @description left out: today */
+                        day?: string;
+                        /** @description when, in minutes from midnight, only if they said it */
+                        minute?: null | number;
+                        /** @description true: on the way to work or home */
+                        way?: null | boolean;
+                        /** @description where, only if they said it */
+                        place?: null | string;
+                        /** @description what was hurt and how, such as left forearm, burnt; only if they said it */
+                        injury?: null | string;
+                        /** @description who helped and how, or that nobody had to; only if they said it */
+                        aid?: null | string;
+                        /** @description who saw it, or that nobody did; only if they said it */
+                        witness?: null | string;
+                        /** @description the doctor or hospital that treated it first, with the address */
+                        doctor?: null | string;
+                        /** @description whether they stopped working because of it: once, later (the same day) or no */
+                        stopped?: null | string;
+                        /** @description home, violence, family, or only none */
+                        traits?: string[];
+                        /** @description true: there is one of the same day already, and this is another */
+                        second?: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     readAnswer: {
         parameters: {
             query?: never;
@@ -15644,6 +16467,11 @@ export interface operations {
                         };
                         backDays?: number;
                         needsWord?: boolean;
+                        accident?: {
+                            /** @description the accident, for linkAccident */
+                            id: string;
+                            asks: string;
+                        };
                     };
                 };
             };
@@ -15897,6 +16725,8 @@ export interface operations {
                     half?: boolean;
                     /** @description to this day a doctor signed them off. Never ask what they have */
                     doctorTo?: string;
+                    /** @description the id of the accident at work it comes from, only if they said so */
+                    accident?: string;
                 };
             };
         };
@@ -15949,6 +16779,11 @@ export interface operations {
                         };
                         backDays?: number;
                         needsWord?: boolean;
+                        accident?: {
+                            /** @description the accident, for linkAccident */
+                            id: string;
+                            asks: string;
+                        };
                     };
                 };
             };
@@ -16700,6 +17535,7 @@ export interface operations {
                                 to: string;
                                 half?: boolean;
                                 ask?: boolean;
+                                work?: boolean;
                             }[];
                         }[];
                         news: {

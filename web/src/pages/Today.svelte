@@ -11,6 +11,7 @@
   import { api, type Today } from "../api.ts";
   import Beads from "../parts/Beads.svelte";
   import DayBar, { axis } from "../parts/DayBar.svelte";
+  import AccidentSheet from "../parts/accident/AccidentSheet.svelte";
   import DaySheet from "../parts/DaySheet.svelte";
   import HomeToday from "../parts/HomeToday.svelte";
   import LeaveSheet from "../parts/LeaveSheet.svelte";
@@ -21,7 +22,7 @@
 
   let { me, today, made, waits }: { me: Me; today: Data<Today>; /** What the agent laid down for a yes. */ made: Data<P[]>; waits: Today["waits"] } = $props();
   const v = $derived(today.value);
-  let sheet = $state<"sick" | "leave" | "day">();
+  let sheet = $state<"sick" | "leave" | "day" | "hurt">();
   const doing = new Doing();
 
   let tick = $state(new Date());
@@ -129,6 +130,7 @@
             <div class="acts gap">
               <button class="b l" onclick={() => (sheet = "leave")}>{t("Frei nehmen", "Take time off")}</button>
               {#if !v.sick}<button class="b l" onclick={() => (sheet = "sick")}>{t("Ich bin krank", "I am ill")}</button>{/if}
+              <button class="b q l" onclick={() => (sheet = "hurt")}>{me.more.hr || me.more.lead ? t("Jemand hat sich verletzt", "Somebody got hurt") : t("Ich habe mich verletzt", "I got hurt")}</button>
             </div>
           </section>
         {:else if v.new}
@@ -152,6 +154,7 @@
 </div>
 
 {#if sheet === "sick"}<SickSheet onclose={() => (sheet = undefined)} ondone={today.again} />
+{:else if sheet === "hurt"}<AccidentSheet {me} onclose={() => (sheet = undefined)} ondone={today.again} />
 {:else if sheet === "leave"}<LeaveSheet me={me.more.id} onclose={() => (sheet = undefined)} ondone={today.again} />
 {:else if sheet === "day" && d}<DaySheet day={d} onclose={() => (sheet = undefined)} ondone={today.again} />{/if}
 

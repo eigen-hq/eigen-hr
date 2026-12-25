@@ -22,6 +22,8 @@ const from = {
   applicant: () => import("./pages/Applicant.svelte"),
   raise: () => import("./pages/Raise.svelte"),
   payroll: () => import("./pages/Payroll.svelte"),
+  accident: () => import("./pages/Accident.svelte"),
+  accidents: () => import("./pages/Accidents.svelte"),
   settings: () => import("./pages/Settings.svelte"),
 };
 export type Name = keyof typeof from;

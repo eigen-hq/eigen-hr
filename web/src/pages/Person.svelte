@@ -9,6 +9,8 @@
   import Menu, { type Item } from "@cell/app/Menu.svelte";
   import { openAccount, type Handover } from "../account.ts";
   import { api, type Paper, type Step } from "../api.ts";
+  import AccidentCard from "../parts/accident/AccidentCard.svelte";
+  import AccidentSheet from "../parts/accident/AccidentSheet.svelte";
   import AccountSheet from "../parts/AccountSheet.svelte";
   import Beads from "../parts/Beads.svelte";
   import EditSheet from "../parts/EditSheet.svelte";
@@ -36,7 +38,7 @@
   const now = $derived(f?.terms.findLast((x) => daysTo(x.since) <= 0) ?? f?.terms[0]);
   const later = $derived(f?.terms.filter((x) => x !== now && daysTo(x.since) > 0) ?? []);
   const past = $derived(f?.terms.filter((x) => x !== now && daysTo(x.since) <= 0).reverse() ?? []);
-  type What = "edit" | "left" | "facts" | "terms" | "end" | "leave" | "sick" | "paper" | "severe" | "take";
+  type What = "edit" | "left" | "facts" | "terms" | "end" | "leave" | "sick" | "paper" | "severe" | "take" | "hurt";
   let given = $state.raw<Handover>(), big = $state<Sheets>();
   // svelte-ignore state_referenced_locally
   let sheet = $state<What | undefined>(view === "pay" ? "facts" : view === "terms" && hr ? "terms" : undefined);
@@ -76,7 +78,7 @@
     ...(hr || mine ? [{ label: t("Angaben ändern", "Change details"), press: () => (sheet = "edit") }] : []),
     ...(hr || mine ? [{ label: t("Familie und Stunden", "Family and hours"), press: () => (big = "pick"), hint: t("Kind, Elternzeit, Pflege, andere Stunden", "Child, parental leave, care, other hours") }] : []),
     ...(hr || mine ? [{ label: mine ? t("Meine Daten mitnehmen", "Take my data along") : t("Alle Daten mitgeben", "Hand over all data"), press: () => (sheet = "take") }] : []),
-    ...(!mine ? [{ label: t("Freie Tage eintragen", "Enter time off"), press: () => (sheet = "leave") }, { label: t("Krank melden", "Report ill"), press: () => (sheet = "sick") }, { label: t("Arbeitszeit ansehen", "See working time"), press: () => go("/time?person=" + id) }] : []),
+    ...(!mine ? [{ label: t("Freie Tage eintragen", "Enter time off"), press: () => (sheet = "leave") }, { label: t("Krank melden", "Report ill"), press: () => (sheet = "sick") }, { label: t("Unfall aufschreiben", "Write down an accident"), press: () => (sheet = "hurt") }, { label: t("Arbeitszeit ansehen", "See working time"), press: () => go("/time?person=" + id) }] : []),
     ...(hr && !mine ? [{ label: t("Schwerbehinderung eintragen", "Enter a severe disability"), press: () => (sheet = "severe"), hint: t("Nur wenn es dir gesagt wurde", "Only when you were told") }] : []),
     ...(hr && !p?.end && account?.done && daysTo(p?.start ?? "") > -60 ? [{ label: t("Noch einmal einladen", "Invite again"), press: () => doing.do(async () => (given = await openAccount(id, p!.name))), hint: t("Wenn die Einladung nicht ankam", "If the invitation did not arrive") }] : []),
     ...(hr && !p?.end ? (["-", { label: t("Verlässt uns", "Is leaving"), press: () => (sheet = "end"), hint: t("Letzten Tag ausrechnen und alles planen", "Work out the last day and plan everything") }] as Item[]) : []),
@@ -172,6 +174,7 @@
           {#if (hr || mine) && p.start}<Wanted {me} {id} name={p.name} leaves={!!p.end} />{/if}
         </section>
         {#if hr || mine}<ProofCard {me} {id} name={p.name} />{/if}
+        <AccidentCard {id} />
       </div>
       <div>
         <section class="card">
@@ -221,6 +224,7 @@
   {:else if sheet === "end"}<EndSheet {id} name={p.name} onclose={close} ondone={file.again} />
   {:else if sheet === "left"}<LeftSheet only={{ id, name: p.name, days: f.leave.days }} onclose={() => (close(), file.again())} />
   {:else if sheet === "leave"}<LeaveSheet person={id} me={id} name={p.name} onclose={close} ondone={file.again} />
+  {:else if sheet === "hurt"}<AccidentSheet person={id} name={p.name} onclose={close} />
   {:else if sheet === "sick"}<SickSheet person={id} name={p.name} onclose={close} ondone={file.again} />
   {:else if sheet === "take"}<TakeSheet {id} {mine} left={f.stage === "left"} onclose={close} />
   {:else if sheet === "paper"}<PaperSheet person={id} name={p.name} onclose={close} />

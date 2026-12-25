@@ -73,6 +73,8 @@ func (s *script) RoundTrip(r *http.Request) (*http.Response, error) {
 		call(ai.Answer, scriptProof(last.text()))
 	case len(in.Tools) == 1 && in.Tools[0].Function.Name == ai.Answer && strings.Contains(last.text(), "<wish>"):
 		call(ai.Answer, scriptFit(last.text()))
+	case len(in.Tools) == 1 && in.Tools[0].Function.Name == ai.Answer && strings.HasPrefix(last.text(), "<accident>"):
+		call(ai.Answer, scriptAccident(last.text()))
 	case len(in.Tools) == 1 && in.Tools[0].Function.Name == ai.Answer:
 		call(ai.Answer, quotes(last.text()))
 	case last.Role == "tool":
@@ -124,6 +126,9 @@ func (s *script) hear(q string) (string, map[string]any) {
 	}
 	if op, args := hearCalendar(today, has); op != "" {
 		return op, args
+	}
+	if has("verbrannt", "geschnitten", "gestürzt", "ausgerutscht", "verletzt", "burnt", "cut my", "i fell", "hurt my") && !has("krank", "sick", "?") {
+		return "noteAccident", hearAccident(q, today)
 	}
 	switch {
 	case has("bin ", "melde", " am ", "i'm ") && has("krank", "sick") && !has("wer ", "who "):
@@ -215,6 +220,17 @@ func (s *script) tell(op, raw string, de bool) string {
 		t := pick("Gute Besserung. Du bist krankgemeldet, deine Leitung weiß Bescheid, alle anderen sehen nur, dass du nicht da bist.", "Get well soon. You are down as sick, who leads you knows, everyone else only sees that you are away.")
 		if d := when("doctorBy"); d != "" {
 			t += pick(" Dauert es länger, brauchst du ab dem "+d+" eine Krankschreibung.", " If it takes longer, you need a doctor's note from "+d+" on.")
+		}
+		if a, ok := x["accident"].(map[string]any); ok {
+			t += fmt.Sprint(" ", a["asks"])
+		}
+		return t
+	case "noteAccident":
+		t := pick("Gute Besserung. ", "Get well soon. ") + fmt.Sprintf(pick("[Ist aufgeschrieben](#accident/%s).", "[It is written down](#accident/%s)."), x["id"])
+		if l, _ := x["asks"].([]any); len(l) > 0 {
+			if a, ok := l[0].(map[string]any); ok {
+				t += fmt.Sprint(" ", a["asks"])
+			}
 		}
 		return t
 	case "recovered":

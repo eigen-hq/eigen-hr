@@ -90,6 +90,7 @@
         {#if v && !fresh}<p class="lead">{hr ? t("Ich frage alle rechtzeitig selbst. Was hängt, steht oben.", "I ask everyone in time by myself. What is stuck stands at the top.") : t("So steht es um dein Team. Papiere sehen nur die Menschen selbst und wer sich um Personal kümmert.", "This is how your team stands. The papers are seen only by the people themselves and who looks after people.")}</p>{/if}
       </div>
       {#if v && !fresh}<div class="acts">
+        {#if hr}<a class="b q l" href="/accidents">{t("Unfälle", "Accidents")}</a>{/if}
         {#if hr && v.topics.length}<button class="b l" onclick={() => go("/proofs?list=1")}><Icon name="list" size={14} />{t("Liste zum Vorzeigen", "List to show")}</button>{/if}
         <button class="b l" onclick={() => go("/proofs?new=1", true)}><Icon name="plus" size={14} />{t("Etwas zum Lesen geben", "Give something to read")}</button>
       </div>{/if}

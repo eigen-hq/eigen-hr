@@ -6,7 +6,9 @@
   import Sheet from "@cell/app/Sheet.svelte";
   import { api } from "../api.ts";
   import { add, days, iso, longDay } from "../words.ts";
-  let { person, name = "", child = false, onclose, ondone }: { person?: string; name?: string; /** Their child is, not they. */ child?: boolean; onclose: () => void; ondone?: () => void } = $props();
+  import AccidentSheet from "./accident/AccidentSheet.svelte";
+  import LinkSheet from "./accident/LinkSheet.svelte";
+  let { person, name = "", child = false, accident, onclose, ondone }: { person?: string; name?: string; /** Their child is, not they. */ child?: boolean; /** It comes from this accident. */ accident?: string; onclose: () => void; ondone?: () => void } = $props();
   const today = iso(new Date());
   let since = $state(today), until = $state(""), note = $state(""), half = $state(false);
   // svelte-ignore state_referenced_locally
@@ -23,13 +25,18 @@
     }, true);
   const save = () =>
     doing.do(async () => {
-      await api.saySick({ person, first: since, last: until || undefined, half: half && since === today, doctorTo: note || undefined });
+      const a = await api.saySick({ person, first: since, last: until || undefined, half: half && since === today, doctorTo: note || undefined, accident });
       tell(person ? t("Eingetragen.", "Entered.") : t("Gute Besserung. Ich habe Bescheid gesagt.", "Get well soon. I have told them."), { undo: true });
       ondone?.();
-      onclose();
+      if (a.accident) link = a.accident;
+      else onclose();
     }, true);
+  let link = $state.raw<{ id: string; asks: string }>(), hurt = $state(false);
 </script>
 
+{#if link}<LinkSheet {...link} {onclose} {ondone} />
+{:else if hurt}<AccidentSheet {person} {name} {onclose} {ondone} />
+{:else}
 <Sheet title={kid ? (person ? t(`Das Kind von ${firstName(name)} ist krank`, `${firstName(name)}'s child is sick`) : t("Dein Kind ist krank", "Your child is sick")) : person ? t(`${firstName(name)} ist krank`, `${firstName(name)} is ill`) : t("Du bist krank", "You are ill")} {onclose}>
   <div class="stack">
     {#if !person || child}
@@ -70,6 +77,7 @@
         <label class="field"><span>{t("Krankgeschrieben bis", "Signed off until")}</span><input type="date" bind:value={note} min={since} /></label>
       </div>
     </details>
+    {#if !accident}<button type="button" class="b q own" onclick={() => (hurt = true)}>{t("War es ein Unfall bei der Arbeit?", "Was it an accident at work?")}</button>{/if}
     {/if}
   </div>
   {#snippet foot()}
@@ -77,9 +85,14 @@
     <button class="b q l" onclick={onclose}>{t("Doch nicht", "Not after all")}</button>
   {/snippet}
 </Sheet>
+{/if}
 
 <style>
   .pair {
     margin-top: 12px;
+  }
+  .own {
+    justify-self: start;
+    margin-left: -4px;
   }
 </style>

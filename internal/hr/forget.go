@@ -248,6 +248,13 @@ func (d *Do) Due() (Gone, error) {
 	if _, err := d.gone(&g, "wishes", `state <> 'asked' AND max(since, until) < ?`, civil.YearStart(today.Year()-3)); err != nil {
 		return g, err
 	}
+	// The record of a first aid stays five years, also when its person has left
+	// (section 24 (6) DGUV Vorschrift 1).
+	for _, t := range []struct{ table, where string }{{"accident_away", "accident IN (SELECT id FROM accidents WHERE day < ?)"}, {"accidents", "day < ?"}} {
+		if _, err := d.gone(&g, t.table, t.where, today.AddMonths(-60)); err != nil {
+			return g, err
+		}
+	}
 	_, err = d.gone(&g, "notes", `at < ? AND kind NOT IN ('return', 'leave-word')`, today.AddMonths(-14))
 	return g, err
 }

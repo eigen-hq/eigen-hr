@@ -227,6 +227,9 @@ type Settings struct {
 
 	Assumption bool       `json:"assumption"` // August 15 is off in this town, as in most of Bavaria
 	Special    []Occasion `json:"special"`    // paid days off for a wedding, a death and the like
+
+	AccidentInsurer string `json:"accidentInsurer"` // BGN and the like, or a name in full
+	AccidentNumber  string `json:"accidentNumber"`  // the company's number there
 }
 
 // State is the company's state with the holidays its town has of its own.

@@ -195,6 +195,7 @@ func (h *HR) Setup(k *app.Kit) error {
 	h.confirmations()
 	h.archives()
 	h.proofs()
+	h.accidents()
 	h.work()
 	return nil
 }
@@ -380,6 +381,9 @@ func (h *HR) people() {
 
 		Assumption *bool         `json:"assumption,omitempty" jsonschema:"only in Bavaria: August 15 is a public holiday in the company's town, as in most of them"`
 		Special    []hr.Occasion `json:"special,omitempty" jsonschema:"the occasions the company gives paid days off for, and how many each; replaces the list. The ids wedding, birth, death and move are there to begin with; one without an id is new and needs a name"`
+
+		AccidentInsurer *string `json:"accidentInsurer,omitempty" jsonschema:"where the company is insured against accidents at work: BGN, BGHW, BGW, BG BAU, BGHM, BG Verkehr, VBG, BG ETEM, BG RCI, or another one by its name"`
+		AccidentNumber  *string `json:"accidentNumber,omitempty" jsonschema:"the company's number there (Unternehmensnummer), from the notice about its contributions"`
 	}
 	add(h, op.Op{Name: "keepRules", Kind: op.Write, Title: t("Regeln geändert", "Changed the rules"),
 		About: "Changes the company's rules; only what is given changes. For who looks after people and for admins. Who looks after people is named with nameHR, where the payroll goes with namePayroll."},
@@ -417,6 +421,8 @@ func (h *HR) people() {
 				s.Special = in.Special
 			}
 			set(&s.Swaps, in.Swaps)
+			set(&s.AccidentInsurer, in.AccidentInsurer)
+			set(&s.AccidentNumber, in.AccidentNumber)
 			if in.HR != nil {
 				s.HR = in.HR
 			}

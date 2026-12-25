@@ -11,6 +11,7 @@
   import Special from "../parts/Special.svelte";
   import Clocks from "../parts/Clocks.svelte";
   import SwapRule from "../parts/SwapRule.svelte";
+  import InsurerCard from "../parts/accident/InsurerCard.svelte";
   import TradeCard from "../parts/TradeCard.svelte";
   import { dayName, longDay, regions } from "../words.ts";
   import House from "../parts/House.svelte";
@@ -74,7 +75,7 @@
           </section>
         </div>
         <div>
-          {#if me.more.hr}<TradeCard />{/if}
+          {#if me.more.hr}<TradeCard /><InsurerCard insurer={s.accidentInsurer} number={s.accidentNumber} ondone={rules.again} />{/if}
           <House {me} />
         </div>
       </div>
