@@ -14,7 +14,7 @@
   const before = a.meet && !a.meet.over ? a.meet : undefined;
   let kind = $state(before?.kind ?? "here"), minutes = $state<number | undefined>(before?.minutes), who = $state(before?.who ?? "");
   // svelte-ignore state_referenced_locally
-  let agreed = $state(!a.mail), mailed = $state(!!a.mail), place = $state<string>(), words = $state<string>(), subject = $state<string>();
+  let agreed = $state(false), mailed = $state(!!a.mail), place = $state<string>(), words = $state<string>(), subject = $state<string>();
   let off = $state.raw<string[]>([]), on = $state.raw<string[]>([]), own = $state(""), adding = $state(false);
   const look = data(() => api.findInterviewTimes({ id: a.id, kind, minutes, with: who || undefined }), ["meets", "absences", "shifts"]);
   const l = $derived(look.value);
@@ -40,9 +40,10 @@
   const doing = new Doing();
   const send = () =>
     doing.do(async () => {
-      const told = agreed && !mailed;
+      const told = !mailed;
       await api.offerInterview({ id: a.id, kind, minutes: l!.minutes, with: l!.with, place: (place ?? l!.place) || undefined, times: chosen, agreed: agreed || undefined, told: told || undefined, subject: agreed ? undefined : subject, words: agreed ? undefined : words });
-      if (told) tell(t("Eingetragen. Der Kalendereintrag kommt per Mail zu dir.", "Entered. The calendar entry comes to you by mail."));
+      if (told && !agreed) tell(t("Die Zeiten sind offen. Jetzt fehlt nur noch der Link.", "The times are open. Now only the link is missing."));
+      else if (told) tell(t("Eingetragen. Der Kalendereintrag kommt per Mail zu dir.", "Entered. The calendar entry comes to you by mail."));
       else done("offerInterview", agreed ? t("Steht. Die Bestätigung ist unterwegs.", "Set. The confirmation is on its way.") : t("Unterwegs. Sobald eine Zeit gewählt ist, hörst du von mir.", "On its way. As soon as a time is picked you hear from me."));
       ondone();
       onclose();
@@ -53,7 +54,7 @@
 
 <Sheet wide title={agreed ? t(`Termin mit ${first(a.name)}`, `A date with ${first(a.name)}`) : before ? t(`Neue Zeiten für ${first(a.name)}`, `New times for ${first(a.name)}`) : t(`${first(a.name)} kennenlernen`, `Meet ${first(a.name)}`)} {onclose}>
   <div class="stack">
-    <div class="chips" role="radiogroup" aria-label={t("Was für ein Gespräch?", "What kind of interview?")}>{#each kinds() as [k, w] (k)}<button class="chip" role="radio" aria-checked={kind === k} onclick={() => change(k)}>{w}</button>{/each}</div>
+    <div class="chips" role="group" aria-label={t("Was für ein Gespräch?", "What kind of interview?")}>{#each kinds() as [k, w] (k)}<button class="chip" class:sel={kind === k} aria-pressed={kind === k} onclick={() => change(k)}>{w}</button>{/each}</div>
     {#if l?.note}<p class="says">{l.note}</p>{/if}
     {#if before?.state === "set"}<p class="says">{t(`Der Termin, der jetzt gilt, fällt damit aus. ${first(a.name)} erfährt es in der Mail.`, `The date that holds now is off with this. ${first(a.name)} hears it in the mail.`)}</p>{/if}
     {#if wants}<p class="says">{t(`${first(a.name)} wünscht sich: ${wants}`, `${first(a.name)} would like: ${wants}`)}</p>{/if}
@@ -61,7 +62,7 @@
     {:else if !l}<div class="wait tall"></div>
     {:else}
       <div class="field">
-        <span id="meet-times">{agreed ? t("Welche Zeit habt ihr ausgemacht?", "Which time did you agree on?") : shown.length ? t(`Diese Zeiten schlage ich vor, ${l.with === me.more.id ? "du bist" : `${first(l.name)} ist`} dann da`, `I suggest these times, ${l.with === me.more.id ? "you are" : `${first(l.name)} is`} there then`) : t("In den nächsten Wochen fand ich keine freie Zeit. Nimm eine eigene.", "I found no free time in the next weeks. Take one of your own.")}</span>
+        <span id="meet-times">{agreed ? t("Welche Zeit habt ihr ausgemacht?", "Which time did you agree on?") : shown.length && l.late ? t("Diese Zeiten schlage ich vor", "I suggest these times") : shown.length ? t(`Diese Zeiten schlage ich vor, ${l.with === me.more.id ? "du bist" : `${first(l.name)} ist`} dann da`, `I suggest these times, ${l.with === me.more.id ? "you are" : `${first(l.name)} is`} there then`) : t("In den nächsten Wochen fand ich keine freie Zeit. Nimm eine eigene.", "I found no free time in the next weeks. Take one of your own.")}</span>
         <div class="times" role="group" aria-labelledby="meet-times" aria-busy={doing.now}>{#each shown as x (x)}<Leaf at={x} minutes={l.minutes} {zone} on={chosen.includes(x)} press={() => turn(x)} />{/each}</div>
         {#if l.late}<p class="mute small">{t("Das liegt außerhalb der Arbeitszeit, weil es so gewünscht ist.", "This is outside working hours, because it was asked for.")}</p>{/if}
       </div>
@@ -89,13 +90,14 @@
           </div>
         </details>
       {/if}
-      {#if a.mail}<label class="check"><input type="checkbox" bind:checked={agreed} onchange={() => (on = [])} /><span>{t("Wir haben den Termin schon ausgemacht", "We have agreed on the date already")}</span></label>{:else}<p class="says">{t(`Von ${first(a.name)} habt ihr keine Mailadresse. Macht es am Telefon aus und tragt es hier ein.`, `You have no mail address for ${first(a.name)}. Agree on it by phone and enter it here.`)}</p>{/if}
+      {#if !a.mail && !agreed}<p class="says">{t(`Von ${first(a.name)} habt ihr keine Mailadresse. Ich mache einen persönlichen Link daraus, den ihr weitergebt, zum Beispiel als Nachricht aufs Handy.`, `You have no mail address for ${first(a.name)}. I make a private link of it for you to pass on, as a message to their phone for example.`)}</p>{/if}
+      <label class="check"><input type="checkbox" bind:checked={agreed} onchange={() => ((on = []), (mailed = !!a.mail))} /><span>{t("Wir haben den Termin schon ausgemacht", "We have agreed on the date already")}</span></label>
       {#if agreed && a.mail}<label class="check"><input type="checkbox" bind:checked={mailed} /><span>{t("Bestätigung mit Kalendereintrag schicken", "Send a confirmation with a calendar entry")}</span></label>{/if}
-      {#if !agreed}<p class="mute small">{t("Ist eine Zeit gewählt, verschicke ich Bestätigung und Kalendereintrag und erinnere euch beide.", "Once a time is picked, I send the confirmation and the calendar entry and remind you both.")}</p>{/if}
+      {#if !agreed && a.mail}<p class="mute small">{t("Ist eine Zeit gewählt, verschicke ich Bestätigung und Kalendereintrag und erinnere euch beide.", "Once a time is picked, I send the confirmation and the calendar entry and remind you both.")}</p>{/if}
     {/if}
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </div>
-  {#snippet foot()}<button class="b p l" disabled={doing.now || !chosen.length || !l} onclick={send}>{agreed ? t("Termin eintragen", "Enter the date") : chosen.length === 1 ? t("Diese Zeit schicken", "Send this time") : t(`${chosen.length || ""} Zeiten schicken`.trim(), `Send ${chosen.length || ""} times`.replace("  ", " "))}</button><button class="b q l" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>{/snippet}
+  {#snippet foot()}<button class="b p l" disabled={doing.now || !chosen.length || !l} onclick={send}>{agreed ? t("Termin eintragen", "Enter the date") : !a.mail ? t("Link dazu machen", "Make the link") : chosen.length === 1 ? t("Diese Zeit schicken", "Send this time") : t(`${chosen.length || ""} Zeiten schicken`.trim(), `Send ${chosen.length || ""} times`.replace("  ", " "))}</button><button class="b q l" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>{/snippet}
 </Sheet>
 
 <style>
@@ -104,13 +106,13 @@
     flex-wrap: wrap;
     gap: 6px;
   }
-  .chip[aria-checked="true"] {
+  .chip.sel {
     background: var(--ink);
     color: var(--bg-page);
   }
   .times {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
     gap: 8px;
   }
   .own {

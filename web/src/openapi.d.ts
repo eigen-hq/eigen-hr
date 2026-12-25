@@ -1204,6 +1204,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/getInterviewLink": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Got the link to pick a time
+         * @description The private page an applicant picks a time on, to hand it to them another way than by mail. Not for an AI: Der Link öffnet die Seite eines Bewerbers ohne Anmeldung. The link opens an applicant's page without a sign-in.
+         */
+        post: operations["getInterviewLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/getJobMail": {
         parameters: {
             query?: never;
@@ -7600,7 +7620,7 @@ export interface operations {
                         more: string[];
                         /** @description the company's time zone, to show these times in */
                         zone: string;
-                        /** @description these lie after the working hours of who meets them, because the applicant asked for an evening */
+                        /** @description these lie outside the working hours of who meets them, because the applicant asked for such a time */
                         late?: boolean;
                         /** @description what the law thinks of a trial day; tell the person */
                         note?: null | string;
@@ -8320,6 +8340,43 @@ export interface operations {
                         };
                         /** @description a day, such as 2026-12-24; empty: none */
                         payMonth?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    getInterviewLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        url: string;
                     };
                 };
             };
@@ -14594,7 +14651,7 @@ export interface operations {
                     subject?: string;
                     /** @description how the mail begins, in the language they applied in; the times, their private link and the goodbye follow by themselves. Left out: the words findInterviewTimes has ready */
                     words?: string;
-                    /** @description only with agreed: no mail goes out */
+                    /** @description no mail goes out: they know the agreed time already, or a person hands them the link to pick one, over a messenger for example */
                     told?: boolean;
                 };
             };

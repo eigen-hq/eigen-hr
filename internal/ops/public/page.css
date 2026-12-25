@@ -344,7 +344,10 @@ button {
   letter-spacing: -0.03em;
 }
 .date {
-  margin: 56px 0 -48px;
+  margin-top: 56px;
+}
+.date + h1 {
+  margin-top: 24px;
 }
 .date .leaf {
   width: 112px;
@@ -415,6 +418,9 @@ summary {
 details[open] {
   padding-bottom: 28px;
 }
+details .two {
+  align-items: start;
+}
 details .small {
   margin: 0;
 }
@@ -480,7 +486,13 @@ legend {
     padding: 20px;
   }
   details.card {
-    padding: 0 20px;
+    padding-inline: 20px;
+  }
+  .facts.short {
+    grid-template-columns: 1fr 1fr;
+  }
+  .short div:first-child {
+    grid-column: 1 / -1;
   }
 }
 @media (prefers-reduced-motion: reduce) {

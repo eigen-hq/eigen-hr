@@ -485,7 +485,7 @@ func (d *Do) waitApplicants() ([]Wait, error) {
 			meet, dated := d.waitMeet(j, a)
 			out = append(out, meet...)
 			if a.Wrote != "" {
-				said, _, err := one(d, text, `SELECT words FROM remarks WHERE applicant = ? AND by = 'applicant' ORDER BY rid DESC LIMIT 1`, a.ID)
+				said, _, err := one(d, text, `SELECT words FROM remarks WHERE applicant = ? AND by = 'applicant' AND mail = 1 ORDER BY rid DESC LIMIT 1`, a.ID)
 				if err != nil {
 					return nil, err
 				}

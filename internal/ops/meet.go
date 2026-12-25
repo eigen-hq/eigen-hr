@@ -29,7 +29,7 @@ type offerIn struct {
 	hr.Offer
 	Subject string `json:"subject,omitempty" jsonschema:"left out: the one findInterviewTimes has ready"`
 	Words   string `json:"words,omitempty" jsonschema:"how the mail begins, in the language they applied in; the times, their private link and the goodbye follow by themselves. Left out: the words findInterviewTimes has ready"`
-	Told    bool   `json:"told,omitempty" jsonschema:"only with agreed: no mail goes out"`
+	Told    bool   `json:"told,omitempty" jsonschema:"no mail goes out: they know the agreed time already, or a person hands them the link to pick one, over a messenger for example"`
 }
 
 type cancelIn struct {
@@ -65,7 +65,7 @@ func (h *HR) interviews() {
 	add(h, op.Op{Name: "offerInterview", Kind: op.Reach, Title: t("Zeiten fürs Gespräch geschickt", "Sent times for an interview"), Lasting: lasting,
 		About: "Mails an applicant a few times for an interview or a trial day. They pick one over a private link; then it is in both calendars, both are reminded, and they can move or call it off by themselves. Left to itself it sends the times findInterviewTimes recommends. Called again it takes back what was offered or set before and sends new times. With agreed the one time holds at once."},
 		func(d *hr.Do, in offerIn) (hr.Applicant, error) {
-			if in.Told = in.Told && in.Agreed; !in.Told {
+			if !in.Told {
 				if err := h.canMail(d.Ctx); err != nil {
 					return hr.Applicant{}, err
 				}
@@ -79,8 +79,8 @@ func (h *HR) interviews() {
 			}
 			store.Note(d.Ctx, ref("applicant", before.ID), before.Name)
 			if before.Mail == "" && !in.Told {
-				return before, fault.New(409, "no-mail", "Von "+before.Name+" habt ihr keine Mailadresse. | Ohne sie kann ich keine Zeiten schicken. | Ruf an, und trag dann ein, was ihr ausgemacht habt.",
-					"You have no mail address for "+before.Name+". | Without it I cannot send any times. | Give them a call, then enter what you agreed on.").Then("offerInterview")
+				return before, fault.New(409, "no-mail", "Von "+before.Name+" habt ihr keine Mailadresse. | Ohne sie kann ich nichts schicken. | Gib den Link zum Aussuchen selbst weiter, oder ruf an und trag ein, was ihr ausgemacht habt.",
+					"You have no mail address for "+before.Name+". | Without it I cannot send anything. | Hand them the link to pick a time yourself, or give them a call and enter what you agreed on.").Then("offerInterview")
 			}
 			a, was, err := d.OfferMeet(in.Offer)
 			if err != nil {
@@ -89,16 +89,19 @@ func (h *HR) interviews() {
 			if err := h.k.Desk.Drop(d.Ctx, ref("applicant", a.ID), answerCard); err != nil {
 				return a, err
 			}
-			if in.Agreed {
-				if was != nil && was.Who != a.Meet.Who {
-					if err := h.freeMeeter(d, a, *was); err != nil {
-						return a, err
-					}
+			if was != nil && (!in.Agreed || was.Who != a.Meet.Who) {
+				if err := h.freeMeeter(d, a, *was); err != nil {
+					return a, err
 				}
+			}
+			if in.Agreed {
 				if err := h.meetSet(d, a, hr.Text{DE: a.Name + ": Termin steht", EN: a.Name + ": the date is set"}); err != nil || in.Told {
 					return a, err
 				}
 				return a, h.confirmMeet(d, a, in.Words)
+			}
+			if in.Told {
+				return a, nil
 			}
 			lang := h.tongueOf(d, a)
 			subject, words, err := h.meetWords(d, before, a.Meet.Kind, a.Meet.Minutes)
@@ -113,9 +116,6 @@ func (h *HR) interviews() {
 				}
 				e.off, e.seq = true, e.seq+1
 				o.enclose(e.ics())
-				if err := h.freeMeeter(d, a, *was); err != nil {
-					return a, err
-				}
 			}
 			return a, h.toKnown(d, a, "meet-"+a.Meet.ID, o)
 		}, op.Card(func(ctx context.Context, in offerIn) (string, string) {
@@ -125,6 +125,21 @@ func (h *HR) interviews() {
 			}
 			return t(n+" Zeiten fürs Gespräch schicken", "Send "+n+" times for an interview").In(who.From(ctx).Lang), ref("applicant", in.ID)
 		}))
+	type link struct {
+		URL string `json:"url"`
+	}
+	add(h, op.Op{Name: "getInterviewLink", Kind: op.Read, Title: t("Link zum Aussuchen geholt", "Got the link to pick a time"), Closed: "Der Link öffnet die Seite eines Bewerbers ohne Anmeldung. The link opens an applicant's page without a sign-in.",
+		About: "The private page an applicant picks a time on, to hand it to them another way than by mail."},
+		func(d *hr.Do, in byID) (out link, err error) {
+			a, err := d.Applicant(in.ID)
+			if err == nil && a.Meet == nil {
+				err = fault.New(409, "no-times", "Es sind noch keine Zeiten offen. | Der Link führt zu nichts, solange nichts zum Aussuchen da ist. | Biete zuerst Zeiten an.", "No times are open yet. | The link leads nowhere while there is nothing to pick. | Offer times first.").Then("offerInterview")
+			}
+			if err != nil {
+				return out, err
+			}
+			return link{h.meetURL(a)}, nil
+		})
 	type remind struct {
 		ID    string `json:"id" jsonschema:"the application"`
 		Words string `json:"words,omitempty" jsonschema:"how the mail begins; left out: one friendly sentence"`
@@ -452,7 +467,7 @@ func (h *HR) guestPage(w http.ResponseWriter, r *http.Request) {
 		h.sorry(w, v, err)
 		return
 	}
-	link := a.Mail
+	link := a.Reached()
 	if a.ID == "" || !hmac.Equal([]byte(r.PathValue("key")), []byte(h.meetKey(a))) {
 		link = "" // opens nothing, and says no more than that
 	}
@@ -565,7 +580,9 @@ func (h *HR) guestPost(r *http.Request, lang string, a hr.Applicant, as func(*hr
 		var err error
 		var l hr.Letter
 		if f("off", 9) != "" {
-			g, was, err = d.CallOff(a.ID, words)
+			if g, was, err = d.CallOff(a.ID, words); err == nil { // an answer that looks forward to them is out of place now
+				err = h.k.Desk.Drop(d.Ctx, ref("applicant", a.ID), answerCard)
+			}
 			l = hr.Letter{Subject: hr.Text{DE: a.Name + " hat das Gespräch abgesagt", EN: a.Name + " called the interview off"}, Page: "/applicants/" + a.ID, Button: hr.Text{DE: "Zur Bewerbung", EN: "To the application"},
 				Body: hr.Text{DE: a.Name + " kommt doch nicht zum Gespräch.", EN: a.Name + " does not come to the interview after all."}}
 		} else {

@@ -37,7 +37,7 @@
       people.again();
     }, true);
   const copy = () => navigator.clipboard.writeText(url).then(() => tell(t("Der Link ist kopiert.", "The link is copied.")));
-  const dated = (m: Meet) => (m.state === "set" ? moment(m.at!, m.zone) : m.state === "none" ? t("Keine der Zeiten passt", "None of the times fits") : m.state === "off" ? t("Hat das Gespräch abgesagt", "Called the interview off") : m.still.length ? t(`Zeiten ${ago(m.sent)} geschickt`, `Times sent ${ago(m.sent)}`) : t("Keine Zeit mehr frei", "No time left"));
+  const dated = (m: Meet) => (m.state === "set" ? moment(m.at!, m.zone) : m.state === "none" ? t("Keine der Zeiten passt", "None of the times fits") : m.state === "off" ? t("Hat das Gespräch abgesagt", "Called the interview off") : m.still.length ? t(`Zeiten ${ago(m.sent)} angeboten`, `Times offered ${ago(m.sent)}`) : t("Keine Zeit mehr frei", "No time left"));
   const waits = (a: Applicant) => (a.wrote ? t(`Hat ${ago(a.wrote)} geantwortet`, `Answered ${ago(a.wrote)}`) : a.stage === "talk" && a.meet ? dated(a.meet) : a.stage === "talk" && a.talkAt ? t(`Gespräch ${when(a.talkAt)}`, `Interview ${when(a.talkAt)}`) : a.stage === "new" ? t(`Kam ${ago(a.came)}`, `Came ${ago(a.came)}`) : ago(a.moved));
 </script>
 

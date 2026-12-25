@@ -78,7 +78,7 @@
     if (a?.stage === "talk") return !m || m.over ? ["offer", t("Stelle anbieten", "Offer the job")] : undefined;
     return a?.stage === "offer" ? ["hire", t("Einstellen", "Hire")] : undefined;
   });
-  const said = $derived(a?.wrote ? a.said?.findLast((s) => s.by === "applicant") : undefined);
+  const said = $derived(a?.wrote ? a.said?.findLast((s) => s.by === "applicant" && s.mail) : undefined);
   /** Said where nobody could check that something is really from them. */
   const doubt = (how: string) =>
     how === "form"
@@ -113,7 +113,7 @@
         <p class="eyebrow"><a class="lk" href="/jobs/{a.job}">{job?.title ?? t("Zur Stelle", "To the job")}</a></p>
         <h1 class="headline">{a.name}</h1>
         <p class="lead">
-          {#if m?.state === "set"}{t(`Gespräch: ${moment(m.at!, m.zone)}.`, `Interview: ${moment(m.at!, m.zone)}.`)}
+          {#if m?.state === "set"}{m.kind === "trial" ? t("Probearbeiten", "Trial day") : t("Gespräch", "Interview")}: {moment(m.at!, m.zone)}.
           {:else if a.stage === "talk" && a.talkAt}{t(`Gespräch ${when(a.talkAt)}.`, `Interview ${when(a.talkAt)}.`)}
           {:else if a.stage === "no"}{t(`Absage ${day(a.moved)}.`, `Turned down ${day(a.moved)}.`)}{#if a.goneOn}{" "}{t(`Alles darüber wird am ${longDay(a.goneOn)} gelöscht.`, `Everything about it is deleted on ${longDay(a.goneOn)}.`)}{/if}
           {:else if a.stage === "hired"}{t("Gehört jetzt zum Team.", "Is one of the team now.")}

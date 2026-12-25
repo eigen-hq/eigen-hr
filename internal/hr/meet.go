@@ -268,8 +268,10 @@ func (d *Do) LookMeet(in MeetAsk) (MeetLook, error) {
 			return out, err
 		}
 		out.Late = late
-		if times, more = findTimes(days, out.Minutes, offers, in.Part, hit(true)); len(times) < offers { // better a time two may pick than none: the first one gets it
-			times, more = findTimes(days, out.Minutes, offers, in.Part, hit(false))
+		// Better a time two may pick than none or a late one: the first gets it.
+		times, more = findTimes(days, out.Minutes, offers, in.Part, hit(false))
+		if own, rest := findTimes(days, out.Minutes, offers, in.Part, hit(true)); len(own) == len(times) && len(own) > 0 && own[0].day.Sub(times[0].day) <= 2 {
+			times, more = own, rest
 		}
 	}
 	for _, s := range times {
@@ -332,6 +334,11 @@ func (d *Do) OfferMeet(o Offer) (a Applicant, was *Meet, err error) {
 	a.Stage, a.Moved, a.By, a.Wrote, a.TalkAt = "talk", d.stamp(), d.By.ID, "", m.At
 	if err := d.saveApplicant(a); err != nil {
 		return a, was, err
+	}
+	if was != nil {
+		if err := d.unsay(a.ID); err != nil {
+			return a, was, err
+		}
 	}
 	a.Meet = &m
 	return a, was, d.saveMeet(m)
@@ -418,11 +425,15 @@ func (d *Do) endMeet(a *Applicant) error {
 		return nil
 	}
 	a.Meet, a.TalkAt = nil, ""
-	if err := d.exec(`UPDATE applicants SET talk_at = '' WHERE id = ?`, a.ID); err != nil {
+	if err := cmp.Or(d.exec(`UPDATE applicants SET talk_at = '' WHERE id = ?`, a.ID), d.unsay(a.ID)); err != nil {
 		return err
 	}
 	return d.exec(`DELETE FROM meets WHERE applicant = ?`, a.ID)
 }
+
+// Reached is what a link holds for: the address it went to, or the application
+// itself where there is none and a person handed it over.
+func (a Applicant) Reached() string { return cmp.Or(a.Mail, a.ID) }
 
 // Guest is what an applicant sees over the link in their mail.
 type Guest struct {
@@ -445,7 +456,7 @@ func (d *Do) Guest(id string) (g Guest, err error) {
 	if err != nil {
 		return g, err
 	}
-	if !ok || a.Mail == "" || !strings.EqualFold(a.Mail, d.By.Link) || a.Stage == "hired" || a.Stage == "no" {
+	if !ok || !strings.EqualFold(a.Reached(), d.By.Link) || a.Stage == "hired" || a.Stage == "no" {
 		return g, errNoGuest
 	}
 	l := []Applicant{a}
@@ -463,7 +474,7 @@ func (d *Do) Guest(id string) (g Guest, err error) {
 	return g, err
 }
 
-var errNoGuest = fault(404, "no-link", Text{"Dieser Link öffnet nichts mehr.", "This link opens nothing any more."}, Text{"Er gilt, solange über deine Bewerbung noch nicht entschieden ist. Oder am Ende fehlt ein Stück.", "It works until your application is decided. Or its end is missing."}, Text{"Öffne ihn noch einmal aus der letzten Mail, oder antworte einfach auf sie.", "Open it once more from the last mail, or just answer that mail."}, "")
+var errNoGuest = fault(404, "no-link", Text{"Dieser Link öffnet nichts mehr.", "This link opens nothing any more."}, Text{"Er gilt, solange über deine Bewerbung noch nicht entschieden ist. Oder am Ende fehlt ein Stück.", "It works until your application is decided. Or its end is missing."}, Text{"Öffne ihn noch einmal aus unserer letzten Nachricht, oder antworte einfach darauf.", "Open it once more from our last message, or just answer that one."}, "")
 
 func (d *Do) guestMeet(id string) (Guest, error) {
 	g, err := d.Guest(id)
@@ -471,7 +482,7 @@ func (d *Do) guestMeet(id string) (Guest, error) {
 		err = fault(409, "no-times", Text{"Gerade ist keine Zeit offen.", "No time is open right now."}, Text{"Der Termin wurde zurückgenommen.", "The date was taken back."}, Text{"Wir melden uns bei dir.", "We will be in touch."}, "")
 	}
 	if err == nil && (!g.Move || g.Meet.Over) {
-		err = fault(409, "too-short", Text{"Jetzt ist es zu knapp, um noch etwas zu ändern.", "It is too late to change it here."}, Text{"Das Gespräch beginnt gleich oder ist vorbei.", "The interview begins soon or is over."}, Text{"Ruf uns bitte an, oder antworte auf die letzte Mail.", "Please call us, or answer the last mail."}, "")
+		err = fault(409, "too-short", Text{"Jetzt ist es zu knapp, um noch etwas zu ändern.", "It is too late to change it here."}, Text{"Das Gespräch beginnt gleich oder ist vorbei.", "The interview begins soon or is over."}, Text{"Ruf uns bitte an, oder antworte auf unsere letzte Nachricht.", "Please call us, or answer our last message."}, "")
 	}
 	return g, err
 }
@@ -490,7 +501,7 @@ func (d *Do) PickMeet(id, at, phone string) (g Guest, how string, err error) {
 		return g, "", fault(409, "taken", Text{"Diese Zeit ist gerade weg.", "This time has just gone."}, Text{"Jemand war schneller, oder bei uns kam etwas dazwischen.", "Somebody was faster, or something came up here."}, Text{"Nimm eine der anderen, oder sag uns, was dir passt.", "Take one of the others, or tell us what fits you."}, "")
 	}
 	if m.Seq >= 5 {
-		return g, "", fault(409, "often", Text{"Der Termin ist schon oft umgezogen.", "The date has moved often already."}, Text{"Damit es klappt, sprechen wir lieber kurz.", "To make it work we had better talk."}, Text{"Ruf uns an, oder antworte auf die letzte Mail.", "Call us, or answer the last mail."}, "")
+		return g, "", fault(409, "often", Text{"Der Termin ist schon oft umgezogen.", "The date has moved often already."}, Text{"Damit es klappt, sprechen wir lieber kurz.", "To make it work we had better talk."}, Text{"Ruf uns an, oder antworte auf unsere letzte Nachricht.", "Call us, or answer our last message."}, "")
 	}
 	if m.Kind == "phone" {
 		n := 0
@@ -526,7 +537,15 @@ func (d *Do) PickMeet(id, at, phone string) (g Guest, how string, err error) {
 	if m.Kind == "phone" || m.Kind == "video" {
 		t = Text{"Du sprichst " + w.DE + " mit " + a.Name, "You talk to " + a.Name + " " + w.EN}
 	}
+	if err := d.unsay(a.ID); err != nil {
+		return g, how, err
+	}
 	return g, how, d.note(Note{Key: "meet-set-" + m.ID + "-" + itoa(m.Seq), Person: m.Who, About: m.Applicant, Kind: "meet", Words: t})
+}
+
+// unsay takes back what the start page told of a date that no longer holds.
+func (d *Do) unsay(applicant string) error {
+	return d.exec(`DELETE FROM notes WHERE about = ? AND kind = 'meet'`, applicant)
 }
 
 // NoneFits keeps what would fit instead, for who meets them. was is the date
@@ -566,7 +585,7 @@ func (d *Do) loosen(id, state string, f Fits, said string) (Guest, *Meet, error)
 	}
 	m.State, m.At, m.Wants = state, "", f
 	g.Applicant.TalkAt = ""
-	if err := d.exec(`UPDATE applicants SET talk_at = '' WHERE id = ?`, id); err != nil {
+	if err := cmp.Or(d.exec(`UPDATE applicants SET talk_at = '' WHERE id = ?`, id), d.unsay(id)); err != nil {
 		return g, was, err
 	}
 	if err := d.exec(`INSERT INTO remarks (id, applicant, by, at, mail, words) VALUES (?, ?, 'applicant', ?, 0, ?)`, newID("r"), id, d.stamp(), strings.TrimSpace(said)); err != nil {
@@ -690,6 +709,10 @@ func (d *Do) waitMeet(j Job, a Applicant) (out []Wait, busy bool) {
 		w.Why = Text{fmt.Sprintf("Die Mail ging vor %d Tagen raus. Oft ist sie nur untergegangen, ein freundlicher Satz genügt.", n), fmt.Sprintf("The mail went out %d days ago. Often it just got lost among others, one friendly line is enough.", n)}
 		w.Do = &Act{Op: "remindInterview", Label: Text{"Freundlich erinnern", "Send a friendly reminder"}, In: map[string]any{"id": a.ID}}
 		w.Other = []Act{{Label: Text{"Ansehen", "Look at it"}, Page: page}}
+		if a.Mail == "" { // the link went another way, and so does the reminder
+			w.Why = Text{fmt.Sprintf("Den Link gibt es seit %d Tagen. Vielleicht ist er nur untergegangen, schick ihn einfach noch einmal.", n), fmt.Sprintf("The link has been there for %d days. Perhaps it just got lost among others, simply send it once more.", n)}
+			w.Do, w.Other = &Act{Label: Text{"Link kopieren", "Copy the link"}, Page: page}, nil
+		}
 	default:
 		return nil, true
 	}

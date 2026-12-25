@@ -27,7 +27,7 @@ func (x *example) meets() {
 		did[hr.Remark](x)(x.as("lena", ago).Remark(a.ID, words, true))
 		return a
 	}
-	jan := offer("Jan Petersen", 2, "trial", "Magst du einen Vormittag mit uns backen?\n\nHallo Jan,\n\nschön war es am Telefon. Komm für etwa 4 Stunden zu uns und sieh dir an, wie wir arbeiten, bezahlt natürlich.\n\nViele Grüße\nLena Vogt")
+	jan := offer("Jan Petersen", 2, "trial", "Lernen wir uns kennen? Bäcker\n\nHallo Jan,\n\nschön war es am Telefon. Komm für etwa 4 Stunden zu uns und sieh dir an, wie wir arbeiten, bezahlt natürlich.\n\nViele Grüße\nLena Vogt")
 	if x.err != nil {
 		return
 	}

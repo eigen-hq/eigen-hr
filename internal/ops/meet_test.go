@@ -174,6 +174,21 @@ func TestInterview(t *testing.T) {
 	if code, b := page(link[1], nil); code != 200 || !strings.Contains(b, "keine Zeit zum Aussuchen") {
 		t.Fatalf("the page without times: %d %s", code, b)
 	}
+	// Without a mail address a person passes the link on.
+	var leo hr.Applicant
+	var to struct{ URL string }
+	s.as("rita.sommer", "addApplicant", m{"job": job, "name": "Leo Lang", "phone": "0151 2345678"}, &leo)
+	if code, _ := s.as("lena.vogt", "offerInterview", m{"id": leo.ID, "kind": "phone"}, nil); code != 409 {
+		t.Fatalf("a mail to nowhere: %d", code)
+	}
+	s.as("lena.vogt", "offerInterview", m{"id": leo.ID, "kind": "phone", "told": true}, &leo)
+	s.as("lena.vogt", "getInterviewLink", m{"id": leo.ID}, &to)
+	if code, b := page(meetLink.FindStringSubmatch(to.URL)[1], url.Values{"at": {leo.Meet.Times[0]}, "phone": {"0151 2345678"}}); code != 303 {
+		t.Fatalf("Leo picks: %d %s", code, b)
+	}
+	if got = mails(1); !strings.Contains(got["lena"].Text, "0151 2345678") || read(leo.ID).Meet.State != "set" {
+		t.Fatalf("Leo's date: %+v", got)
+	}
 	// Once it is decided the link is dead.
 	s.as("lena.vogt", "moveApplicant", m{"id": kim.ID, "stage": "no"}, &kim)
 	if code, b := page(link[1], nil); code != 404 || strings.Contains(b, "Kim") {
