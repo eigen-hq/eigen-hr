@@ -125,7 +125,11 @@ func adviceWait(a HoursAccount, mine, pays bool) Wait {
 		if mine {
 			w.Title = Text{"Auf deinem Zeitkonto fehlen " + short.DE, "Your time account is short by " + short.EN}
 		}
-		w.Why = Text{"Mit einer halben Stunde mehr am Tag ist es bis zum " + until + " ausgeglichen. " + v.Why.DE, "With half an hour more a day it is even by " + v.Until.Time().Format("2 January 2006") + ". " + v.Why.EN}
+		why := v.Why
+		if pays && !mine {
+			why = Text{"Gab es an manchen Tagen nichts zu tun, sind das keine Minusstunden. Dann stell das Konto richtig.", "If there was nothing to do on some days, those are no missing hours. Then put the account right."}
+		}
+		w.Why = Text{"Mit einer halben Stunde mehr am Tag ist es bis zum " + until + " ausgeglichen. " + why.DE, "With half an hour more a day it is even by " + v.Until.Time().Format("2 January 2006") + ". " + why.EN}
 		w.Do = &Act{Label: Text{"Konto ansehen", "See the account"}, Page: w.Page}
 	}
 	return w

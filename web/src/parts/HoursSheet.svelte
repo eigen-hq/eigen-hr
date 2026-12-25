@@ -96,7 +96,7 @@
           <div class="strip" use:newest style:--up={top} style:--down={low}>
             {#if a.before}<div class="m before"><span class="pic"></span><small>{t("vorher", "before")}</small><b>{account(a.before).replace(" h", "")}</b></div>{/if}
             {#each a.months as m, i (m.month)}
-              <button class="m" class:on={m === month} aria-pressed={m === month} aria-label={`${monthName(m.month)}: ${account(m.moves)}`} onclick={() => (at = m.month)}>
+              <button class="m" class:on={m === month} aria-pressed={m === month} onclick={() => (at = m.month)}>
                 <span class="pic"><i class:minus={m.moves < 0} style:--n={Math.abs(m.moves)} style:--i={i}></i></span>
                 <small>{monthName(m.month, "short")}</small><b>{account(m.moves).replace(" h", "")}</b>
               </button>
@@ -107,7 +107,7 @@
         {#if month && !doingIt}
           <section class="month" aria-live="polite">
             <h3>{monthName(month.month)} {month.month.slice(0, 4)}<span>{account(month.moves)}</span></h3>
-            <p class="says small">{t(`${hours(month.worked)} gearbeitet, ${hours(month.due)} vereinbart.`, `${hours(month.worked)} worked, ${hours(month.due)} agreed.`)}{even && moves.length ? (even === 1 ? t(" Ein Tag war genau wie vereinbart.", " One day was just as agreed.") : t(` ${even} Tage waren genau wie vereinbart.`, ` ${even} days were just as agreed.`)) : ""}{month.sent ? t(" Der Monat ist beim Lohnbüro.", " The payroll office has the month.") : ""}</p>
+            <p class="says small">{a.hourly ? t(`${hours(month.worked)} gearbeitet.`, `${hours(month.worked)} worked.`) : t(`${hours(month.worked)} gearbeitet, ${hours(month.due)} vereinbart.`, `${hours(month.worked)} worked, ${hours(month.due)} agreed.`)}{even && moves.length ? (even === 1 ? t(" Ein Tag war genau wie vereinbart.", " One day was just as agreed.") : t(` ${even} Tage waren genau wie vereinbart.`, ` ${even} days were just as agreed.`)) : ""}{month.sent ? t(" Der Monat ist beim Lohnbüro.", " The payroll office has the month.") : ""}</p>
             {#if month.open && open}<p class="says small"><Icon name="info" size={14} /> {month.open === 1 ? t("Ein Tag ist noch offen und zählt noch nicht.", "One day is still open and does not count yet.") : t(`${month.open} Tage sind noch offen und zählen noch nicht.`, `${month.open} days are still open and do not count yet.`)} <a class="lk" href="/time?{new URLSearchParams({ ...(mine ? {} : { person: person! }), week: monday(open.day) })}">{t("Ansehen", "Have a look")}</a></p>{/if}
             <ul>
               {#each month.entries as e (e.id)}
@@ -222,6 +222,7 @@
     gap: 8px;
   }
   .month :global(p svg) {
+    display: inline;
     vertical-align: -2px;
   }
   ul {
