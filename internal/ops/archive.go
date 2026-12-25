@@ -331,6 +331,7 @@ func (b *bundle) company(people []hr.Person) error {
 		months []hr.Month
 		rules  []hr.HouseRule
 		jobs   []hr.Job
+		hurt   []hr.Accident
 	}
 	x, err := Look(b.ctx, b.h, func(d *hr.Do) (x rest, err error) {
 		if x.months, err = d.HandedMonths(); err != nil {
@@ -339,7 +340,10 @@ func (b *bundle) company(people []hr.Person) error {
 		if x.rules, err = d.HouseRules(); err != nil {
 			return x, err
 		}
-		x.jobs, err = d.Jobs()
+		if x.jobs, err = d.Jobs(); err != nil {
+			return x, err
+		}
+		x.hurt, err = d.Accidents("", true)
 		return x, err
 	})
 	if err != nil {
@@ -366,12 +370,20 @@ func (b *bundle) company(people []hr.Person) error {
 		}
 		return err
 	}
-	var rules, jobs [][]string
+	var rules, jobs, hurt [][]string
 	for _, r := range x.rules {
 		rules = append(rules, []string{r.Question, r.Answer, r.By, r.At[:10]})
 	}
 	for _, j := range x.jobs {
 		jobs = append(jobs, []string{j.Title, j.Place, j.Hours, j.Pay, j.Words, strings.Join(j.Needs, "\n")})
+	}
+	for _, a := range x.hurt {
+		if a.Outside { // everyone else's stand with their person
+			hurt = append(hurt, []string{a.Name, a.Firm, a.Day.String(), a.Place, a.What, a.Injury, a.Aid, a.Witness, a.By})
+		}
+	}
+	if err := list(words1(b.lang, "Unfälle von Leuten von außen", "Accidents of people from outside"), []string{"Name", words1(b.lang, "Firma", "Company"), words1(b.lang, "Tag", "Day"), words1(b.lang, "Ort", "Place"), words1(b.lang, "Was passiert ist", "What happened"), words1(b.lang, "Verletzung", "Injury"), words1(b.lang, "Wer geholfen hat", "Who helped"), words1(b.lang, "Gesehen von", "Seen by"), words1(b.lang, "Aufgeschrieben von", "Written down by")}, hurt); err != nil {
+		return err
 	}
 	if err := list(words1(b.lang, "Hausregeln", "House rules"), []string{words1(b.lang, "Frage", "Question"), words1(b.lang, "Antwort", "Answer"), words1(b.lang, "Von", "By"), words1(b.lang, "Am", "On")}, rules); err != nil {
 		return err

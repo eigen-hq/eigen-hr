@@ -21,6 +21,59 @@ func accidentCards(l []Wait) (out []Wait) {
 	return out
 }
 
+// Somebody from outside is never filed as the one who writes it down.
+func TestAccidentOutside(t *testing.T) {
+	o := newOffice(t)
+	lena, rita := o.as("lena"), o.as("rita")
+	a := must(lena.NoteAccident(AccidentIn{Outside: ptr("Max Huber"), What: ptr("Von der Leiter gefallen"), Place: ptr("Lager")}))(t)
+	if a.Person != "" || a.Name != "Max Huber" || !a.Outside {
+		t.Errorf("filed as %+v", a)
+	}
+	p := must(lena.AccidentPaper(a.ID))(t)
+	if p.Asks[0].Field != "firm" || !strings.Contains(p.Says.DE, "Max Huber, niemand aus eurem Betrieb") || !strings.Contains(p.Says.DE, "liegt auch bei rita") {
+		t.Errorf("it says %q and asks %+v", p.Says.DE, p.Asks)
+	}
+	must(lena.NoteAccident(AccidentIn{ID: a.ID, Firm: ptr("Spedition Nord")}))(t)
+	if p = must(lena.AccidentPaper(a.ID))(t); !strings.Contains(p.Says.DE, "der eigene Arbeitgeber, Spedition Nord, nicht ihr") || !p.Due.IsZero() {
+		t.Errorf("a driver: %q, due %s", p.Says.DE, p.Due)
+	}
+	c := must(lena.NoteAccident(AccidentIn{Outside: ptr("Frau Kranz"), Firm: ptr("none"), What: ptr("Im Laden ausgerutscht")}))(t)
+	if p = must(lena.AccidentPaper(c.ID))(t); !strings.Contains(p.Says.DE, "Haftpflichtversicherung: Sie muss bis Mittwoch, 20. Januar wissen") {
+		t.Errorf("a customer: %q", p.Says.DE)
+	}
+	for _, in := range []AccidentIn{{Outside: ptr("Max"), Person: o.id["tom"], What: ptr("x")}, {Firm: ptr("Nord"), What: ptr("x")}} {
+		if _, err := lena.NoteAccident(in); code(err) != "outsider" {
+			t.Errorf("%+v: %v", in, err)
+		}
+	}
+	// Who wrote it down and who looks after people read it, and nobody else.
+	if l := must(lena.Accidents("", false))(t); len(l) != 2 || l[0].What == "" {
+		t.Errorf("Lena finds %+v", l)
+	}
+	if _, err := o.as("tom").AccidentPaper(a.ID); code(err) != "not-yours" {
+		t.Errorf("Tom reads it: %v", err)
+	}
+	if l := must(rita.Accidents(o.id["lena"], false))(t); len(l) != 0 {
+		t.Errorf("they stand in Lena's file: %+v", l)
+	}
+	w := accidentCards(must(rita.Waits())(t))
+	if len(w) != 2 || w[0].Due != day("2027-01-20") || !strings.HasPrefix(w[1].Title.DE, "Spedition Nord von dem Unfall") || len(accidentCards(must(lena.Waits())(t))) != 0 {
+		t.Errorf("Rita is told: %+v", w)
+	}
+	must(rita.ReportedAccident(a.ID, day("2027-01-13")))(t)
+	if w = accidentCards(must(rita.Waits())(t)); len(w) != 1 {
+		t.Errorf("one is done: %+v", w)
+	}
+	if h := must(rita.Search("huber"))(t); len(h) != 1 || h[0].Kind != "accident" || len(must(o.as("tom").Search("huber"))(t)) != 0 {
+		t.Errorf("found: %+v", h)
+	}
+	must(lena.LearnFrom(Lesson{ID: a.ID, Words: "Die Leiter ist gesperrt."}))(t)
+	o.at = o.at.AddDate(5, 0, 1)
+	if g := must(o.as("rita").Due())(t); len(g.Rows["accidents"]) != 2 {
+		t.Errorf("five years later: %+v", g.Rows)
+	}
+}
+
 func TestAccident(t *testing.T) {
 	o := newOffice(t) // Wednesday, 13 January 2027
 	tom, lena, rita := o.as("tom"), o.as("lena"), o.as("rita")

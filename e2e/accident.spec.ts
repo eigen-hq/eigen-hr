@@ -102,3 +102,29 @@ test("ill after an accident: one question, and the pay office learns the reason"
   const { month } = { month: iso(0).slice(0, 7) };
   expect(await (await rita.request.post("/api/getMonth", { data: { month } })).text()).toContain('"work":true');
 });
+
+test("a customer slips: no accident of ours, and the liability insurance has to know", async ({ as }) => {
+  const sofia = await as("sofia.marino", 390);
+  await sofia.goto("/");
+  await sofia.getByRole("button", { name: "Jemand hat sich verletzt" }).click();
+  const sheet = sofia.getByRole("dialog");
+  await sheet.getByLabel(/Was ist passiert/).fill("Heute um 0:10 vor der Theke ausgerutscht, Paul hat geholfen");
+  await sheet.getByLabel("Wer hat sich verletzt?").selectOption("outside");
+  await sheet.getByLabel("Name, oder wer es war").fill("Frau Kranz");
+  await sheet.getByRole("button", { name: "Aufschreiben" }).click();
+  await expect(sheet.getByText("Für welche Firma war Frau Kranz da?")).toBeVisible();
+  await sheet.getByRole("button", { name: "Kundschaft oder Besuch" }).click();
+  await expect(sheet.getByText(/Zuständig ist eure Haftpflichtversicherung/)).toBeVisible();
+  await sheet.getByRole("button", { name: "Fertig" }).click();
+
+  const rita = await as("rita.sommer");
+  await rita.goto("/");
+  const card = rita.locator("article", { hasText: "Eurer Haftpflichtversicherung Bescheid sagen, bis" });
+  await card.getByRole("button").first().click();
+  await card.getByRole("button", { name: "Eintrag ansehen" }).click();
+  await expect(rita.getByRole("heading", { name: "Unfall heute: Frau Kranz" })).toBeVisible();
+  await rita.getByRole("button", { name: "Bescheid ist gesagt" }).click();
+  await expect(rita.getByText(/Bescheid gesagt am/)).toBeVisible();
+  await rita.goto("/");
+  await expect(card).toHaveCount(0);
+});

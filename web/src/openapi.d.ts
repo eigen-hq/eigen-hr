@@ -35,7 +35,7 @@ export interface paths {
         put?: never;
         /**
          * Mark the accident as reported
-         * @description Notes that a person told the accident insurer about an accident, and keeps what the report said on that day. Only when they say they did it: the app cannot report it and does not. The person it is about gets a mail that they may read it.
+         * @description Notes that a person told the accident insurer about an accident, and keeps what the report said on that day; for somebody from outside, that their employer or the liability insurance was told. Only when they say they did it: the app cannot report it and does not. The person it is about gets a mail that they may read it.
          */
         post: operations["accidentReported"];
         delete?: never;
@@ -3495,7 +3495,7 @@ export interface paths {
         put?: never;
         /**
          * Write down an accident
-         * @description Writes down that somebody got hurt at work or on the way there, a burn or a small cut too. One sentence is enough: call it at once with what they said, and fill in only what is in their words, never a guess. People do it for themselves, a lead for their team, who looks after people for everyone. Then ask what is still open (asks), one question at a time, and call it again with the id and the answer; stop when they do not know or do not want to. Say which doctor to see (says) if they were not at one. Never ask whose fault it was. If it is bad, say first: call 112. If somebody died, is badly hurt, or several people are hurt, tell them to call the accident insurer and the state's safety authority now, by phone: that does not wait for a report, and this app does not do it.
+         * @description Writes down that somebody got hurt at work or on the way there, a burn or a small cut too. One sentence is enough: call it at once with what they said, and fill in only what is in their words, never a guess. People do it for themselves, a lead for their team, who looks after people for everyone. Somebody who does not work here, such as a supplier's driver or a customer, goes into outsider, never down as the asker's own. Then ask what is still open (asks), one question at a time, and call it again with the id and the answer; stop when they do not know or do not want to. Pass on what it says: whose record it is, which doctor to see, who has to be told. Never ask whose fault it was. If it is bad, say first: call 112. If somebody died, is badly hurt, or several people are hurt, tell them to call the accident insurer and the state's safety authority now, by phone: that does not wait for a report, and this app does not do it.
          */
         post: operations["noteAccident"];
         delete?: never;
@@ -4858,6 +4858,10 @@ export interface operations {
                         id: string;
                         person: string;
                         name: string;
+                        /** @description it happened to somebody who does not work here: name is theirs, person is empty */
+                        outside?: boolean;
+                        /** @description who somebody from outside works for; none: a customer or visitor; missing: nobody said */
+                        firm?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         day: string;
                         /** @description when, in minutes from midnight; missing: nobody said */
@@ -9904,6 +9908,10 @@ export interface operations {
                         id: string;
                         person: string;
                         name: string;
+                        /** @description it happened to somebody who does not work here: name is theirs, person is empty */
+                        outside?: boolean;
+                        /** @description who somebody from outside works for; none: a customer or visitor; missing: nobody said */
+                        firm?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         day: string;
                         /** @description when, in minutes from midnight; missing: nobody said */
@@ -9971,7 +9979,7 @@ export interface operations {
                         }[];
                         /** @description what else the one who reports it has to know */
                         also?: string[];
-                        /** @description which doctor to see; say it while they have not seen one */
+                        /** @description whose record it is and what to do now, such as which doctor to see: say it */
                         says?: string;
                         /** @description a sickness after it that nobody asked about yet */
                         link?: {
@@ -16112,6 +16120,10 @@ export interface operations {
                         id: string;
                         person: string;
                         name: string;
+                        /** @description it happened to somebody who does not work here: name is theirs, person is empty */
+                        outside?: boolean;
+                        /** @description who somebody from outside works for; none: a customer or visitor; missing: nobody said */
+                        firm?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         day: string;
                         /** @description when, in minutes from midnight; missing: nobody said */
@@ -16199,6 +16211,10 @@ export interface operations {
                         id: string;
                         person: string;
                         name: string;
+                        /** @description it happened to somebody who does not work here: name is theirs, person is empty */
+                        outside?: boolean;
+                        /** @description who somebody from outside works for; none: a customer or visitor; missing: nobody said */
+                        firm?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         day: string;
                         /** @description when, in minutes from midnight; missing: nobody said */
@@ -16285,6 +16301,10 @@ export interface operations {
                             id: string;
                             person: string;
                             name: string;
+                            /** @description it happened to somebody who does not work here: name is theirs, person is empty */
+                            outside?: boolean;
+                            /** @description who somebody from outside works for; none: a customer or visitor; missing: nobody said */
+                            firm?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
                             /** @description when, in minutes from midnight; missing: nobody said */
@@ -19228,8 +19248,12 @@ export interface operations {
                 "application/json": {
                     /** @description to add to one that is there or put it right: its id, and only what is new */
                     id?: string;
-                    /** @description who got hurt; left out: the person asking */
+                    /** @description who got hurt, if they work here; left out: the person asking */
                     person?: string;
+                    /** @description who got hurt, if they do not work here, such as a supplier's driver or a customer: the name, or what people call them. Then person stays empty */
+                    outsider?: null | string;
+                    /** @description for somebody from outside: the company they work for, or none for a customer or visitor; only if they said it */
+                    firm?: null | string;
                     /** @description what happened, in their own words */
                     what?: null | string;
                     /** @description left out: today */
@@ -19268,6 +19292,10 @@ export interface operations {
                         id: string;
                         person: string;
                         name: string;
+                        /** @description it happened to somebody who does not work here: name is theirs, person is empty */
+                        outside?: boolean;
+                        /** @description who somebody from outside works for; none: a customer or visitor; missing: nobody said */
+                        firm?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         day: string;
                         /** @description when, in minutes from midnight; missing: nobody said */
@@ -19335,7 +19363,7 @@ export interface operations {
                         }[];
                         /** @description what else the one who reports it has to know */
                         also?: string[];
-                        /** @description which doctor to see; say it while they have not seen one */
+                        /** @description whose record it is and what to do now, such as which doctor to see: say it */
                         says?: string;
                         /** @description a sickness after it that nobody asked about yet */
                         link?: {
@@ -20528,8 +20556,12 @@ export interface operations {
                     "application/json": {
                         /** @description to add to one that is there or put it right: its id, and only what is new */
                         id?: string;
-                        /** @description who got hurt; left out: the person asking */
+                        /** @description who got hurt, if they work here; left out: the person asking */
                         person?: string;
+                        /** @description who got hurt, if they do not work here, such as a supplier's driver or a customer: the name, or what people call them. Then person stays empty */
+                        outsider?: null | string;
+                        /** @description for somebody from outside: the company they work for, or none for a customer or visitor; only if they said it */
+                        firm?: null | string;
                         /** @description what happened, in their own words */
                         what?: null | string;
                         /** @description left out: today */
@@ -21798,7 +21830,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         results: {
-                            /** @description person, applicant, job, rule (how things are done here), paper or project */
+                            /** @description person, applicant, job, rule (how things are done here), paper, project or accident (of somebody from outside) */
                             kind: string;
                             id: string;
                             title: string;

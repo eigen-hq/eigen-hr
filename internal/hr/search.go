@@ -9,7 +9,7 @@ import (
 
 // Hit is one thing the words named, in a line: enough to know it by and to open it.
 type Hit struct {
-	Kind  string `json:"kind" jsonschema:"person, applicant, job, rule (how things are done here), paper or project"`
+	Kind  string `json:"kind" jsonschema:"person, applicant, job, rule (how things are done here), paper, project or accident (of somebody from outside)"`
 	ID    string `json:"id"`
 	Title string `json:"title"`
 	Text  Text   `json:"text,omitzero"`
@@ -172,6 +172,14 @@ func (d *Do) Search(q string) ([]Hit, error) {
 		if how := a.named(p.Title, name); how == 2 && a.named(name) < 2 { // the person's name alone finds them, not all they ever signed
 			add(how, Hit{Kind: "paper", ID: p.ID, Title: p.Title, Text: Text{name, name}})
 		}
+	}
+	// Who from outside got hurt here has no file, and may ask what is kept about them all the same.
+	hurt, err := d.accidents(`a.person IS NULL AND (? OR a.by = ?)`, d.By.HR, cmp.Or(d.By.ID, "-"))
+	if err != nil {
+		return nil, err
+	}
+	for _, x := range hurt {
+		add(a.named(x.Name, x.Firm), Hit{Kind: "accident", ID: x.ID, Title: x.Name, Text: Text{"Unfall bei euch am " + german(x.Day), "Accident at your place on " + dayEN(x.Day)}})
 	}
 	projects, err := d.Projects(false)
 	if err != nil {

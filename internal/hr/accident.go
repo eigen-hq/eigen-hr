@@ -14,9 +14,12 @@ import (
 // the first aid (section 24 (6) DGUV Vorschrift 1; section 8 SGB VII for the
 // way) and what came after it.
 type Accident struct {
-	ID      string     `json:"id"`
-	Person  string     `json:"person"`
-	Name    string     `json:"name"`
+	ID     string `json:"id"`
+	Person string `json:"person"`
+	Name   string `json:"name"`
+	// Outside: a supplier's driver, a customer. They have no file here, and their accident is not the company's to report.
+	Outside bool       `json:"outside,omitempty" jsonschema:"it happened to somebody who does not work here: name is theirs, person is empty"`
+	Firm    string     `json:"firm,omitempty" jsonschema:"who somebody from outside works for; none: a customer or visitor; missing: nobody said"`
 	Day     civil.Date `json:"day"`
 	Minute  *int       `json:"minute,omitempty" jsonschema:"when, in minutes from midnight; missing: nobody said"`
 	Way     bool       `json:"way,omitempty" jsonschema:"on the way to work or home"`
@@ -71,15 +74,16 @@ func (d *Do) accidents(where string, args ...any) ([]Accident, error) {
 	}
 	l, err := list(d, func(r scanner) (x row, err error) {
 		var minute int
-		err = r.Scan(&x.ID, &x.Person, &x.Name, &x.lead, &x.Day, &minute, &x.Way, &x.Place, &x.What, &x.Injury, &x.Aid, &x.Witness, &x.by, &x.At, &x.openTo, &x.Doctor, &x.Stopped, &x.trait, &x.Reported, &x.report, &x.Lesson, &x.Learned, &x.By,
+		err = r.Scan(&x.ID, &x.Person, &x.Name, &x.Firm, &x.lead, &x.Day, &minute, &x.Way, &x.Place, &x.What, &x.Injury, &x.Aid, &x.Witness, &x.by, &x.At, &x.openTo, &x.Doctor, &x.Stopped, &x.trait, &x.Reported, &x.report, &x.Lesson, &x.Learned, &x.By,
 			&x.w.Absence, &x.w.Answer, &x.w.First, &x.w.Last, &x.w.long, &x.gone, &x.note)
 		if minute >= 0 {
 			x.Minute = &minute
 		}
+		x.Outside = x.Person == ""
 		return x, err
-	}, `SELECT a.id, a.person, p.name, p.lead, a.day, a.minute, a.way, a.place, a.what, a.injury, a.aid, a.witness, a.by, a.at, a.open_to, a.doctor, a.stopped, a.traits, a.reported, a.report, a.lesson, a.learned, coalesce(b.name, ''),
+	}, `SELECT a.id, coalesce(a.person, ''), coalesce(p.name, a.outsider), a.firm, coalesce(p.lead, ''), a.day, a.minute, a.way, a.place, a.what, a.injury, a.aid, a.witness, a.by, a.at, a.open_to, a.doctor, a.stopped, a.traits, a.reported, a.report, a.lesson, a.learned, coalesce(b.name, ''),
 		coalesce(w.absence, ''), coalesce(w.answer, ''), coalesce(s.first, w.first, ''), coalesce(s.last, w.last, ''), coalesce(w.long, ''), coalesce(s.state <> 'yes', 0), coalesce(s.doctor_to, '')
-		FROM accidents a JOIN people p ON p.id = a.person LEFT JOIN people b ON b.id = a.by
+		FROM accidents a LEFT JOIN people p ON p.id = a.person LEFT JOIN people b ON b.id = a.by
 		LEFT JOIN accident_away w ON w.accident = a.id LEFT JOIN absences s ON s.id = w.absence
 		WHERE `+where+` ORDER BY a.day DESC, a.rid DESC, w.first`, args...)
 	if err != nil {
@@ -134,9 +138,10 @@ func (a *Accident) count(today civil.Date) {
 	}
 }
 
-// show leaves the asker what is theirs to see.
+// show leaves the asker what is theirs to see. One of somebody from outside is
+// for who wrote it down and who looks after people, and for nobody else.
 func (d *Do) show(a Accident) Accident {
-	if d.By.HR || a.Person == d.By.ID {
+	if d.By.HR || a.Person == d.By.ID || a.Outside {
 		return a
 	}
 	a.Doctor, a.Stopped, a.Traits, a.Away, a.Days, a.Due, a.Reported, a.toLong = "", "", nil, nil, 0, civil.Date{}, civil.Date{}, civil.Date{}
@@ -153,6 +158,12 @@ func (d *Do) accident(id string) (Accident, error) {
 	}
 	if err != nil {
 		return Accident{}, err
+	}
+	if a := l[0]; a.Outside {
+		if !d.By.HR && (d.By.ID == "" || a.by != d.By.ID) {
+			err = errNotYours
+		}
+		return a, err
 	}
 	_, err = d.may(l[0].Person)
 	return l[0], err
@@ -171,7 +182,9 @@ func (d *Do) Accidents(person string, all bool) ([]Accident, error) {
 		if err != nil {
 			return nil, err
 		}
-		where, args = `a.person = ?`, []any{p.ID}
+		if where, args = `a.person = ?1`, []any{p.ID}; p.ID == d.By.ID { // and what they wrote down about somebody from outside
+			where = `(a.person = ?1 OR a.person IS NULL AND a.by = ?1)`
+		}
 	}
 	l, err := d.accidents(where, args...)
 	for i := range l {
@@ -183,7 +196,9 @@ func (d *Do) Accidents(person string, all bool) ([]Accident, error) {
 // AccidentIn is what somebody says about one. What nobody said stays empty.
 type AccidentIn struct {
 	ID      string     `json:"id,omitempty" jsonschema:"to add to one that is there or put it right: its id, and only what is new"`
-	Person  string     `json:"person,omitempty" jsonschema:"who got hurt; left out: the person asking"`
+	Person  string     `json:"person,omitempty" jsonschema:"who got hurt, if they work here; left out: the person asking"`
+	Outside *string    `json:"outsider,omitempty" jsonschema:"who got hurt, if they do not work here, such as a supplier's driver or a customer: the name, or what people call them. Then person stays empty"`
+	Firm    *string    `json:"firm,omitempty" jsonschema:"for somebody from outside: the company they work for, or none for a customer or visitor; only if they said it"`
 	What    *string    `json:"what,omitempty" jsonschema:"what happened, in their own words"`
 	Day     civil.Date `json:"day,omitzero" jsonschema:"left out: today"`
 	Minute  *int       `json:"minute,omitempty" jsonschema:"when, in minutes from midnight, only if they said it"`
@@ -212,16 +227,21 @@ func (d *Do) NoteAccident(in AccidentIn) (Accident, error) {
 				Text{"Weißt du etwas dazu, sag es " + first(a.Name) + ".", "If you know something about it, tell " + first(a.Name) + "."}, "")
 		}
 	} else {
-		p, err := d.may(in.Person)
-		if err != nil {
-			return a, err
-		}
-		a = Accident{ID: newID("ac"), Person: p.ID, Name: p.Name, Day: today, by: d.By.ID, By: d.By.Name, At: d.stamp(), lead: p.Lead}
-		if p.ID != d.By.ID && !d.By.HR {
-			a.openTo = d.By.ID
+		a = Accident{ID: newID("ac"), Outside: in.Outside != nil || in.Firm != nil, Day: today, by: d.By.ID, By: d.By.Name, At: d.stamp()}
+		if !a.Outside || d.By.ID == "" && !d.By.HR {
+			p, err := d.may(in.Person)
+			if err != nil {
+				return a, err
+			}
+			if a.Person, a.Name, a.lead = p.ID, p.Name, p.Lead; p.ID != d.By.ID && !d.By.HR {
+				a.openTo = d.By.ID
+			}
 		}
 	}
-	mine := d.By.HR || a.Person == d.By.ID
+	mine := d.By.HR || a.Person == d.By.ID || a.Outside
+	if a.Outside && in.Person != "" || !a.Outside && (in.Outside != nil || in.Firm != nil) {
+		return Accident{}, bad("outsider", Text{"Arbeitet die Person hier oder nicht?", "Does that person work here or not?"}, Text{"Ein Eintrag gehört zu jemandem von hier oder zu jemandem von außen, nicht zu beiden.", "A record is about somebody who works here or somebody from outside, not both."}, Text{"Schreib für jemanden von außen einen eigenen Eintrag, nur mit Namen und Firma.", "Write a record of its own for somebody from outside, with their name and company only."})
+	}
 	if !mine && (in.Doctor != nil || in.Traits != nil) {
 		return Accident{}, errNotYours // a lead is told neither
 	}
@@ -244,7 +264,7 @@ func (d *Do) NoteAccident(in AccidentIn) (Accident, error) {
 	for _, x := range []struct {
 		to *string
 		in *string
-	}{{&a.What, in.What}, {&a.Place, in.Place}, {&a.Injury, in.Injury}, {&a.Aid, in.Aid}, {&a.Witness, in.Witness}, {&a.Doctor, in.Doctor}} {
+	}{{&a.Name, in.Outside}, {&a.Firm, in.Firm}, {&a.What, in.What}, {&a.Place, in.Place}, {&a.Injury, in.Injury}, {&a.Aid, in.Aid}, {&a.Witness, in.Witness}, {&a.Doctor, in.Doctor}} {
 		if x.in == nil {
 			continue
 		}
@@ -273,8 +293,11 @@ func (d *Do) NoteAccident(in AccidentIn) (Accident, error) {
 	if a.What == "" {
 		return Accident{}, bad("no-words", Text{"Was ist passiert?", "What happened?"}, Text{"Ein Satz reicht.", "One sentence is enough."}, Text{"Zum Beispiel: Ich habe mich am Blech verbrannt.", "Such as: I burnt myself on a tray."})
 	}
+	if a.Name == "" {
+		return Accident{}, bad("outsider", Text{"Wer hat sich verletzt?", "Who got hurt?"}, Text{"Der Eintrag braucht einen Namen.", "The record needs a name."}, Text{"Kennst du ihn nicht, reicht zum Beispiel: Fahrer vom Lieferanten.", "If you do not know it, something like “the supplier's driver” is enough."})
+	}
 	if in.ID == "" && !in.Second {
-		if n, _, err := one(d, count, `SELECT count(*) FROM accidents WHERE person = ? AND day = ?`, a.Person, a.Day); err != nil {
+		if n, _, err := one(d, count, `SELECT count(*) FROM accidents WHERE coalesce(person, outsider) = ? AND day = ?`, cmp.Or(a.Person, a.Name), a.Day); err != nil {
 			return Accident{}, err
 		} else if n > 0 {
 			on := onDay(a.Day, today)
@@ -283,19 +306,22 @@ func (d *Do) NoteAccident(in AccidentIn) (Accident, error) {
 	}
 	// The words belong to who wrote them: once somebody else says what was
 	// hurt, the lead who wrote it first no longer reads it.
-	if a.openTo != d.By.ID && (a.What != was.What || a.Injury != was.Injury) {
+	if !a.Outside && a.openTo != d.By.ID && (a.What != was.What || a.Injury != was.Injury) {
 		a.openTo = ""
 	}
-	minute := -1
+	minute, outsider := -1, ""
+	if a.Outside {
+		outsider = a.Name
+	}
 	if a.Minute != nil {
 		minute = *a.Minute
 	}
-	if err := d.exec(`INSERT INTO accidents (id, person, day, minute, way, place, what, injury, aid, witness, by, at, open_to, doctor, stopped, traits) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		ON CONFLICT (id) DO UPDATE SET day = excluded.day, minute = excluded.minute, way = excluded.way, place = excluded.place, what = excluded.what, injury = excluded.injury, aid = excluded.aid, witness = excluded.witness, open_to = excluded.open_to, doctor = excluded.doctor, stopped = excluded.stopped, traits = excluded.traits`,
-		a.ID, a.Person, a.Day, minute, a.Way, a.Place, a.What, a.Injury, a.Aid, a.Witness, a.by, a.At, a.openTo, a.Doctor, a.Stopped, strings.Join(a.Traits, " ")); err != nil {
+	if err := d.exec(`INSERT INTO accidents (id, person, outsider, firm, day, minute, way, place, what, injury, aid, witness, by, at, open_to, doctor, stopped, traits) VALUES (?, nullif(?, ''), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (id) DO UPDATE SET outsider = excluded.outsider, firm = excluded.firm, day = excluded.day, minute = excluded.minute, way = excluded.way, place = excluded.place, what = excluded.what, injury = excluded.injury, aid = excluded.aid, witness = excluded.witness, open_to = excluded.open_to, doctor = excluded.doctor, stopped = excluded.stopped, traits = excluded.traits`,
+		a.ID, a.Person, outsider, a.Firm, a.Day, minute, a.Way, a.Place, a.What, a.Injury, a.Aid, a.Witness, a.by, a.At, a.openTo, a.Doctor, a.Stopped, strings.Join(a.Traits, " ")); err != nil {
 		return Accident{}, err
 	}
-	if in.ID == "" || a.Day != was.Day {
+	if !a.Outside && (in.ID == "" || a.Day != was.Day) {
 		if err := d.tie(a.Person); err != nil {
 			return Accident{}, err
 		}
@@ -448,7 +474,8 @@ func (d *Do) fromAccident(absence string) (bool, error) {
 }
 
 // ReportedAccident notes that somebody told the insurer, and keeps what the
-// report said. The app itself sends nothing there.
+// report said. The app itself sends nothing there. After an accident of somebody
+// from outside it is their employer or the liability insurance that was told.
 func (d *Do) ReportedAccident(id string, on civil.Date) (Accident, error) {
 	if !d.By.HR {
 		return Accident{}, errNotYours
@@ -464,7 +491,11 @@ func (d *Do) ReportedAccident(id string, on civil.Date) (Accident, error) {
 	if on.After(today) || on.Before(r.Day) {
 		return Accident{}, bad("day", Text{"Wann habt ihr es gemeldet?", "When did you report it?"}, Text{"Der Tag liegt vor dem Unfall oder noch vor uns.", "The day is before the accident or still to come."}, Text{"Nenn den Tag, an dem die Meldung rausging.", "Name the day the report went out."})
 	}
-	if err := d.exec(`UPDATE accidents SET reported = ?, report = ? WHERE id = ?`, on, asJSON(r.Lines), id); err != nil {
+	said := ""
+	if len(r.Lines) > 0 {
+		said = asJSON(r.Lines)
+	}
+	if err := d.exec(`UPDATE accidents SET reported = ?, report = ? WHERE id = ?`, on, said, id); err != nil {
 		return Accident{}, err
 	}
 	return d.accident(id)
@@ -485,11 +516,13 @@ func (d *Do) LearnFrom(in Lesson) (Accident, error) {
 	if err != nil {
 		return Accident{}, err
 	}
-	p, err := d.person(a.Person)
-	if err != nil {
-		return Accident{}, err
+	p := Person{} // of somebody from outside: whoever wrote it down says it for the place they work at
+	if who := cmp.Or(a.Person, a.by); who != "" {
+		if p, err = d.person(who); err != nil {
+			return Accident{}, err
+		}
 	}
-	if ok, err := d.leads(p); err != nil || !ok && !d.By.HR {
+	if ok, err := d.leads(p); err != nil || !ok && !d.By.HR && !a.Outside {
 		return Accident{}, cmp.Or(err, errNotYours)
 	}
 	words := strings.Join(strings.Fields(in.Words), " ")

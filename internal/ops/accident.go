@@ -11,6 +11,7 @@ import (
 	"github.com/eigen-hq/eigen-hr/internal/hr"
 	"github.com/eigen-hq/eigen-kit/ai"
 	"github.com/eigen-hq/eigen-kit/op"
+	"github.com/eigen-hq/eigen-kit/store"
 )
 
 // accidents is what happens after somebody got hurt at work: the record, the
@@ -43,8 +44,8 @@ func (h *HR) accidents() {
 		Minute *civil.Clock `json:"minute,omitempty" jsonschema:"at what time, such as 10:20, only if they said it"`
 	}
 	add(h, op.Op{Name: "noteAccident", Kind: op.Write, Rare: true, Title: t("Unfall aufgeschrieben", "Wrote down an accident"), Does: t("Unfall aufschreiben", "Write down an accident"),
-		About: "Writes down that somebody got hurt at work or on the way there, a burn or a small cut too. One sentence is enough: call it at once with what they said, and fill in only what is in their words, never a guess. People do it for themselves, a lead for their team, who looks after people for everyone. " +
-			"Then ask what is still open (asks), one question at a time, and call it again with the id and the answer; stop when they do not know or do not want to. Say which doctor to see (says) if they were not at one. Never ask whose fault it was. " +
+		About: "Writes down that somebody got hurt at work or on the way there, a burn or a small cut too. One sentence is enough: call it at once with what they said, and fill in only what is in their words, never a guess. People do it for themselves, a lead for their team, who looks after people for everyone. Somebody who does not work here, such as a supplier's driver or a customer, goes into outsider, never down as the asker's own. " +
+			"Then ask what is still open (asks), one question at a time, and call it again with the id and the answer; stop when they do not know or do not want to. Pass on what it says: whose record it is, which doctor to see, who has to be told. Never ask whose fault it was. " +
 			"If it is bad, say first: call 112. If somebody died, is badly hurt, or several people are hurt, tell them to call the accident insurer and the state's safety authority now, by phone: that does not wait for a report, and this app does not do it."},
 		func(d *hr.Do, in hurt) (hr.AccidentPaper, error) {
 			if in.Minute != nil {
@@ -54,8 +55,12 @@ func (h *HR) accidents() {
 			if err != nil {
 				return hr.AccidentPaper{}, err
 			}
-			quietly(d, a.Person)
-			return d.AccidentPaper(a.ID)
+			aboutHurt(d, a)
+			out, err := d.AccidentPaper(a.ID)
+			if in.ID == "" && a.Person == d.By.ID && !a.Outside { // left out, somebody else's would be filed here
+				out.Says = hr.Text{DE: "Aufgeschrieben als dein eigener Unfall. " + out.Says.DE, EN: "Written down as your own accident. " + out.Says.EN}
+			}
+			return out, err
 		})
 	type words struct {
 		Words string `json:"words"`
@@ -89,13 +94,13 @@ func (h *HR) accidents() {
 		On civil.Date `json:"on,omitzero" jsonschema:"the day it went out; left out: today"`
 	}
 	add(h, op.Op{Name: "accidentReported", Kind: op.Write, Rare: true, Title: t("Unfall ist gemeldet", "The accident is reported"), Does: t("Unfall als gemeldet eintragen", "Mark the accident as reported"),
-		About: "Notes that a person told the accident insurer about an accident, and keeps what the report said on that day. Only when they say they did it: the app cannot report it and does not. The person it is about gets a mail that they may read it."},
+		About: "Notes that a person told the accident insurer about an accident, and keeps what the report said on that day; for somebody from outside, that their employer or the liability insurance was told. Only when they say they did it: the app cannot report it and does not. The person it is about gets a mail that they may read it."},
 		func(d *hr.Do, in reported) (hr.Accident, error) {
 			a, err := d.ReportedAccident(in.ID, in.On)
 			if err != nil {
 				return a, err
 			}
-			quietly(d, a.Person)
+			aboutHurt(d, a)
 			return a, h.tellReported(d, a)
 		})
 	add(h, op.Op{Name: "learnFromAccident", Kind: op.Write, Rare: true, Title: t("Gesagt, was nach einem Unfall hilft", "Said what helps after an accident"), Does: t("Sagen, was nach einem Unfall hilft", "Say what helps after an accident"),
@@ -103,16 +108,19 @@ func (h *HR) accidents() {
 		func(d *hr.Do, in hr.Lesson) (hr.Accident, error) {
 			a, err := d.LearnFrom(in)
 			if err == nil {
-				quietly(d, a.Person)
+				aboutHurt(d, a)
 			}
 			return a, err
 		})
 }
 
+// aboutHurt says in the log whose accident it was.
+func aboutHurt(d *hr.Do, a hr.Accident) { store.Note(d.Ctx, "", a.Name) }
+
 // tellReported points the person to their right to what the report says
 // (section 6 (1) UVAV).
 func (h *HR) tellReported(d *hr.Do, a hr.Accident) error {
-	if a.Person == d.By.ID {
+	if a.Person == d.By.ID || a.Outside {
 		return nil
 	}
 	p, _, err := d.Lead(a.Person)
