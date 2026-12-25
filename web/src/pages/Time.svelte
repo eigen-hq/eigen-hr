@@ -59,7 +59,7 @@
     <div>
       <p class="eyebrow">{mine ? t("Deine Arbeitszeit", "Your working time") : t(`Arbeitszeit von ${who?.name ?? ""}`, `Working time of ${who?.name ?? ""}`)}</p>
       <h1 class="headline">{v ? `${hours(v.worked)} ${label}.` : " "}</h1>
-      {#if v}<p class="lead bals"><a class="bal" href={story}>{t("Zeitkonto", "Time account")}<b>{account(v.balance)}</b><Icon name="arrow" size={13} /></a><span>{v.balance === 0 ? t("Es ist ausgeglichen.", "It is even.") : v.balance > 0 ? t("Das ist mehr als vereinbart.", "That is more than agreed.") : t("Das ist weniger als vereinbart.", "That is less than agreed.")}</span></p>{/if}
+      {#if v}<p class="lead bals"><a class="bal" href={story}>{t("Zeitkonto", "Time account")}<b>{account(v.balance)}</b><Icon name="arrow" size={13} /></a><span>{v.balance === 0 ? t("Über alle Wochen ist es ausgeglichen.", "Over all weeks it is even.") : v.balance > 0 ? t("Über alle Wochen ist das mehr als vereinbart.", "Over all weeks that is more than agreed.") : t("Über alle Wochen ist das weniger als vereinbart.", "Over all weeks that is less than agreed.")}</span></p>{/if}
     </div>
     <nav class="acts" aria-label={t("Woche", "Week")}>
       <a class="b round" href={link(add(from, -7))} aria-label={t("Woche davor", "Week before")}><Icon name="back" size={14} /></a>

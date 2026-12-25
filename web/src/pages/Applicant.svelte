@@ -161,9 +161,9 @@
       </section>
     {/if}
 
-    {#if m}<MeetCard {a} {m} again={one.again} onnew={() => begin("talk")} onoff={() => begin("off")} />{/if}
-
     {#each made.value ?? [] as p (p.id)}<section class="card ready"><Proposal p={said ? { ...p, why: p.why?.split("\n\n").filter((x) => !x.startsWith(">")).join("\n\n") } : p} again={() => (made.again(), one.again())} /></section>{/each}
+
+    {#if m}<MeetCard {a} {m} again={one.again} onnew={() => begin("talk")} onoff={() => begin("off")} />{/if}
 
     <div class="cols">
       <div class="stack">

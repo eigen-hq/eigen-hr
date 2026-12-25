@@ -4,6 +4,7 @@
   import Pages from "@cell/app/Pages.svelte";
   import Start from "@cell/app/Start.svelte";
   import { api } from "./api.ts";
+  import { ideas } from "./ideas.ts";
   import Plain from "./parts/Plain.svelte";
   import Shown from "./parts/Shown.svelte";
   import MailCard from "./parts/MailCard.svelte";
@@ -132,11 +133,6 @@
           ? me.more.plan ? [{ href: "/time", label: t("Meine Zeit", "My time") }, { href: "/plan", label: t("Plan", "Plan") }] : []
           : [],
   );
-  const ideas = (me: Me) =>
-    me.more.hr
-      ? [t("Wer hat nächste Woche Urlaub?", "Who is off next week?"), t("Nele fängt am 4. Januar an, ist alles bereit?", "Nele starts on 4 January, is everything ready?"), t("Schreib eine Stelle für den Laden aus", "Write a job ad for the shop"), t("Was fehlt noch für den Lohn?", "What is still missing for the payroll?")]
-      : [t("Ich bin krank", "I am ill"), t("Ich möchte Anfang Februar eine Woche frei", "I would like a week off in early February"), t("Gestern war ich bis 17 Uhr da", "Yesterday I was here until 5 pm"), t("Wie viel Urlaub habe ich noch?", "How much leave do I have left?"), t("Ich brauche eine Bescheinigung für meinen Vermieter", "I need a confirmation for my landlord")];
-
   const today = data(() => api.getToday({}), ["people", "absences", "days", "papers", "steps", "applicants", "meets", "jobs", "months", "payslips", "confirmations", "questions", "settings", "terms", "proposal", "notes", "corrections", "extras", "later", "shifts", "plans", "needs", "proofs", "briefings", "briefing_texts", "confirms", "things", "homes", "accidents", "accident_away", "courses", "talks"]);
   const made = data(async () => (await call<{ proposals: Proposal[] }>("listProposals", { state: "open" })).proposals.filter((p) => !p.talk), ["proposal"]);
   // An answer that is drafted already stands as its own card, not twice.
@@ -145,7 +141,7 @@
 
 <Start>
   {#snippet children(me)}
-    <Frame title="HR" {me} areas={areas(me, waits.length + (made.value?.length ?? 0))} tabs={tabs(me)} {on} {find} ideas={ideas(me)}>
+    <Frame title="HR" {me} areas={areas(me, waits.length + (made.value?.length ?? 0))} tabs={tabs(me)} {on} {find} ideas={ideas(me, parts[0] ?? "", today.value)}>
       {#key parts.slice(0, 2).join("/")}<Pages {me} {today} {made} {waits} />{/key}
     </Frame>
   {/snippet}

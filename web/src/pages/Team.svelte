@@ -32,6 +32,16 @@
   const homes = $derived(new Set((off.value?.home ?? []).flatMap((h) => h.days.map((d) => h.person + d))));
   const home = $derived(here.filter((p) => now.value?.home?.some((h) => h.person === p.id)));
   const says = $derived(home.length === 1 ? (home[0]!.id === me.more.id ? t("Du arbeitest zu Hause.", "You work from home.") : t(`${home[0]!.name} arbeitet zu Hause.`, `${home[0]!.name} works from home.`)) : t(`Zu Hause arbeiten ${list(home.map((p) => (p.id === me.more.id ? "du" : first(p.name))))}.`, `${list(home.map((p) => (p.id === me.more.id ? "you" : first(p.name))))} work from home.`));
+  // On a public holiday "everyone is here" would be wrong, and on a Sunday too.
+  const feast = $derived(now.value?.holidays[0]?.name);
+  const all = $derived(here.filter((p) => p.stage === "here").length);
+  const title = $derived.by(() => {
+    if (feast) return t(`Heute ist ${holiday(feast)}.`, `Today is ${holiday(feast)}.`);
+    if (n > 1) return t(`Heute sind ${n} von ${all} nicht da.`, `${n} of ${all} are away today.`);
+    if (n) return t(`Heute fehlt nur ${here.find((p) => away.has(p.id))?.name}.`, `Only ${here.find((p) => away.has(p.id))?.name} is away today.`);
+    if (weekday(today) % 6 === 0) return t("Heute ist niemand krank oder im Urlaub.", "Nobody is ill or on leave today.");
+    return home.length ? t("Heute arbeiten alle.", "Everyone is at work today.") : t("Heute sind alle da.", "Everyone is here today.");
+  });
   const used = $derived(here.some((p) => p.team === own && off.value?.home?.some((h) => h.person === p.id)));
   let homeSheet = $state(false);
   const months = $derived([...Map.groupBy(days, (d) => d.slice(0, 7))].map(([m, ds]) => ({ m, n: ds.length })));
@@ -47,8 +57,8 @@
   <header class="head headrow">
     <div>
       <p class="eyebrow">{t("Wer ist da", "Who is here")}</p>
-      <h1 class="headline">{!now.value || !staff.value ? " " : n === 0 ? (home.length ? t("Heute arbeiten alle.", "Everyone is at work today.") : t("Heute sind alle da.", "Everyone is here today.")) : n === 1 ? t(`Heute fehlt nur ${here.find((p) => away.has(p.id))?.name}.`, `Only ${here.find((p) => away.has(p.id))?.name} is away today.`) : t(`Heute sind ${n} von ${here.filter((p) => p.stage === "here").length} nicht da.`, `${n} of ${here.filter((p) => p.stage === "here").length} are away today.`)}</h1>
-      {#if home.length && staff.value}<p class="lead">{says}</p>{/if}
+      <h1 class="headline">{now.value && staff.value ? title : " "}</h1>
+      {#if staff.value && (home.length || (feast && n))}<p class="lead">{[feast && n ? t(`${n} von ${all} sind auch sonst nicht da.`, `${n} of ${all} are away anyway.`) : "", home.length ? says : ""].filter(Boolean).join(" ")}</p>{/if}
     </div>
     <nav class="acts" aria-label={t("Zeitraum", "Period")}>
       <a class="b round" href="/team?from={add(from, -28)}" aria-label={t("Früher", "Earlier")}><Icon name="back" size={14} /></a>
