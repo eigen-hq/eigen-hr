@@ -3255,7 +3255,7 @@ export interface paths {
         put?: never;
         /**
          * Check terms of work
-         * @description Answers what new terms of work would be before anyone agrees on them: the trial period and the leave that follow, the least the law lets them earn, and what does not hold like this (a fixed term that is too long, extended too often or after an earlier job here, a trial period too long for it, a Minijob over its limit, an apprentice who earns too little), each with the one change that mends it. Changes nothing. Use it before setTerms, and without a person before hirePerson.
+         * @description Answers what new terms of work would be before anyone agrees on them: what changes about pay, hours and leave and whether it takes their yes, the trial period and the leave that follow, the least the law lets them earn, and what does not hold like this (a fixed term that is too long, extended too often or after an earlier job here, a trial period too long for it, a Minijob over its limit, an apprentice who earns too little), each with the one change that mends it. Changes nothing. Use it before setTerms, and without a person before hirePerson.
          */
         post: operations["lookAtTerms"];
         delete?: never;
@@ -4235,7 +4235,7 @@ export interface paths {
         put?: never;
         /**
          * Change terms of work
-         * @description Says on what terms someone works from a day on: hours, days, pay, leave, trial, end. What is left out stays as it was. The past keeps its own terms. Afterwards draftContract writes the paper for it.
+         * @description Says on what terms someone works from a day on: hours, days, pay, leave, trial, end. What is left out stays as it was. The past keeps its own terms. says is the difference; less pay, less leave and other hours only hold with their yes, so lookAtTerms first. Afterwards draftContract writes the paper for it.
          */
         post: operations["setTerms"];
         delete?: never;
@@ -18339,6 +18339,8 @@ export interface operations {
                         };
                         /** @description the least the law lets them earn on these terms, in cents for the hour or the month */
                         leastPay?: number;
+                        /** @description what changes about pay, hours and leave, and whether it takes their yes. Say it before anything is entered */
+                        says?: string;
                         advice: {
                             code: string;
                             title: string;

@@ -26,6 +26,7 @@ type Advice struct {
 type TermsLook struct {
 	Terms    Terms    `json:"terms" jsonschema:"the terms as they would be entered, with what the app fills in, such as the trial period"`
 	LeastPay int64    `json:"leastPay,omitempty" jsonschema:"the least the law lets them earn on these terms, in cents for the hour or the month"`
+	Says     Text     `json:"says,omitzero" jsonschema:"what changes about pay, hours and leave, and whether it takes their yes. Say it before anything is entered"`
 	Advice   []Advice `json:"advice"`
 }
 
@@ -61,7 +62,7 @@ func (d *Do) LookAtTerms(n NewTerms, born civil.Date) (TermsLook, error) {
 			l = append(l, x)
 		}
 	}
-	out := TermsLook{Terms: t, Advice: advise(p, append(l, t), wasHere(p, people, past), civil.Max(t.Since, d.today()))}
+	out := TermsLook{Terms: t, Advice: advise(p, append(l, t), wasHere(p, people, past), civil.Max(t.Since, d.today())), Says: d.moved(p, all, t)}
 	if j := (law.Job{Birth: p.Born}); t.Kind == "trainee" {
 		out.LeastPay = law.LeastTrainee(training(append(l, t)), t.Since)
 	} else if t.Kind != "intern" && !j.MinorOn(t.Since) {

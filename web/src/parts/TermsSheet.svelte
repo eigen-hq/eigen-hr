@@ -68,6 +68,7 @@
       <label class="field"><span>{t("Kündigungsfrist", "Notice")}</span><select bind:value={notice}><option value={0}>{t("wie im Gesetz", "as the law says")}</option>{#each [1, 2, 3, 4, 6] as n (n)}<option value={n}>{n === 1 ? t("1 Monat zum Monatsende", "1 month to the end of a month") : t(`${n} Monate zum Monatsende`, `${n} months to the end of a month`)}</option>{/each}</select></label>
     </div>
     <div class="found" aria-live="polite">
+      {#if seen?.says}<p class="says small">{seen.says}</p>{/if}
       {#each seen?.advice ?? [] as a (a.code)}
         <div class="adv">
           <b>{a.title}</b>

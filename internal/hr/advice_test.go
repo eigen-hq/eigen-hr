@@ -23,6 +23,29 @@ func press(t *testing.T, a Act) (n NewTerms) {
 func TestAdviceOnTerms(t *testing.T) {
 	o := newOffice(t) // Wednesday, January 13, 2027
 	hr := o.as("rita")
+	// What changes is said before it holds and once it is entered, and that less takes their yes.
+	carla := must(hr.Hire(Hire{NewTerms: NewTerms{Hours: 40, Days: 5, Leave: ptr(30.0), Pay: ptr(int64(360000))}, Name: "Carla Cut", Start: day("2024-01-01")}))(t).Person.ID
+	for _, x := range []struct {
+		in   NewTerms
+		want string
+	}{
+		{NewTerms{Pay: ptr(int64(295000)), Leave: ptr(28.0)}, "Ab dem 1. Februar 2027 bekommt Carla 2.950 Euro im Monat statt 3.600 Euro, also 650 Euro weniger. Carla hat 28 Tage Urlaub im Jahr statt 30, also 2 weniger. Das gilt nur, wenn Carla zustimmt. Ohne das Ja bleibt es, wie es war."},
+		{NewTerms{Pay: ptr(int64(380000)), Leave: ptr(31.0)}, "Ab dem 1. Februar 2027 bekommt Carla 3.800 Euro im Monat statt 3.600 Euro, also 200 Euro mehr. Carla hat 31 Tage Urlaub im Jahr statt 30, also 1 mehr."},
+		{NewTerms{Hours: 32, Days: 4}, "Ab dem 1. Februar 2027 bleibt das Gehalt bei 3.600 Euro im Monat. Auf die Stunde gerechnet sind das 25,96 Euro statt 20,77 Euro. Die Woche hat 32 Stunden statt 40, also 8 weniger. Carla hat 24 Tage Urlaub im Jahr statt 30. Das sind genauso viele Wochen wie bisher. Das gilt nur, wenn Carla zustimmt. Ohne das Ja bleibt es, wie es war."},
+		{NewTerms{Pay: ptr(int64(2000)), PayPer: "hour"}, "Ab dem 1. Februar 2027 bekommt Carla 20 Euro die Stunde statt 3.600 Euro im Monat. Auf die Stunde gerechnet sind das 20,00 Euro statt 20,77 Euro. Das gilt nur, wenn Carla zustimmt. Ohne das Ja bleibt es, wie es war."},
+		{NewTerms{Why: "ein Wort"}, ""},
+	} {
+		x.in.Person, x.in.Since = carla, day("2027-02-01")
+		if got := must(hr.LookAtTerms(x.in, civil.Date{}))(t).Says.DE; got != x.want {
+			t.Errorf("before it holds:\n%s\nwant\n%s", got, x.want)
+		}
+		d := o.as("rita")
+		must(d.SetTerms(x.in))(t)
+		if got := d.Said().DE; got != x.want {
+			t.Errorf("once it is entered:\n%s\nwant\n%s", got, x.want)
+		}
+		must(o.db.Exec(`DELETE FROM terms WHERE person = ? AND since = '2027-02-01'`, carla))(t)
+	}
 	new := func(name string, born string, n NewTerms) string {
 		h := Hire{NewTerms: n, Name: name, Title: "Bäckerin", Start: n.Since}
 		if born != "" {

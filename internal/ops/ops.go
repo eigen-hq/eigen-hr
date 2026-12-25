@@ -341,7 +341,7 @@ func (h *HR) people() {
 		Says hr.Text `json:"says,omitzero" jsonschema:"what came with it, and what it leaves to do"`
 	}
 	add(h, op.Op{Name: "setTerms", Kind: op.Write, Rare: true, Title: t("Arbeitsbedingungen geändert", "Changed terms of work"), Does: t("Arbeitsbedingungen ändern", "Change terms of work"),
-		About: "Says on what terms someone works from a day on: hours, days, pay, leave, trial, end. What is left out stays as it was. The past keeps its own terms. Afterwards draftContract writes the paper for it."},
+		About: "Says on what terms someone works from a day on: hours, days, pay, leave, trial, end. What is left out stays as it was. The past keeps its own terms. says is the difference; less pay, less leave and other hours only hold with their yes, so lookAtTerms first. Afterwards draftContract writes the paper for it."},
 		func(d *hr.Do, in newTerms) (terms, error) {
 			var x hr.Terms
 			err := h.keeping(d, func() (err error) { x, err = d.SetTerms(in.terms()); return err })
