@@ -48,11 +48,15 @@ The name is a working title. In the code it is only `hr`.
 - **The month for the payroll office.** Hours, leave and sick days, checked, as a table or as a file
   for DATEV. It never works out pay itself. The payslips come back through a private link, are checked
   against what was handed over, and one yes gives everyone theirs.
-- **Forgets.** Applications, times and files go when the law says so ([docs/law.md](docs/law.md)).
+- **Forgets, and says so.** Applications, times and files go when the law says so
+  ([docs/law.md](docs/law.md)). Who asks to be deleted hears what is gone, what stays, by which law
+  and until when. And everyone sees on which days their file was opened.
 
 What a person can do on a page, their own assistant can do over MCP, and an app over HTTP
 (`POST /api/<operation>`, described at `/api/openapi.json`): there is one list of operations behind all
 three. Everyone sees what is theirs; who leads a team sees no pay; an admin of the server is not HR.
+What leaves the house, gives rights or is gone for good an AI only prepares: the step is tried first,
+so what stands in the way comes up at once, and then a person says yes to one sentence.
 
 Its own assistant looks into the calendar of Eigen Office, where that runs beside it, when you enter
 a day: only yours, as you, and nothing counts before you said so.
