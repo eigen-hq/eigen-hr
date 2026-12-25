@@ -292,7 +292,11 @@ func (d *Do) File(id string) (File, error) {
 	if f.Papers, err = d.papersOf(p, full); err != nil {
 		return f, err
 	}
-	f.Steps, err = d.stepsOf(p.ID)
+	if f.Steps, err = d.stepsOf(p.ID); err != nil || full {
+		return f, err
+	}
+	f.Steps = slices.DeleteFunc(f.Steps, func(s Step) bool { return s.Plan == "family" })
+	f.Absences, err = d.veil(p, f.Absences)
 	return f, err
 }
 

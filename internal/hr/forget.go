@@ -123,7 +123,7 @@ func (d *Do) Due() (Gone, error) {
 			return g, err
 		}
 		g.Files = append(g.Files, papers...)
-		for _, t := range []string{"payfacts", "terms", "absences", "days", "bookings", "told", "papers", "steps", "extras"} {
+		for _, t := range []string{"payfacts", "terms", "absences", "days", "bookings", "told", "papers", "steps", "extras", "children", "wishes"} {
 			if _, err := d.gone(&g, t, `person = ?`, p.ID); err != nil {
 				return g, err
 			}
@@ -136,6 +136,11 @@ func (d *Do) Due() (Gone, error) {
 		}
 	}
 	if err := say("gone-files", files, Text{"Eine Personalakte gelöscht, drei Jahre nach dem Ende des Jahres", "Deleted a personnel file, three years after the end of the year"}, Text{"%d Personalakten gelöscht, drei Jahre nach dem Ende des Jahres", "Deleted %d personnel files, three years after the end of the year"}); err != nil {
+		return g, err
+	}
+	// A loss stays only as long as it protects, a birthday until parental leave
+	// is over for good (section 15 (2) BEEG).
+	if _, err := d.gone(&g, "children", `lost <> '' AND lost < ? AND safe_to < ? OR born <> '' AND born < ?`, today.Add(-30), today, today.AddMonths(-96)); err != nil {
 		return g, err
 	}
 	if _, err := d.gone(&g, "months", `month < ?`, civil.YearStart(today.Year()-3)); err != nil {

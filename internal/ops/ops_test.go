@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -127,6 +128,16 @@ func TestWhoSeesWhat(t *testing.T) {
 		{"lena.vogt", "tellPayroll", m{"person": mia}, 403},
 		{"tom.brandt", "getMonthFiles", m{"month": "2026-11"}, 403},
 		{"rita.sommer", "getPerson", m{"person": mia}, 200},
+		// A child, parental leave and care are between the person and who looks after people.
+		{"tom.brandt", "getFamily", m{"person": mia}, 403},
+		{"lena.vogt", "tellChild", m{"person": mia, "due": "2027-05-01", "role": "mother"}, 403},
+		{"lena.vogt", "childLost", m{"person": mia}, 403},
+		{"lena.vogt", "takeParentalLeave", m{"person": mia, "sections": []m{}}, 403},
+		{"lena.vogt", "draftFamilyLetter", m{"person": mia, "which": "authority"}, 403},
+		{"lena.vogt", "tellPayrollOfChild", m{"person": mia}, 403},
+		{"lena.vogt", "careForRelative", m{"person": mia}, 403},
+		{"lena.vogt", "lookAtLeaving", m{"person": mia, "by": "company"}, 403}, // a no would tell why
+		{"rita.sommer", "lookAtLeaving", m{"person": mia, "by": "company"}, 409},
 	} {
 		if got, body := s.as(c.user, c.op, c.in, nil); got != c.want {
 			t.Errorf("%s %s: %d instead of %d: %.300s", c.user, c.op, got, c.want, body)
@@ -143,6 +154,32 @@ func TestWhoSeesWhat(t *testing.T) {
 	// Someone sick is only away to colleagues.
 	if _, body = s.as("tom.brandt", "listAway", m{"from": "2026-01-01", "to": "2099-01-01"}, nil); strings.Contains(body, `"sick"`) {
 		t.Error("colleagues read who is sick")
+	}
+	// Mia is expecting: who leads her learns it from her, not from the app. Nor
+	// does anyone read that Ali's time away is for his child.
+	var kept struct{ Child struct{ Due string } }
+	s.as("rita.sommer", "getFamily", m{"person": mia}, &kept)
+	ali, due := s.id("Ali Demir"), kept.Child.Due
+	private := regexp.MustCompile(`"(kind|plan|key)":"(maternity|parental|child|care|rest|family|authority)"`)
+	for _, c := range []struct {
+		user, op string
+		in       m
+	}{
+		{"lena.vogt", "getFamily", m{"person": mia}}, {"lena.vogt", "getPerson", m{"person": mia}}, {"lena.vogt", "getPerson", m{"person": ali}}, {"lena.vogt", "getFamily", m{"person": ali}},
+		{"lena.vogt", "getDays", m{"person": ali, "from": due[:8] + "01", "to": due[:8] + "02"}},
+		{"lena.vogt", "getToday", m{}}, {"lena.vogt", "listAway", m{"from": "2026-01-01", "to": "2099-01-01"}}, {"tom.brandt", "listAway", m{"from": "2026-01-01", "to": "2099-01-01"}}, {"tom.brandt", "listStaff", m{}},
+		{"jonas.reuter", "getPerson", m{"person": s.id("Carla Weiß")}},
+	} {
+		if _, body := s.as(c.user, c.op, c.in, nil); strings.Contains(body, due) || private.MatchString(body) {
+			t.Errorf("%s reads too much in %s: %.2000s", c.user, c.op, body)
+		}
+	}
+	if _, body = s.as("lena.vogt", "listAway", m{"from": due, "to": due}, nil); strings.Contains(body, mia) {
+		t.Error("the calendar tells ahead that Mia will be away")
+	}
+	s.as("mia.novak", "tellChild", m{"leadKnows": true}, &m{})
+	if _, body = s.as("lena.vogt", "getFamily", m{"person": mia}, nil); !strings.Contains(body, due) {
+		t.Error("she wanted Lena to know")
 	}
 	// An open job is public, a draft and who applied are not.
 	if _, body = s.as("tom.brandt", "listJobs", m{}, nil); strings.Contains(body, "Paul zieht") || strings.Contains(body, "stages") {

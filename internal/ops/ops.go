@@ -174,6 +174,7 @@ func (h *HR) Setup(k *app.Kit) error {
 	h.people()
 	h.lists()
 	h.away()
+	h.family()
 	h.time()
 	h.papers()
 	h.jobs()
@@ -306,6 +307,7 @@ func (h *HR) people() {
 		Away     *int         `json:"away,omitempty" jsonschema:"how much of a team may be away at once, in percent; 100: no limit"`
 		Lapse    *string      `json:"lapse,omitempty" jsonschema:"month and day leave from last year lapses, 03-31"`
 		DoctorOn *int         `json:"doctorOn,omitempty" jsonschema:"the calendar day of a sickness a doctor's note is due, 1 to 4"`
+		CarePaid *int         `json:"carePaid,omitempty" jsonschema:"working days the company goes on paying each time somebody stays at home with a sick child or for a relative who suddenly needs care, 0 to 10; new contracts say so, older ones hold as they are"`
 		Lang     *string      `json:"lang,omitempty" jsonschema:"language of mails, de or en"`
 		Adviser  *string      `json:"adviser,omitempty" jsonschema:"mail address of who runs the payroll"`
 		Payroll  *string      `json:"payroll,omitempty" jsonschema:"what goes to the payroll beside the table: table (nothing more), lodas or lug (DATEV)"`
@@ -337,6 +339,7 @@ func (h *HR) people() {
 			set(&s.Away, in.Away)
 			set(&s.Lapse, in.Lapse)
 			set(&s.DoctorOn, in.DoctorOn)
+			set(&s.CarePaid, in.CarePaid)
 			set(&s.Lang, in.Lang)
 			set(&s.Adviser, in.Adviser)
 			set(&s.Payroll, in.Payroll)
@@ -771,6 +774,9 @@ func (h *HR) papers() {
 			store.Note(d.Ctx, ref("paper", p.ID), p.Title)
 			if err != nil {
 				return p, err
+			}
+			if p.Kind == "office" { // it went to an authority by hand
+				return p, nil
 			}
 			return p, h.tellPaper(d, p)
 		}, op.Card(func(ctx context.Context, in byID) (string, string) {
