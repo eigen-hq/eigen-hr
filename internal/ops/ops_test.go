@@ -144,6 +144,7 @@ func (s *shop) id(name string) string {
 func TestWhoSeesWhat(t *testing.T) {
 	s := open(t)
 	tom, mia := s.id("Tom Brandt"), s.id("Mia Novak")
+	_, baker := s.applicants("Bäcker")
 	for _, c := range []struct {
 		user, op string
 		in       m
@@ -204,6 +205,9 @@ func TestWhoSeesWhat(t *testing.T) {
 		{"lena.vogt", "keepTrade", m{"trades": []string{"office"}}, 403},
 		{"lena.vogt", "keepProof", m{"person": mia, "kind": "right", "state": "none"}, 403},
 		{"sofia.marino", "remindAbout", m{"topic": "right", "person": s.id("Hana Sato")}, 403},
+		{"lena.vogt", "findInterviewTimes", m{"id": baker[0].ID}, 200},
+		{"sofia.marino", "findInterviewTimes", m{"id": baker[0].ID}, 403}, // it would tell when Lena is away
+		{"tom.brandt", "cancelInterview", m{"id": baker[0].ID}, 403},
 	} {
 		if got, body := s.as(c.user, c.op, c.in, nil); got != c.want {
 			t.Errorf("%s %s: %d instead of %d: %.300s", c.user, c.op, got, c.want, body)

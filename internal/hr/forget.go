@@ -57,6 +57,12 @@ func (d *Do) goneApplicant(g *Gone, a Applicant) error {
 	if _, err := d.gone(g, "remarks", `applicant = ?`, a.ID); err != nil {
 		return err
 	}
+	if _, err := d.gone(g, "meets", `applicant = ?`, a.ID); err != nil {
+		return err
+	}
+	if _, err := d.gone(g, "notes", `about = ?`, a.ID); err != nil { // they say who comes when
+		return err
+	}
 	if err := d.goneCards(g, "applicant/"+a.ID); err != nil {
 		return err
 	}

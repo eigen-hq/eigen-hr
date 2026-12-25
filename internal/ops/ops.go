@@ -185,6 +185,7 @@ func (h *HR) Setup(k *app.Kit) error {
 	h.clocks()
 	h.papers()
 	h.jobs()
+	h.interviews()
 	h.mailboxes()
 	h.month()
 	h.shifts()
@@ -1027,7 +1028,7 @@ func (h *HR) jobs() {
 			return a, h.k.Jobs.Add(d.Ctx, "read-application", a.ID, byID{a.ID}, time.Time{})
 		})
 	add(h, op.Op{Name: "moveApplicant", Kind: op.Write, Title: t("Bewerbung weitergegeben", "Moved an application on"),
-		About: "Brings an application to another stage: new, talk (with talkAt when it is set), offer, or no. Only a person decides that, above all a no: call it when they said so, never on your own judgement. The applicant learns nothing by it: write them with mailApplicant."},
+		About: "Brings an application to another stage: new, talk, offer, or no. To meet someone use offerInterview. Only a person decides that, above all a no: call it when they said so, never on your own judgement. The applicant learns nothing by it: write them with mailApplicant."},
 		func(d *hr.Do, in hr.Move) (hr.Applicant, error) {
 			if err := h.byPerson(d); err != nil {
 				return hr.Applicant{}, err
@@ -1061,11 +1062,9 @@ func (h *HR) jobs() {
 		ID      string `json:"id"`
 		Subject string `json:"subject"`
 		Words   string `json:"words" jsonschema:"the whole mail, ready to send, in the language they applied in"`
-		At      string `json:"at,omitempty" jsonschema:"when it invites them to a talk: its start, RFC 3339. A calendar entry goes along"`
-		Minutes int    `json:"minutes,omitempty" jsonschema:"how long the talk is, 60 when left out"`
 	}
 	add(h, op.Op{Name: "mailApplicant", Kind: op.Reach, Title: t("Bewerber geschrieben", "Wrote to an applicant"), Lasting: "Die Mail ist verschickt. The mail is out.",
-		About: "Mails an applicant: an invitation, a question, an offer or a no. A no is kind, thanks them and gives no reason that touches age, sex, origin, belief, disability or family."},
+		About: "Mails an applicant: a question, an offer or a no; for an interview use offerInterview. A no is kind, thanks them and gives no reason that touches age, sex, origin, belief, disability or family."},
 		func(d *hr.Do, in letter) (hr.Remark, error) {
 			if err := h.canMail(d.Ctx); err != nil {
 				return hr.Remark{}, err
@@ -1088,15 +1087,6 @@ func (h *HR) jobs() {
 			}
 			p, company := who.From(d.Ctx), cmp.Or(set.Company, h.k.Company(d.Ctx))
 			o := mailOut{Subject: in.Subject, Text: in.Words, As: cmp.Or(asked(d.Ctx, company), company), ReplyTo: mail.Who{Name: p.Name, Address: p.Email}}
-			if in.At != "" {
-				from, err := d.WriteFrom(a)
-				if err != nil {
-					return m, err
-				}
-				if o.Calendar, err = invitation(in.At, in.Minutes, in.Subject, strings.Trim(set.Street+", "+set.Town, ", "), mail.Who{Name: company, Address: cmp.Or(from, p.Email)}, mail.Who{Name: a.Name, Address: a.Mail}, m.ID); err != nil {
-					return m, err
-				}
-			}
 			if err := h.k.Desk.Drop(d.Ctx, ref("applicant", a.ID), answerCard); err != nil {
 				return m, err
 			}

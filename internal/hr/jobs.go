@@ -356,6 +356,7 @@ type Applicant struct {
 	Lost string      `json:"lost,omitempty"`
 	Said []Remark    `json:"said,omitempty"`
 	Fair *FairNotice `json:"fair,omitempty"`
+	Meet *Meet       `json:"meet,omitempty" jsonschema:"the date for an interview: the times that were offered, or the one that is set"`
 }
 
 // Attached is a file that came along, with the text in it.
@@ -430,7 +431,7 @@ func (d *Do) Applicants(job string) ([]Applicant, error) {
 			return nil, err
 		}
 	}
-	return l, err
+	return l, cmp.Or(err, d.meets(l))
 }
 
 func (d *Do) fair(a Applicant) *FairNotice {
@@ -470,7 +471,12 @@ func (d *Do) Applicant(id string) (Applicant, error) {
 	a.Said, err = list(d, func(r scanner) (m Remark, err error) {
 		return m, r.Scan(&m.ID, &m.By, &m.At, &m.Mail, &m.Words, &m.Unsure)
 	}, `SELECT id, by, at, mail, words, unsure FROM remarks WHERE applicant = ? ORDER BY at`, id)
-	return a, err
+	if err != nil {
+		return a, err
+	}
+	l := []Applicant{a}
+	err = d.meets(l)
+	return l[0], err
 }
 
 // Application is what someone sends in, from the page or by hand.
@@ -600,11 +606,10 @@ func (d *Do) Unread(refused bool) ([]string, error) {
 // Move brings an application to another stage. Only a person does that: an
 // agent may propose it, and nobody is turned down by a rule.
 type Move struct {
-	ID     string `json:"id"`
-	Stage  string `json:"stage" jsonschema:"new, talk, offer or no; the one they are in to say that an answer of theirs was read"`
-	Job    string `json:"job,omitempty" jsonschema:"another job they fit better, by its id: what they sent is read again for it"`
-	TalkAt string `json:"talkAt,omitempty" jsonschema:"when the talk is, RFC 3339"`
-	Why    string `json:"why,omitempty" jsonschema:"for the file, never shown to the applicant"`
+	ID    string `json:"id"`
+	Stage string `json:"stage" jsonschema:"new, talk, offer or no; the one they are in to say that an answer of theirs was read"`
+	Job   string `json:"job,omitempty" jsonschema:"another job they fit better, by its id: what they sent is read again for it"`
+	Why   string `json:"why,omitempty" jsonschema:"for the file, never shown to the applicant"`
 }
 
 func (d *Do) MoveApplicant(m Move) (Applicant, error) {
@@ -629,8 +634,13 @@ func (d *Do) MoveApplicant(m Move) (Applicant, error) {
 		}
 		a.Job, a.Read, a.Unread = j.ID, []NeedMet{}, ""
 	}
-	if m.TalkAt != "" {
-		a.TalkAt = m.TalkAt
+	if x := a.Meet; x != nil && x.State == "set" && !x.Over && (m.Stage == "no" || m.Stage == "new") {
+		return a, fault(409, "meet-set", Text{first(a.Name) + " kommt noch zum Gespräch: " + d.when(x.At).DE + ".", first(a.Name) + " still comes for the interview: " + d.when(x.At).EN + "."}, Text{"Den Termin haben beide im Kalender.", "Both have the date in their calendar."}, Text{"Sag ihn zuerst ab, dann weiß " + first(a.Name) + " Bescheid.", "Call it off first, so " + first(a.Name) + " knows."}, "cancelInterview")
+	}
+	if m.Stage != "talk" { // decided one way or the other: no date is waited for
+		if err := d.endMeet(&a); err != nil {
+			return a, err
+		}
 	}
 	a.GoneOn = civil.Date{}
 	if m.Stage == "no" {
@@ -702,6 +712,9 @@ func (d *Do) HireApplicant(id string, h Hire) (File, error) {
 	fill(&h.Lead, j.Lead)
 	f, err := d.Hire(h)
 	if err != nil {
+		return f, err
+	}
+	if err := d.endMeet(&a); err != nil {
 		return f, err
 	}
 	a.Stage, a.Moved, a.By, a.Person, a.GoneOn = "hired", d.stamp(), d.By.ID, f.Person.ID, law.ApplicationTo(d.today())

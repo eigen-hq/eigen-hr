@@ -199,11 +199,11 @@ func TestApplicationsByMail(t *testing.T) {
 		t.Fatalf("Lena takes a mail in: %d", code)
 	}
 
-	// The talk is set, with a calendar entry, and the answer comes back.
-	s.as("lena.vogt", "mailApplicant", m{"id": kim.ID, "subject": "Lernen wir uns kennen?", "words": "Passt dir Montag?", "at": "2027-01-04T09:00:00Z"}, &struct{}{})
+	// Lena asks, and the answer comes back.
+	s.as("lena.vogt", "mailApplicant", m{"id": kim.ID, "subject": "Lernen wir uns kennen?", "words": "Passt dir Montag?"}, &struct{}{})
 	ask := out.next(t)
-	if ask.From.Address != jobsAt || ask.From.Name != "Lena Vogt, Bäckerei Krume GmbH" || len(ask.Invites) != 1 || ask.Invites[0].Method != "REQUEST" || ask.Invites[0].Start.UTC().Hour() != 9 {
-		t.Fatalf("the invitation: %+v", ask)
+	if ask.From.Address != jobsAt || ask.From.Name != "Lena Vogt, Bäckerei Krume GmbH" {
+		t.Fatalf("the question: %+v", ask)
 	}
 	put("From: Kim <kim@anderswo.test>\nTo: jobs@krume.example\nSubject: Re: Lernen wir uns kennen?\nMessage-ID: <kim-2@post.test>\nIn-Reply-To: <" + ask.ID + ">\n\nMontag passt!\n\nAm 24.12.2026 um 10:00 schrieb Lena Vogt:\n> Passt dir Montag?\n")
 	put("From: Kim Klein <kim@post.test>\nTo: jobs@krume.example\nSubject: Abwesend\nMessage-ID: <kim-3@post.test>\nAuto-Submitted: auto-replied\n\nIch bin im Urlaub.\n")
@@ -228,7 +228,7 @@ func TestApplicationsByMail(t *testing.T) {
 		t.Fatalf("the answer waits for nobody: %+v", today)
 	}
 	var read hr.Applicant
-	s.as("lena.vogt", "moveApplicant", m{"id": kim.ID, "stage": "talk", "talkAt": "2027-01-04T09:00:00Z"}, &read)
+	s.as("lena.vogt", "moveApplicant", m{"id": kim.ID, "stage": "talk"}, &read)
 	if read.Wrote != "" || waits() != 0 {
 		t.Fatalf("still waits: %+v", read)
 	}
