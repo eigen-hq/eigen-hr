@@ -301,8 +301,16 @@ func (d *Do) ConfirmDays(person string, span civil.Span, events map[civil.Date][
 	if today := d.today(); span.To.IsZero() || !span.To.Before(today) {
 		span.To = today.Add(-1) // today is not over
 	}
-	if span.From.IsZero() {
-		span.From = span.To.Add(-60)
+	if span.From.IsZero() { // from the first one open, at most a year ago
+		s, err := d.Days(person, civil.Span{From: span.To.Add(-365), To: span.To}, nil)
+		if err != nil {
+			return s, err
+		}
+		if span.From = span.To; s.Open > 0 {
+			if i := slices.IndexFunc(s.Days, func(x Day) bool { return x.Proposed != nil }); i >= 0 {
+				span.From = s.Days[i].Day
+			}
+		}
 	}
 	if span.To.Before(span.From) {
 		return d.Days(person, civil.Span{From: span.To, To: span.To}, nil)

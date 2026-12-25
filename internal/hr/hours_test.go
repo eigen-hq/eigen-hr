@@ -230,4 +230,9 @@ func TestForgottenStop(t *testing.T) {
 	if x := must(o.as("mia").StopWork())(t); x.Day != day("2027-01-18") || x.Minutes != 480 {
 		t.Errorf("a night: %+v", x)
 	}
+	// All of them are all of them, also after a long time.
+	o.at = o.at.AddDate(0, 0, 100)
+	if s := must(o.as("tom").ConfirmDays("me", civil.Span{}, nil))(t); s.Open != 0 || len(s.Days) < 90 {
+		t.Errorf("%d days are left open without a word", s.Open)
+	}
 }

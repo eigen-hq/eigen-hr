@@ -27,6 +27,7 @@
   // A no stays in sight, with its reason, until the person has asked for something else.
   const open = (a: Absence) => a.state === "no" && a.first > today && !all.some((b) => b.asked > a.decided!);
   const next = $derived(all.filter((a) => ((a.state === "yes" || a.state === "asked") && (a.last || today) >= today) || open(a)).sort((a, b) => a.first.localeCompare(b.first)));
+  let whole = $state(false);
   const past = $derived(all.filter((a) => !next.includes(a) && a.state !== "gone" && a.first.slice(0, 4) === String(year)));
   let sheet = $state<"leave" | "sick" | "severe">(), back = $state.raw<{ a: Absence; holidays: FreeDay[] }>(), from = $state(""), to = $state("");
   // A reminder leads right to the sheet it is about.
@@ -97,8 +98,8 @@
         {:else}<p class="mute">{t("Noch nichts geplant. Pausen tun gut, such dir etwas aus.", "Nothing planned yet. Breaks do you good, pick something.")}</p>{/each}
       </section>
       <section class="card">
-        <h2 class="ct"><Icon name="past" />{t(`Bisher ${year}`, `So far in ${year}`)}</h2>
-        {#each past.slice(0, 8) as a (a.id)}
+        <h2 class="ct"><Icon name="past" />{t(`Bisher ${year}`, `So far in ${year}`)}{#if past.length > 8 && !whole}<button class="lk end" onclick={() => (whole = true)}>{t(`Alle ${past.length}`, `All ${past.length}`)}</button>{/if}</h2>
+        {#each whole ? past : past.slice(0, 8) as a (a.id)}
           <div class="a"><div><b>{off(a)}</b> <span class="t2">{span(a.first, a.last)}{howLong(a) && `, ${howLong(a)}`}</span>{#if a.state === "no"}<p class="says small">{t("Abgesagt.", "Turned down.")} {a.answer ?? ""}</p>{/if}</div></div>
         {:else}<p class="mute">{t("Nichts bisher.", "Nothing so far.")}</p>{/each}
       </section>

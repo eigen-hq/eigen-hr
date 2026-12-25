@@ -60,7 +60,7 @@ func (d *Do) settle(w *Wish, state, by, answer string) error {
 // wishesOf are someone's wishes, the newest first. Who leads them reads those
 // about hours, unless they are for the time of a parental leave.
 func (d *Do) wishesOf(p Person, full bool) ([]Wish, error) {
-	return list(d, scanWish, `SELECT `+wishCols+` FROM wishes WHERE person = ? AND state <> 'off' AND (? OR kind = 'hours' AND rule NOT LIKE 'beeg%') ORDER BY asked DESC, rid DESC LIMIT 12`, p.ID, full)
+	return list(d, scanWish, `SELECT `+wishCols+` FROM wishes WHERE person = ? AND state <> 'off' AND (? OR kind = 'hours' AND rule NOT LIKE 'beeg%') ORDER BY asked DESC, rid DESC`, p.ID, full)
 }
 
 // Hours are other working hours somebody would like.

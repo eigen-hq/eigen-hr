@@ -23,7 +23,7 @@ func (d *Do) Notes(since civil.Date, most int) ([]Note, error) {
 // would have been theirs.
 func (d *Do) did() ([]Note, error) {
 	since := d.today().Add(-7)
-	out, err := d.Notes(since, 6)
+	out, err := d.Notes(since, 20)
 	if err != nil {
 		return nil, err
 	}

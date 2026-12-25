@@ -664,15 +664,17 @@ func (h *HR) away() {
 		To   civil.Date `json:"to"`
 	}
 	type bars struct {
-		Away     []hr.Bar      `json:"away"`
-		Holidays []holiday     `json:"holidays"`
-		Home     []hr.HomeWork `json:"home,omitempty"`
+		Away     []hr.Bar  `json:"away"`
+		Holidays []holiday `json:"holidays"`
+		// HolidaysTo stands there when the range goes on beyond it.
+		HolidaysTo civil.Date    `json:"holidaysTo,omitzero" jsonschema:"holidays are listed to this day only, away to the end of the range"`
+		Home       []hr.HomeWork `json:"home,omitempty"`
 	}
 	add(h, op.Op{Name: "listAway", Kind: op.Read, Title: t("Kalender ansehen", "See the calendar"),
 		About: "Who is away between two days, and the public holidays. Why someone is away only shows to them, who leads them and who looks after people: say \"away\" to everyone else. home is who works from home on which days, up to ten weeks ahead: they work, they are not away."},
 		func(d *hr.Do, in span) (out bars, err error) {
-			if in.To.Sub(in.From) > 400 {
-				in.To = in.From.Add(400)
+			if in.To.Before(in.From) {
+				return out, fault.New(400, "days", "Der letzte Tag liegt vor dem ersten. | So ist niemand zu finden. | Tausche die beiden Tage.", "The last day lies before the first. | Nobody is found that way. | Swap the two days.")
 			}
 			if out.Away, err = d.Calendar(civil.Span{From: in.From, To: in.To}); err != nil {
 				return out, err
@@ -681,7 +683,11 @@ func (h *HR) away() {
 			if err != nil {
 				return out, err
 			}
-			for day := range (civil.Span{From: in.From, To: in.To}).Each {
+			all := civil.Span{From: in.From, To: civil.Min(in.To, in.From.Add(holidaysFor))}
+			if all.To.Before(in.To) {
+				out.HolidaysTo = all.To
+			}
+			for day := range all.Each {
 				if n := civil.Holiday(r.Settings.State(), day); n != "" {
 					out.Holidays = append(out.Holidays, holiday{day, n, 1})
 				}
@@ -707,6 +713,9 @@ func (h *HR) away() {
 			return d.LeaveOf(in.Person, in.Year)
 		})
 }
+
+// holidaysFor is how many days ahead holidays are worked out in one go.
+const holidaysFor = 1100
 
 type holiday struct {
 	Day   civil.Date `json:"day"`

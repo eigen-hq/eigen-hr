@@ -510,7 +510,7 @@ func (h *HR) byRule(ctx context.Context, name string, title words.T) context.Con
 func (h *HR) mailboxes() {
 	type jobMail struct {
 		Mailboxes []hr.MailIn `json:"mailboxes"`
-		Left      []hr.Post   `json:"left" jsonschema:"mails of the last month that were taken for no application"`
+		Left      []hr.Post   `json:"left" jsonschema:"mails of the last month that were taken for no application, the newest hundred"`
 		Domain    string      `json:"domain,omitempty" jsonschema:"what a new mailbox's address ends in; empty: there is no mail here"`
 	}
 	add(h, op.Op{Name: "getJobMail", Kind: op.Read, Rare: true, Title: t("Postfächer für Bewerbungen ansehen", "See the mailboxes for applications"),

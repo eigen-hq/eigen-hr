@@ -10456,7 +10456,7 @@ export interface operations {
                             readAt?: string;
                             fault?: string;
                         }[];
-                        /** @description mails of the last month that were taken for no application */
+                        /** @description mails of the last month that were taken for no application, the newest hundred */
                         left: {
                             id: string;
                             address: string;
@@ -15621,6 +15621,8 @@ export interface operations {
                             name: string;
                             share: number;
                         }[];
+                        /** @description holidays are listed to this day only, away to the end of the range */
+                        holidaysTo?: string;
                         home?: {
                             person: string;
                             name: string;

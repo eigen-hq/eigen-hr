@@ -37,6 +37,7 @@
   // svelte-ignore state_referenced_locally
   const own = part(0) === "me", id = own || part(1) === "me" ? String(me.more.id) : part(1);
   const view = $derived(part(own ? 1 : 2) || undefined);
+  let whole = $state(false);
   const file = data(() => api.getPerson({ person: id }), ["people", "terms", "payfacts", "absences", "papers", "steps", "settings"]);
   const staff = data(() => api.listStaff({}), ["people"]);
   const f = $derived(file.value);
@@ -201,7 +202,8 @@
           {#if f.leave.extra}<p class="says small open">{t(`${days(f.leave.extra)} davon gibt es wegen einer Schwerbehinderung.`, `${days(f.leave.extra)} of these are for a severe disability.`)}</p>{/if}
           {#if f.leave.unsure && !gone}<p class="says small open">{t("Was vor dieser App schon genommen war, hat noch niemand eingetragen.", "Nobody has entered yet what was taken before this app.")}</p>{#if hr}<div class="acts"><button class="b l" onclick={() => (sheet = "left")}>{t("Resturlaub eintragen", "Enter leave left")}</button></div>{/if}{/if}
           {#if f.absences.length}
-            <ul class="abs">{#each f.absences.slice(0, 5) as a (a.id)}<li><span>{#if a.course?.file}<a class="lk" href={fileURL(+a.course.file)} target="_blank" rel="noreferrer" title={t("Anerkennung ansehen", "See the recognition")}>{off(a)}</a>{:else}{off(a)}{/if}</span><span class="t2">{a.last ? span(a.first, a.last) : t(`seit ${longDay(a.first)}`, `since ${longDay(a.first)}`)}</span><small>{a.state === "asked" ? t("angefragt", "asked for") : a.state === "no" ? t("abgesagt", "turned down") : a.wanted ? t("gefragt", "asked") : howLong(a)}{#if askable(a)}<button class="b q round" title={t("Um Tage bitten", "Ask for days back")} aria-label={t(`${span(a.first, a.last)}: um Tage bitten`, `${span(a.first, a.last)}: ask for days back`)} disabled={doing.now} onclick={() => wish(a)}><Icon name="chat" size={14} /></button>{/if}</small></li>{/each}</ul>
+            <ul class="abs">{#each whole ? f.absences : f.absences.slice(0, 5) as a (a.id)}<li><span>{#if a.course?.file}<a class="lk" href={fileURL(+a.course.file)} target="_blank" rel="noreferrer" title={t("Anerkennung ansehen", "See the recognition")}>{off(a)}</a>{:else}{off(a)}{/if}</span><span class="t2">{a.last ? span(a.first, a.last) : t(`seit ${longDay(a.first)}`, `since ${longDay(a.first)}`)}</span><small>{a.state === "asked" ? t("angefragt", "asked for") : a.state === "no" ? t("abgesagt", "turned down") : a.wanted ? t("gefragt", "asked") : howLong(a)}{#if askable(a)}<button class="b q round" title={t("Um Tage bitten", "Ask for days back")} aria-label={t(`${span(a.first, a.last)}: um Tage bitten`, `${span(a.first, a.last)}: ask for days back`)} disabled={doing.now} onclick={() => wish(a)}><Icon name="chat" size={14} /></button>{/if}</small></li>{/each}</ul>
+            {#if f.absences.length > 5 && !whole}<div><button class="lk" onclick={() => (whole = true)}>{t(`Alle ${f.absences.length} zeigen`, `Show all ${f.absences.length}`)}</button></div>{/if}
           {/if}
         </section>
         {#if f.stage !== "left" && (hr || mine || p.lead === me.more.id)}<TalkCard {me} {id} />{/if}
