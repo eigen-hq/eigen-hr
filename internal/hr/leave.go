@@ -681,6 +681,8 @@ type SickState struct {
 	Back      *civil.Span `json:"back,omitempty"`    // days of leave that come back
 	BackDays  float64     `json:"backDays,omitempty"`
 	NeedsWord bool        `json:"needsWord,omitempty"` // leave comes back only with a doctor's word
+	// Accident: there was one shortly before. Ask, and enter the answer with linkAccident.
+	Accident *AccidentLink `json:"accident,omitempty"`
 }
 
 // SaySick starts a sickness or moves its end. It is the person's word:
@@ -722,7 +724,7 @@ func (d *Do) SaySick(k Sick) (SickState, error) {
 	if err := d.saveAbsence(a); err != nil {
 		return SickState{}, err
 	}
-	return d.sickState(p, a, true)
+	return d.sickAfter(p, a)
 }
 
 // Recovered ends the open sickness with the day before today, or the day
@@ -750,7 +752,7 @@ func (d *Do) Recovered(person string, last civil.Date) (SickState, error) {
 	if err := d.saveAbsence(a); err != nil {
 		return SickState{}, err
 	}
-	return d.sickState(p, a, true)
+	return d.sickAfter(p, a)
 }
 
 // illBefore are the person's sicknesses of the year before one.

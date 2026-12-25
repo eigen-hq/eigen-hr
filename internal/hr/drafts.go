@@ -193,6 +193,7 @@ If you notice anything like this, before or during work, tell who leads you righ
 - **Bank, Steuer, Sozialversicherung, Krankenkasse:** damit dein Gehalt stimmt und pünktlich kommt.
 - **Arbeitszeit, Urlaub, Krankheitstage:** weil das Gesetz es verlangt und damit immer jemand da ist. Welche Krankheit du hast, speichern wir nicht.
 - **Nachweise und Bestätigungen,** zum Beispiel für Hygiene, Sicherheit oder eine Arbeitserlaubnis: weil wir sie vorzeigen müssen.
+- **Unfälle bei der Arbeit,** auch kleine: weil wir jede Erste Hilfe aufschreiben müssen. Was verletzt war, sehen nur du und wer sich um Personal kümmert, und deine Leitung, wenn sie es selbst aufgeschrieben hat.
 
 Das dürfen wir, weil es für deinen Vertrag nötig ist, weil ein Gesetz es verlangt oder weil die Firma einen guten Grund hat, zum Beispiel einen Plan, der aufgeht (Artikel 6 Absatz 1 Buchstaben b, c und f DSGVO, bei Angaben zur Gesundheit Artikel 9 Absatz 2 Buchstabe b).
 
@@ -205,7 +206,7 @@ Das dürfen wir, weil es für deinen Vertrag nötig ist, weil ein Gesetz es verl
 
 ## Wie lange
 
-Arbeitszeiten löschen wir nach dem Ende des zweiten Jahres danach. Deine Akte löschen wir drei Jahre nach dem Ende des Jahres, in dem du gehst. Was Steuer und Sozialversicherung brauchen, bleibt beim Lohnbüro, so lange das Gesetz es verlangt.
+Arbeitszeiten löschen wir nach dem Ende des zweiten Jahres danach. Was zu einem Unfall aufgeschrieben wurde, bleibt fünf Jahre. Deine Akte löschen wir drei Jahre nach dem Ende des Jahres, in dem du gehst. Was Steuer und Sozialversicherung brauchen, bleibt beim Lohnbüro, so lange das Gesetz es verlangt.
 
 ## Wer entscheidet
 
@@ -224,6 +225,7 @@ Einen Teil der Angaben musst du uns geben. Ohne sie können wir dich nicht anste
 - **Bank, tax, social security, health insurance:** so your pay is right and on time.
 - **Working time, leave, sick days:** because the law asks for it and so someone is always there. We do not keep which illness you have.
 - **Proofs and confirmations,** such as for hygiene, safety or a work permit: because we have to be able to show them.
+- **Accidents at work,** small ones too: because we have to write down every first aid. Only you and who looks after people see what was hurt, and who leads you if they wrote it down themselves.
 
 We may do so because your contract needs it, because a law asks for it, or because the company has a good reason, such as a plan that works (article 6 (1) b, c and f GDPR, for health article 9 (2) b).
 
@@ -236,7 +238,7 @@ We may do so because your contract needs it, because a law asks for it, or becau
 
 ## How long
 
-We delete working time after the end of the second year after. We delete your file three years after the end of the year you leave in. What tax and social security need stays with the payroll office as long as the law asks.
+We delete working time after the end of the second year after. What was written down about an accident stays five years. We delete your file three years after the end of the year you leave in. What tax and social security need stays with the payroll office as long as the law asks.
 
 ## Who decides
 

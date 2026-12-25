@@ -82,6 +82,13 @@ func differs(was, now payroll.Row) Text {
 	add(Text{"feiertags", "on holidays"}, h(was.Holiday), h(now.Holiday))
 	add(Text{"Urlaub", "leave"}, daysText(was.Leave), daysText(now.Leave))
 	add(Text{"krank", "sick"}, daysText(was.Sick), daysText(now.Sick))
+	work := func(r payroll.Row) Text {
+		if slices.ContainsFunc(r.Away, func(a payroll.Away) bool { return a.Work }) {
+			return Text{"mit Arbeitsunfall", "with an accident at work"}
+		}
+		return Text{"ohne Arbeitsunfall", "without an accident at work"}
+	}
+	add(Text{"krank", "sick"}, work(was), work(now))
 	add(Text{"krank über die Kasse", "sick, paid by the insurer"}, daysText(was.SickNo), daysText(now.SickNo))
 	add(Text{"Kind krank", "sick child"}, daysText(was.Child), daysText(now.Child))
 	add(Text{"unbezahlt", "unpaid"}, daysText(was.Unpaid), daysText(now.Unpaid))

@@ -53,6 +53,11 @@ var parts = []part{
 		{"kind", Text{"Was", "What"}, worded(kindText)}, {"first", Text{"Von", "From"}, asDay}, {"last", Text{"Bis", "To"}, asDay}, {"half", Text{"Halber Tag", "Half a day"}, asYes},
 		{"state", Text{"Stand", "State"}, worded(stateText)},
 		{"note", Text{"Dazu gesagt", "Said with it"}, asIs}, {"decided_by", Text{"Entschieden von", "Decided by"}, asRule}, {"answer", Text{"Antwort", "Answer"}, asIs}, {"doctor_to", Text{"Krankgeschrieben bis", "Doctor's note until"}, asDay}, {"occasion", Text{"Anlass", "Occasion"}, asIs}}},
+	{table: "accidents", Text: Text{"Unfälle bei der Arbeit", "Accidents at work"}, order: "day DESC", cols: []column{
+		{"day", Text{"Tag", "Day"}, asDay}, {"minute", Text{"Uhrzeit", "Time"}, asWhen}, {"way", Text{"Auf dem Arbeitsweg", "On the way to or from work"}, asYes}, {"place", Text{"Ort", "Place"}, asIs}, {"what", Text{"Was passiert ist", "What happened"}, asIs}, {"injury", Text{"Verletzung", "Injury"}, asIs},
+		{"aid", Text{"Wer geholfen hat", "Who helped"}, asIs}, {"witness", Text{"Gesehen von", "Seen by"}, asIs}, {"doctor", Text{"Zuerst behandelt von", "First treated by"}, asIs}, {"reported", Text{"Gemeldet am", "Reported on"}, asDay}, {"report", Text{"Das stand in der Meldung", "What the report said"}, asReport}, {"by", Text{"Aufgeschrieben von", "Written down by"}, asIs}}},
+	{table: "accident_away", Text: Text{"Krank nach einem Unfall", "Sick after an accident"}, order: "first DESC", cols: []column{
+		{"first", Text{"Von", "From"}, asDay}, {"last", Text{"Bis", "To"}, asDay}, {"answer", Text{"Kam von dem Unfall", "Came from the accident"}, worded(map[string]Text{"yes": {"ja", "yes"}, "no": {"nein", "no"}})}}},
 	{table: "severe", Text: Text{"Schwerbehinderung", "Severe disability"}, cols: []column{
 		{"since", Text{"Seit", "Since"}, asDay}, {"until", Text{"Bis", "Until"}, asDay}}},
 	{table: "children", Text: Text{"Kinder", "Children"}, order: "told DESC", cols: []column{
@@ -109,7 +114,7 @@ var stateText = map[string]Text{"asked": {"angefragt", "asked for"}, "yes": {"zu
 const out = `EXISTS (SELECT 1 FROM plans WHERE plans.team = shifts.team AND shifts.day >= plans.since AND shifts.day < date(plans.monday, '+7 days'))`
 
 // others are columns that say something about somebody else, or nothing to anybody.
-var others = map[string]bool{"rid": true, "sub": true, "absences.why_wait": true, "payslips.guess": true, "payslips.sums": true, "payslips.file": true, "papers.file": true,
+var others = map[string]bool{"rid": true, "sub": true, "accidents.open_to": true, "absences.why_wait": true, "payslips.guess": true, "payslips.sums": true, "payslips.file": true, "papers.file": true,
 	"shifts.was": true, "shifts.why": true, "shifts.wish": true, "shifts.asked": true, "shifts.hand": true, "shifts.gone": true}
 
 // Taker writes data down for someone to take along.
@@ -406,6 +411,25 @@ func hhmmOf(min int) string {
 func asClock(_ *Taker, v any) string {
 	n, _ := v.(int64)
 	return hhmm(int(n))
+}
+
+// asWhen is a time of day that nobody may have said.
+func asWhen(k *Taker, v any) string {
+	if n, _ := v.(int64); n < 0 {
+		return ""
+	}
+	return asClock(k, v)
+}
+
+// asReport are the lines a report to the accident insurer had.
+func asReport(k *Taker, v any) string {
+	var l []AccidentLine
+	_ = json.Unmarshal([]byte(asIs(k, v)), &l)
+	out := make([]string, len(l))
+	for i, x := range l {
+		out[i] = x.Label.In(k.lang) + ": " + x.Value.In(k.lang)
+	}
+	return strings.Join(out, "; ")
 }
 
 func asTimes(k *Taker, v any) string {

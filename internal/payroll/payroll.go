@@ -40,6 +40,9 @@ type Away struct {
 	// Ask: with earlier sicknesses it is over six weeks within twelve months.
 	// If it is the same illness, the health insurance pays: ask it.
 	Ask bool `json:"ask,omitempty"`
+	// Work: the sickness comes from an accident at work or on the way there. The
+	// health insurance asks for it before it pays a part of the pay back.
+	Work bool `json:"work,omitempty"`
 }
 
 // Month is what goes to the payroll.
@@ -130,6 +133,9 @@ func (m Month) Table() []byte {
 			}
 			if a.Half {
 				away[i] += " (halber Tag)"
+			}
+			if a.Work {
+				away[i] += " (Arbeitsunfall)"
 			}
 			if a.Ask {
 				away[i] += " (bitte Vorerkrankungen bei der Krankenkasse abfragen)"
