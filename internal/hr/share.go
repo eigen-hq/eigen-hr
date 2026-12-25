@@ -237,7 +237,7 @@ func (d *Do) KeepTexts(id string, files []Attached) error {
 	for i := range a.Files {
 		for _, f := range files {
 			if f.ID != "" && f.ID == a.Files[i].ID {
-				a.Files[i].Text = f.Text
+				a.Files[i].Text, a.Files[i].ByEye, a.Files[i].Closed = f.Text, f.ByEye, f.Closed
 			}
 		}
 	}

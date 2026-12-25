@@ -32,6 +32,7 @@ type Post struct {
 	Mail      string `json:"mail"`
 	Subject   string `json:"subject"`
 	At        string `json:"at"`
+	Cut       bool   `json:"-"` // it was too big to be read whole: its files stayed behind
 }
 
 const mailInCols = `address, valid, next, read_at, fault`

@@ -25,7 +25,15 @@
   const staff = data(() => api.listStaff({}), ["people"]);
   const a = $derived(one.value), job = $derived(jobs.value?.jobs.find((j) => j.id === a?.job));
   titled(() => a?.name);
-  const texts = $derived([{ from: "letter", name: t("Das Anschreiben", "The letter"), text: a?.words ?? "", id: "", unsure: !!a?.unsure }, ...(a?.files ?? []).map((f) => ({ from: f.name, name: f.name, text: f.text ?? "", id: f.id ?? "", unsure: !!f.unsure }))].filter((x) => x.text || x.id));
+  const texts = $derived([{ from: "letter", name: t("Das Anschreiben", "The letter"), text: a?.words ?? "", id: "", unsure: !!a?.unsure, eye: false, closed: "" }, ...(a?.files ?? []).map((f) => ({ from: f.name, name: f.name, text: f.text ?? "", id: f.id ?? "", unsure: !!f.unsure, eye: !!f.byEye, closed: f.closed ?? "" }))].filter((x) => x.text || x.id));
+  /** Files nobody could read: what they say about the job is not known. */
+  const unread = $derived(texts.filter((x) => x.closed));
+  const cannot: Record<string, string> = {
+    locked: t("Die Datei ist mit einem Kennwort geschützt, deshalb konnte ich sie nicht lesen.", "The file is locked with a password, so I could not read it."),
+    broken: t("Die Datei lässt sich nicht öffnen, vielleicht kam sie beschädigt an.", "The file does not open, perhaps it was damaged on the way."),
+    big: t("Die Datei ist zu groß, um sie hier zu lesen. Öffne das Original.", "The file is too big to be read here. Open the original."),
+    picture: t("Das ist ein Bild, und euer KI-Modell konnte es nicht lesen. Öffne das Original.", "This is a picture, and your AI model could not read it. Open the original."),
+  };
   let lit = $state("");
   const met = $derived(a?.read.filter((r) => r.quote) ?? []), open = $derived(a?.read.filter((r) => !r.quote) ?? []);
   /** The text cut at every quote, so each can be lit where it stands. */
@@ -62,6 +70,14 @@
       subject = t(`Wir möchten mit dir arbeiten`, `We would like to work with you`);
       words = `${hi}\n\n${t(`das Gespräch mit dir war schön, und wir möchten dir die Stelle als ${title} anbieten.\n\nHast du noch Fragen? Sonst sag uns einfach Bescheid, dann schicken wir dir den Vertrag.`, `it was good to talk to you, and we would like to offer you the job as ${title}.\n\nDo you have questions? Otherwise just tell us and we send you the contract.`)}\n\n${bye}`;
     } else (subject = t(`Deine Bewerbung als ${title}`, `Your application as ${title}`)), (words = `${hi}\n\n\n\n${bye}`);
+  }
+  /** Asks for a file again that nobody here can open. */
+  function again(name: string, closed: string) {
+    begin("mail");
+    const ask = closed === "locked"
+      ? t(`danke für deine Bewerbung. Die Datei „${name}“ ist mit einem Kennwort geschützt, wir können sie nicht öffnen. Schickst du sie uns bitte noch einmal ohne?`, `thank you for applying. The file “${name}” is locked with a password and we cannot open it. Could you send it again without one?`)
+      : t(`danke für deine Bewerbung. Die Datei „${name}“ lässt sich bei uns leider nicht öffnen. Schickst du sie uns bitte noch einmal, am besten als PDF?`, `thank you for applying. Sadly the file “${name}” does not open here. Could you send it again, best as a PDF?`);
+    words = words.replace("\n\n\n\n", `\n\n${ask}\n\n`);
   }
   const finish = () =>
     doing.do(async () => {
@@ -172,8 +188,10 @@
           <section class="card">
             <h2 class="ct"><Icon name={x.from === "letter" ? "mail" : "clip"} />{x.name}{#if x.id}<a class="lk end" href={fileURL(+x.id)} target="_blank" rel="noreferrer">{t("Original", "Original")}</a>{/if}</h2>
             {#if x.unsure}<p class="mute small first">{x.id ? t("Das kam später dazu. Wer es geschickt hat, konnte niemand prüfen.", "This came later. Nobody could check who sent it.") : doubt("mail")}</p>{/if}
+            {#if x.eye}<p class="mute small first">{t("Vom Bild abgelesen. Im Zweifel gilt das Original.", "Read off the picture. If in doubt, the original counts.")}</p>{/if}
             {#if x.text}<p class="letter">{#each cut(x.text) as s, i (i)}{#if s.q}<mark data-q={s.q} class:lit={lit === s.q}>{s.s}</mark>{:else}{s.s}{/if}{/each}</p>
-            {:else}<p class="mute">{t("Diese Datei konnte ich nicht lesen. Öffne das Original.", "I could not read this file. Open the original.")}</p>{/if}
+            {:else}<p class="mute">{cannot[x.closed] ?? t("In dieser Datei steht kein Text, den ich lesen kann. Öffne das Original.", "There is no text in this file that I can read. Open the original.")}</p>
+              {#if a.mail && (x.closed === "locked" || x.closed === "broken")}<div class="acts gap"><button class="b" onclick={() => again(x.name, x.closed)}><Icon name="mail" size={13} />{x.closed === "locked" ? t("Ohne Kennwort erbitten", "Ask for it without a password") : t("Noch einmal erbitten", "Ask for it again")}</button></div>{/if}{/if}
           </section>
         {/each}
         {#if a.said?.some((s) => s !== said)}
@@ -188,12 +206,13 @@
           <h2 class="ct"><Icon name="ai" />{t("Was die Stelle braucht", "What the job needs")}</h2>
           {#if a.read.length}<ul class="needs">
             {#each met as r (r.need)}<li><button onclick={() => show(r.quote!)}><b>{r.need}</b><span>{quoted(r.quote!)}</span></button></li>{/each}
-            {#each open as r (r.need)}<li class="ask"><b>{r.need}</b><span>{t("Dazu steht nichts da. Eine gute Frage fürs Gespräch.", "Nothing is said about it. A good question for the interview.")}</span></li>{/each}
+            {#each open as r (r.need)}<li class="ask"><b>{r.need}</b><span>{unread.length ? t("In dem, was ich lesen konnte, steht dazu nichts.", "Nothing is said about it in what I could read.") : t("Dazu steht nichts da. Eine gute Frage fürs Gespräch.", "Nothing is said about it. A good question for the interview.")}</span></li>{/each}
           </ul>{/if}
+          {#if a.read.length && unread.length}<p class="says small">{t(`Nicht gelesen: ${unread.map((x) => x.name).join(", ")}. Schaut selbst hinein, bevor ihr entscheidet.`, `Not read: ${unread.map((x) => x.name).join(", ")}. Please look into it yourselves before you decide.`)}</p>{/if}
           {#if a.read.length}<p class="mute small">{t("Ich zitiere nur, was dasteht. Ob jemand passt, entscheidet ihr.", "I only quote what is there. Whether someone fits is yours to decide.")}</p>
           {:else if job && !job.needs.length}<p class="mute first">{t("Dafür habt ihr nichts festgelegt. Lest selbst, ob es passt.", "You have not said what it needs. Read for yourself whether it fits.")}</p>
           {:else if !me.model || a.unread === "no-model"}<p class="mute first">{t("Ich vergleiche beides, sobald ein KI-Modell verbunden ist.", "I compare the two once an AI model is connected.")}</p>
-          {:else if a.unread === "no-words"}<p class="mute first">{t("Hier steht kein Text, den ich lesen kann, vielleicht ist es ein Scan oder ein Foto. Schaut es euch bitte selbst an.", "There is no text here that I can read, it may be a scan or a photo. Please look at it yourselves.")}</p>
+          {:else if a.unread === "no-words"}<p class="mute first">{t("Hier steht kein Text, den ich lesen kann. Schaut es euch bitte selbst an.", "There is no text here that I can read. Please look at it yourselves.")}</p>
           {:else if a.unread}
             <p class="first">{a.unread === "later" ? t("Das KI-Modell antwortet gerade nicht. Von der Bewerbung fehlt nichts, ihr könnt sie schon lesen. Ich versuche es jede Stunde wieder.", "The AI model does not answer right now. Nothing of the application is missing, you can read it already. I try again every hour.") : t("Das KI-Modell kommt mit dieser Bewerbung nicht zurecht, deshalb steht hier nichts. Von ihr fehlt nichts, lest sie bitte selbst.", "The AI model cannot cope with this application, so there is nothing here. Nothing of it is missing, please read it yourselves.")}</p>
             {#if a.unread === "refused"}<p class="mute small">{t("Ist das bei jeder so, braucht die App ein anderes KI-Modell. Das wählt, wer eure IT betreut.", "If it is the same with every one, the app needs another AI model. Whoever looks after your IT picks it.")}</p>{/if}

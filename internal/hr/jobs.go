@@ -343,7 +343,7 @@ type Applicant struct {
 	Words  string     `json:"words,omitempty"`
 	Files  []Attached `json:"files"`
 	Read   []NeedMet  `json:"read"`
-	Unread string     `json:"unread,omitempty" jsonschema:"why nothing was read out of it yet: no-words (a scan or a picture), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it)"`
+	Unread string     `json:"unread,omitempty" jsonschema:"why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it)"`
 	Stage  string     `json:"stage"`
 	Came   string     `json:"came"`
 	Moved  string     `json:"moved"`
@@ -374,6 +374,11 @@ type Attached struct {
 	ID   string `json:"id,omitempty" jsonschema:"the number of the uploaded file"`
 	Name string `json:"name"`
 	Text string `json:"text,omitempty" jsonschema:"the words in it"`
+	// ByEye says that a model copied the words off a picture.
+	ByEye bool `json:"byEye,omitempty" jsonschema:"the words were read off a picture, so a letter can be wrong: the original counts"`
+	// Closed is why nobody could read it here, so that what it says is not
+	// taken for missing.
+	Closed string `json:"closed,omitempty" jsonschema:"why it could not be read: locked (it wants a password), big, broken, or picture (the model does not read pictures). What it may say about the job is not known then: open the original"`
 	// Unsure says that it came later in the applicant's name, and nobody
 	// checked who sent it.
 	Unsure bool `json:"unsure,omitempty" jsonschema:"it came later in the applicant's name, and who sent it was not checked"`

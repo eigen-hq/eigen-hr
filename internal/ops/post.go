@@ -155,6 +155,7 @@ func (h *HR) sort(ctx context.Context, x *mail.Conn, p hr.Post, r mail.Raw) erro
 	if m, err = mail.Parse(whole[0].Body); err != nil {
 		return nil
 	}
+	p.Cut = whole[0].Cut
 	if back := m.Returned; back != nil {
 		if len(back.To) == 0 { // only late: the mail server goes on trying
 			return nil
@@ -190,14 +191,14 @@ func (h *HR) sort(ctx context.Context, x *mail.Conn, p hr.Post, r mail.Raw) erro
 // answered adds a mail to the application it belongs to. unsure is set when
 // the mail server could not confirm that it is from them.
 func (h *HR) answered(ctx context.Context, p hr.Post, m mail.Mail, a hr.Applicant, unsure string) error {
-	files, left, err := h.keepFiles(ctx, m)
+	files, left, err := h.keepFiles(ctx, p, m)
 	if err != nil {
 		return err
 	}
 	_, err = Work(h.byRule(ctx, "applicantAnswered", t("Jemand hat geantwortet", "An applicant answered")), h, func(d *hr.Do) (none, error) {
 		said := cmp.Or(strings.TrimSpace(m.Text), m.Subject)
-		if len(left) > 0 {
-			said += "\n\n" + leftOut(left).In(d.Lang())
+		if left.DE != "" {
+			said += "\n\n" + left.In(d.Lang())
 		}
 		if _, err := d.Wrote(a.ID, cut(said, 20000), p.Address, p.ID, files, unsure); err != nil {
 			return none{}, err
@@ -296,7 +297,7 @@ func (h *HR) consider(ctx context.Context, p hr.Post, m mail.Mail, staff string,
 		_, err := Work(ctx, h, func(d *hr.Do) (none, error) { return none{}, d.KeepPost(p) })
 		return err
 	}
-	files, left, err := h.keepFiles(ctx, m)
+	files, left, err := h.keepFiles(ctx, p, m)
 	if err != nil {
 		return err
 	}
@@ -305,8 +306,8 @@ func (h *HR) consider(ctx context.Context, p hr.Post, m mail.Mail, staff string,
 	if forced == nil && sentBy(m) == senderFalse {
 		x.Unsure = "mail"
 	}
-	if len(left) > 0 {
-		x.Words += "\n\n" + leftOut(left).In(tongue(x.Words, "de"))
+	if left.DE != "" {
+		x.Words += "\n\n" + left.In(tongue(x.Words, "de"))
 	}
 	act := ctx
 	if forced == nil {
@@ -473,21 +474,17 @@ func nameOf(address string) string {
 	return strings.Join(out, " ")
 }
 
-func leftOut(names []string) hr.Text {
-	l := strings.Join(names, ", ")
-	return hr.Text{DE: "(Nicht übernommen, weil ich es nicht öffnen kann: " + l + ". Es liegt noch im Postfach.)", EN: "(Not taken over, because I cannot open it: " + l + ". It is still in the mailbox.)"}
-}
-
-// keepFiles keeps what came along, and names what cannot be opened here.
-func (h *HR) keepFiles(ctx context.Context, m mail.Mail) (kept []hr.Attached, left []string, err error) {
+// keepFiles keeps what came along. left says what did not, for whoever looks for it.
+func (h *HR) keepFiles(ctx context.Context, p hr.Post, m mail.Mail) (kept []hr.Attached, left hr.Text, err error) {
+	var names []string
 	for _, f := range m.Files {
 		e := ending(f.Name)
-		picture := e == ".jpg" || e == ".jpeg" || e == ".png"
+		small := e == ".jpg" || e == ".jpeg" || e == ".png"
 		switch {
-		case picture && len(f.Data) < tooSmall:
+		case small && len(f.Data) < tooSmall:
 			continue
 		case !slices.Contains(readable, e) || len(kept) == 12:
-			left = append(left, f.Name)
+			names = append(names, f.Name)
 			continue
 		}
 		k, err := h.k.Files.Put(ctx, f.Name, bytes.NewReader(f.Data))
@@ -495,6 +492,12 @@ func (h *HR) keepFiles(ctx context.Context, m mail.Mail) (kept []hr.Attached, le
 			return kept, left, err
 		}
 		kept = append(kept, hr.Attached{ID: strconv.FormatInt(k.ID, 10), Name: k.Name})
+	}
+	if l := strings.Join(names, ", "); l != "" {
+		left = hr.Text{DE: "(Nicht übernommen, weil ich es nicht öffnen kann: " + l + ". Es liegt noch im Postfach.)", EN: "(Not taken over, because I cannot open it: " + l + ". It is still in the mailbox.)"}
+	}
+	if p.Cut {
+		left = hr.Text{DE: "(Diese Mail ist zu groß, um sie ganz zu übernehmen. Dateien daraus können hier fehlen, im Postfach liegt sie vollständig.)", EN: "(This mail is too big to be taken over whole. Files of it may be missing here, the mailbox has all of it.)"}
 	}
 	return kept, left, nil
 }
@@ -602,7 +605,7 @@ func (h *HR) mailboxes() {
 			if err != nil {
 				return hr.Applicant{}, err
 			}
-			m, err := h.fetch(ctx, p)
+			m, err := h.fetch(ctx, &p)
 			if err != nil {
 				return hr.Applicant{}, err
 			}
@@ -640,9 +643,9 @@ func (h *HR) domain() string {
 var noMail = fault.New(404, "no-mail-there", "Diese Mail finde ich nicht mehr. | Sie wurde gelöscht, verschoben oder ist schon aufgenommen. | Hast du sie noch, nimm die Bewerbung bei der Stelle von Hand auf.", "I cannot find this mail any more. | It was deleted, moved or is taken in already. | If you still have it, take the application in by hand at the job.").Then("addApplicant")
 
 // fetch reads a mail again that was only noted.
-func (h *HR) fetch(ctx context.Context, p hr.Post) (mail.Mail, error) {
+func (h *HR) fetch(ctx context.Context, p *hr.Post) (mail.Mail, error) {
 	if h.k.Demo {
-		return demoMail(p), nil
+		return demoMail(*p), nil
 	}
 	box, err := h.k.Cell.SharedBox(p.Address, "")
 	if err != nil {
@@ -668,6 +671,7 @@ func (h *HR) fetch(ctx context.Context, p hr.Post) (mail.Mail, error) {
 	if now.Valid != p.Valid || len(raw) == 0 {
 		return mail.Mail{}, noMail
 	}
+	p.Cut = raw[0].Cut
 	return mail.Parse(raw[0].Body)
 }
 

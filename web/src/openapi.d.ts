@@ -4779,6 +4779,10 @@ export interface operations {
                         name: string;
                         /** @description the words in it */
                         text?: string;
+                        /** @description the words were read off a picture, so a letter can be wrong: the original counts */
+                        byEye?: boolean;
+                        /** @description why it could not be read: locked (it wants a password), big, broken, or picture (the model does not read pictures). What it may say about the job is not known then: open the original */
+                        closed?: string;
                         /** @description it came later in the applicant's name, and who sent it was not checked */
                         unsure?: boolean;
                     }[];
@@ -4805,6 +4809,10 @@ export interface operations {
                             name: string;
                             /** @description the words in it */
                             text?: string;
+                            /** @description the words were read off a picture, so a letter can be wrong: the original counts */
+                            byEye?: boolean;
+                            /** @description why it could not be read: locked (it wants a password), big, broken, or picture (the model does not read pictures). What it may say about the job is not known then: open the original */
+                            closed?: string;
                             /** @description it came later in the applicant's name, and who sent it was not checked */
                             unsure?: boolean;
                         }[];
@@ -4813,7 +4821,7 @@ export interface operations {
                             quote?: string;
                             from?: string;
                         }[];
-                        /** @description why nothing was read out of it yet: no-words (a scan or a picture), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
+                        /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
                         unread?: string;
                         stage: string;
                         came: string;
@@ -6189,6 +6197,10 @@ export interface operations {
                             name: string;
                             /** @description the words in it */
                             text?: string;
+                            /** @description the words were read off a picture, so a letter can be wrong: the original counts */
+                            byEye?: boolean;
+                            /** @description why it could not be read: locked (it wants a password), big, broken, or picture (the model does not read pictures). What it may say about the job is not known then: open the original */
+                            closed?: string;
                             /** @description it came later in the applicant's name, and who sent it was not checked */
                             unsure?: boolean;
                         }[];
@@ -6197,7 +6209,7 @@ export interface operations {
                             quote?: string;
                             from?: string;
                         }[];
-                        /** @description why nothing was read out of it yet: no-words (a scan or a picture), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
+                        /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
                         unread?: string;
                         stage: string;
                         came: string;
@@ -6421,6 +6433,10 @@ export interface operations {
                             name: string;
                             /** @description the words in it */
                             text?: string;
+                            /** @description the words were read off a picture, so a letter can be wrong: the original counts */
+                            byEye?: boolean;
+                            /** @description why it could not be read: locked (it wants a password), big, broken, or picture (the model does not read pictures). What it may say about the job is not known then: open the original */
+                            closed?: string;
                             /** @description it came later in the applicant's name, and who sent it was not checked */
                             unsure?: boolean;
                         }[];
@@ -6429,7 +6445,7 @@ export interface operations {
                             quote?: string;
                             from?: string;
                         }[];
-                        /** @description why nothing was read out of it yet: no-words (a scan or a picture), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
+                        /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
                         unread?: string;
                         stage: string;
                         came: string;
@@ -9369,6 +9385,10 @@ export interface operations {
                             name: string;
                             /** @description the words in it */
                             text?: string;
+                            /** @description the words were read off a picture, so a letter can be wrong: the original counts */
+                            byEye?: boolean;
+                            /** @description why it could not be read: locked (it wants a password), big, broken, or picture (the model does not read pictures). What it may say about the job is not known then: open the original */
+                            closed?: string;
                             /** @description it came later in the applicant's name, and who sent it was not checked */
                             unsure?: boolean;
                         }[];
@@ -9377,7 +9397,7 @@ export interface operations {
                             quote?: string;
                             from?: string;
                         }[];
-                        /** @description why nothing was read out of it yet: no-words (a scan or a picture), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
+                        /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
                         unread?: string;
                         stage: string;
                         came: string;
@@ -15083,6 +15103,10 @@ export interface operations {
                                 name: string;
                                 /** @description the words in it */
                                 text?: string;
+                                /** @description the words were read off a picture, so a letter can be wrong: the original counts */
+                                byEye?: boolean;
+                                /** @description why it could not be read: locked (it wants a password), big, broken, or picture (the model does not read pictures). What it may say about the job is not known then: open the original */
+                                closed?: string;
                                 /** @description it came later in the applicant's name, and who sent it was not checked */
                                 unsure?: boolean;
                             }[];
@@ -15091,7 +15115,7 @@ export interface operations {
                                 quote?: string;
                                 from?: string;
                             }[];
-                            /** @description why nothing was read out of it yet: no-words (a scan or a picture), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
+                            /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
                             unread?: string;
                             stage: string;
                             came: string;
@@ -17105,6 +17129,10 @@ export interface operations {
                             name: string;
                             /** @description the words in it */
                             text?: string;
+                            /** @description the words were read off a picture, so a letter can be wrong: the original counts */
+                            byEye?: boolean;
+                            /** @description why it could not be read: locked (it wants a password), big, broken, or picture (the model does not read pictures). What it may say about the job is not known then: open the original */
+                            closed?: string;
                             /** @description it came later in the applicant's name, and who sent it was not checked */
                             unsure?: boolean;
                         }[];
@@ -17113,7 +17141,7 @@ export interface operations {
                             quote?: string;
                             from?: string;
                         }[];
-                        /** @description why nothing was read out of it yet: no-words (a scan or a picture), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
+                        /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
                         unread?: string;
                         stage: string;
                         came: string;
@@ -17943,6 +17971,10 @@ export interface operations {
                             name: string;
                             /** @description the words in it */
                             text?: string;
+                            /** @description the words were read off a picture, so a letter can be wrong: the original counts */
+                            byEye?: boolean;
+                            /** @description why it could not be read: locked (it wants a password), big, broken, or picture (the model does not read pictures). What it may say about the job is not known then: open the original */
+                            closed?: string;
                             /** @description it came later in the applicant's name, and who sent it was not checked */
                             unsure?: boolean;
                         }[];
@@ -17951,7 +17983,7 @@ export interface operations {
                             quote?: string;
                             from?: string;
                         }[];
-                        /** @description why nothing was read out of it yet: no-words (a scan or a picture), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
+                        /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
                         unread?: string;
                         stage: string;
                         came: string;
@@ -19068,6 +19100,10 @@ export interface operations {
                             name: string;
                             /** @description the words in it */
                             text?: string;
+                            /** @description the words were read off a picture, so a letter can be wrong: the original counts */
+                            byEye?: boolean;
+                            /** @description why it could not be read: locked (it wants a password), big, broken, or picture (the model does not read pictures). What it may say about the job is not known then: open the original */
+                            closed?: string;
                             /** @description it came later in the applicant's name, and who sent it was not checked */
                             unsure?: boolean;
                         }[];
@@ -19076,7 +19112,7 @@ export interface operations {
                             quote?: string;
                             from?: string;
                         }[];
-                        /** @description why nothing was read out of it yet: no-words (a scan or a picture), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
+                        /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
                         unread?: string;
                         stage: string;
                         came: string;
@@ -19549,6 +19585,10 @@ export interface operations {
                             name: string;
                             /** @description the words in it */
                             text?: string;
+                            /** @description the words were read off a picture, so a letter can be wrong: the original counts */
+                            byEye?: boolean;
+                            /** @description why it could not be read: locked (it wants a password), big, broken, or picture (the model does not read pictures). What it may say about the job is not known then: open the original */
+                            closed?: string;
                             /** @description it came later in the applicant's name, and who sent it was not checked */
                             unsure?: boolean;
                         }[];
@@ -19557,7 +19597,7 @@ export interface operations {
                             quote?: string;
                             from?: string;
                         }[];
-                        /** @description why nothing was read out of it yet: no-words (a scan or a picture), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
+                        /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
                         unread?: string;
                         stage: string;
                         came: string;
@@ -20888,6 +20928,10 @@ export interface operations {
                             name: string;
                             /** @description the words in it */
                             text?: string;
+                            /** @description the words were read off a picture, so a letter can be wrong: the original counts */
+                            byEye?: boolean;
+                            /** @description why it could not be read: locked (it wants a password), big, broken, or picture (the model does not read pictures). What it may say about the job is not known then: open the original */
+                            closed?: string;
                             /** @description it came later in the applicant's name, and who sent it was not checked */
                             unsure?: boolean;
                         }[];
@@ -20896,7 +20940,7 @@ export interface operations {
                             quote?: string;
                             from?: string;
                         }[];
-                        /** @description why nothing was read out of it yet: no-words (a scan or a picture), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
+                        /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
                         unread?: string;
                         stage: string;
                         came: string;

@@ -25,18 +25,41 @@ func (h *HR) read(ctx context.Context, id string) error {
 	if err != nil {
 		return nil // deleted meanwhile
 	}
+	var late error // the model does not answer now, so all of it is read again later
 	for i, f := range a.Files {
 		n, err := strconv.ParseInt(f.ID, 10, 64)
-		if err != nil || f.Text != "" {
+		if err != nil || f.Text != "" || f.Closed != "" && f.Closed != picture {
 			continue
 		}
 		file, data, err := h.k.Files.Read(ctx, n)
 		if err != nil {
 			return err
 		}
-		if a.Files[i].Text, err = textOf(ctx, file.Mime, file.Name, data); err != nil {
-			h.k.Log.Info("a file of an application has no words", "file", n, "error", err)
+		got := &a.Files[i]
+		s, err := unfold(ctx, file.Mime, file.Name, data)
+		if ctx.Err() != nil {
+			return ctx.Err()
 		}
+		if err != nil {
+			h.k.Log.Info("a file of an application stays closed", "file", n, "error", err)
+			got.Closed = closed(err)
+			continue
+		}
+		if got.Text, got.Closed = s.Words, ""; got.Text != "" || len(s.Pictures) == 0 {
+			continue
+		}
+		if got.Closed = picture; !h.k.AI.Ready() || late != nil {
+			continue
+		}
+		words, err := h.copyOff(ctx, s.Pictures)
+		if err != nil {
+			if unreadFor(err) != "refused" {
+				late = err
+			}
+			h.k.Log.Info("the model does not read a picture of an application", "file", n, "error", err)
+			continue
+		}
+		got.Text, got.ByEye, got.Closed = words, words != "", ""
 	}
 	needs, err := Work(ctx, h, func(d *hr.Do) ([]string, error) {
 		if err := d.KeepTexts(id, a.Files); err != nil {
@@ -44,6 +67,9 @@ func (h *HR) read(ctx context.Context, id string) error {
 		}
 		return d.Needs(a.Job)
 	})
+	if err == nil && late != nil {
+		return errors.Join(late, h.unread(ctx, id, unreadFor(late)))
+	}
 	if err != nil || len(needs) == 0 {
 		return err
 	}
@@ -77,16 +103,11 @@ func (h *HR) read(ctx context.Context, id string) error {
 		return ctx.Err()
 	}
 	if err != nil {
-		switch f := fault.Of(err); f.Code {
-		case "no-model":
-			return errors.Join(err, h.unread(ctx, id, f.Code))
-		case "model-refuses":
-			return errors.Join(err, h.unread(ctx, id, "refused"))
-		case "model-unfit": // it was asked three times already
+		if fault.Of(err).Code == "model-unfit" { // it was asked three times already
 			h.k.Log.Error("the model cannot read an application", "applicant", id, "error", err)
 			return h.unread(ctx, id, "refused")
 		}
-		return errors.Join(err, h.unread(ctx, id, "later"))
+		return errors.Join(err, h.unread(ctx, id, unreadFor(err)))
 	}
 	_, err = Work(ctx, h, func(d *hr.Do) (hr.Applicant, error) {
 		l := make([]hr.NeedMet, len(out.Needs))
@@ -96,6 +117,17 @@ func (h *HR) read(ctx context.Context, id string) error {
 		return d.KeepReading(id, l)
 	})
 	return err
+}
+
+// unreadFor is what an answer that did not come means for the application.
+func unreadFor(err error) string {
+	switch fault.Of(err).Code {
+	case "no-model":
+		return "no-model"
+	case "model-refuses", "model-unfit":
+		return "refused"
+	}
+	return "later"
 }
 
 // unread notes why an application stays unread, so the page says so.

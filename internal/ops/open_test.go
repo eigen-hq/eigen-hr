@@ -1,0 +1,98 @@
+package ops
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"net/http"
+	"os"
+	"slices"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/eigen-hq/eigen-hr/internal/hr"
+	"github.com/eigen-hq/eigen-kit/who"
+)
+
+// eyes is a model that copies one text off every picture and quotes one passage out of every application.
+type eyes struct {
+	blind      *atomic.Bool // it takes no pictures
+	text, read string
+}
+
+func (e eyes) RoundTrip(r *http.Request) (*http.Response, error) {
+	b, _ := io.ReadAll(r.Body)
+	switch seen := bytes.Contains(b, []byte("image_url")); {
+	case seen && e.blind.Load():
+		return &http.Response{StatusCode: 400, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(`{"error":{"message":"no pictures"}}`)), Request: r}, nil
+	case seen:
+		return answers(e.text).RoundTrip(r)
+	}
+	return answers(e.read).RoundTrip(r)
+}
+
+// Words on a photo count like others and are said to be read off it. What nobody could open is named, so that
+// it is not taken for missing.
+func TestFilesOfAnApplication(t *testing.T) {
+	s := open(t)
+	var jobs struct{ Jobs []hr.Job }
+	s.as("rita.sommer", "listJobs", m{}, &jobs)
+	job := jobs.Jobs[slices.IndexFunc(jobs.Jobs, func(j hr.Job) bool { return j.Slug == "baecker" })]
+	text := func(v any) string { b, _ := json.Marshal(v); return string(b) }
+	blind := &atomic.Bool{}
+	s.k.AI.URL, s.k.AI.HTTP = "http://model.test/v1", &http.Client{Transport: eyes{blind,
+		text(m{"text": "Gesellenbrief\nAda Lorenz hat 2019 die Gesellenprüfung als Bäckerin bestanden."}),
+		text(m{"needs": []m{{"need": job.Needs[0], "quote": "hat 2019 die Gesellenprüfung als Bäckerin bestanden"}}})}}
+	put := func(name string, data []byte) string {
+		t.Helper()
+		f, err := s.k.Files.Put(who.With(t.Context(), who.Person{Sub: "rita", Name: "Rita Sommer"}), name, bytes.NewReader(data))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strconv.FormatInt(f.ID, 10)
+	}
+	shut, err := os.ReadFile("../../kit/scan/testdata/locked.pdf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	photo := append([]byte("\xff\xd8\xff\xe0\x00\x10JFIF\x00"), make([]byte, 20<<10)...)
+	until := func(id string, ok func(hr.Applicant) bool) (a hr.Applicant) {
+		t.Helper()
+		for end := time.Now().Add(20 * time.Second); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+			a = hr.Applicant{}
+			if s.as("rita.sommer", "getApplicant", m{"id": id}, &a); ok(a) {
+				return a
+			}
+		}
+		t.Fatalf("it never came: %+v", a)
+		return a
+	}
+	apply := func(name string) hr.Applicant {
+		t.Helper()
+		var a hr.Applicant
+		s.as("rita.sommer", "addApplicant", m{"job": job.ID, "name": name, "words": "Hallo, ich bin " + name + " und backe gern.", "files": []m{
+			{"id": put("brief.jpg", photo), "name": "brief.jpg"}, {"id": put("zeugnis.pdf", shut), "name": "zeugnis.pdf"}, {"id": put("kaputt.pdf", []byte("%PDF-1.7 nothing")), "name": "kaputt.pdf"}}}, &a)
+		return until(a.ID, func(a hr.Applicant) bool { return len(a.Read) > 0 })
+	}
+	a := apply("Ada")
+	if f := a.Files[0]; !f.ByEye || f.Closed != "" || !strings.Contains(f.Text, "Ada Lorenz") {
+		t.Errorf("the photo: %+v", f)
+	}
+	if got := []string{a.Files[1].Closed, a.Files[2].Closed}; !slices.Equal(got, []string{locked, broken}) {
+		t.Errorf("closed: %q", got)
+	}
+	if r := a.Read[0]; r.From != "brief.jpg" || !strings.HasPrefix(r.Quote, "hat 2019") {
+		t.Errorf("the quote: %+v", r)
+	}
+	// A model that takes no pictures reads the rest, and the photo says so. With another one it is looked at again.
+	blind.Store(true)
+	if a = apply("Bo"); a.Files[0].Closed != picture || a.Files[0].Text != "" || a.Read[0].Quote != "" {
+		t.Errorf("without eyes: %+v", a)
+	}
+	blind.Store(false)
+	s.as("rita.sommer", "readApplicant", m{"id": a.ID}, &m{})
+	until(a.ID, func(a hr.Applicant) bool { return a.Files[0].Closed == "" && a.Read[0].Quote != "" })
+}

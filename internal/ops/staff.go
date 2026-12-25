@@ -1,13 +1,12 @@
 package ops
 
 import (
-	"bytes"
+	"cmp"
 	"context"
 	"fmt"
 	"maps"
 	"reflect"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/eigen-hq/eigen-hr/internal/hr"
@@ -15,7 +14,6 @@ import (
 	"github.com/eigen-hq/eigen-kit/ai"
 	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/op"
-	"github.com/eigen-hq/eigen-kit/scan"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/who"
 )
@@ -156,6 +154,10 @@ var errNoList = fault.New(400, "no-list",
 	"Darin finde ich keine Menschen. | Ich suche Spalten wie Name, Eintritt und Stunden und habe keine erkannt. | Nimm die Mitarbeiterliste vom Lohnbüro oder eine Tabelle mit Name und erstem Tag in der ersten Zeile.",
 	"I find no people in it. | I look for columns such as name, start and hours and could not make any out. | Take the staff list of your payroll office, or a table with name and first day in the first line.")
 
+var errLockedList = fault.New(400, "locked-list",
+	"Diese Liste ist mit einem Kennwort geschützt. | Ohne das kann ich sie nicht öffnen. | Öffne sie, speichere sie ohne Kennwort und gib sie mir noch einmal.",
+	"This list is locked with a password. | I cannot open it without. | Open it, save it without a password and give it to me again.")
+
 var errListLater = fault.New(502, "list-later",
 	"Die Liste konnte ich noch nicht lesen. | Das KI-Modell antwortet gerade nicht. Es ist nichts angelegt und nichts verloren. | Versuch es in ein paar Minuten noch einmal. Eine Tabelle mit Spaltennamen lese ich auch ohne KI.",
 	"I could not read the list yet. | The AI model does not answer right now. Nothing was created and nothing is lost. | Try again in a few minutes. A table with column names I can read without AI too.")
@@ -230,31 +232,17 @@ func (h *HR) rows(ctx context.Context, in listIn) (rows []map[string]string, str
 	if !h.k.AI.Ready() {
 		return nil, nil, false, errNoList
 	}
-	pictures := []ai.File{}
-	switch {
-	case words != "":
-	case strings.HasPrefix(mime, "image/"):
-		pictures = append(pictures, ai.File{Name: name, Mime: mime, Data: data})
-	case bytes.HasPrefix(data, []byte("%PDF")):
-		p, err := scan.Read(ctx, data, false)
-		if err != nil {
-			return nil, nil, false, errNoList.With(err)
-		}
-		if words = p.Text; p.Scanned() {
-			words = ""
-			for i, x := range p.Pictures {
-				pictures = append(pictures, ai.File{Name: "page " + strconv.Itoa(i+1), Mime: "image/jpeg", Data: x})
-			}
-		}
-	default:
-		if words, err = textOf(ctx, mime, name, data); err != nil {
-			return nil, nil, false, errNoList.With(err)
+	s := sheet{Words: words}
+	if words == "" {
+		if s, err = unfold(ctx, mime, name, data); err != nil {
+			why := map[string]*fault.Fault{locked: errLockedList, tooBig: errBigList}[closed(err)]
+			return nil, nil, false, cmp.Or(why, errNoList).With(err)
 		}
 	}
-	if words == "" && len(pictures) == 0 {
+	if s.Words == "" && len(s.Pictures) == 0 {
 		return nil, nil, false, errNoList
 	}
-	rows, err = h.copyStaff(ctx, words, pictures)
+	rows, err = h.copyStaff(ctx, s.Words, s.Pictures)
 	return rows, nil, true, err
 }
 
