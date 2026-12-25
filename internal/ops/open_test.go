@@ -95,8 +95,23 @@ func TestFilesOfAnApplication(t *testing.T) {
 	if s.as("rita.sommer", "listApplicants", m{"find": "ad"}, &found); len(found.Applicants) == 0 || found.Applicants[0].JobTitle != job.Title || found.Reply != "" {
 		t.Errorf("Ada is not found: %+v", found)
 	}
-	if s.as("rita.sommer", "listApplicants", m{"find": "konrad@post.test"}, &found); len(found.Applicants) != 0 || !strings.Contains(found.Says.DE, "innerhalb eines Monats") || !strings.Contains(found.Reply, "nichts mehr gespeichert") {
-		t.Errorf("nobody of that name: %+v", found)
+	for _, x := range []struct {
+		in          m
+		says, reply string // what stands in them; "": there is none
+	}{
+		{m{"find": "konrad@post.test"}, "innerhalb eines Monats", "nichts gespeichert.\n"},
+		{m{"find": "Max Mustermann", "erase": true}, "auch in euren Mails", "nichts zu löschen."},
+		{m{"find": "Tom Brandt"}, "Aber es gibt eine Akte: Tom Brandt.", ""}, // he works here
+		{m{"find": "Potsdam"}, "„Potsdam“ steht in keiner Bewerbung. Nachgesehen habe ich in Namen, Adressen, Anschreiben und Dateien", ""},
+	} {
+		found = hr.Found{}
+		if s.as("rita.sommer", "listApplicants", x.in, &found); len(found.Applicants) != 0 || !strings.Contains(found.Says.DE, x.says) || !strings.Contains(found.Reply, x.reply) || (x.reply == "") != (found.Reply == "") {
+			t.Errorf("%v: %+v", x.in, found)
+		}
+	}
+	// A word that is no name may stand in what they sent.
+	if s.as("rita.sommer", "listApplicants", m{"find": "backe"}, &found); len(found.Applicants) == 0 || !strings.Contains(found.Says.DE, "Ada") || !strings.Contains(found.Says.DE, "und backe gern") || found.Reply != "" {
+		t.Errorf("the words of a letter: %+v", found)
 	}
 	if code, _ := s.as("mia.novak", "listApplicants", m{"find": "ad"}, nil); code != 403 {
 		t.Errorf("Mia looks for applicants: %d", code)

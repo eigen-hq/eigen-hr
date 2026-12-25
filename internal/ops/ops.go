@@ -1194,14 +1194,15 @@ func (h *HR) jobs() {
 		})
 	h.ads()
 	type ofJob struct {
-		Job  string `json:"job,omitempty" jsonschema:"the job's id; left out: every job, closed ones too"`
-		Find string `json:"find,omitempty" jsonschema:"instead of a job: a name, how it begins, or a mail address, looked for in every job, closed ones too"`
+		Job   string `json:"job,omitempty" jsonschema:"the job's id; left out: every job, closed ones too"`
+		Find  string `json:"find,omitempty" jsonschema:"instead of a job: a name, how it begins, a mail address, or a word out of the letters and files, looked for in every job, closed ones too"`
+		Erase bool   `json:"erase,omitempty" jsonschema:"with find: they asked to have it deleted, not only what is stored; it changes the text in reply"`
 	}
 	add(h, op.Op{Name: "listApplicants", Kind: op.Read, Title: t("Bewerbungen ansehen", "See applications"),
 		About: "The applications for a job in the order they came, each with what it says to what the job needs, in the applicant's words. Never rank people, give no grades and recommend nobody for a no: say what is in there and what to ask in a talk."},
 		func(d *hr.Do, in ofJob) (hr.Found, error) {
 			if in.Job == "" || in.Find != "" {
-				return d.FindApplicants(in.Find)
+				return d.FindApplicants(in.Find, in.Erase)
 			}
 			l, err := d.Applicants(in.Job)
 			return hr.Found{Applicants: l}, err

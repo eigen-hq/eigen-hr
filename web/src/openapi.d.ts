@@ -16355,8 +16355,10 @@ export interface operations {
                 "application/json": {
                     /** @description the job's id; left out: every job, closed ones too */
                     job?: string;
-                    /** @description instead of a job: a name, how it begins, or a mail address, looked for in every job, closed ones too */
+                    /** @description instead of a job: a name, how it begins, a mail address, or a word out of the letters and files, looked for in every job, closed ones too */
                     find?: string;
+                    /** @description with find: they asked to have it deleted, not only what is stored; it changes the text in reply */
+                    erase?: boolean;
                 };
             };
         };
@@ -16466,8 +16468,9 @@ export interface operations {
                             subject: string;
                             at: string;
                         }[];
+                        /** @description where it was looked and what stands where */
                         says?: string;
-                        /** @description a text for somebody who asks what is stored about them when nothing is: for the person to copy, nothing sends it */
+                        /** @description a text for somebody who asks what is stored about them when nothing is: for the person to copy once they have looked outside the app too, nothing sends it */
                         reply?: string;
                     };
                 };
