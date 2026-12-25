@@ -56,13 +56,34 @@ func (d *Do) waitHours() ([]Wait, error) {
 		pay := a.Advice.Kind == "pay"
 		decides := pay && d.By.HR || !pay && p.Lead == d.By.ID || p.Lead == "" && d.By.HR
 		if p.ID == d.By.ID && !pay || p.ID != d.By.ID && decides {
-			out = append(out, adviceWait(a, p.ID == d.By.ID))
+			out = append(out, adviceWait(a, p.ID == d.By.ID, d.By.HR))
 		}
 	}
 	return out, nil
 }
 
-func adviceWait(a HoursAccount, mine bool) Wait {
+// ShowHours is someone's account for a page: with the one step that is best,
+// ready to press for who may, and told to everyone else.
+func (d *Do) ShowHours(person string) (HoursAccount, error) {
+	a, err := d.HoursAccount(person)
+	if err != nil {
+		return a, err
+	}
+	mine := a.Person == d.By.ID
+	if a.Advice != nil {
+		w := adviceWait(a, mine, d.By.HR && !mine)
+		if w.Page, w.Other = "", nil; w.Do != nil && w.Do.Op == "" {
+			w.Do = nil // the page it leads to is this one
+		}
+		a.Suggest = &w
+	}
+	if d.By.HR && !mine {
+		a.PayMonth, err = d.payMonth()
+	}
+	return a, err
+}
+
+func adviceWait(a HoursAccount, mine, pays bool) Wait {
 	v, name := a.Advice, first(a.Name)
 	w := Wait{ID: "hours-" + a.Person, Kind: "hours", Person: a.Person, Page: "/time?account=1&person=" + a.Person,
 		Other: []Act{{Op: "putOff", Label: Text{"Jetzt nicht", "Not now"}, In: map[string]any{"wait": "hours-" + a.Person}}}}
@@ -90,6 +111,11 @@ func adviceWait(a HoursAccount, mine bool) Wait {
 		}
 	case "pay":
 		month, n := monthName(v.Month), inHours(v.Minutes)
+		if !pays {
+			w.Why = Text{v.Why.DE + " Wer sich um Personal kümmert, hat den Vorschlag, " + n.DE + " mit dem Lohn für " + month.DE + " auszuzahlen.",
+				v.Why.EN + " Who looks after people has the suggestion to pay out " + n.EN + " with the pay for " + month.EN + "."}
+			break
+		}
 		w.Why = Text{v.Why.DE + " Am besten zahlst du " + n.DE + " mit dem Lohn für " + month.DE + " aus. Sonst wächst das Konto weiter.",
 			v.Why.EN + " Best pay out " + n.EN + " with the pay for " + month.EN + ". Otherwise the account keeps growing."}
 		w.Do = &Act{Op: "keepExtra", Label: Text{"Auszahlen", "Pay out"}, In: map[string]any{"person": a.Person, "month": v.Month.String()[:7], "title": "Überstunden", "minutes": v.Minutes}}
@@ -105,16 +131,16 @@ func adviceWait(a HoursAccount, mine bool) Wait {
 	return w
 }
 
-// inHours says a length of time the way people do.
+// inHours says a length of time the way people do, and always exactly: it
+// stands beside the account.
 func inHours(min int) Text {
-	if min%60 != 0 && min < 600 && min > -600 {
+	switch {
+	case min == 60:
+		return Text{"eine Stunde", "an hour"}
+	case min%60 != 0:
 		return Text{clock(min), clock(min)}
 	}
-	n := (min + 30) / 60
-	if n == 1 {
-		return Text{"eine Stunde", "an hour"}
-	}
-	return Text{fmt.Sprintf("%d Stunden", n), fmt.Sprintf("%d hours", n)}
+	return Text{fmt.Sprintf("%d Stunden", min/60), fmt.Sprintf("%d hours", min/60)}
 }
 
 var weekdaysDE = [7]string{"Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"}

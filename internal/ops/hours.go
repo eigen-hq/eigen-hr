@@ -13,7 +13,7 @@ func (h *HR) hours() {
 	}
 	add(h, op.Op{Name: "getHoursAccount", Kind: op.Read, Title: t("Zeitkonto ansehen", "See the time account"),
 		About: "Someone's hours account (overtime, flexitime) and how it came about: what they brought along (before), then month by month worked against due, overtime paid out and corrections with their reason. All of it adds up to the balance. With what to do if it went far (advice). For the days of a month call getDays."},
-		func(d *hr.Do, in whose) (hr.HoursAccount, error) { return d.HoursAccount(in.Person) })
+		func(d *hr.Do, in whose) (hr.HoursAccount, error) { return d.ShowHours(in.Person) })
 	type team struct {
 		People []hr.TeamHours `json:"people"`
 	}

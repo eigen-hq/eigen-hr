@@ -106,6 +106,10 @@ func TestHoursAccount(t *testing.T) {
 	if len(waits("tom")) != 0 {
 		t.Error("Tom cannot pay himself out")
 	}
+	his, hers := must(tom.ShowHours("me"))(t), must(hr.ShowHours(o.id["tom"]))(t)
+	if his.Suggest == nil || his.Suggest.Do != nil || !his.PayMonth.IsZero() || hers.Suggest.Do == nil || hers.PayMonth.IsZero() {
+		t.Errorf("the page reads it to Tom as %+v, to Rita as %+v", his.Suggest, hers.Suggest)
+	}
 
 	// Far under: a little more a day, and no debt for days without work.
 	must(hr.CorrectHours(Correct{Person: o.id["tom"], Minutes: -100 * 60, Why: "Übertrag war falsch."}))(t)

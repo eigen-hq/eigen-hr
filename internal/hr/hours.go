@@ -27,6 +27,10 @@ type HoursAccount struct {
 	// Hourly: every hour is paid with its month, so the account stands still.
 	Hourly bool    `json:"hourly,omitempty"`
 	Advice *Advice `json:"advice,omitempty"`
+	// Suggest is the advice in words, with its button for who may press it.
+	Suggest *Wait `json:"suggest,omitempty"`
+	// PayMonth is the payroll month hours paid out now go into, for who pays them.
+	PayMonth civil.Date `json:"payMonth,omitzero"`
 }
 
 // HoursMonth is what a month did to the account: Worked less Due, and what

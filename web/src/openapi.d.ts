@@ -2729,6 +2729,7 @@ export interface operations {
                             };
                             state: string;
                             moves: number;
+                            sent?: boolean;
                         }[];
                         due: number;
                         worked: number;
@@ -2876,6 +2877,35 @@ export interface operations {
                             until?: string;
                             why: string;
                         };
+                        suggest?: {
+                            id: string;
+                            kind: string;
+                            person?: string;
+                            name?: string;
+                            title: string;
+                            why: string;
+                            do?: {
+                                op: string;
+                                label: string;
+                                in?: {
+                                    [key: string]: unknown;
+                                };
+                                asks?: string;
+                                page?: string;
+                            };
+                            other?: {
+                                op: string;
+                                label: string;
+                                in?: {
+                                    [key: string]: unknown;
+                                };
+                                asks?: string;
+                                page?: string;
+                            }[];
+                            page?: string;
+                        };
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        payMonth?: string;
                     };
                 };
             };
@@ -3685,6 +3715,7 @@ export interface operations {
                             };
                             state: string;
                             moves: number;
+                            sent?: boolean;
                         }[];
                         due: number;
                         worked: number;
@@ -3786,6 +3817,35 @@ export interface operations {
                             until?: string;
                             why: string;
                         };
+                        suggest?: {
+                            id: string;
+                            kind: string;
+                            person?: string;
+                            name?: string;
+                            title: string;
+                            why: string;
+                            do?: {
+                                op: string;
+                                label: string;
+                                in?: {
+                                    [key: string]: unknown;
+                                };
+                                asks?: string;
+                                page?: string;
+                            };
+                            other?: {
+                                op: string;
+                                label: string;
+                                in?: {
+                                    [key: string]: unknown;
+                                };
+                                asks?: string;
+                                page?: string;
+                            }[];
+                            page?: string;
+                        };
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        payMonth?: string;
                     };
                 };
             };
@@ -4034,6 +4094,7 @@ export interface operations {
                             payPer?: string;
                             weekly?: number;
                             term?: string;
+                            late?: string;
                         }[];
                         open: {
                             person: string;
@@ -4627,6 +4688,7 @@ export interface operations {
                             };
                             state: string;
                             moves: number;
+                            sent?: boolean;
                         };
                         leave: {
                             year: number;
@@ -4844,6 +4906,7 @@ export interface operations {
                             payPer?: string;
                             weekly?: number;
                             term?: string;
+                            late?: string;
                         }[];
                         open: {
                             person: string;
@@ -8060,6 +8123,7 @@ export interface operations {
                         };
                         state: string;
                         moves: number;
+                        sent?: boolean;
                     };
                 };
             };
@@ -8194,6 +8258,7 @@ export interface operations {
                         };
                         state: string;
                         moves: number;
+                        sent?: boolean;
                     };
                 };
             };
@@ -8350,6 +8415,7 @@ export interface operations {
                             payPer?: string;
                             weekly?: number;
                             term?: string;
+                            late?: string;
                         }[];
                         open: {
                             person: string;
@@ -8494,6 +8560,7 @@ export interface operations {
                         };
                         state: string;
                         moves: number;
+                        sent?: boolean;
                     };
                 };
             };
