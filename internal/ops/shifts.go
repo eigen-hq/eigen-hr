@@ -131,7 +131,7 @@ func (h *HR) shifts() {
 			return title.In(who.From(ctx).Lang), ""
 		}))
 	add(h, op.Op{Name: "takeShift", Kind: op.Write, Title: t("Schicht übernommen", "Took a shift"), Lasting: "Die anderen wissen es schon. The others know already.", Counter: "offerShift",
-		About: "The asker takes an open shift, or one a colleague offers. The rules are checked again; the first one gets it. Where the lead decides on swaps, the answer has no person yet and the lead is asked. Only when they said they can."},
+		About: "The asker takes an open shift, or one a colleague offers. The rules are checked again; the first one gets it. Where the lead decides on swaps the answer has a wish: the lead is asked, and nothing has changed yet. Only when they said they can."},
 		func(d *hr.Do, in byShift) (hr.Shift, error) {
 			if err := h.byPerson(d); err != nil {
 				return hr.Shift{}, err
@@ -144,7 +144,7 @@ func (h *HR) shifts() {
 			return s, h.letters(d, "take-"+s.ID, l)
 		})
 	add(h, op.Op{Name: "passShift", Kind: op.Write, Title: t("Gesagt, dass es nicht geht", "Said that it does not work"),
-		About: "The asker cannot step in. Never ask for a reason: none is needed, and the no is forgotten the next day."},
+		About: "The asker cannot step in, or takes back a wish to take a shift. Never ask for a reason: none is needed, and the no is forgotten the next day."},
 		func(d *hr.Do, in byShift) (none, error) {
 			if err := h.byPerson(d); err != nil {
 				return none{}, err

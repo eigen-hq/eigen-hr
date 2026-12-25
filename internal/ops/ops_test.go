@@ -127,6 +127,11 @@ func TestWhoSeesWhat(t *testing.T) {
 		{"lena.vogt", "tellPayroll", m{"person": mia}, 403},
 		{"tom.brandt", "getMonthFiles", m{"month": "2026-11"}, 403},
 		{"rita.sommer", "getPerson", m{"person": mia}, 200},
+		{"tom.brandt", "keepNeed", m{"needs": []m{}}, 403},
+		{"tom.brandt", "publishPlan", m{"week": "2099-01-05"}, 403},
+		{"tom.brandt", "getShifts", m{"person": mia}, 403},
+		{"tom.brandt", "keepTimes", m{"person": mia, "times": []m{}}, 403},
+		{"lena.vogt", "getPlan", m{"team": "Laden Kreuzberg"}, 403},
 	} {
 		if got, body := s.as(c.user, c.op, c.in, nil); got != c.want {
 			t.Errorf("%s %s: %d instead of %d: %.300s", c.user, c.op, got, c.want, body)
@@ -143,6 +148,17 @@ func TestWhoSeesWhat(t *testing.T) {
 	// Someone sick is only away to colleagues.
 	if _, body = s.as("tom.brandt", "listAway", m{"from": "2026-01-01", "to": "2099-01-01"}, nil); strings.Contains(body, `"sick"`) {
 		t.Error("colleagues read who is sick")
+	}
+	// The team sees in the plan who is away, not why, nor whose shift it was.
+	var plan struct{ Shifts []struct{ ID, Person string } }
+	s.as("sofia.marino", "getPlan", m{}, &plan)
+	for _, x := range plan.Shifts {
+		if got, _ := s.as("paul.winter", "findCover", m{"shift": x.ID}, nil); got != 403 {
+			t.Fatalf("a colleague sees who could step in, and why others cannot: %d", got)
+		}
+	}
+	if _, body = s.as("paul.winter", "getPlan", m{}, nil); !strings.Contains(body, "Hana Sato") || strings.Contains(body, `"was"`) || strings.Contains(body, `"why"`) || strings.Contains(body, "sick") {
+		t.Errorf("a colleague reads in the plan %s", body)
 	}
 	// An open job is public, a draft and who applied are not.
 	if _, body = s.as("tom.brandt", "listJobs", m{}, nil); strings.Contains(body, "Paul zieht") || strings.Contains(body, "stages") {

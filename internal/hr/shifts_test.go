@@ -350,6 +350,12 @@ func TestGiveAway(t *testing.T) {
 	if _, letters, err := o.as("ali").TakeShift(s.ID); err != nil || !slices.Equal(to(letters), []string{"lena"}) {
 		t.Errorf("Lena decides: %v %v", to(letters), err)
 	}
+	if l := must(o.as("ali").Shifts(""))(t).Free; len(l) != 1 || l[0].Wish != o.id["ali"] {
+		t.Errorf("Ali sees that it waits: %+v", l)
+	}
+	if _, _, err := o.as("mia").TakeShift(s.ID); code(err) != "settled" {
+		t.Errorf("a second wish over the first: %v", err)
+	}
 	if w := must(lena.Waits())(t); w[0].Do.Op != "decideShift" || w[0].Title.DE != "ali möchte am Samstag, 23.1. für tom kommen" {
 		t.Errorf("%+v", w[0])
 	}

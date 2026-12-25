@@ -38,7 +38,7 @@ type Shift struct {
 	Hand    bool       `json:"hand,omitempty"`    // a person decided this
 	Extra   bool       `json:"extra,omitempty"`   // beside the need, for someone's hours
 	Offered bool       `json:"offered,omitempty"` // who has it would like to give it away
-	// For who plans, and nobody else.
+	// For who plans, and nobody else; one's own wish one sees as well.
 	Why    *Text    `json:"why,omitempty"`    // why this person, or why nobody
 	Was    []string `json:"was,omitempty"`    // whose it was, who is away now
 	Wish   string   `json:"wish,omitempty"`   // who would take it and waits for a yes

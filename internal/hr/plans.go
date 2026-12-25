@@ -206,7 +206,11 @@ func (r *crew) seen(s Shift, lead bool) Shift {
 		s.Name = r.Name(s.Person) // in another team by now
 	}
 	if !lead {
-		return Shift{ID: s.ID, Team: s.Team, Day: s.Day, From: s.From, To: s.To, Break: s.Break, Skill: s.Skill, Person: s.Person, Name: s.Name, Offered: s.Offered}
+		x := Shift{ID: s.ID, Team: s.Team, Day: s.Day, From: s.From, To: s.To, Break: s.Break, Skill: s.Skill, Person: s.Person, Name: s.Name, Offered: s.Offered}
+		if s.Wish == r.By.ID {
+			x.Wish = s.Wish
+		}
+		return x
 	}
 	if why := r.reason(s); why.DE != "" {
 		s.Why = &why
@@ -251,7 +255,7 @@ func (r *crew) reason(s Shift) Text {
 	}
 	n := first(p.Name)
 	mon := s.Day.Monday()
-	sum := Text{fmt.Sprintf("In dieser Woche sind es %s von %s.", clock(r.put.Planned(p.ID, mon)), clock(r.due(p, mon))), fmt.Sprintf("That makes %s of %s this week.", clock(r.put.Planned(p.ID, mon)), clock(r.due(p, mon)))}
+	sum := Text{fmt.Sprintf("In dieser Woche sind es %s, vereinbart sind %s.", clock(r.put.Planned(p.ID, mon)), clock(r.due(p, mon))), fmt.Sprintf("That makes %s this week, %s are agreed.", clock(r.put.Planned(p.ID, mon)), clock(r.due(p, mon)))}
 	say := func(de, en string) Text { return Text{de + " " + sum.DE, en + " " + sum.EN} }
 	switch {
 	case s.Hand:
