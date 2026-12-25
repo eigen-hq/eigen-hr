@@ -293,6 +293,9 @@ func (d *Do) File(id string) (File, error) {
 		return f, err
 	}
 	f.Steps, err = d.stepsOf(p.ID)
+	if !full { // that somebody has a permit is not for who leads them
+		f.Steps = slices.DeleteFunc(f.Steps, func(s Step) bool { return s.Key == "permit" })
+	}
 	return f, err
 }
 

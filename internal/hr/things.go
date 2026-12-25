@@ -105,7 +105,7 @@ func (d *Do) HandOut(person string, names []string, on civil.Date) ([]Thing, err
 	if on.IsZero() || on.After(d.today()) {
 		on = d.today()
 	}
-	for _, n := range names {
+	for _, n := range names[:min(len(names), 50)] {
 		if n = brief(n, 80); n == "" {
 			continue
 		}

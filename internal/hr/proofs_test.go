@@ -131,7 +131,7 @@ func TestProofs(t *testing.T) {
 	lena := must(o.as("lena").Proofs())(t)
 	for _, x := range lena.Topics {
 		for _, m := range x.People {
-			if x.ID == "right" || x.ID == "hygiene" || x.Sort == "proof" && (!m.Until.IsZero() || m.File != "" || !m.On.IsZero()) {
+			if m.State == "soon" && !m.Seen || x.ID == "right" || x.ID == "hygiene" || x.Sort == "proof" && (!m.Until.IsZero() || m.File != "" || !m.On.IsZero()) {
 				t.Errorf("a lead sees %+v", x)
 			}
 		}
@@ -167,6 +167,9 @@ func TestProofs(t *testing.T) {
 	f := must(o.as("rita").End(Leaving{Person: o.id["ali"], Last: day("2027-06-29")}))(t)
 	if !slices.ContainsFunc(f.Steps, func(s Step) bool { return s.Key == "permit" && s.Due == day("2027-07-18") }) {
 		t.Errorf("%+v", f.Steps)
+	}
+	if f := must(o.as("lena").File(o.id["ali"]))(t); slices.ContainsFunc(f.Steps, func(s Step) bool { return s.Key == "permit" }) {
+		t.Error("the lead reads of the permit in the plan")
 	}
 	// And the permit goes four weeks after the job, long before the file.
 	o.on("2027-07-27")

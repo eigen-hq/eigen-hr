@@ -68,14 +68,15 @@ func (d *Do) planIn(id string) error {
 		{"firstday", "lead", soon(3)},
 		{"hello", "app", soon(1)},
 	}
-	if len(t) > 0 && !t[0].TrialTo.IsZero() {
-		steps = append(steps, planned{"trial", "lead", t[0].TrialTo.Add(-30)})
-	}
 	more, err := d.stepsIn(p)
 	if err != nil {
 		return err
 	}
-	return d.plan(id, "in", append(steps, more...))
+	steps = append(steps, more...)
+	if len(t) > 0 && !t[0].TrialTo.IsZero() {
+		steps = append(steps, planned{"trial", "lead", t[0].TrialTo.Add(-30)})
+	}
+	return d.plan(id, "in", steps)
 }
 
 // planOut is what happens until someone's last day, and after it.

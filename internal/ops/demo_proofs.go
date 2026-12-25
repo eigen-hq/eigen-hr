@@ -106,8 +106,8 @@ func scriptProof(q string) map[string]any {
 	if m := until.FindStringSubmatch(words); m != nil {
 		out["until"], words = m[1], strings.Replace(words, m[0], "", 1)
 	}
-	if m := aDay.FindString(words); m != "" {
-		out["issued"] = m
+	if m := aDay.FindAllString(words, -1); m != nil { // the day of birth stands before it
+		out["issued"] = m[len(m)-1]
 	}
 	return out
 }

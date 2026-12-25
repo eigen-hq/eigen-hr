@@ -127,6 +127,12 @@ func TestWhoSeesWhat(t *testing.T) {
 		{"lena.vogt", "tellPayroll", m{"person": mia}, 403},
 		{"tom.brandt", "getMonthFiles", m{"month": "2026-11"}, 403},
 		{"rita.sommer", "getPerson", m{"person": mia}, 200},
+		{"tom.brandt", "getProofs", m{}, 403},
+		{"tom.brandt", "getPersonProofs", m{"person": mia}, 403},
+		{"tom.brandt", "holdBriefing", m{"id": "x", "people": []string{mia}}, 404},
+		{"lena.vogt", "keepTrade", m{"trades": []string{"office"}}, 403},
+		{"lena.vogt", "keepProof", m{"person": mia, "kind": "right", "state": "none"}, 403},
+		{"sofia.marino", "remindAbout", m{"topic": "right", "person": s.id("Hana Sato")}, 403},
 	} {
 		if got, body := s.as(c.user, c.op, c.in, nil); got != c.want {
 			t.Errorf("%s %s: %d instead of %d: %.300s", c.user, c.op, got, c.want, body)
@@ -139,6 +145,16 @@ func TestWhoSeesWhat(t *testing.T) {
 	}
 	if _, body = s.as("rita.sommer", "getPerson", m{"person": mia}, nil); !strings.Contains(body, "268000") {
 		t.Error("who looks after people does not see the pay")
+	}
+	// A permission to work is between the person and who looks after people.
+	hana := m{"person": s.id("Hana Sato")}
+	for _, op := range []string{"getProofs", "getPersonProofs", "getToday", "getPerson", "listLog"} {
+		if _, body = s.as("sofia.marino", op, hana, nil); strings.Contains(body, `"right"`) && op != "getProofs" || strings.Contains(body, "rlaubnis") {
+			t.Errorf("the lead sees in %s that someone needs a permit: %.2000s", op, body)
+		}
+	}
+	if _, body = s.as("hana.sato", "getToday", m{}, nil); !strings.Contains(body, "Deine Erlaubnis zu arbeiten") {
+		t.Error("the person is not asked about her permit")
 	}
 	// Someone sick is only away to colleagues.
 	if _, body = s.as("tom.brandt", "listAway", m{"from": "2026-01-01", "to": "2099-01-01"}, nil); strings.Contains(body, `"sick"`) {

@@ -134,6 +134,9 @@ func (h *HR) proofPapers() {
 			if out.Unread {
 				return out, nil
 			}
+			if out.Issued == p.Born { // the one other day such a paper carries
+				out.Issued, out.Unread = civil.Date{}, out.Until.IsZero()
+			}
 			if n := last(p.Name); out.Name != "" && !strings.Contains(roster.Fold(out.Name), roster.Fold(n)) {
 				out.Notes = append(out.Notes, hr.Text{DE: "Darauf steht „" + out.Name + "“. Ist das der richtige Zettel für " + hr.First(p.Name) + "?", EN: "It says “" + out.Name + "”. Is this the right paper for " + hr.First(p.Name) + "?"})
 			}

@@ -410,11 +410,9 @@ func safety(trades []string) Text {
 	if own.DE != "" {
 		own = Text{"## Bei eurer Arbeit\n\n" + own.DE + "\n", "## In your work\n\n" + own.EN + "\n"}
 	}
-	return Text{`Zehn Minuten, dort, wo ihr arbeitet. Zeig, was du sagst.
+	return Text{`## Wenn etwas passiert
 
-## Wenn etwas passiert
-
-- **Hinaus:** Geht gemeinsam den Fluchtweg bis zum Sammelpunkt.
+- **Hinaus:** den Fluchtweg bis zum Sammelpunkt einmal zusammen gehen.
 - **Feuer:** Wo hängt der nächste Feuerlöscher? Menschen zuerst, dann 112.
 - **Verletzt:** Wo ist der Verbandkasten, und wer kann Erste Hilfe?
 - **Melden:** Jeder Unfall wird gleich gesagt und aufgeschrieben, auch ein kleiner Schnitt.
@@ -425,16 +423,14 @@ func safety(trades []string) Text {
 - **Heben:** aus den Knien, nah am Körper, Schweres zu zweit.
 - **Kaputte Geräte:** Stecker raus, Zettel dran, Bescheid sagen. Niemand repariert selbst.
 
-## Zum Schluss fragen
+## Weißt du das?
 
-- Wo würdest du hinausgehen, wenn es hier brennt?
+- Wo gehst du hinaus, wenn es hier brennt?
 - Was machst du, wenn sich jemand schneidet?
-- Was war in letzter Zeit knapp, und was stört euch?`,
-		`Ten minutes, where you work. Show what you say.
+- Was war in letzter Zeit knapp, und was stört dich?`,
+		`## If something happens
 
-## If something happens
-
-- **Out:** Walk the escape route to the meeting point together.
+- **Out:** walk the escape route to the meeting point together once.
 - **Fire:** Where is the nearest extinguisher? People first, then call 112.
 - **Injured:** Where is the first aid kit, and who knows first aid?
 - **Report:** Every accident is told and written down at once, a small cut too.
@@ -445,7 +441,7 @@ func safety(trades []string) Text {
 - **Lifting:** from the knees, close to the body, heavy things in pairs.
 - **Broken tools:** plug out, a note on it, say so. Nobody repairs them themselves.
 
-## Ask at the end
+## Do you know?
 
 - Which way would you leave if there was a fire here?
 - What do you do if someone cuts themselves?

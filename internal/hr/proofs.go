@@ -347,6 +347,9 @@ func (d *Do) Proofs() (Overview, error) {
 					continue
 				}
 				n = Need{Topic: n.Topic, Sort: n.Sort, Title: may, State: n.State, Seen: n.Seen}
+				if n.State == "soon" && !n.Seen { // only a licence is theirs to look at
+					n.State = "ok"
+				}
 				t.Title = may
 			}
 			add(p, n, t)
@@ -489,6 +492,7 @@ func (d *Do) LooseFile(file string, days int) error {
 		return nil
 	}
 	return d.exec(`INSERT INTO x_lists (file, at) SELECT ?1, ?2 WHERE NOT EXISTS (SELECT 1 FROM proofs WHERE file = ?1) AND NOT EXISTS (SELECT 1 FROM briefing_texts WHERE file = ?1) AND NOT EXISTS (SELECT 1 FROM papers WHERE file = ?1)
+			AND NOT EXISTS (SELECT 1 FROM applicants a, json_each(a.files) f WHERE f.value ->> 'id' = ?1)
 		ON CONFLICT (file) DO UPDATE SET at = excluded.at`, file, d.today().Add(days))
 }
 

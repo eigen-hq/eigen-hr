@@ -78,7 +78,7 @@ func (d *Do) waitMine(s *shelf, p Person) ([]Wait, error) {
 	}
 	if len(read) > 0 {
 		w := Wait{ID: "read", Kind: "read", Page: "/read", Do: &Act{Label: Text{"Lesen", "Read it"}, Page: "/read"},
-			Title: Text{"Bitte lies kurz: " + read[0].Title.DE, "Please read: " + read[0].Title.EN}, Why: Text{"Das dauert zwei Minuten. Danach bestätigst du mit einem Klick, dass du es kennst.", "It takes two minutes. Then you confirm with one press that you know it."}}
+			Title: Text{"Bitte lies kurz: " + read[0].Title.DE, "Please read: " + read[0].Title.EN}, Why: Text{"Das dauert zwei Minuten. Danach bestätigst du kurz, dass du es kennst.", "It takes two minutes. Then you confirm with one press that you know it."}}
 		if read[0].State == "said" {
 			w.Title, w.Do.Label = Text{"Warst du dabei? " + read[0].Title.DE, "Were you there? " + read[0].Title.EN}, Text{"Ansehen und bestätigen", "Look and confirm"}
 			w.Why = Text{"Am " + short(read[0].On).DE + " habt ihr das zusammen besprochen. Wenn alles klar war, bestätige es kurz. Hast du noch eine Frage, stell sie gleich dort.", "You went through it together on " + short(read[0].On).EN + ". If all was clear, confirm it. If you still have a question, ask it right there."}
@@ -519,8 +519,13 @@ func (r *round) asking(p Person, n Need, now bool) error {
 		w.Why.DE += "\n\nDu hast hier noch kein Konto. Bring es einfach am ersten Tag mit."
 		w.Why.EN += "\n\nYou have no account here yet. Just bring it on your first day."
 	}
+	subject := w.Title
+	if n.Topic == "right" && n.ID != "" { // a subject line shows on a locked phone
+		subject = Text{"Bitte schau kurz in deine Akte", "Please have a look at your file"}
+		w.Why = Text{w.Title.DE + ".\n\n" + w.Why.DE, w.Title.EN + ".\n\n" + w.Why.EN}
+	}
 	return r.once(Note{Key: "proof-" + n.Topic + n.ID + "-" + p.ID + "-" + n.Due.String() + "-" + stage, Person: p.ID, About: p.ID, Kind: "proof", Words: Text{"Dich gebeten: " + w.Title.DE, "Asked you: " + w.Title.EN}},
-		&Letter{To: p, Subject: w.Title, Page: page, Button: Text{"Ansehen", "Have a look"}, Body: Text{"Hallo " + first(p.Name) + ",\n\n" + w.Why.DE, "Hello " + first(p.Name) + ",\n\n" + w.Why.EN}})
+		&Letter{To: p, Subject: subject, Page: page, Button: Text{"Ansehen", "Have a look"}, Body: Text{"Hallo " + first(p.Name) + ",\n\n" + w.Why.DE, "Hello " + first(p.Name) + ",\n\n" + w.Why.EN}})
 }
 
 // hours reminds somebody on the fifth day of hours that have to be noted by
@@ -543,6 +548,9 @@ func (r *round) hours(p Person) error {
 // Remind asks once more, now: about a kind of proof, a text, or hours, one
 // person or everyone who is missing. Who is ill or off is left alone.
 func (d *Do) Remind(topic, person string) ([]Letter, []string, error) {
+	if _, paper := proofText[topic]; paper && !d.By.HR && !law.ProofOf(topic).Seen {
+		return nil, nil, errNotYours // said before looking, so the answer tells a lead nothing
+	}
 	s, err := d.shelf(person)
 	if err != nil {
 		return nil, nil, err
@@ -578,9 +586,6 @@ func (d *Do) Remind(topic, person string) ([]Letter, []string, error) {
 		for _, n := range s.shown(p) {
 			if n.Topic != topic || err != nil {
 				continue
-			}
-			if !d.By.HR && !n.Seen {
-				return nil, nil, errNotYours
 			}
 			err = r.asking(p, n, true)
 		}
