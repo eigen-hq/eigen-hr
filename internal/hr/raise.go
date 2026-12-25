@@ -82,7 +82,7 @@ func (d *Do) PayRound(in RaiseFor) (PayRound, error) {
 	if in.Percent < 0 || in.Percent > 25 || in.Cents < 0 || in.Cents > 100000 {
 		return out, bad("raise-size", Text{"So viel auf einmal?", "That much at once?"}, Text{"Für alle zusammen gehen hier bis zu 25 Prozent oder 1.000 Euro im Monat.", "For everyone together up to 25 percent or 1,000 euros a month work here."}, Text{"Sieh nach, ob ein Komma fehlt. Mehr für einzelne trägst du bei ihnen ein.", "See whether a decimal point is missing. Enter more for single people with them."})
 	}
-	letters, err := list(d, scanPaper, `SELECT `+paperCols+` FROM papers WHERE kind = 'raise' AND terms <> ''`)
+	letters, err := list(d, scanPaper, `SELECT `+paperCols+` FROM papers WHERE kind = 'raise' AND terms <> '' AND state <> 'withdrawn'`)
 	if err != nil {
 		return out, err
 	}

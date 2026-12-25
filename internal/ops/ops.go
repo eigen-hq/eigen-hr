@@ -212,6 +212,7 @@ func (h *HR) Setup(k *app.Kit) error {
 	h.proofs()
 	h.accidents()
 	h.growth()
+	h.cards()
 	h.work()
 	return nil
 }
@@ -581,6 +582,16 @@ func (h *HR) about(d *hr.Do, id string) {
 	}
 }
 
+// aboutPaper puts what happens to a paper into the log of who it is about. Of the paper it says only the kind: the
+// title of a warning goes with the warning, and the log stays.
+func (h *HR) aboutPaper(d *hr.Do, p hr.Paper) {
+	if p.ID == "" {
+		return
+	}
+	k := hr.PaperWord(p.Kind)
+	store.Note(d.Ctx, ref("person", p.Person), d.Name(p.Person)+" ("+t(k.DE, k.EN).Both()+")")
+}
+
 func (h *HR) away() {
 	add(h, op.Op{Name: "lookAtLeave", Kind: op.Read, Title: t("Freie Tage prüfen", "Check days off"),
 		About: "Answers whether someone could take these days off, without asking for them: what they cost, what is left then, what stands in the way (snags, each with its sentence in says), who decides then (answers; without a name whoever looks after people), days close by that would be clear, for a special leave how many days the company gives for it, for a course (education) what the law of the state gives and what keeps it from being a right (study), and who decides where a person has to."},
@@ -910,11 +921,11 @@ func (h *HR) papers() {
 			}
 			return p, h.k.Desk.Drop(d.Ctx, ref("paper", p.ID), "") // a yes to sending it was to other words
 		})
-	add(h, op.Op{Name: "sendPaper", Kind: op.Reach, Title: t("Dokument geschickt", "Sent a paper"), Does: t("Dokument schicken", "Send a paper"), Lasting: t("Der Mensch hat es schon bekommen.", "The person has it already.").Both(),
+	add(h, op.Op{Name: "sendPaper", Kind: op.Reach, Title: t("Dokument geschickt", "Sent a paper"), Does: t("Dokument schicken", "Send a paper"), Lasting: t("Der Mensch hat es schon bekommen.", "The person has it already.").Both(), Counter: "withdrawPaper",
 		About: "Hands a draft to the person it is about: they get a mail and read it here. A contract without an end they agree to here; one with an end both sign by hand on paper."},
 		func(d *hr.Do, in byID) (hr.Paper, error) {
 			p, err := d.SendPaper(in.ID)
-			store.Note(d.Ctx, ref("paper", p.ID), p.Title)
+			h.aboutPaper(d, p)
 			if err != nil {
 				return p, err
 			}
@@ -942,11 +953,37 @@ func (h *HR) papers() {
 			}
 			return same(p.Words), err
 		}))
+	add(h, op.Op{Name: "withdrawPaper", Kind: op.Reach, Rare: true, Title: t("Dokument zurückgezogen", "Took a paper back"), Does: t("Dokument zurückziehen", "Take a paper back"), Lasting: t("Die Mail dazu ist verschickt.", "The mail about it is out.").Both(),
+		About: "Takes back a paper that was sent and that nobody has agreed to yet, such as a contract or a raise with a wrong number: it can no longer be agreed to, and the person gets a short, kind mail. The terms it was about stay in the file; the answer says how they go too."},
+		func(d *hr.Do, in byID) (hr.Withdrawn, error) {
+			p, err := d.WithdrawPaper(in.ID)
+			h.aboutPaper(d, p)
+			mind(d, p.BindsStill(d.Name(p.Person)))
+			if err == nil {
+				err = h.k.Desk.Drop(d.Ctx, ref("paper", p.ID), "")
+			}
+			if err == nil {
+				err = h.tellBack(d, p)
+			}
+			if err != nil {
+				return hr.Withdrawn{Paper: p}, err
+			}
+			return d.Leaves(p)
+		}, op.Card(func(ctx context.Context, in byID) (string, string) {
+			x, err := Look(ctx, h, func(d *hr.Do) ([2]string, error) {
+				p, err := d.Paper(in.ID)
+				return [2]string{p.Title, d.Name(p.Person)}, err
+			})
+			if err != nil {
+				return "", ""
+			}
+			return t(x[0]+" zurückziehen ("+x[1]+")", "Take back "+x[0]+" ("+x[1]+")").In(who.From(ctx).Lang), ref("paper", in.ID)
+		}))
 	add(h, op.Op{Name: "agreePaper", Kind: op.Write, Title: t("Zugestimmt", "Agreed"), Does: t("Zustimmen", "Agree"), Closed: "Einem Vertrag stimmt nur der Mensch selbst zu. Only the person agrees to a contract.", Lasting: t("Mit dem Ja gilt der Vertrag.", "With the yes the contract holds.").Both(),
 		About: "The person's yes to a paper, or, for one signed by hand, the word of who looks after people that both signed."},
 		func(d *hr.Do, in byID) (hr.Paper, error) {
 			p, err := d.AgreePaper(in.ID)
-			store.Note(d.Ctx, ref("paper", p.ID), p.Title)
+			h.aboutPaper(d, p)
 			return p, err
 		})
 }

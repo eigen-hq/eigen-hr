@@ -90,7 +90,7 @@ var parts = []part{
 	{table: "payslips", Text: Text{"Abrechnungen", "Payslips"}, only: "given <> ''", order: "month DESC", cols: []column{
 		{"month", Text{"Monat", "Month"}, asMonth}, {"given", Text{"Ausgeteilt", "Handed out"}, asDate}}},
 	{table: "papers", Text: Text{"Dokumente", "Papers"}, only: "state <> 'draft'", own: "seen = 1", order: "made DESC", cols: []column{
-		{"title", Text{"Titel", "Title"}, asIs}, {"made", Text{"Vom", "Of"}, asDate}, {"sent", Text{"Geschickt", "Sent"}, asDate}, {"agreed", Text{"Bestätigt", "Agreed"}, asDate}}},
+		{"title", Text{"Titel", "Title"}, asIs}, {"made", Text{"Vom", "Of"}, asDate}, {"sent", Text{"Geschickt", "Sent"}, asDate}, {"agreed", Text{"Bestätigt", "Agreed"}, asDate}, {"state", Text{"Stand", "State"}, worded(map[string]Text{"sent": {"geschickt", "sent"}, "agreed": {"gilt", "holds"}, "withdrawn": {"zurückgezogen", "taken back"}})}}},
 	{table: "told", Text: Text{"Auskunft zum Resturlaub", "Word on leave left"}, order: "at DESC", cols: []column{
 		{"at", Text{"Wann", "When"}, asDate}, {"year", Text{"Jahr", "Year"}, asIs}, {"days", Text{"Tage", "Days"}, asNum}}},
 	{table: "confirmations", Text: Text{"Bescheinigungen", "Confirmations"}, order: "asked DESC", cols: []column{

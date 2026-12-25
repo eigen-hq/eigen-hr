@@ -16,7 +16,7 @@ var ForHR = strings.Fields(`
 	draftReference dropHouseRule dropMail dropPayslip endJob enterStaff forgetPaper getJobMail getMonth getMonthFiles getPayRound getPayslips
 	handOutConfirmation handOutPayslips handOutRaises handOverMonth hireApplicant hirePerson keepAside keepBalances keepClosing keepExtra
 	keepFreeDay keepHouseRule keepPaper keepTrade listOpenBalances lookAtClosing lookAtTerms lookAtTrade placePayslip raisePay
-	raiseToMinimumWage readStaffList seenLine sendMailAgain sendPaper setTerms takeMail takeMonthBack takePayslips tellPayroll tellPayrollOfChild`)
+	raiseToMinimumWage readStaffList seenLine sendMailAgain sendPaper setTerms takeMail takeMonthBack takePayslips tellPayroll tellPayrollOfChild withdrawPaper`)
 
 // ForLeads is what who leads somebody does as well, or stands in for who does.
 var ForLeads = strings.Fields(`

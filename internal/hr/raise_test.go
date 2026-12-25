@@ -108,6 +108,15 @@ func TestPayRound(t *testing.T) {
 	if r = must(rita.PayRound(RaiseFor{Percent: 5}))(t); who(r, "mia").New != 163200 || who(r, "mia").Why != "told" {
 		t.Errorf("%+v", who(r, "mia"))
 	}
+	// A letter with a wrong number is taken back, and she can get another one.
+	w := must(rita.WithdrawPaper(who(r, "mia").Paper))(t)
+	if w.State != "withdrawn" || len(must(mia.waitPapers())(t)) != 0 {
+		t.Errorf("%+v", w)
+	}
+	if r = must(rita.RaisePay(RaiseFor{Percent: 2}, ""))(t); who(r, "mia").New != 163200 || r.Drafts != 2 { // Tom had none
+		t.Errorf("%+v", r)
+	}
+	must(rita.HandOutRaises())(t)
 	// The next one knows the last.
 	o.at = day("2027-11-10").Time()
 	if r = must(o.as("rita").PayRound(RaiseFor{}))(t); r.Since != day("2028-01-01") || r.Last == nil || r.Last.Since != day("2027-02-01") || r.Last.Percent != 2 || who(r, "mia").From != day("2027-02-01") {

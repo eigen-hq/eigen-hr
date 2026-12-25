@@ -24,6 +24,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/who"
+	"github.com/eigen-hq/eigen-kit/words"
 )
 
 // mailOut is a mail that waits to go. Kept is written before it goes, so
@@ -398,11 +399,49 @@ func (h *HR) tellPaper(d *hr.Do, x hr.Paper) error {
 		why := d.HandWhy(x, true)
 		l.Body = hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\nhier ist dein Vertrag zum Lesen: " + x.Title + ". " + why.DE + " Lies ihn in Ruhe, unterschrieben wird bei uns.",
 			EN: "Hello " + hr.First(p.Name) + ",\n\nhere is your contract to read: " + x.Title + ". " + why.EN + " Read it in peace, it is signed at our place."}
-	case x.Kind == "contract" || x.Kind == "change":
+	case x.Kind == "change":
+		l.Body = hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\nhier steht, was sich an deinem Vertrag ändert: " + x.Title + ". Lies es in Ruhe durch. Wenn alles passt, sagst du dort mit einem Klick Ja. Stimmt etwas nicht, antworte einfach.",
+			EN: "Hello " + hr.First(p.Name) + ",\n\nhere is what changes in your contract: " + x.Title + ". Read it in peace. If all is well, say yes there with one click. If something is wrong, just answer."}
+	case x.Kind == "contract":
 		l.Body = hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\nwir freuen uns auf dich. Hier ist dein Vertrag: " + x.Title + ". Lies ihn in Ruhe durch. Wenn alles passt, sagst du dort mit einem Klick Ja. Stimmt etwas nicht, antworte einfach.",
 			EN: "Hello " + hr.First(p.Name) + ",\n\nwe are looking forward to you. Here is your contract: " + x.Title + ". Read it in peace. If all is well, say yes there with one click. If something is wrong, just answer."}
 	}
 	return h.letter(d, "paper-"+x.ID, s.Lang, l)
+}
+
+// tellBack tells somebody that a paper they were sent no longer holds.
+func (h *HR) tellBack(d *hr.Do, x hr.Paper) error {
+	p, _, err := d.Lead(x.Person)
+	if err != nil {
+		return err
+	}
+	if p.Sub == "" {
+		if err := h.canMail(d.Ctx); err != nil {
+			return err
+		}
+	}
+	return h.letter(d, "paper-back-"+x.ID, d.Lang(), hr.Letter{To: p, Page: "/papers/" + x.ID, Button: hr.Text{DE: "Ansehen", EN: "Have a look"},
+		Subject: hr.Text{DE: "Zurückgezogen: " + x.Title, EN: "Taken back: " + x.Title},
+		Body: hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\nwir ziehen ein Dokument zurück, das du von uns bekommen hast: " + x.Title + ". Es gilt nicht mehr, und du musst nichts tun. Entschuldige das Hin und Her. Hast du Fragen dazu, antworte einfach auf diese Mail.",
+			EN: "Hello " + hr.First(p.Name) + ",\n\nwe are taking back a paper you got from us: " + x.Title + ". It no longer holds, and there is nothing for you to do. We are sorry for the back and forth. If you have questions about it, just answer this mail."}})
+}
+
+// mayUndo says at once what an undo would refuse, before anybody is asked for a yes to it: what is out for good, with
+// the way that is left, and terms somebody holds a paper about.
+func (h *HR) mayUndo(ctx context.Context, e store.Entry) error {
+	counter := e.Counter
+	if o := h.k.R.Get(e.Op); o != nil && e.UndoOf == 0 {
+		counter = cmp.Or(counter, o.Counter) // it may be older than the way back
+	}
+	if e.Undone == 0 && (e.Lasting != "" || counter != "") {
+		why, next := t(words.Read(e.Lasting, "de"), words.Read(e.Lasting, "en")), t("Schreib am besten selbst kurz, was sich geändert hat.", "Best write a line yourself on what has changed.")
+		if o := h.k.R.Get(counter); o != nil {
+			next = t("Dafür gibt es einen eigenen Weg: "+o.Doing().De+".", "There is a way of its own: "+o.Doing().En+".")
+		}
+		return fault.New(409, "lasting", "Das lässt sich nicht zurücknehmen. | "+why.De+" | "+next.De, "This cannot be taken back. | "+why.En+" | "+next.En).Then(counter)
+	}
+	_, err := Look(ctx, h, func(d *hr.Do) (none, error) { return none{}, d.MayTakeBack(e.ID) })
+	return err
 }
 
 // mailMonth sends the month to who runs the payroll.

@@ -3804,6 +3804,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/readCard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a card
+         * @description What a person reads before they say yes to a card: the mail as it would go out, and what is missing or follows from it.
+         */
+        post: operations["readCard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/readProof": {
         parameters: {
             query?: never;
@@ -4564,6 +4584,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/withdrawPaper": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a paper back
+         * @description Takes back a paper that was sent and that nobody has agreed to yet, such as a contract or a raise with a wrong number: it can no longer be agreed to, and the person gets a short, kind mail. The terms it was about stay in the file; the answer says how they go too.
+         */
+        post: operations["withdrawPaper"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workFromHome": {
         parameters: {
             query?: never;
@@ -5254,6 +5294,8 @@ export interface operations {
                             by?: string;
                             /** @description SHA-256 of the words that were agreed to */
                             sum?: string;
+                            /** @description when the company took it back */
+                            back?: string;
                         };
                     };
                 };
@@ -7891,6 +7933,8 @@ export interface operations {
                             by?: string;
                             /** @description SHA-256 of the words that were agreed to */
                             sum?: string;
+                            /** @description when the company took it back */
+                            back?: string;
                         };
                         /** @description what is missing before it can go out: company, companyAddress, address, title, pay, until */
                         lacks: string[];
@@ -7957,6 +8001,8 @@ export interface operations {
                             by?: string;
                             /** @description SHA-256 of the words that were agreed to */
                             sum?: string;
+                            /** @description when the company took it back */
+                            back?: string;
                         };
                     };
                 };
@@ -8020,6 +8066,8 @@ export interface operations {
                             by?: string;
                             /** @description SHA-256 of the words that were agreed to */
                             sum?: string;
+                            /** @description when the company took it back */
+                            back?: string;
                         };
                     };
                 };
@@ -8760,6 +8808,8 @@ export interface operations {
                                 by?: string;
                                 /** @description SHA-256 of the words that were agreed to */
                                 sum?: string;
+                                /** @description when the company took it back */
+                                back?: string;
                             };
                         }[];
                         steps: {
@@ -10977,6 +11027,8 @@ export interface operations {
                             by?: string;
                             /** @description SHA-256 of the words that were agreed to */
                             sum?: string;
+                            /** @description when the company took it back */
+                            back?: string;
                         };
                     };
                 };
@@ -11368,6 +11420,8 @@ export interface operations {
                                 by?: string;
                                 /** @description SHA-256 of the words that were agreed to */
                                 sum?: string;
+                                /** @description when the company took it back */
+                                back?: string;
                             };
                         }[];
                         steps: {
@@ -12636,6 +12690,8 @@ export interface operations {
                             by?: string;
                             /** @description SHA-256 of the words that were agreed to */
                             sum?: string;
+                            /** @description when the company took it back */
+                            back?: string;
                         };
                     };
                 };
@@ -13105,6 +13161,8 @@ export interface operations {
                                 by?: string;
                                 /** @description SHA-256 of the words that were agreed to */
                                 sum?: string;
+                                /** @description when the company took it back */
+                                back?: string;
                             };
                         }[];
                         steps: {
@@ -13354,6 +13412,8 @@ export interface operations {
                                 by?: string;
                                 /** @description SHA-256 of the words that were agreed to */
                                 sum?: string;
+                                /** @description when the company took it back */
+                                back?: string;
                             };
                         }[];
                         steps: {
@@ -14204,6 +14264,8 @@ export interface operations {
                             by?: string;
                             /** @description SHA-256 of the words that were agreed to */
                             sum?: string;
+                            /** @description when the company took it back */
+                            back?: string;
                         };
                     };
                 };
@@ -18181,6 +18243,8 @@ export interface operations {
                             by?: string;
                             /** @description SHA-256 of the words that were agreed to */
                             sum?: string;
+                            /** @description when the company took it back */
+                            back?: string;
                         };
                     };
                 };
@@ -19262,6 +19326,45 @@ export interface operations {
             };
         };
     };
+    readCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the card's number, from listProposals */
+                    id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description empty: the card's title says it all, or it is decided */
+                        text: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     readProof: {
         parameters: {
             query?: never;
@@ -20326,6 +20429,8 @@ export interface operations {
                             by?: string;
                             /** @description SHA-256 of the words that were agreed to */
                             sum?: string;
+                            /** @description when the company took it back */
+                            back?: string;
                         };
                     };
                 };
@@ -22015,6 +22120,73 @@ export interface operations {
                             /** @description the number of the card with what it found */
                             card?: number;
                         };
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    withdrawPaper: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        kind: string;
+                        title: string;
+                        words?: string;
+                        file?: string;
+                        state: string;
+                        terms?: string;
+                        onPaper?: boolean;
+                        made: string;
+                        sent?: string;
+                        agreed?: string;
+                        seen: boolean;
+                        proof?: {
+                            sent?: {
+                                to: string;
+                                at: string;
+                                sum: string;
+                            }[];
+                            /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
+                            way?: string;
+                            /** @description the account, or the address the link had gone to */
+                            by?: string;
+                            /** @description SHA-256 of the words that were agreed to */
+                            sum?: string;
+                            /** @description when the company took it back */
+                            back?: string;
+                        };
+                        says: string;
+                        /** @description the act that entered the terms this paper was about: they still stand in the file, and undo takes them back */
+                        undo?: number;
                     };
                 };
             };

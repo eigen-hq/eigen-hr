@@ -6,6 +6,7 @@
   import { data, day, Doing, fileURL, first, go, list, t, talk, tell, titled, when, type Me } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import Prose from "@cell/app/Prose.svelte";
+  import Sheet from "@cell/app/Sheet.svelte";
   import { api, type Paper } from "../api.ts";
   import Letterhead from "../parts/Letterhead.svelte";
   import PaperGone from "../parts/PaperGone.svelte";
@@ -24,18 +25,19 @@
   $effect(() => {
     if (hr && p?.state === "draft" && p.kind === "contract") void api.getPerson({ person: p.person }).then((f) => (lacks = f.missing.filter((m) => ["address", "title", "pay", "until", "terms", "start", "born"].includes(m)))).catch(() => {});
   });
-  let away = $state(false);
+  let away = $state(false), back = $state(false);
   let editing = $state(false), words = $state(""), title = $state("");
   const doing = new Doing();
   const save = () => doing.do(async () => (paper.set(await api.keepPaper({ id, title, words })), (editing = false), tell(t("Gespeichert.", "Saved."), { undo: true })), true);
   const run = (f: () => Promise<Paper>, says: string) => doing.do(async () => (await f(), tell(says), paper.again()), true);
   const again = () => doing.do(async () => go("/papers/" + (await api.draftContract({ person: p!.person })).id, true), true);
+  const withdraw = () => doing.do(async () => (tell((await api.withdrawPaper({ id })).says), (back = false), paper.again()), true);
   const how = (way: string, by: string) =>
     way === "paper" ? t(`Von Hand unterschrieben, eingetragen ${when(p!.agreed!)} von ${by}.`, `Signed by hand, entered ${when(p!.agreed!)} by ${by}.`)
     : way === "link" ? t(`Zugestimmt ${when(p!.agreed!)} über den Link, der an ${by} ging.`, `Agreed ${when(p!.agreed!)} over the link sent to ${by}.`)
     : t(`Zugestimmt ${when(p!.agreed!)}, angemeldet als ${by}.`, `Agreed ${when(p!.agreed!)}, signed in as ${by}.`);
   const says = $derived(
-    !p ? "" : p.state === "draft" ? (p.words ? t("Entwurf", "Draft") : "") : p.state === "sent" ? t(`Geschickt ${day(p.sent!)}`, `Sent ${day(p.sent!)}`) : contract ? t(`Gilt seit ${day(p.agreed || p.made)}`, `Holds since ${day(p.agreed || p.made)}`) : t(`Vom ${day(p.sent || p.made)}`, `From ${day(p.sent || p.made)}`),
+    !p ? "" : p.state === "draft" ? (p.words ? t("Entwurf", "Draft") : "") : p.state === "sent" ? t(`Geschickt ${day(p.sent!)}`, `Sent ${day(p.sent!)}`) : p.state === "withdrawn" ? t(`Zurückgezogen ${day(p.proof?.back || p.sent!)}`, `Taken back ${day(p.proof?.back || p.sent!)}`) : contract ? t(`Gilt seit ${day(p.agreed || p.made)}`, `Holds since ${day(p.agreed || p.made)}`) : t(`Vom ${day(p.sent || p.made)}`, `From ${day(p.sent || p.made)}`),
   );
 </script>
 
@@ -109,6 +111,12 @@
             <p class="says">{p.onPaper ? t("Alle Unterschriften auf demselben Papier, vor dem ersten Tag. Heb das Original auf.", "All signatures on the same paper, before the first day. Keep the original.") : t("Sobald die Zustimmung da ist, sage ich dir Bescheid.", "I will tell you as soon as the yes is there.")}</p>
             {#if p.onPaper}<div class="acts"><button class="b p l" disabled={doing.now} onclick={() => run(() => api.agreePaper({ id }), t("Abgelegt.", "Filed."))}>{t("Ja, von allen", "Yes, by everyone")}</button></div>{/if}
           </section>
+        {:else if p.state === "withdrawn"}
+          <section class="card">
+            <p class="t-title">{t("Dieses Dokument gilt nicht mehr", "This paper no longer holds")}</p>
+            <p class="says">{mine ? t("Wir haben es zurückgezogen. Du musst nichts tun. Kommt ein neues, bekommst du eine Mail.", "We took it back. There is nothing for you to do. If a new one comes, you get a mail.") : t(`${first(name)} weiß Bescheid. Stimmt in der Akte wieder alles, mach einen neuen Entwurf.`, `${first(name)} knows. Once the file is right again, make a new draft.`)}</p>
+            {#if hr && !mine}<div class="acts"><a class="b l" href="/people/{p.person}">{t("Zur Akte", "To the file")}</a></div>{/if}
+          </section>
         {:else if contract && p.state === "agreed"}
           <section class="card"><p class="done"><Icon name="check" size={16} />{t("Alle sind sich einig. Der Vertrag gilt.", "Everyone agrees. The contract holds.")}</p>
             {#if p.proof?.way}<p class="says small gap">{how(p.proof.way, p.proof.by ?? "")}</p>{/if}
@@ -117,7 +125,8 @@
         <section class="card"><div class="acts">
           {#if p.words}<a class="b l" class:p={p.kind === "certificate"} href="/api/papers/{id}.pdf" target="_blank" rel="noreferrer">{t("Als PDF öffnen und drucken", "Open as PDF and print")}</a>{/if}
           {#if p.file}<a class="b l" href={fileURL(+p.file)} target="_blank" rel="noreferrer"><Icon name="open" size={14} />{t("Datei öffnen", "Open the file")}</a>{/if}
-          {#if hr && (p.state === "draft" || !contract)}<button class="b q l" onclick={() => (away = true)}>{t("Löschen", "Delete")}</button>{/if}
+          {#if hr && p.state === "sent" && p.kind !== "office"}<button class="b q l" onclick={() => (back = true)}>{t("Zurückziehen", "Take it back")}</button>{/if}
+          {#if hr && (p.state === "draft" || p.state === "withdrawn" || !contract)}<button class="b q l" onclick={() => (away = true)}>{t("Löschen", "Delete")}</button>{/if}
         </div>
         {#if hr && !p.seen}<p class="says small gap">{t(`${first(name)} sieht dieses Dokument nicht.`, `${first(name)} does not see this paper.`)}</p>{/if}</section>
       </div>
@@ -125,6 +134,15 @@
   {/if}
 </div>
 
+{#if back && p}
+  <Sheet title={t(`„${p.title}“ zurückziehen?`, `Take back “${p.title}”?`)} onclose={() => (back = false)}>
+    <p class="says">{contract ? t(`${first(name)} kann dann nicht mehr zustimmen und bekommt eine kurze Mail. Ein Angebot bindet euch, bis ${first(name)} antworten konnte. Sprich am besten noch heute selbst mit ${first(name)}.`, `${first(name)} can then no longer agree to it and gets a short mail. An offer binds you until ${first(name)} could answer. Best talk to ${first(name)} yourself today.`)
+      : p.kind === "raise" ? t(`${first(name)} bekommt eine kurze Mail. Mehr Gehalt, das schriftlich zugesagt ist, muss ${first(name)} nicht wieder hergeben. Sprich am besten noch heute selbst mit ${first(name)}.`, `${first(name)} gets a short mail. ${first(name)} does not have to give up more pay that was promised in writing. Best talk to ${first(name)} yourself today.`)
+      : t(`${first(name)} bekommt eine kurze Mail, dass es nicht mehr gilt.`, `${first(name)} gets a short mail that it no longer holds.`)}</p>
+    {#if doing.fault}<Fault fault={doing.fault} small />{/if}
+    {#snippet foot()}<button class="b p l" disabled={doing.now} onclick={withdraw}>{t("Zurückziehen", "Take it back")}</button><button class="b q l" onclick={() => (back = false)}>{t("So lassen", "Leave it")}</button>{/snippet}
+  </Sheet>
+{/if}
 {#if away && p}<PaperGone paper={p} onclose={() => (away = false)} ondone={() => go(mine ? "/me" : `/people/${p.person}`, true)} />{/if}
 
 <style>

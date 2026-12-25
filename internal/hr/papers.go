@@ -3,11 +3,14 @@ package hr
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/law"
+	kf "github.com/eigen-hq/eigen-kit/fault"
 )
 
 // Paper is a document in someone's file: written here, or brought in.
@@ -18,7 +21,7 @@ type Paper struct {
 	Title   string     `json:"title"`
 	Words   string     `json:"words,omitempty"`
 	File    string     `json:"file,omitempty"`
-	State   string     `json:"state"` // draft, sent, agreed
+	State   string     `json:"state"` // draft, sent, agreed, withdrawn: sent, and taken back before anybody agreed
 	Terms   string     `json:"terms,omitempty"`
 	OnPaper bool       `json:"onPaper,omitempty"` // both have to sign it by hand
 	Made    string     `json:"made"`
@@ -35,6 +38,7 @@ type Agreement struct {
 	Way  string   `json:"way,omitempty" jsonschema:"how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people)"`
 	By   string   `json:"by,omitempty" jsonschema:"the account, or the address the link had gone to"`
 	Sum  string   `json:"sum,omitempty" jsonschema:"SHA-256 of the words that were agreed to"`
+	Back string   `json:"back,omitempty" jsonschema:"when the company took it back"`
 }
 
 // SentTo is an address a paper went to.
@@ -379,8 +383,11 @@ func (d *Do) SendPaper(id string) (Paper, error) {
 	if strings.Contains(p.Words, "________________, ") || p.Kind == "contract" && strings.Contains(strings.SplitN(p.Words, "\n---\n", 2)[0], "________________") {
 		return p, fault(409, "gaps", Text{"In dem Vertrag sind noch Lücken.", "The contract has gaps."}, Text{"Wo Striche stehen, fehlt eine Angabe.", "Where there are lines, something is missing."}, Text{"Ergänze, was fehlt. Der Entwurf füllt sich dann von selbst.", "Add what is missing. The draft fills in by itself."}, "draftContract")
 	}
-	if p.State == "draft" {
+	switch p.State {
+	case "draft":
 		p.State, p.Sent, p.Seen = "sent", d.stamp(), p.Kind != "office" // one to an office is not for the person
+	case "withdrawn":
+		return p, fault(409, "withdrawn", Text{"Dieses Dokument ist zurückgezogen.", "This document was taken back."}, Text{d.Name(p.Person) + " weiß, dass es nicht mehr gilt.", d.Name(p.Person) + " knows that it no longer holds."}, Text{"Schreib ein neues, das dieses ersetzt.", "Write a new one that replaces it."}, "")
 	}
 	to, err := d.person(p.Person)
 	if err != nil {
@@ -396,6 +403,121 @@ func (d *Do) SendPaper(id string) (Paper, error) {
 	return p, d.paperOut(p)
 }
 
+// binds are the papers that offer something. Whoever offers a contract is bound to it until the other could
+// answer (sections 145 and 147 BGB), and a promise of more pay asks for no answer at all (section 151 BGB).
+var binds = []string{"contract", "change", "raise"}
+
+// WithdrawPaper takes back a paper that is out and that nobody has agreed to.
+func (d *Do) WithdrawPaper(id string) (Paper, error) {
+	p, err := d.Paper(id)
+	if err != nil {
+		return p, err
+	}
+	if !d.By.HR {
+		return p, errNotYours
+	}
+	name := first(d.Name(p.Person))
+	switch {
+	case p.State == "draft":
+		return p, fault(409, "draft", Text{"Das ist erst ein Entwurf.", "This is only a draft."}, Text{name + " hat ihn nie bekommen.", name + " never got it."}, Text{"Ändere ihn, oder lösch ihn.", "Change it, or delete it."}, "keepPaper")
+	case p.State == "withdrawn":
+		return p, fault(409, "withdrawn", Text{"Dieses Dokument ist schon zurückgezogen.", "This document is taken back already."}, Text{name + " weiß es.", name + " knows."}, Text{}, "")
+	case p.State == "agreed" && slices.Contains(binds, p.Kind):
+		return p, fault(409, "agreed", Text{name + " hat schon zugestimmt.", name + " has agreed already."}, Text{"Damit gilt es für beide, und einer allein nimmt es nicht zurück.", "So it holds for both, and one alone cannot take it back."}, Text{"Sprecht miteinander und vereinbart etwas Neues, ab einem Tag, der für beide passt.", "Talk to each other and agree on something new, from a day that suits both."}, "setTerms")
+	case p.State != "sent" || p.Kind == "office":
+		return p, fault(409, "not-sent", Text{"Das lässt sich nicht zurückziehen.", "This cannot be taken back."}, Text{"Hier steht keine Antwort mehr aus.", "No answer is awaited here."}, Text{"Stimmt etwas nicht, leg ein neues Dokument dazu.", "If something is wrong, add a new paper."}, "keepPaper")
+	}
+	p.State = "withdrawn"
+	if p.Proof == nil {
+		p.Proof = &Agreement{}
+	}
+	p.Proof.Back = d.stamp()
+	return p, d.savePaper(p)
+}
+
+// Withdrawn is a paper that was taken back, and what is left of it.
+type Withdrawn struct {
+	Paper
+	Says Text  `json:"says"`
+	Undo int64 `json:"undo,omitempty" jsonschema:"the act that entered the terms this paper was about: they still stand in the file, and undo takes them back"`
+}
+
+// Leaves says what of a paper that was taken back still stands in the file: the terms it was about, unless they are
+// the person's only ones.
+func (d *Do) Leaves(p Paper) (Withdrawn, error) {
+	name := first(d.Name(p.Person))
+	out := Withdrawn{Paper: p, Says: Text{name + " kann nicht mehr zustimmen und bekommt eine kurze Mail.", name + " can no longer agree to it and gets a short mail."}}
+	type entered struct {
+		since civil.Date
+		act   int64
+		n     int
+	}
+	e, ok, err := one(d, func(r scanner) (e entered, err error) { return e, r.Scan(&e.since, &e.act, &e.n) }, `SELECT t.since, c.act, (SELECT count(DISTINCT rid) FROM kit_change WHERE act = c.act AND tbl = 'terms')
+		FROM terms t JOIN kit_change c ON c.tbl = 'terms' AND c.rid = t.rid AND c.kind = 'i' WHERE t.id = ? AND EXISTS (SELECT 1 FROM terms o WHERE o.person = t.person AND o.since < t.since) ORDER BY c.id DESC LIMIT 1`, p.Terms)
+	if err != nil || !ok {
+		return out, err
+	}
+	since := full(e.since)
+	out.Says = Text{out.Says.DE + " Was ab dem " + since.DE + " gelten sollte, steht noch in der Akte.", out.Says.EN + " What was to hold from " + since.EN + " still stands in the file."}
+	if e.n > 1 { // it was entered with that of others, whose papers may be right
+		out.Says = Text{out.Says.DE + " Trag dort ein, was stimmt.", out.Says.EN + " Enter there what is right."}
+		return out, nil
+	}
+	out.Undo = e.act
+	out.Says = Text{out.Says.DE + " Soll das auch weg, nimm es im Verlauf zurück.", out.Says.EN + " If that is to go too, take it back in the history."}
+	return out, nil
+}
+
+// BindsStill says what taking a paper back cannot do, for whoever is about to.
+func (p Paper) BindsStill(name string) Text {
+	switch name = first(name); {
+	case p.Kind == "raise":
+		return Text{"Mehr Gehalt, das schriftlich zugesagt ist, muss " + name + " nicht wieder hergeben. Sprich am besten noch heute selbst mit " + name + ".", name + " does not have to give up more pay that was promised in writing. Best talk to " + name + " yourself today."}
+	case slices.Contains(binds, p.Kind):
+		return Text{"Ein Angebot bindet euch, bis " + name + " antworten konnte. Sprich am besten noch heute selbst mit " + name + ".", "An offer binds you until " + name + " could answer. Best talk to " + name + " yourself today."}
+	}
+	return Text{}
+}
+
+// MayTakeBack says why an act of the log cannot simply be undone: somebody holds a paper that rests on the terms it
+// entered. It names the paper and the way that is left.
+func (d *Do) MayTakeBack(act int64) error {
+	l, err := list(d, scanPaper, `SELECT `+paperCols+` FROM papers p WHERE state IN ('sent', 'agreed')
+		AND terms IN (SELECT t.id FROM terms t JOIN kit_change c ON c.tbl = 'terms' AND c.rid = t.rid WHERE c.act = ?1)
+		AND EXISTS (SELECT 1 FROM kit_change k WHERE k.tbl = 'papers' AND k.rid = p.rid AND k.act > ?1 AND k.after ->> 'state' = 'sent') ORDER BY state, sent`, act)
+	if err != nil || len(l) == 0 {
+		return err
+	}
+	x, raw := l[0], []string{}
+	for _, p := range l {
+		raw = append(raw, p.State+" "+p.ID+" "+p.Title)
+	}
+	name, on := first(d.Name(x.Person)), dayOf(x.Sent)
+	what, op := Text{name + " hat dazu schon Post: " + x.Title + ".", name + " has a paper about it already: " + x.Title + "."}, "withdrawPaper"
+	why := Text{"Es ging am " + on.DE + " raus. Nimmst du nur die Bedingungen zurück, steht in dem Dokument weiter das Alte.", "It went out on " + on.EN + ". Taking back only the terms leaves the paper as it is."}
+	next := Text{"Zieh das Dokument zuerst zurück, dann geht auch das.", "Take the paper back first, then this works too."}
+	if n := len(l); n > 1 {
+		what = Text{fmt.Sprintf("%s und %d weitere haben dazu schon Post.", name, n-1), fmt.Sprintf("%s and %d more have a paper about it already.", name, n-1)}
+		why = Text{"Nimmst du nur die Bedingungen zurück, steht in ihren Dokumenten weiter das Alte.", "Taking back only the terms leaves their papers as they are."}
+		next = Text{"Zieh die Dokumente zuerst zurück, dann geht auch das. Geht es nur um einen Menschen, trag nur dort ein, was stimmt.", "Take the papers back first, then this works too. If it is about one person, enter with them what is right."}
+	}
+	if x.State == "agreed" {
+		on = dayOf(x.Agreed)
+		what = Text{name + " hat dem schon zugestimmt: " + x.Title + ".", name + " has agreed to it already: " + x.Title + "."}
+		why = Text{"Seit dem " + on.DE + " gilt es für beide, und einer allein nimmt es nicht zurück.", "Since " + on.EN + " it holds for both, and one alone cannot take it back."}
+		next, op = Text{"Vereinbart etwas Neues, und trag es ab dem Tag ein, ab dem es gilt.", "Agree on something new, and enter it from the day it holds."}, "setTerms"
+	}
+	return kf.Of(fault(409, "paper-out", what, why, next, op)).With(errors.New(strings.Join(raw, "; ")))
+}
+
+// PaperWord is what kind of paper it is, for the log: a title may say more than belongs there.
+func PaperWord(kind string) Text {
+	if t, ok := map[string]Text{"contract": {"Vertrag", "contract"}, "change": {"Änderung des Vertrags", "change of the contract"}, "raise": {"Brief zum Gehalt", "letter on pay"}, "certificate": {"Bescheinigung", "certificate"}, "reference": {"Zeugnis", "reference"}, "notice": {"Kündigung", "notice"}, "letter": {"Brief", "letter"}, "office": {"Brief an die Behörde", "letter to the authority"}}[kind]; ok {
+		return t
+	}
+	return Text{"Dokument", "paper"}
+}
+
 // AgreePaper is the person's yes to a paper, or, for one that both signed by
 // hand, the word of who looks after people that it is signed. For a contract
 // it is the receipt the law asks for as well.
@@ -406,6 +528,9 @@ func (d *Do) AgreePaper(id string) (Paper, error) {
 	}
 	if p.State == "agreed" {
 		return p, nil
+	}
+	if p.State == "withdrawn" {
+		return p, fault(409, "withdrawn", Text{"Dieses Dokument gilt nicht mehr.", "This document no longer holds."}, Text{"Es ist zurückgezogen.", "It was taken back."}, Text{"Du musst nichts tun. Kommt ein neues, bekommst du eine Mail.", "There is nothing to do. If a new one comes, you get a mail."}, "")
 	}
 	if p.State == "draft" {
 		return p, fault(409, "draft", Text{"Das ist erst ein Entwurf.", "This is only a draft."}, Text{"Zustimmen kann man erst, wenn er verschickt ist.", "It can be agreed to once it was sent."}, Text{"Schick ihn zuerst.", "Send it first."}, "sendPaper")

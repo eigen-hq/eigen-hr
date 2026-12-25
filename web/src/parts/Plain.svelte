@@ -4,7 +4,9 @@
   import { data, money, t, type CardProps } from "@cell/app";
   import { api } from "../api.ts";
   import { clock, contracts, hours, kind, longDay, papers, span } from "../words.ts";
-  let { input }: CardProps = $props();
+  let { p, input }: CardProps = $props();
+  // What goes out with the yes, and what is missing: the same words their own assistant reads to them.
+  const goes = data(() => api.readCard({ id: p.id }).then((r) => r.text).catch(() => ""), ["proposal"]);
   const staff = data(() => api.listStaff({}), ["people"]);
   const name = (id: string) => staff.value?.people.find((p) => p.id === id)?.name ?? "";
   type V = any;
@@ -49,7 +51,7 @@
   };
   const all = $derived(
     Object.entries(say)
-      .filter(([k]) => input[k] !== undefined && input[k] !== null && input[k] !== "" && !(Array.isArray(input[k]) && !input[k].length))
+      .filter(([k]) => !(k === "words" && goes.value) && input[k] !== undefined && input[k] !== null && input[k] !== "" && !(Array.isArray(input[k]) && !input[k].length))
       .map(([k, [label, f]]) => [k, label, f(input[k])] as const)
       .filter(([, , v]) => v),
   );
@@ -57,6 +59,10 @@
 
 {#if all.length}
   <dl>{#each all as [k, label, v] (k)}{#if label}<dt>{label}</dt>{/if}<dd class:whole={!label}>{v}</dd>{/each}</dl>
+{/if}
+{#if goes.value}
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -- it scrolls, so the keyboard has to reach it -->
+  <div class="goes" tabindex="0" role="region" aria-label={t("Was hinausgeht", "What goes out")}>{goes.value}</div>
 {/if}
 
 <style>
@@ -75,6 +81,20 @@
   dd {
     overflow-wrap: anywhere;
     white-space: pre-line;
+  }
+  .goes {
+    max-height: 300px;
+    overflow: auto;
+    padding: 14px 16px;
+    border-radius: var(--r-md);
+    background: var(--field);
+    font-size: var(--t-sm);
+    line-height: 1.5;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  dl + .goes {
+    margin-top: 8px;
   }
   .whole {
     grid-column: 1 / -1;

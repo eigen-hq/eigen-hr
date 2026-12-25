@@ -36,7 +36,7 @@ func (h *HR) raises() {
 		People int      `json:"people"`
 		Print  []string `json:"print,omitempty" jsonschema:"who has no account: print their letter"`
 	}
-	add(h, op.Op{Name: "handOutRaises", Kind: op.Reach, Rare: true, Title: t("Briefe zum Gehalt ausgeteilt", "Handed out the letters on pay"), Does: t("Briefe zum Gehalt austeilen", "Hand out the letters on pay"), Lasting: t("Alle haben ihren Brief schon bekommen.", "Everyone has their letter already.").Both(),
+	add(h, op.Op{Name: "handOutRaises", Kind: op.Reach, Rare: true, Title: t("Briefe zum Gehalt ausgeteilt", "Handed out the letters on pay"), Does: t("Briefe zum Gehalt austeilen", "Hand out the letters on pay"), Lasting: t("Alle haben ihren Brief schon bekommen.", "Everyone has their letter already.").Both(), Counter: "withdrawPaper",
 		About: "Gives everyone the letter about their new pay that raisePay drafted: they get a mail without the amount and read it here. It has to be there on the day the new pay begins at the latest. Who has no account gets it printed."},
 		func(d *hr.Do, _ none) (o out, err error) {
 			l, err := d.HandOutRaises()
