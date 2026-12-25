@@ -1,10 +1,31 @@
 package civil
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 // State is one of the sixteen German states, by its ISO 3166-2 code without
 // the country: BY, NW, BE. Which days are off depends on where someone works.
+// In Bavaria it also depends on the town: see In.
 type State string
+
+// In is a state with the days that are off only in some of its towns: August
+// 15 in Bavarian towns with more Catholics than Protestants, and the peace
+// festival on August 8 in the city of Augsburg (article 1 (1) no. 2 and (2) of
+// the Bavarian FTG). Outside Bavaria neither exists.
+func (s State) In(town string, assumption bool) State {
+	if s != "BY" {
+		return s
+	}
+	if strings.HasSuffix(strings.TrimSpace(town), "Augsburg") {
+		return s + "/peace/assumption"
+	}
+	if assumption {
+		return s + "/assumption"
+	}
+	return s
+}
 
 // States are all sixteen, with the names people know them by.
 var States = map[State]string{
@@ -29,10 +50,11 @@ func Easter(y int) Date {
 }
 
 // Holiday is the name of the public holiday d is in the state, or empty.
-// Days that are off only in some towns (Assumption in parts of Bavaria,
-// Corpus Christi in parts of Saxony and Thuringia, the peace festival in
-// Augsburg) are not known here: the company enters those itself.
+// Corpus Christi in some towns of Saxony and Thuringia is not known here: the
+// company enters it as a day of its own.
 func Holiday(s State, d Date) string {
+	code, towns, _ := strings.Cut(string(s), "/")
+	s = State(code)
 	in := func(l ...State) bool {
 		for _, x := range l {
 			if x == s {
@@ -73,7 +95,9 @@ func Holiday(s State, d Date) string {
 		return "Frauentag"
 	case m == 5 && day == 1:
 		return "Tag der Arbeit"
-	case m == 8 && day == 15 && in("SL"):
+	case m == 8 && day == 8 && strings.Contains(towns, "peace"):
+		return "Friedensfest"
+	case m == 8 && day == 15 && (in("SL") || strings.Contains(towns, "assumption")):
 		return "Mariä Himmelfahrt"
 	case m == 9 && day == 20 && in("TH") && d.Year() >= 2019:
 		return "Weltkindertag"

@@ -256,6 +256,9 @@ func (h *HR) drop(ctx context.Context, g hr.Gone) error {
 	if err := h.k.DB.Forget(ctx, g.Rows, g.Refs...); err != nil {
 		return err
 	}
+	if err := h.k.DB.Silence(ctx, g.Quiet); err != nil {
+		return err
+	}
 	for _, f := range g.Files {
 		if id, err := strconv.ParseInt(f, 10, 64); err == nil {
 			if err := h.k.Files.Forget(ctx, id); err != nil {

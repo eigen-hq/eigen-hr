@@ -198,15 +198,20 @@ func (d *Do) job(p Person) (law.Job, []Terms, error) {
 	for _, x := range t {
 		j.Terms = append(j.Terms, law.Terms{From: x.Since, Pattern: x.Week, LeaveDays: x.Leave})
 	}
+	if err != nil {
+		return j, t, err
+	}
+	s, err := d.severe(p.ID)
+	j.Severe = civil.Span{From: s.Since, To: s.Until}
 	return j, t, err
 }
 
 // state is where the person works, for the public holidays.
 func (p Person) state(s Settings) civil.State {
-	if p.Region != "" {
+	if p.Region != "" && p.Region != s.Region {
 		return p.Region
 	}
-	return s.Region
+	return s.State()
 }
 
 // PayFacts are what only the payroll needs.
@@ -231,6 +236,7 @@ type File struct {
 	Stage    string    `json:"stage"`
 	Terms    []Terms   `json:"terms"`
 	PayFacts *PayFacts `json:"payFacts,omitempty"`
+	Severe   *Severe   `json:"severe,omitempty"` // a severe disability they told of
 	Leave    LeaveYear `json:"leave"`
 	Absences []Absence `json:"absences"`
 	Papers   []Paper   `json:"papers"`
@@ -265,9 +271,16 @@ func (d *Do) File(id string) (File, error) {
 	if full {
 		f.PayFacts = &facts
 		f.Missing = missing(p, f.Terms, facts)
+		if s, err := d.severe(p.ID); err != nil {
+			return f, err
+		} else if !s.Since.IsZero() {
+			f.Severe = &s
+		}
 	} else {
 		for i := range f.Terms {
-			f.Terms[i].Pay, f.Terms[i].Why = 0, ""
+			// Without the days of the contract nobody can tell that a disability
+			// adds some.
+			f.Terms[i].Pay, f.Terms[i].Why, f.Terms[i].Leave = 0, "", 0
 		}
 		f.Person.OwnMail, f.Person.Street, f.Person.Town, f.Person.Number = "", "", "", ""
 	}

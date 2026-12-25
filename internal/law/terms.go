@@ -3,9 +3,10 @@
 // long pay goes on in sickness, which notice counts. Rules only, no data and
 // no model: the same question always gets the same answer.
 //
-// Checked against the law as of December 2026. The reform of the working time
-// act, sick notes from day one and fixed terms in text form are only plans
-// (docs/law.md says what to change once they pass).
+// Checked against the law as of December 25, 2026. Longer fixed terms in text
+// form are a bill, sick notes from day one not even that, and the reform of
+// the working time act was withdrawn (docs/law.md says what to change once
+// something passes). What the law sets anew each year is in numbers.go.
 package law
 
 import (
@@ -57,6 +58,9 @@ type Job struct {
 	End   civil.Date // zero: no end known
 	Birth civil.Date // zero: not known
 	Terms []Terms    // by From, the first one from Start
+	// Severe is since when somebody has a severe disability and to when, for
+	// their leave. Zero from: nobody said so.
+	Severe civil.Span
 }
 
 // At is what holds on d; ok is false outside the employment.

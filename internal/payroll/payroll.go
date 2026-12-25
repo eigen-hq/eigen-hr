@@ -37,6 +37,9 @@ type Away struct {
 	From civil.Date `json:"from"`
 	To   civil.Date `json:"to"`
 	Half bool       `json:"half,omitempty"`
+	// Ask: with earlier sicknesses it is over six weeks within twelve months.
+	// If it is the same illness, the health insurance pays: ask it.
+	Ask bool `json:"ask,omitempty"`
 }
 
 // Month is what goes to the payroll.
@@ -123,6 +126,9 @@ func (m Month) Table() []byte {
 			}
 			if a.Half {
 				away[i] += " (halber Tag)"
+			}
+			if a.Ask {
+				away[i] += " (bitte Vorerkrankungen bei der Krankenkasse abfragen)"
 			}
 		}
 		line(r.Number, r.Name, m.First.Time().Format("01/2006"), hours(r.Due), hours(r.Worked), hours(r.Extra), num(r.Leave), num(r.Sick), num(r.SickNo), num(r.Child), num(r.Unpaid), hours(r.Sunday), hours(r.Holiday), hours(r.Night), strings.Join(away, ", "))

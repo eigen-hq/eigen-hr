@@ -47,7 +47,7 @@ func (d *Do) tooLow() (from civil.Date, out []low, err error) {
 			}
 			t := ts[i]
 			hour := t.PayPer == "hour"
-			least := law.LeastPay(on, t.Week.Weekly(), hour)
+			least := law.LeastPay(on, t.Week.Weekly(), hour, t.Kind == "mini")
 			if t.Pay == 0 || t.Pay >= least || t.Kind == "trainee" || t.Kind == "intern" {
 				continue
 			}

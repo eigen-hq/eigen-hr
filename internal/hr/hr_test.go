@@ -188,7 +188,7 @@ func TestSick(t *testing.T) {
 	o.at = time.Date(2027, 2, 3, 8, 0, 0, 0, time.UTC)
 	tom = o.as("tom")
 	s := must(tom.SaySick(Sick{}))(t)
-	if !s.NeedsWord || s.Back != nil || s.DoctorBy != day("2027-02-06") {
+	if !s.NeedsWord || s.Back != nil || s.DoctorBy != day("2027-02-08") {
 		t.Errorf("sick on leave without a doctor's word: %+v", s)
 	}
 	s = must(tom.SaySick(Sick{Last: day("2027-02-05"), DoctorTo: day("2027-02-05")}))(t)

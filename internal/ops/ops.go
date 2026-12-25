@@ -544,7 +544,7 @@ func (h *HR) away() {
 				return out, err
 			}
 			for day := range (civil.Span{From: in.From, To: in.To}).Each {
-				if n := civil.Holiday(r.Settings.Region, day); n != "" {
+				if n := civil.Holiday(r.Settings.State(), day); n != "" {
 					out.Holidays = append(out.Holidays, holiday{day, n, 1})
 				}
 				for _, f := range r.Free {
