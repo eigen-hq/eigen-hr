@@ -23,7 +23,7 @@ collective agreement has rules of its own on top, which the app does not know.
 | Parental leave | Up to three years for each parent, 24 months of them until the eighth birthday, in three sections; asked seven weeks ahead, thirteen after the third birthday. Nobody has to agree. Asked too late, it holds from the day the notice reaches to (BEEG 15, 16) | `law/family.go` |
 | Other hours | For good with more than 15 people (TzBfG 8), for a time with more than 45 (TzBfG 9a): asked three months ahead, answered a month before, silence is a yes. During parental leave 15 to 32 hours, asked seven weeks ahead (BEEG 15). Everyone else gets an answer with a reason within a month (TzBfG 7 (3)). Apprentices and interns do not count as heads | `law/family.go`, `hr/wishes.go` |
 | A sick child | At home without a yes (SGB V 45, BGB 275). The insurer pays for so many days a year, twice as many for who is alone with a child. The company pays first for as many days as the rules say and the contract repeats (BGB 616), an apprentice's for six weeks (BBiG 19) | `law/family.go`, `hr/family.go` |
-| Care | Ten working days at once for a close relative (PflegeZG 2). Up to six months with more than 15 people, everyone counted, ten working days ahead (PflegeZG 3); in smaller companies, and with some hours of work, it needs a yes. Family care time over two years (FPfZG) is a wish here | `hr/family.go` |
+| Care | Ten working days at once for a close relative (PflegeZG 2). Up to six months with more than 15 people, everyone counted, ten working days ahead (PflegeZG 3); in smaller companies, and with some hours of work, it needs a yes. Only days at short notice are paid (BGB 616), a planned leave is not. Family care time over two years (FPfZG) is a wish here | `hr/family.go` |
 | Applicants | No grades, no ranking, no automatic no (EU AI Act annex III, GDPR article 22). Duties for such systems apply from 2 December 2027 | `ops/read.go` |
 
 ## How long it keeps what
@@ -33,6 +33,7 @@ collective agreement has rules of its own on top, which the app does not know.
 | An application after a no | Six months (AGG 15, ArbGG 61b); 24 months if the applicant agreed |
 | Working time | The end of the second year after (ArbZG 16) |
 | The file of someone who left | The end of the third year after (BGB 195, 199); what the payroll rests on six years (EStG 41) |
+| A wish that was answered | Three years after the end of the year it was for, like claims from work (BGB 195) |
 | A child someone told of | Its eighth birthday, when parental leave is over for good (BEEG 15 (2)). After a loss: only that it ended, until nobody may give notice for it any more, 30 days at least |
 | An uploaded list of staff | Until everyone is entered, at most until the next night |
 
