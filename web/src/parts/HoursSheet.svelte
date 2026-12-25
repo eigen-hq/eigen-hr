@@ -23,7 +23,7 @@
   const top = $derived(Math.max(60, ...(a?.months ?? []).map((m) => m.moves))), low = $derived(Math.max(0, ...(a?.months ?? []).map((m) => -m.moves)));
   const moved = $derived((a?.months ?? []).reduce((n, m) => n + m.moves, 0));
   const end = (m: string) => add(add(m.slice(0, 8) + "01", 32).slice(0, 8) + "01", -1);
-  const days = data(async () => (month ? (await api.getDays({ person, from: month.month, to: end(month.month) < today ? end(month.month) : today })).days : []), tables);
+  const days = data(async () => (month && month.month <= today ? (await api.getDays({ person, from: month.month, to: end(month.month) < today ? end(month.month) : today })).days : []), tables);
   const moves = $derived((days.value ?? []).filter((d) => d.moves));
   const even = $derived((days.value ?? []).filter((d) => !d.moves && d.state === "done").length);
   const open = $derived((days.value ?? []).find((d) => d.state === "open" && d.day < today));

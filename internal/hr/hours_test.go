@@ -124,6 +124,17 @@ func TestHoursAccount(t *testing.T) {
 		t.Errorf("by the hour: %+v", a)
 	}
 
+	// With a mini job, hours nearly a year old are made up for, however few, and
+	// never more than there are. How old those are that she brought along shows
+	// only once the account is that old itself.
+	must(hr.SetTerms(NewTerms{Person: o.id["mia"], Kind: "mini", Since: day("2027-01-01"), Pay: ptr(int64(60300)), Hours: 10, Days: 5}))(t)
+	for since, want := range map[string]int{"2026-01-01": 90, "2026-06-01": 0} {
+		must(0, hr.exec(`UPDATE people SET time_before = 90, time_from = ? WHERE id = ?`, since, o.id["mia"]))(t)
+		if a := adds(t, hr, o.id["mia"]); (a.Advice != nil) != (want > 0) || want > 0 && (a.Advice.Kind != "pay" || a.Advice.Minutes != want) {
+			t.Errorf("a mini job since %s: %+v %+v", since, a.Balance, a.Advice)
+		}
+	}
+
 	// Leads see their team, by name.
 	l := must(o.as("lena").TeamHours())(t)
 	if len(l) != 3 || l[0].Name != "ali" || l[2].Name != "tom" || len(must(tom.TeamHours())(t)) != 0 || len(must(hr.TeamHours())(t)) != 4 {

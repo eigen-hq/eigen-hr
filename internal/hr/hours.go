@@ -201,16 +201,17 @@ func (d *Do) advise(p Person, a *HoursAccount) error {
 		}
 	}
 	over := a.Balance - a.Planned
-	why := Text{}
-	if old := a.old(today); old > 0 && over > 0 && c.mini(today) {
+	why, old := Text{}, 0
+	if c.mini(today) {
 		// Section 2 (2) MiLoG: hours above the agreed ones are made up for
 		// within twelve calendar months. Only a mini job is close enough to the
 		// minimum wage for it to matter.
-		over = max(over, a.Limit+1)
-		why = Text{fmt.Sprintf("%s davon sind bald ein Jahr alt, und bei einem Minijob müssen sie dann ausgeglichen sein.", clock(old)), fmt.Sprintf("%s of them are nearly a year old, and with a mini job they have to be made up for by then.", clock(old))}
+		if old = max(0, a.old(today)-a.Planned); old > 0 {
+			why = Text{fmt.Sprintf("%s davon sind bald ein Jahr alt, und bei einem Minijob müssen sie dann ausgeglichen sein.", clock(old)), fmt.Sprintf("%s of them are nearly a year old, and with a mini job they have to be made up for by then.", clock(old))}
+		}
 	}
 	switch {
-	case over > a.Limit:
+	case over > a.Limit || old > 0:
 		days, n, err := d.spare(p, c, s)
 		if err != nil {
 			return err
@@ -219,8 +220,12 @@ func (d *Do) advise(p Person, a *HoursAccount) error {
 			a.Advice = &Advice{Kind: "off", Days: days, Minutes: n, Why: also(why, Text{"An den Tagen bleiben genug andere da.", "Enough others are there on these days."})}
 			return nil
 		}
+		pay := old
+		if over > a.Limit { // down to half of it, so it does not come back next week
+			pay = max(old, min(over, max(30, round30(over-a.Limit/2))))
+		}
 		month, err := d.payMonth()
-		a.Advice = &Advice{Kind: "pay", Month: month, Minutes: round30(max(over-a.Limit/2, min(over, 60))), Why: also(why, Text{"In den nächsten zehn Wochen kann das Team nicht auf freie Tage verzichten.", "The team cannot spare anyone in the next ten weeks."})}
+		a.Advice = &Advice{Kind: "pay", Month: month, Minutes: pay, Why: also(why, Text{"In den nächsten zehn Wochen kann das Team nicht auf freie Tage verzichten.", "The team cannot spare anyone in the next ten weeks."})}
 		return err
 	case a.Balance < -a.Limit:
 		// Half an hour a day is what a day can take without breaking a rule.
@@ -259,11 +264,15 @@ func (c calendar) mini(day civil.Date) bool {
 }
 
 // old is how much of the balance came about more than eleven months ago: what
-// is taken always comes off the oldest hours.
+// is taken always comes off the oldest hours. How old the hours are that
+// someone brought along, nobody knows until the account itself is that old.
 func (a HoursAccount) old(today civil.Date) int {
-	young := 0
+	young, since := 0, today.MonthStart().AddMonths(-11)
+	if a.Since.After(since) {
+		return 0
+	}
 	for _, m := range a.Months {
-		if m.Month.After(today.MonthStart().AddMonths(-11)) {
+		if m.Month.After(since) {
 			young += max(0, m.Worked-m.Due)
 			for _, e := range m.Entries {
 				young += max(0, e.Minutes)
