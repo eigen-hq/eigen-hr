@@ -218,6 +218,27 @@ type PayFacts struct {
 	PrivateInsured bool   `json:"privateInsured"`
 }
 
+// Masked is the same with only the last four characters of each number.
+func (f PayFacts) Masked() PayFacts {
+	for _, s := range []*string{&f.IBAN, &f.TaxID, &f.SocialNo} {
+		if len(*s) > 4 {
+			*s = "…" + (*s)[len(*s)-4:]
+		}
+	}
+	return f
+}
+
+// PaysTo is the end of the bank account someone's pay goes to, for telling
+// them that it changed. Empty: there is none yet.
+func (d *Do) PaysTo(id string) (string, error) {
+	p, err := d.may(id)
+	if err != nil || p.ID != d.By.ID && !d.By.HR {
+		return "", err
+	}
+	f, err := d.payFacts(p.ID)
+	return f.IBAN[max(0, len(f.IBAN)-4):], err
+}
+
 func (d *Do) payFacts(id string) (f PayFacts, err error) {
 	f, _, err = one(d, func(r scanner) (f PayFacts, err error) {
 		return f, r.Scan(&f.IBAN, &f.TaxID, &f.SocialNo, &f.Insurer, &f.PrivateInsured)
@@ -482,15 +503,16 @@ type Account struct {
 
 // KeepAccount takes over someone the platform knows. Whoever was hired here
 // before their account came is found by address or name, so nobody is there
-// twice.
+// twice. Who left, or had an account before, is never found by name: the next
+// one called the same is somebody else, and gets no file of theirs.
 func (d *Do) KeepAccount(a Account) (Person, error) {
 	p, ok, err := one(d, scanPerson, `SELECT `+personCols+` FROM people WHERE sub = ?`, a.Sub)
 	if err != nil {
 		return p, err
 	}
 	if !ok {
-		p, ok, err = one(d, scanPerson, `SELECT `+personCols+` FROM people WHERE sub = '' AND (username <> '' AND username = ? OR mail <> '' AND mail = ? COLLATE NOCASE OR own_mail <> '' AND own_mail = ? COLLATE NOCASE OR name = ? COLLATE NOCASE)
-			ORDER BY username = ? DESC LIMIT 1`, a.Username, a.Mail, a.Mail, a.Name, a.Username)
+		p, ok, err = one(d, scanPerson, `SELECT `+personCols+` FROM people WHERE sub = '' AND (end = '' OR end >= ?) AND (username <> '' AND username = ? OR mail <> '' AND mail = ? COLLATE NOCASE OR own_mail <> '' AND own_mail = ? COLLATE NOCASE OR username = '' AND name = ? COLLATE NOCASE)
+			ORDER BY username = ? DESC LIMIT 1`, d.today(), a.Username, a.Mail, a.Mail, a.Name, a.Username)
 		if err != nil {
 			return p, err
 		}
@@ -565,6 +587,16 @@ func (d *Do) MayFile(id string) (bool, error) {
 	}
 	n, _, err := one(d, count, `SELECT count(*) FROM applicants a JOIN jobs j ON j.id = a.job, json_each(a.files) f WHERE f.value ->> 'id' = ? AND j.lead = ? AND j.lead <> ''`, id, d.By.ID)
 	return n > 0, err
+}
+
+// MayAttach says whether the asker may put an uploaded file into an application: one they may open anyway, or one
+// that stands nowhere yet, as it does right after they uploaded it.
+func (d *Do) MayAttach(id string) (bool, error) {
+	if ok, err := d.MayFile(id); err != nil || ok {
+		return ok, err
+	}
+	n, _, err := one(d, count, `SELECT (SELECT count(*) FROM papers WHERE file = ?) + (SELECT count(*) FROM applicants a, json_each(a.files) f WHERE f.value ->> 'id' = ?)`, id, id)
+	return n == 0, err
 }
 
 func count(r scanner) (n int, err error) { return n, r.Scan(&n) }

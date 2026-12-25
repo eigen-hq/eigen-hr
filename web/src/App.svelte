@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { at, cards, data, go, t, talk, things, type Area, type Hit, type Me } from "@cell/app";
+  import { at, call, cards, data, go, t, talk, things, type Area, type Hit, type Me, type Proposal } from "@cell/app";
   import Empty from "@cell/app/Empty.svelte";
   import Frame from "@cell/app/Frame.svelte";
   import Start from "@cell/app/Start.svelte";
   import { api } from "./api.ts";
   import Plain from "./parts/Plain.svelte";
+  import Shown from "./parts/Shown.svelte";
   import MailCard from "./parts/MailCard.svelte";
   import ApplicantPage from "./pages/Applicant.svelte";
   import Job from "./pages/Job.svelte";
@@ -31,6 +32,8 @@
     hirePerson: { ...plain, yes: { de: "Einstellen", en: "Hire" } },
     hireApplicant: { ...plain, yes: { de: "Einstellen", en: "Hire" } },
     changePerson: plain,
+    payTo: { ...plain, yes: { de: "Ja, auf dieses Konto", en: "Yes, to this account" }, did: { de: "Gilt ab jetzt.", en: "Holds from now on." } },
+    takeMonthBack: { ...plain, yes: { de: "Wieder öffnen", en: "Open it again" } },
     setTerms: plain,
     endJob: { ...plain, yes: { de: "Austritt eintragen", en: "Enter that they leave" } },
     tellDay: plain,
@@ -39,8 +42,8 @@
     keepRules: plain,
     moveApplicant: plain,
     keepExtra: plain,
-    sendPaper: { ...plain, yes: { de: "Schicken", en: "Send" }, did: { de: "Ist unterwegs.", en: "On its way." } },
-    openJob: { ...plain, yes: { de: "Veröffentlichen", en: "Publish" }, did: { de: "Die Stelle ist online.", en: "The job is online." } },
+    sendPaper: { card: Shown, yes: { de: "Schicken", en: "Send" }, did: { de: "Ist unterwegs.", en: "On its way." } },
+    openJob: { card: Shown, yes: { de: "Veröffentlichen", en: "Publish" }, did: { de: "Die Stelle ist online.", en: "The job is online." } },
     mailApplicant: { card: MailCard, yes: { de: "Senden", en: "Send" }, did: { de: "Ist unterwegs.", en: "On its way." } },
     nameHR: { ...plain, yes: { de: "Ja, sie dürfen das", en: "Yes, they may" }, did: { de: "Gilt ab jetzt.", en: "Holds from now on." } },
     namePayroll: { ...plain, yes: { de: "Ja, dorthin", en: "Yes, there" }, did: { de: "Gilt ab jetzt.", en: "Holds from now on." } },
@@ -92,13 +95,16 @@
       : [t("Ich bin krank", "I am ill"), t("Ich möchte Anfang Februar eine Woche frei", "I would like a week off in early February"), t("Gestern war ich bis 17 Uhr da", "Yesterday I was here until 5 pm"), t("Wie viel Urlaub habe ich noch?", "How much leave do I have left?")];
 
   const today = data(() => api.getToday({}), ["people", "absences", "days", "papers", "steps", "applicants", "jobs", "months", "settings", "terms", "proposal", "notes"]);
+  const made = data(async () => (await call<{ proposals: Proposal[] }>("listProposals", { state: "open" })).proposals.filter((p) => !p.talk), ["proposal"]);
+  // An answer that is drafted already stands as its own card, not twice.
+  const waits = $derived((today.value?.waits ?? []).filter((w) => !made.value?.some((p) => p.ref === "applicant/" + w.id.replace(/^wrote-/, ""))));
 </script>
 
 <Start>
   {#snippet children(me)}
-    <Frame title="HR" {me} areas={areas(me, today.value?.waits.length ?? 0)} {tabs} {on} {find} ideas={ideas(me)}>
+    <Frame title="HR" {me} areas={areas(me, waits.length + (made.value?.length ?? 0))} {tabs} {on} {find} ideas={ideas(me)}>
       {#key parts.slice(0, 2).join("/")}
-        {#if !parts.length}<Today {me} {today} />
+        {#if !parts.length}<Today {me} {today} {made} {waits} />
         {:else if parts[0] === "time"}<Time {me} person={at.query.get("person") ?? undefined} />
         {:else if parts[0] === "leave"}<Leave {me} />
         {:else if parts[0] === "team"}<Team {me} />

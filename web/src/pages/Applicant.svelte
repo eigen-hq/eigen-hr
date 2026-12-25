@@ -17,7 +17,7 @@
   const jobs = data(() => api.listJobs({}), ["jobs"]);
   const staff = data(() => api.listStaff({}), ["people"]);
   const a = $derived(one.value), job = $derived(jobs.value?.jobs.find((j) => j.id === a?.job));
-  const texts = $derived([{ from: "letter", name: t("Das Anschreiben", "The letter"), text: a?.words ?? "", id: "" }, ...(a?.files ?? []).map((f) => ({ from: f.name, name: f.name, text: f.text ?? "", id: f.id ?? "" }))].filter((x) => x.text || x.id));
+  const texts = $derived([{ from: "letter", name: t("Das Anschreiben", "The letter"), text: a?.words ?? "", id: "", unsure: !!a?.unsure }, ...(a?.files ?? []).map((f) => ({ from: f.name, name: f.name, text: f.text ?? "", id: f.id ?? "", unsure: !!f.unsure }))].filter((x) => x.text || x.id));
   let lit = $state("");
   const met = $derived(a?.read.filter((r) => r.quote) ?? []), open = $derived(a?.read.filter((r) => !r.quote) ?? []);
   /** The text cut at every quote, so each can be lit where it stands. */
@@ -67,6 +67,11 @@
   const keep = () => doing.do(async () => (await api.noteApplicant({ id, words: note.trim() }), (note = ""), one.again()));
   const next = $derived(a?.stage === "new" ? (["talk", t("Kennenlernen", "Meet them")] as const) : a?.stage === "talk" ? (["offer", t("Stelle anbieten", "Offer the job")] as const) : a?.stage === "offer" ? (["hire", t("Einstellen", "Hire")] as const) : undefined);
   const said = $derived(a?.wrote ? a.said?.findLast((s) => s.by === "applicant") : undefined);
+  /** Said where nobody could check that something is really from them. */
+  const doubt = (how: string) =>
+    how === "form"
+      ? t(`Das kam über das Formular. Wer es abgeschickt hat, konnte niemand prüfen. Passt etwas nicht zusammen, frag nach: ${a?.mail}.`, `This came over the form. Nobody could check who sent it. If something does not fit, ask: ${a?.mail}.`)
+      : t(`Der Mailserver konnte nicht bestätigen, dass diese Mail wirklich von ${a?.mail} kommt. Geht es um etwas Wichtiges, frag kurz nach.`, `The mail server could not confirm that this mail is really from ${a?.mail}. If it is about something important, ask back.`);
   const seen = () => doing.do(async () => (await api.moveApplicant({ id, stage: a!.stage, talkAt: a!.talkAt }), one.again()));
   let way = $state({ name: "", mail: "", phone: "" });
   const contact = () => ((way = { name: a!.name, mail: a!.mail, phone: a!.phone ?? "" }), (doing.fault = undefined), (what = "contact"));
@@ -130,8 +135,9 @@
 
     {#if said}
       <section class="card need">
-        <h2 class="ct"><Icon name="mail" />{t(`${first(a.name)} hat geantwortet`, `${first(a.name)} has answered`)}<span class="end">{ago(a.wrote!)}</span></h2>
+        <h2 class="ct"><Icon name="mail" />{said.unsure === "form" ? t(`${first(a.name)} hat etwas nachgereicht`, `${first(a.name)} has sent something more`) : t(`${first(a.name)} hat geantwortet`, `${first(a.name)} has answered`)}<span class="end">{ago(a.wrote!)}</span></h2>
         <p class="letter">{said.words}</p>
+        {#if said.unsure}<p class="mute gap">{doubt(said.unsure)}</p>{/if}
         <div class="acts gap">{#if !made.value?.length}<button class="b p l" onclick={() => begin("mail")}>{t("Antworten", "Answer")}</button>{/if}<button class="b l" disabled={doing.now} onclick={seen}>{t("Gelesen", "I have read it")}</button></div>
       </section>
     {/if}
@@ -143,6 +149,7 @@
         {#each texts as x (x.from)}
           <section class="card">
             <h2 class="ct"><Icon name={x.from === "letter" ? "mail" : "clip"} />{x.name}{#if x.id}<a class="lk end" href={fileURL(+x.id)} target="_blank" rel="noreferrer">{t("Original", "Original")}</a>{/if}</h2>
+            {#if x.unsure}<p class="mute small first">{x.id ? t("Das kam später dazu. Wer es geschickt hat, konnte niemand prüfen.", "This came later. Nobody could check who sent it.") : doubt("mail")}</p>{/if}
             {#if x.text}<p class="letter">{#each cut(x.text) as s, i (i)}{#if s.q}<mark data-q={s.q} class:lit={lit === s.q}>{s.s}</mark>{:else}{s.s}{/if}{/each}</p>
             {:else}<p class="mute">{t("Diese Datei konnte ich nicht lesen. Öffne das Original.", "I could not read this file. Open the original.")}</p>{/if}
           </section>
@@ -150,7 +157,7 @@
         {#if a.said?.some((s) => s !== said)}
           <section class="card">
             <h2 class="ct"><Icon name="chat" />{t("Notizen und Mails", "Notes and mails")}</h2>
-            <ul class="said">{#each a.said.filter((s) => s !== said) as s (s.id)}<li><Icon name={s.mail ? "mail" : "write"} size={14} /><div><p class="pre">{s.words}</p><small>{s.by === "applicant" ? a.name : (staff.value?.people.find((p) => p.id === s.by)?.name ?? "")}, {when(s.at)}</small></div></li>{/each}</ul>
+            <ul class="said">{#each a.said.filter((s) => s !== said) as s (s.id)}<li><Icon name={s.mail ? "mail" : "write"} size={14} /><div><p class="pre">{s.words}</p><small>{s.by === "applicant" ? a.name : (staff.value?.people.find((p) => p.id === s.by)?.name ?? "")}, {when(s.at)}{#if s.unsure}, {t("Absender nicht bestätigt", "sender not confirmed")}{/if}</small></div></li>{/each}</ul>
           </section>
         {/if}
       </div>

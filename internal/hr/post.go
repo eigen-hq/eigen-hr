@@ -159,23 +159,38 @@ func (d *Do) ByMail(address string) (string, error) {
 }
 
 // Wrote adds what an applicant answered to their application. Someone here
-// has to read it, so it waits on their page until they did.
-func (d *Do) Wrote(id, words, address, letter string, files []Attached) (Applicant, error) {
+// has to read it, so it waits on their page until they did. unsure is set
+// when nobody could check that it is really from them: form or mail.
+func (d *Do) Wrote(id, words, address, letter string, files []Attached, unsure string) (Applicant, error) {
 	a, err := d.Applicant(id)
 	if err != nil {
 		return a, err
 	}
+	return d.wrote(a, words, address, letter, files, unsure)
+}
+
+func (d *Do) wrote(a Applicant, words, address, letter string, files []Attached, unsure string) (Applicant, error) {
 	a.Wrote, a.Address, a.Letter = d.stamp(), address, letter
 	if len(files) > 0 {
-		a.Files, a.Read, a.Unread = append(a.Files, files...), []NeedMet{}, ""
+		for _, f := range files {
+			f.Unsure = unsure != ""
+			a.Files = append(a.Files, f)
+		}
+		a.Read, a.Unread = []NeedMet{}, ""
 	}
 	if err := d.saveApplicant(a); err != nil {
 		return a, err
 	}
 	if words = strings.TrimSpace(words); words == "" {
-		return a, nil
+		names := []string{}
+		for _, f := range files {
+			names = append(names, f.Name)
+		}
+		if words = strings.Join(names, ", "); words == "" {
+			return a, nil
+		}
 	}
-	return a, d.exec(`INSERT INTO remarks (id, applicant, by, at, mail, words) VALUES (?, ?, 'applicant', ?, 1, ?)`, newID("r"), a.ID, d.stamp(), words)
+	return a, d.exec(`INSERT INTO remarks (id, applicant, by, at, mail, words, unsure) VALUES (?, ?, 'applicant', ?, 1, ?, ?)`, newID("r"), a.ID, d.stamp(), words, unsure)
 }
 
 // Read notes that someone here saw to what an applicant wrote.
@@ -259,6 +274,9 @@ func (d *Do) Answers(a Applicant) (Person, error) {
 	last, _, err := one(d, text, `SELECT by FROM remarks WHERE applicant = ? AND by NOT IN ('', 'applicant') ORDER BY rid DESC LIMIT 1`, a.ID)
 	if err != nil {
 		return Person{}, err
+	}
+	if last != j.Lead && !slices.Contains(s.HR, last) {
+		last = "" // they no longer choose for this job
 	}
 	for _, id := range append([]string{last, j.Lead}, s.HR...) {
 		p, ok, err := one(d, scanPerson, `SELECT `+personCols+` FROM people WHERE id = ? AND sub <> '' AND active = 1`, id)

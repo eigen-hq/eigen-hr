@@ -17,7 +17,7 @@
   /** The step that still wants a word or a day from the person. */
   let asks = $state.raw<Act>(), word = $state(""), all = $state(false);
   let given = $state.raw<Handover & { step: string }>();
-  const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", doctor: "files", term: "calendar", letter: "mail", reference: "write", setup: "set" };
+  const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", doctor: "files", term: "calendar", letter: "mail", mail: "mail", reference: "write", setup: "set" };
   const shown = $derived(all ? waits : waits.slice(0, 6));
 
   const did: Record<string, () => string> = {
@@ -27,6 +27,9 @@
     tickStep: () => t("Abgehakt.", "Ticked off."),
     recovered: () => t("Schön, dass du wieder da bist.", "Good to have you back."),
     tellPayroll: () => t("Die Mail ans Lohnbüro ist unterwegs.", "The mail to the payroll office is on its way."),
+    sendPaper: () => t("Ist noch einmal unterwegs.", "On its way once more."),
+    sendMailAgain: () => t("Ist noch einmal unterwegs.", "On its way once more."),
+    dropMail: () => t("Gut, die Mail ist weg.", "All right, the mail is gone."),
     closeAccount: () => t("Das Konto schließt am letzten Tag von selbst.", "The account closes by itself on the last day."),
   };
   async function press(a: Act, w: Wait, value?: string) {

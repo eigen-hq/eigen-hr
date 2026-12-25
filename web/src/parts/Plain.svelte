@@ -38,6 +38,7 @@
     words: ["", String],
     doctorTo: [t("Krankgeschrieben bis", "Signed off until"), longDay],
     ownMail: [t("Private Adresse", "Private address"), String],
+    iban: ["IBAN", (v) => String(v).replace(/\s/g, "").replace(/(.{4})(?=.)/g, "$1 ")],
     phone: [t("Telefon", "Phone"), String],
     street: [t("Straße", "Street"), String],
     town: [t("Ort", "Town"), String],

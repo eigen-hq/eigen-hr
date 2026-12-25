@@ -176,7 +176,7 @@ func TestApplicationsByMail(t *testing.T) {
 		m := out.next(t)
 		thanks[m.To[0].Address] = m
 	}
-	if m := thanks["kim@post.test"]; m.From.Address != jobsAt || m.Subject != "Re: Bewerbung als Bäcker" || m.Thread() != "kim-1@post.test" || !strings.Contains(m.Text, "sie ist angekommen") {
+	if m := thanks["kim@post.test"]; m.From.Address != jobsAt || m.Subject != "Deine Bewerbung ist angekommen" || m.Thread() != "kim-1@post.test" || !strings.Contains(m.Text, "sie ist angekommen") {
 		t.Fatalf("thanks to Kim: %+v", m)
 	}
 	if m := thanks["ina@post.test"]; !strings.Contains(m.Text, "it has arrived") {

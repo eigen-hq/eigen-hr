@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 )
@@ -38,7 +39,7 @@ type Mate struct {
 // why, and the call that does it.
 type Wait struct {
 	ID     string `json:"id"`
-	Kind   string `json:"kind"` // leave, paper, step, applicants, days, return, month, doctor, term
+	Kind   string `json:"kind"` // leave, paper, step, applicants, days, return, month, doctor, term, mail
 	Person string `json:"person,omitempty"`
 	Name   string `json:"name,omitempty"`
 	Title  Text   `json:"title"`
@@ -46,6 +47,7 @@ type Wait struct {
 	Do     *Act   `json:"do,omitempty"`    // the one recommended
 	Other  []Act  `json:"other,omitempty"` // at most two more
 	Page   string `json:"page,omitempty"`  // where to read more
+	Raw    string `json:"raw,omitempty" jsonschema:"what a server said, for whoever looks into it"`
 }
 
 // Act is a call that is ready to go.
@@ -166,7 +168,7 @@ func (d *Do) Today() (Today, error) {
 // Waits is what needs the asker, the most pressing first.
 func (d *Do) Waits() ([]Wait, error) {
 	out := []Wait{}
-	for _, f := range []func() ([]Wait, error){d.waitSetup, d.waitSick, d.waitLeave, d.waitPapers, d.waitSteps, d.waitApplicants, d.waitDays, d.waitPay, d.waitPeople} {
+	for _, f := range []func() ([]Wait, error){d.waitSetup, d.waitMails, d.waitSick, d.waitLeave, d.waitPapers, d.waitSteps, d.waitApplicants, d.waitDays, d.waitPay, d.waitPeople} {
 		w, err := f()
 		if err != nil {
 			return out, err
@@ -384,6 +386,20 @@ func (d *Do) waitSteps() ([]Wait, error) {
 		case "in/contract":
 			w.Do = &Act{Op: "draftContract", Label: Text{"Entwurf ansehen", "See the draft"}, In: map[string]any{"person": p.ID}}
 			w.Other = []Act{done}
+			c, sent, err := one(d, scanPaper, `SELECT `+paperCols+` FROM papers WHERE person = ? AND kind = 'contract' AND state = 'sent' ORDER BY sent DESC LIMIT 1`, p.ID)
+			if err != nil {
+				return nil, err
+			}
+			if sent {
+				// It lies with them now. It comes back only when nothing happens.
+				at, _ := time.Parse(time.RFC3339, c.Sent)
+				if c.OnPaper || d.Now.Sub(at) < 3*24*time.Hour && d.today().Before(p.Start.Add(-2)) {
+					continue
+				}
+				w.Title = Text{p.Name + " hat dem Vertrag noch nicht zugestimmt", p.Name + " has not agreed to the contract yet"}
+				w.Why = Text{"Er ging am " + short(civil.On(at)).DE + " raus. Am ersten Tag müssen Name, Gehalt und Arbeitszeit schriftlich vorliegen. Vielleicht ist die Mail untergegangen.", "It went out on " + short(civil.On(at)).EN + ". On the first day name, pay and hours have to be there in writing. Perhaps the mail got lost."}
+				w.Do, w.Page = &Act{Op: "sendPaper", Label: Text{"Noch einmal schicken", "Send it again"}, In: map[string]any{"id": c.ID}}, "/papers/"+c.ID
+			}
 		case "in/facts":
 			w.Do, w.Page = &Act{Label: Text{"Eintragen", "Enter them"}, Page: "/people/me/pay"}, "/people/me/pay"
 		case "in/account":
@@ -434,8 +450,11 @@ func (d *Do) waitApplicants() ([]Wait, error) {
 		if err != nil {
 			return nil, err
 		}
-		fresh, long := 0, 0
+		fresh, long, waiting, gone := 0, 0, 0, civil.Date{}
 		for _, a := range l {
+			if a.Stage != "no" && a.Stage != "hired" {
+				waiting, gone = waiting+1, a.GoneOn
+			}
 			if a.Wrote != "" {
 				said, _, err := one(d, text, `SELECT words FROM remarks WHERE applicant = ? AND by = 'applicant' ORDER BY rid DESC LIMIT 1`, a.ID)
 				if err != nil {
@@ -459,6 +478,16 @@ func (d *Do) waitApplicants() ([]Wait, error) {
 		}
 		title, page := strings.TrimSpace(strings.Split(j.Title, "(")[0]), "/jobs/"+j.ID
 		open := &Act{Label: Text{"Ansehen", "Look at them"}, Page: page}
+		if j.State == "closed" {
+			if waiting > 0 && !gone.IsZero() {
+				t := Text{fmt.Sprintf("%d Menschen haben noch keine Antwort (%s)", waiting, title), fmt.Sprintf("%d people have not heard from you yet (%s)", waiting, title)}
+				if waiting == 1 {
+					t = Text{"Ein Mensch hat noch keine Antwort (" + title + ")", "One person has not heard from you yet (" + title + ")"}
+				}
+				out = append(out, Wait{ID: "unanswered-" + j.ID, Kind: "applicants", Title: t, Why: Text{"Die Stelle ist geschlossen, ein kurzes Wort genügt. Am " + short(gone).DE + " lösche ich, was sie geschickt haben.", "The job is closed, a short word is enough. On " + short(gone).EN + " I delete what they sent."}, Do: open, Page: page})
+			}
+			continue
+		}
 		if fresh > 0 {
 			t := Text{fmt.Sprintf("%d neue Bewerbungen für %s", fresh, title), fmt.Sprintf("%d new applications for %s", fresh, title)}
 			if fresh == 1 {
@@ -565,6 +594,16 @@ func (d *Do) waitPeople() ([]Wait, error) {
 }
 
 var monthsDE = [...]string{"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"}
+
+// MonthOf names a month the way a person writes it, from 2026-11.
+func MonthOf(at string) Text {
+	d, err := civil.Parse(at + "-01")
+	if err != nil {
+		return Text{at, at}
+	}
+	n := monthName(d)
+	return Text{n.DE + " " + at[:4], n.EN + " " + at[:4]}
+}
 
 func monthName(d civil.Date) Text { return Text{monthsDE[d.Month()-1], d.Month().String()} }
 

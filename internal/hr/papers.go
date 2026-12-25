@@ -1,6 +1,8 @@
 package hr
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"strings"
 
@@ -23,12 +25,35 @@ type Paper struct {
 	Sent    string `json:"sent,omitempty"`
 	Agreed  string `json:"agreed,omitempty"`
 	Seen    bool   `json:"seen"` // the person may read it
+	Proof   *Proof `json:"proof,omitempty"`
 }
 
-const paperCols = `id, person, kind, title, words, file, state, terms, on_paper, made, sent, agreed, seen`
+// Proof is what the company can show later: which words went where, and how
+// the yes came.
+type Proof struct {
+	Sent []SentTo `json:"sent,omitempty"`
+	Way  string   `json:"way,omitempty" jsonschema:"how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people)"`
+	By   string   `json:"by,omitempty" jsonschema:"the account, or the address the link had gone to"`
+	Sum  string   `json:"sum,omitempty" jsonschema:"SHA-256 of the words that were agreed to"`
+}
+
+// SentTo is an address a paper went to.
+type SentTo struct {
+	To  string `json:"to"`
+	At  string `json:"at"`
+	Sum string `json:"sum"`
+}
+
+// sum is the fingerprint of a paper's words.
+func (p Paper) sum() string {
+	x := sha256.Sum256([]byte(p.Title + "\n" + p.Words + "\n" + p.File))
+	return hex.EncodeToString(x[:])
+}
+
+const paperCols = `id, person, kind, title, words, file, state, terms, on_paper, made, sent, agreed, seen, proof`
 
 func scanPaper(r scanner) (p Paper, err error) {
-	return p, r.Scan(&p.ID, &p.Person, &p.Kind, &p.Title, &p.Words, &p.File, &p.State, &p.Terms, &p.OnPaper, &p.Made, &p.Sent, &p.Agreed, &p.Seen)
+	return p, r.Scan(&p.ID, &p.Person, &p.Kind, &p.Title, &p.Words, &p.File, &p.State, &p.Terms, &p.OnPaper, &p.Made, &p.Sent, &p.Agreed, &p.Seen, js[*Proof]{&p.Proof})
 }
 
 func (d *Do) papersOf(p Person, full bool) ([]Paper, error) {
@@ -56,9 +81,13 @@ func (d *Do) Paper(id string) (Paper, error) {
 }
 
 func (d *Do) savePaper(p Paper) error {
-	return d.exec(`INSERT INTO papers (`+paperCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		ON CONFLICT (id) DO UPDATE SET kind = excluded.kind, title = excluded.title, words = excluded.words, file = excluded.file, state = excluded.state, terms = excluded.terms, on_paper = excluded.on_paper, sent = excluded.sent, agreed = excluded.agreed, seen = excluded.seen`,
-		p.ID, p.Person, p.Kind, p.Title, p.Words, p.File, p.State, p.Terms, p.OnPaper, p.Made, p.Sent, p.Agreed, p.Seen)
+	proof := ""
+	if p.Proof != nil {
+		proof = asJSON(p.Proof)
+	}
+	return d.exec(`INSERT INTO papers (`+paperCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (id) DO UPDATE SET kind = excluded.kind, title = excluded.title, words = excluded.words, file = excluded.file, state = excluded.state, terms = excluded.terms, on_paper = excluded.on_paper, sent = excluded.sent, agreed = excluded.agreed, seen = excluded.seen, proof = excluded.proof`,
+		p.ID, p.Person, p.Kind, p.Title, p.Words, p.File, p.State, p.Terms, p.OnPaper, p.Made, p.Sent, p.Agreed, p.Seen, proof)
 }
 
 // KeepPaper adds a paper to a file or changes a draft. What was sent stays as
@@ -294,6 +323,11 @@ func weekWords(w law.Pattern) string {
 	return out
 }
 
+// Drafts are the contracts drawn up for someone that have not gone out.
+func (d *Do) Drafts(person string) ([]string, error) {
+	return list(d, text, `SELECT id FROM papers WHERE person = ? AND state = 'draft' AND kind IN ('contract', 'change')`, person)
+}
+
 // SendPaper hands a draft to the person. One that needs signatures by hand is
 // there to read and print; agreeing to it here would not count.
 func (d *Do) SendPaper(id string) (Paper, error) {
@@ -310,6 +344,14 @@ func (d *Do) SendPaper(id string) (Paper, error) {
 	if p.State == "draft" {
 		p.State, p.Sent, p.Seen = "sent", d.stamp(), true
 	}
+	to, err := d.person(p.Person)
+	if err != nil {
+		return p, err
+	}
+	if p.Proof == nil {
+		p.Proof = &Proof{}
+	}
+	p.Proof.Sent = append(p.Proof.Sent, SentTo{To: to.Reach(), At: d.stamp(), Sum: p.sum()})
 	if err := d.savePaper(p); err != nil {
 		return p, err
 	}
@@ -337,6 +379,18 @@ func (d *Do) AgreePaper(id string) (Paper, error) {
 		return p, fault(403, "theirs", Text{"Das kann nur der Mensch selbst.", "Only the person can do this."}, Text{"Mit dem Ja bestätigt er, dass er das Dokument bekommen hat und einverstanden ist.", "The yes confirms that they have the document and agree."}, Text{"Bitte ihn, es sich anzusehen.", "Ask them to look at it."}, "")
 	}
 	p.State, p.Agreed = "agreed", d.stamp()
+	if p.Proof == nil {
+		p.Proof = &Proof{}
+	}
+	p.Proof.Sum = p.sum()
+	switch {
+	case p.OnPaper:
+		p.Proof.Way, p.Proof.By = "paper", d.By.Name
+	case d.By.Link != "":
+		p.Proof.Way, p.Proof.By = "link", d.By.Link
+	default:
+		p.Proof.Way, p.Proof.By = "account", d.By.Username
+	}
 	if err := d.savePaper(p); err != nil {
 		return p, err
 	}

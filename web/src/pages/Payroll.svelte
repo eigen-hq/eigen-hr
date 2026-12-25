@@ -37,6 +37,7 @@
   const doing = new Doing();
   let handing = $state(false), note = $state(""), extra = $state(false), who = $state(""), title = $state(""), amount = $state(""), what = $state("money");
   const hand = () => doing.do(async () => (one.set(await api.handOverMonth({ month: key, note: note.trim() || undefined })), (handing = false), tell(to ? t("Ist unterwegs. Der Monat ist jetzt zu.", "On its way. The month is closed now.") : t("Der Monat ist zu.", "The month is closed."))), true);
+  const resend = () => doing.do(async () => (await api.sendMailAgain({ id: m!.lost! }), tell(t("Ist noch einmal unterwegs.", "On its way once more.")), one.again()));
   const back = () => doing.do(async () => (one.set(await api.takeMonthBack({ month: key })), tell(t("Der Monat ist wieder offen. Sag dem Lohnbüro Bescheid.", "The month is open again. Tell who runs the payroll."), { undo: true })));
   const put = () =>
     doing.do(async () => {
@@ -76,6 +77,13 @@
       </div>
     </header>
 
+    {#if m.lost}
+      <section class="card need">
+        <p class="t-title">{t("Die Mail ist nicht angekommen", "The mail did not arrive")}</p>
+        <p class="says gap">{t(`Der Mailserver hat sie mehrmals nicht angenommen. ${m.sentTo ?? "Das Lohnbüro"} hat die Zahlen also noch nicht.`, `The mail server did not take it, several times. So ${m.sentTo ?? "the payroll office"} does not have the numbers yet.`)}</p>
+        <div class="acts gap"><button class="b p l" disabled={doing.now} onclick={resend}>{t("Noch einmal schicken", "Send it again")}</button></div>
+      </section>
+    {/if}
     {#if m.late?.length}
       <section class="card need"><p class="t-title">{t("Das weiß das Lohnbüro noch nicht", "The payroll office does not know this yet")}</p><p class="says gap">{t(`Bei ${m.late.join(", ")} stehen jetzt andere Zahlen als bei der Übergabe. Öffne den Monat und übergib ihn noch einmal, oder nimm es in den nächsten.`, `The numbers for ${m.late.join(", ")} differ from what was handed over. Open the month and hand it over again, or take it into the next one.`)}</p></section>
     {/if}

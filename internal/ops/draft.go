@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -91,10 +92,16 @@ func (h *HR) draft(ctx context.Context, id string) error {
 	return h.offer(ctx, x.a, x.p, x.subject, last, out)
 }
 
+var asIs = strings.NewReplacer(`\`, `\\`, "[", `\[`, "]", `\]`, "<", `\<`, "`", "\\`", "!", `\!`)
+
 // offer lays the drafted answer on the desk of who answers.
 func (h *HR) offer(ctx context.Context, a hr.Applicant, p hr.Person, subject, last string, out drafted) error {
 	lang := h.k.Lang()
-	why := "> " + strings.ReplaceAll(strings.TrimSpace(cut(last, 600)), "\n", "\n> ")
+	// Their words as they are: brackets and the like must not become a link or a picture on the card.
+	why := "> " + strings.ReplaceAll(asIs.Replace(strings.TrimSpace(cut(last, 600))), "\n", "\n> ")
+	if i := slices.IndexFunc(a.Said, func(m hr.Remark) bool { return m.By == "applicant" && m.Unsure != "" && m.Words == last }); i >= 0 {
+		why += "\n\n" + t("Ob das wirklich von "+a.Name+" kommt, konnte niemand prüfen. Die Antwort geht an "+a.Mail+".", "Nobody could check that this is really from "+a.Name+". The answer goes to "+a.Mail+".").In(lang)
+	}
 	if len(out.Unsure) > 0 {
 		why += "\n\n" + t("Das weiß ich nicht, die Stelle ist markiert: ", "I do not know this, the place is marked: ").In(lang) + strings.Join(out.Unsure, ", ") + "."
 	}

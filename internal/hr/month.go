@@ -2,6 +2,7 @@ package hr
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/law"
@@ -18,6 +19,8 @@ type Month struct {
 	Sent   string        `json:"sent,omitempty"`
 	SentTo string        `json:"sentTo,omitempty"`
 	SentBy string        `json:"sentBy,omitempty"`
+	// Lost is the mail with it when that did not get out.
+	Lost int64 `json:"lost,omitempty" jsonschema:"set when the mail with it did not get out: its id for sendMailAgain"`
 	// Late names who has different numbers now than were handed over.
 	Late []string `json:"late,omitempty"`
 }
@@ -71,6 +74,18 @@ func (d *Do) KeepExtra(e Extra) (Extra, error) {
 	if err := d.unsent(e.Month); err != nil {
 		return e, err
 	}
+	if e.ID != "" { // its own month counts, whatever month is named with it
+		was, ok, err := one(d, scanExtra, `SELECT `+extraCols+` FROM extras WHERE id = ?`, e.ID)
+		if err == nil && !ok {
+			err = notFound("Diese Einmalzahlung", "This one-off")
+		}
+		if err == nil {
+			err = d.unsent(was.Month)
+		}
+		if err != nil {
+			return e, err
+		}
+	}
 	if e.ID != "" && e.Cents == 0 && e.Minutes == 0 {
 		return e, d.exec(`DELETE FROM extras WHERE id = ?`, e.ID)
 	}
@@ -85,6 +100,40 @@ func (d *Do) KeepExtra(e Extra) (Extra, error) {
 	}
 	e.By = d.By.ID
 	return e, d.exec(`INSERT INTO extras (`+extraCols+`) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET title = excluded.title, cents = excluded.cents, minutes = excluded.minutes, by = excluded.by`, e.ID, e.Person, e.Month, e.Title, e.Cents, e.Minutes, e.By)
+}
+
+// Handed says whether an act changed days in a month the payroll has.
+func (d *Do) Handed(act int64) (bool, error) {
+	n, _, err := one(d, count, `SELECT count(*) FROM kit_change c JOIN days x ON x.rid = c.rid JOIN months m ON m.month = substr(x.day, 1, 7) || '-01' WHERE c.act = ? AND c.tbl = 'days'`, act)
+	return n > 0, err
+}
+
+// Act is which operation an act of the log was, and what about.
+func (d *Do) Act(id int64) (op, ref string, err error) {
+	x, ok, err := one(d, func(r scanner) (x [2]string, err error) { return x, r.Scan(&x[0], &x[1]) }, `SELECT op, ref FROM kit_act WHERE id = ?`, id)
+	if err == nil && !ok {
+		err = notFound("Diesen Eintrag", "This entry")
+	}
+	return x[0], x[1], err
+}
+
+// StillTheirs says whether the asker still has to do with a thing of the log:
+// their team changes, and so does who fills a job.
+func (d *Do) StillTheirs(ref string) bool {
+	kind, id, _ := strings.Cut(ref, "/")
+	var err error
+	switch kind {
+	case "person":
+		_, err = d.may(id)
+	case "applicant":
+		_, err = d.Applicant(id)
+	case "job":
+		var j Job
+		if j, err = d.job1(id); err == nil && !d.fills(j) {
+			err = errNotYours
+		}
+	}
+	return err == nil
 }
 
 func (d *Do) unsent(month civil.Date) error {
@@ -173,8 +222,11 @@ func (d *Do) Month(first civil.Date) (Month, error) {
 		return m, err
 	}
 	if sent {
+		if m.Lost, _, err = one(d, func(r scanner) (n int64, err error) { return n, r.Scan(&n) }, `SELECT id FROM kit_job WHERE kind = 'mail' AND state = 'failed' AND key = ?`, "month-"+first.String()[:7]); err != nil {
+			return m, err
+		}
 		for _, r := range m.Rows {
-			i := slices.IndexFunc(was, func(w payroll.Row) bool { return w.Number == r.Number })
+			i := slices.IndexFunc(was, func(w payroll.Row) bool { return w.Person == r.Person })
 			if i < 0 || asJSON(was[i]) != asJSON(r) {
 				m.Late = append(m.Late, r.Name)
 			}

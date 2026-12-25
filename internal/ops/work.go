@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -47,6 +48,10 @@ func (h *HR) post(d *hr.Do, key string, m mailOut) error {
 	for _, f := range m.Files {
 		m.Data = append(m.Data, f.Data)
 	}
+	// One that did not get out before is out of date with this one.
+	if _, err := d.DB.ExecContext(d.Ctx, `DELETE FROM kit_job WHERE kind = 'mail' AND key = ? AND state = 'failed'`, key); err != nil {
+		return err
+	}
 	return h.k.Jobs.Add(d.Ctx, "mail", key, m, time.Time{})
 }
 
@@ -60,12 +65,9 @@ func (h *HR) canMail(ctx context.Context) error {
 
 // letter writes to someone who works here, in the company's language.
 func (h *HR) letter(d *hr.Do, key, lang string, l hr.Letter) error {
-	to := l.To.Mail
-	if l.To.Sub == "" || to == "" {
-		to = cmp.Or(l.To.OwnMail, to) // no account yet, or none any more
-	}
+	to := l.To.Reach()
 	if l.To.Sub == "" && l.To.ID != "" && l.Page != "" { // no account: their own link opens what is theirs
-		l.Page = "/hello/" + h.key(l.To.ID)
+		l.Page = "/hello/" + h.key(l.To)
 	}
 	text := l.Body.In(lang)
 	if l.Page != "" {
@@ -250,11 +252,20 @@ func (h *HR) round(ctx context.Context) error {
 
 // drop deletes for good, from the tables, the log and the disk.
 func (h *HR) drop(ctx context.Context, g hr.Gone) error {
+	// A mail that never got out holds all it says, the payroll's whole month too.
+	if _, _, err := h.k.DB.Exec(ctx, `DELETE FROM kit_job WHERE kind='mail' AND state='failed' AND at < ?`, store.Time(h.Clock().AddDate(0, 0, -30))); err != nil {
+		return err
+	}
 	if g.Empty() {
 		return nil
 	}
 	if err := h.k.DB.Forget(ctx, g.Rows, g.Refs...); err != nil {
 		return err
+	}
+	for _, a := range g.Mails {
+		if _, _, err := h.k.DB.Exec(ctx, `DELETE FROM kit_job WHERE kind='mail' AND state<>'running' AND payload ->> 'To' = ? COLLATE NOCASE`, a); err != nil {
+			return err
+		}
 	}
 	for _, f := range g.Files {
 		if id, err := strconv.ParseInt(f, 10, 64); err == nil {
@@ -463,6 +474,88 @@ func (h *HR) payrollText(d *hr.Do, s hr.Settings, m hr.Month, note string) strin
 	return b.String()
 }
 
+// change corrects someone's file. When their pay goes to another account from
+// now on, they hear of it: whoever it was, it does not happen unnoticed.
+func (h *HR) change(d *hr.Do, c hr.Change) (hr.Person, error) {
+	was, err := d.PaysTo(c.ID)
+	if err != nil {
+		return hr.Person{}, err
+	}
+	p, err := d.ChangePerson(c)
+	store.Note(d.Ctx, ref("person", p.ID), p.Name)
+	if err != nil || c.IBAN == nil {
+		return p, err
+	}
+	now, err := d.PaysTo(p.ID)
+	if err != nil || now == was || now == "" {
+		return p, err
+	}
+	s, err := d.Settings()
+	if err != nil {
+		return p, err
+	}
+	by := hr.Text{DE: "Eingetragen hat es " + d.By.Name + ".", EN: d.By.Name + " entered it."}
+	switch {
+	case d.By.Link != "":
+		by = hr.Text{DE: "Eingetragen wurde es über deinen persönlichen Link.", EN: "It was entered over your personal link."}
+	case d.By.ID == p.ID:
+		by = hr.Text{DE: "Eingetragen wurde es mit deinem Konto.", EN: "It was entered with your account."}
+	}
+	ask := hr.Text{DE: "der Personalstelle", EN: "who looks after people"}
+	var hrs []hr.Person
+	for _, id := range s.HR {
+		if x, _, err := d.Lead(id); err == nil && x.Active && x.ID != p.ID {
+			hrs = append(hrs, x)
+		}
+	}
+	if len(hrs) > 0 {
+		ask = hr.Text{DE: hrs[0].Name, EN: hrs[0].Name}
+	}
+	at := d.Now.Format("20060102150405")
+	l := hr.Letter{To: p, Page: "/people/me", Button: hr.Text{DE: "Ansehen", EN: "Have a look"},
+		Subject: hr.Text{DE: "Dein Gehalt geht auf ein anderes Konto", EN: "Your pay goes to another account"},
+		Body: hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\ndein Gehalt geht ab jetzt auf das Konto, das auf " + now + " endet. " + by.DE + "\n\nWarst du das nicht, sag bitte sofort " + ask.DE + " Bescheid.",
+			EN: "Hello " + hr.First(p.Name) + ",\n\nfrom now on your pay goes to the account that ends in " + now + ". " + by.EN + "\n\nIf that was not you, please tell " + ask.EN + " at once."}}
+	if was == "" {
+		l.Subject = hr.Text{DE: "Auf dieses Konto geht dein Gehalt", EN: "Your pay goes to this account"}
+	}
+	if err := h.letter(d, "account-"+p.ID+"-"+at, s.Lang, l); err != nil || d.By.Link == "" || was == "" {
+		return p, err
+	}
+	// Whoever holds the link is not certain: a word with them settles it.
+	for _, x := range hrs {
+		if err := h.letter(d, "account-"+p.ID+"-"+x.ID+"-"+at, s.Lang, hr.Letter{To: x, Page: "/people/" + p.ID, Button: hr.Text{DE: "Akte öffnen", EN: "Open the file"},
+			Subject: hr.Text{DE: p.Name + " hat ein anderes Konto für das Gehalt", EN: p.Name + " has another account for the pay"},
+			Body: hr.Text{DE: "Hallo " + hr.First(x.Name) + ",\n\nüber den persönlichen Link von " + p.Name + " wurde ein anderes Konto eingetragen, es endet auf " + now + ", das alte auf " + was + ". Ruf " + hr.First(p.Name) + " bitte kurz an, bevor das nächste Gehalt hinausgeht. So fällt es auf, wenn jemand anderes den Link hat.",
+				EN: "Hello " + hr.First(x.Name) + ",\n\nover the personal link of " + p.Name + " another account was entered, it ends in " + now + ", the old one in " + was + ". Please give " + hr.First(p.Name) + " a call before the next pay goes out. That way it shows if someone else has the link."}}); err != nil {
+			return p, err
+		}
+	}
+	return p, nil
+}
+
+// tellNamed tells those who looked after people that others do now, or as well: nobody opens the files unnoticed.
+func (h *HR) tellNamed(d *hr.Do, was []string, s hr.Settings) error {
+	names := []string{}
+	for _, id := range s.HR {
+		names = append(names, d.Name(id))
+	}
+	now := strings.Join(names, ", ")
+	for _, id := range was {
+		p, _, err := d.Lead(id)
+		if err != nil || id == d.By.ID || slices.Equal(was, s.HR) {
+			continue
+		}
+		if err := h.letter(d, fmt.Sprintf("named-%s-%s", id, d.Now.Format("20060102150405")), s.Lang, hr.Letter{To: p, Page: "/settings", Button: hr.Text{DE: "Ansehen", EN: "Have a look"},
+			Subject: hr.Text{DE: "Wer sich um das Personal kümmert, hat sich geändert", EN: "Who looks after people has changed"},
+			Body: hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\n" + d.By.Name + " hat festgelegt, wer alle Personalakten sieht, auch Gehälter: " + cmp.Or(now, "die Admins der Plattform") + ".",
+				EN: "Hello " + hr.First(p.Name) + ",\n\n" + d.By.Name + " set who sees every personnel file, pay included: " + cmp.Or(now, "the platform's admins") + "."}}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // MayFile and MayAct keep files and the log with those they concern.
 func (h *HR) MayFile(ctx context.Context, f files.File) error {
 	ok, err := Look(ctx, h, func(d *hr.Do) (bool, error) { return d.MayFile(strconv.FormatInt(f.ID, 10)) })
@@ -480,8 +573,38 @@ func (h *HR) MayAct(ctx context.Context, e store.Entry) bool {
 	if err != nil {
 		return false
 	}
-	return d.By.HR || p.Sub != "" && e.BySub == p.Sub && e.At > store.Time(h.Clock().Add(-7*24*time.Hour))
+	if d.By.HR {
+		return true
+	}
+	if p.Sub == "" || e.BySub != p.Sub || e.At <= store.Time(h.Clock().Add(-7*24*time.Hour)) {
+		return false
+	}
+	op, about := e.Op, e.Ref
+	if e.UndoOf != 0 { // taking something back counts as what was taken back
+		if op, about, err = d.Act(e.UndoOf); err != nil {
+			return false
+		}
+	}
+	if !slices.Contains(theirs, op) && (!d.By.Admin || !slices.Contains(admins, op)) {
+		return false
+	}
+	if (op == "changePerson" || op == "payTo") && about != ref("person", d.By.ID) || !d.StillTheirs(about) {
+		return false
+	}
+	handed, err := d.Handed(e.ID)
+	return err == nil && !handed
 }
+
+// theirs are the acts someone who does not look after people may read again
+// and take back: what everyone does for themselves, for their team and for a
+// job they fill. A new operation stands here once someone thought about it;
+// until then only who looks after people takes it back. admins are the ones of
+// who sets the app up.
+var (
+	theirs = []string{"tellDay", "confirmDays", "startWork", "stopWork", "askLeave", "decideLeave", "cancelAbsence", "saySick", "recovered", "changePerson", "payTo", "tickStep", "addStep",
+		"keepProject", "markTimeBilled", "keepJob", "openJob", "closeJob", "readApplicant", "addApplicant", "moveApplicant", "noteApplicant", "changeApplicant", "declineProposal", "postponeProposal"}
+	admins = []string{"keepRules", "nameHR", "namePayroll", "connectJobMail"}
+)
 
 type account struct {
 	Person   string `json:"person" jsonschema:"their id"`
@@ -545,8 +668,12 @@ func (h *HR) accounts() {
 			}
 			return out, nil
 		}, op.Card(func(ctx context.Context, in account) (string, string) {
-			name, _ := Look(ctx, h, func(d *hr.Do) (string, error) { return d.Name(in.Person), nil })
-			return words1(who.From(ctx).Lang, "Konto für "+name+" anlegen", "Create an account for "+name), ref("person", in.Person)
+			p, err := Look(ctx, h, func(d *hr.Do) (hr.Person, error) { return d.ForAccount(in.Person) })
+			if err != nil {
+				return "", ""
+			}
+			to := cmp.Or(p.OwnMail, p.Mail, "?") // whoever reads there gets into the company's apps
+			return words1(who.From(ctx).Lang, "Konto für "+p.Name+" anlegen, Einladung an "+to, "Create an account for "+p.Name+", invitation to "+to), ref("person", in.Person)
 		}))
 	type shut struct {
 		Person string `json:"person" jsonschema:"their id"`

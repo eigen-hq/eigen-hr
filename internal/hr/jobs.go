@@ -2,8 +2,10 @@ package hr
 
 import (
 	"cmp"
+	"net/mail"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
@@ -159,6 +161,18 @@ func (d *Do) KeepJob(j Job) (Job, error) {
 		j.ID, j.Slug, j.Title, j.Words, asJSON(j.Needs), j.Place, j.Hours, j.Pay, j.Team, j.Lead, j.State, j.Opened, d.stamp())
 }
 
+// JobLead is who chooses for a job; empty for a new one.
+func (d *Do) JobLead(id string) (string, error) {
+	lead, _, err := one(d, text, `SELECT lead FROM jobs WHERE id = ?`, id)
+	return lead, err
+}
+
+// IsOpen says whether anyone outside can read a job.
+func (d *Do) IsOpen(id string) (bool, error) {
+	n, _, err := one(d, count, `SELECT count(*) FROM jobs WHERE id = ? AND state = 'open'`, id)
+	return n > 0, err
+}
+
 // OpenJob puts a job on the page anyone can read; CloseJob takes it off.
 func (d *Do) OpenJob(id string) (Job, error) {
 	j, err := d.job1(id)
@@ -175,7 +189,10 @@ func (d *Do) OpenJob(id string) (Job, error) {
 	if j.Opened == "" {
 		j.Opened = d.stamp()
 	}
-	return j, d.exec(`UPDATE jobs SET state = 'open', opened = ?, changed = ? WHERE id = ?`, j.Opened, d.stamp(), j.ID)
+	if err := d.exec(`UPDATE jobs SET state = 'open', opened = ?, changed = ? WHERE id = ?`, j.Opened, d.stamp(), j.ID); err != nil {
+		return j, err
+	}
+	return j, d.exec(`UPDATE applicants SET gone_on = '' WHERE job = ? AND stage NOT IN ('no', 'hired') AND gone_on <> ''`, j.ID)
 }
 
 func (d *Do) CloseJob(id string) (Job, error) {
@@ -187,7 +204,18 @@ func (d *Do) CloseJob(id string) (Job, error) {
 		return j, errNotYours
 	}
 	j.State = "closed"
-	return j, d.exec(`UPDATE jobs SET state = 'closed', changed = ? WHERE id = ?`, d.stamp(), j.ID)
+	if err := d.exec(`UPDATE jobs SET state = 'closed', changed = ? WHERE id = ?`, d.stamp(), j.ID); err != nil {
+		return j, err
+	}
+	// From here on nobody decides on them any more, so their time runs too.
+	return j, d.exec(`UPDATE applicants SET gone_on = ? WHERE job = ? AND stage NOT IN ('no', 'hired') AND gone_on = ''`, law.ApplicationTo(d.today()), j.ID)
+}
+
+// unanswered sets the day applications go that nobody decided on: those of a
+// job that is closed, and those nothing moved in for a year.
+func (d *Do) unanswered() error {
+	return d.exec(`UPDATE applicants SET gone_on = ? WHERE stage NOT IN ('no', 'hired') AND gone_on = ''
+		AND (moved < ? OR job IN (SELECT id FROM jobs WHERE state = 'closed'))`, law.ApplicationTo(d.today()), d.Now.AddDate(-1, 0, 0).UTC().Format(time.RFC3339))
 }
 
 // AdNote is a word in an ad that can cost the company money or good people.
@@ -249,6 +277,9 @@ type Applicant struct {
 	Address string `json:"address,omitempty"`
 	Letter  string `json:"-"`
 	Wrote   string `json:"wrote,omitempty"`
+	// Unsure is mail when the mail server could not confirm who sent the
+	// application.
+	Unsure string `json:"unsure,omitempty" jsonschema:"mail: the mail server could not confirm the sender, so nobody knows whether it is really from them"`
 	// Lost is when a mail to them went out that did not arrive, until someone
 	// reaches them another way.
 	Lost string      `json:"lost,omitempty"`
@@ -261,6 +292,9 @@ type Attached struct {
 	ID   string `json:"id,omitempty" jsonschema:"the number of the uploaded file"`
 	Name string `json:"name"`
 	Text string `json:"text,omitempty" jsonschema:"the words in it"`
+	// Unsure says that it came later in the applicant's name, and nobody
+	// checked who sent it.
+	Unsure bool `json:"unsure,omitempty" jsonschema:"it came later in the applicant's name, and who sent it was not checked"`
 }
 
 // NeedMet is what an application says about one thing the job asks for: the
@@ -278,6 +312,9 @@ type Remark struct {
 	At    string `json:"at"`
 	Mail  bool   `json:"mail,omitempty"`
 	Words string `json:"words"`
+	// Unsure is form or mail when nobody could check that it is really from
+	// the applicant.
+	Unsure string `json:"unsure,omitempty" jsonschema:"set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail"`
 }
 
 // FairNotice says what a person decides here and by when it is polite.
@@ -285,11 +322,11 @@ type FairNotice struct {
 	Days int `json:"days"` // waiting for a word
 }
 
-const applicantCols = `id, job, name, mail, phone, words, files, read, stage, came, moved, moved_by, talk_at, keep, gone_on, source, person, address, letter, wrote, unread`
+const applicantCols = `id, job, name, mail, phone, words, files, read, stage, came, moved, moved_by, talk_at, keep, gone_on, source, person, address, letter, wrote, unread, unsure`
 
 func scanApplicant(r scanner) (a Applicant, err error) {
 	a.Files, a.Read = []Attached{}, []NeedMet{}
-	return a, r.Scan(&a.ID, &a.Job, &a.Name, &a.Mail, &a.Phone, &a.Words, js[[]Attached]{&a.Files}, js[[]NeedMet]{&a.Read}, &a.Stage, &a.Came, &a.Moved, &a.By, &a.TalkAt, &a.Keep, &a.GoneOn, &a.Source, &a.Person, &a.Address, &a.Letter, &a.Wrote, &a.Unread)
+	return a, r.Scan(&a.ID, &a.Job, &a.Name, &a.Mail, &a.Phone, &a.Words, js[[]Attached]{&a.Files}, js[[]NeedMet]{&a.Read}, &a.Stage, &a.Came, &a.Moved, &a.By, &a.TalkAt, &a.Keep, &a.GoneOn, &a.Source, &a.Person, &a.Address, &a.Letter, &a.Wrote, &a.Unread, &a.Unsure)
 }
 
 func (d *Do) saveApplicant(a Applicant) error {
@@ -297,9 +334,9 @@ func (d *Do) saveApplicant(a Applicant) error {
 	if len(a.Read) > 0 {
 		read = asJSON(a.Read)
 	}
-	return d.exec(`INSERT INTO applicants (`+applicantCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	return d.exec(`INSERT INTO applicants (`+applicantCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (id) DO UPDATE SET job = excluded.job, name = excluded.name, mail = excluded.mail, phone = excluded.phone, words = excluded.words, files = excluded.files, read = excluded.read, stage = excluded.stage, moved = excluded.moved, moved_by = excluded.moved_by, talk_at = excluded.talk_at, keep = excluded.keep, gone_on = excluded.gone_on, person = excluded.person, address = excluded.address, letter = excluded.letter, wrote = excluded.wrote, unread = excluded.unread`,
-		a.ID, a.Job, a.Name, a.Mail, a.Phone, a.Words, asJSON(a.Files), read, a.Stage, a.Came, a.Moved, a.By, a.TalkAt, a.Keep, a.GoneOn, a.Source, a.Person, a.Address, a.Letter, a.Wrote, a.Unread)
+		a.ID, a.Job, a.Name, a.Mail, a.Phone, a.Words, asJSON(a.Files), read, a.Stage, a.Came, a.Moved, a.By, a.TalkAt, a.Keep, a.GoneOn, a.Source, a.Person, a.Address, a.Letter, a.Wrote, a.Unread, a.Unsure)
 }
 
 // Applicants of a job in the order they came: there is no ranking.
@@ -359,7 +396,9 @@ func (d *Do) Applicant(id string) (Applicant, error) {
 	if a.Lost, err = d.lost(a.ID); err != nil {
 		return a, err
 	}
-	a.Said, err = list(d, func(r scanner) (m Remark, err error) { return m, r.Scan(&m.ID, &m.By, &m.At, &m.Mail, &m.Words) }, `SELECT id, by, at, mail, words FROM remarks WHERE applicant = ? ORDER BY at`, id)
+	a.Said, err = list(d, func(r scanner) (m Remark, err error) {
+		return m, r.Scan(&m.ID, &m.By, &m.At, &m.Mail, &m.Words, &m.Unsure)
+	}, `SELECT id, by, at, mail, words, unsure FROM remarks WHERE applicant = ? ORDER BY at`, id)
 	return a, err
 }
 
@@ -377,6 +416,8 @@ type Application struct {
 	Letter  string `json:"-"`
 	Came    string `json:"-"`
 	Source  string `json:"-"`
+	// Unsure is set when the mail server could not confirm the sender.
+	Unsure string `json:"-"`
 }
 
 // Apply takes an application in. page says it came from outside, where nobody
@@ -392,9 +433,21 @@ func (d *Do) Apply(x Application, page bool) (Applicant, error) {
 	if !page && !d.fills(j) {
 		return Applicant{}, errNotYours
 	}
+	if !page {
+		for _, f := range x.Files {
+			if ok, err := d.MayAttach(f.ID); err != nil {
+				return Applicant{}, err
+			} else if !ok {
+				return Applicant{}, notFound("Diese Datei", "This file")
+			}
+		}
+	}
 	x.Name, x.Mail = strings.TrimSpace(x.Name), strings.TrimSpace(x.Mail)
 	if x.Name == "" || page && x.Address == "" && !strings.Contains(x.Mail, "@") {
 		return Applicant{}, bad("who", Text{"Wie erreichen wir dich?", "How do we reach you?"}, Text{"Ohne Namen und Mailadresse können wir nicht antworten.", "Without a name and a mail address we cannot answer."}, Text{"Trag beides ein, mehr muss es nicht sein.", "Enter both, it need not be more."})
+	}
+	if _, err := mail.ParseAddress(x.Mail); page && x.Address == "" && err != nil {
+		return Applicant{}, bad("no-address", Text{"Diese Mailadresse stimmt nicht.", "This mail address is not right."}, Text{"Es fehlt etwas, zum Beispiel das @ oder das Ende.", "Something is missing, such as the @ or its end."}, Text{"Sieh sie noch einmal durch.", "Look it over once more."})
 	}
 	// The same person for the same job again adds to what they sent.
 	a, ok, err := one(d, scanApplicant, `SELECT `+applicantCols+` FROM applicants WHERE job = ? AND mail <> '' AND mail = ? COLLATE NOCASE AND stage <> 'no'`, j.ID, x.Mail)
@@ -402,14 +455,16 @@ func (d *Do) Apply(x Application, page bool) (Applicant, error) {
 		return a, err
 	}
 	if ok && page {
-		if x.Words != "" {
-			a.Words = strings.TrimSpace(a.Words + "\n\n" + x.Words)
+		// Anyone can type an address into the form. So what comes again stands
+		// beside the application as what it is, and never changes what they
+		// agreed to.
+		how := x.Unsure
+		if x.Address == "" {
+			how = "form"
 		}
-		a.Files = append(a.Files, x.Files...)
-		a.Keep, a.Read, a.Unread = a.Keep || x.Keep, []NeedMet{}, ""
-		return a, d.saveApplicant(a)
+		return d.wrote(a, x.Words, cmp.Or(x.Address, a.Address), cmp.Or(x.Letter, a.Letter), x.Files, how)
 	}
-	a = Applicant{ID: newID("b"), Job: j.ID, Name: x.Name, Mail: x.Mail, Phone: strings.TrimSpace(x.Phone), Words: strings.TrimSpace(x.Words), Files: x.Files, Keep: x.Keep, Read: []NeedMet{}, Stage: "new", Came: d.stamp(), Moved: d.stamp(), Source: "page"}
+	a = Applicant{ID: newID("b"), Job: j.ID, Name: x.Name, Mail: x.Mail, Phone: strings.TrimSpace(x.Phone), Words: strings.TrimSpace(x.Words), Files: x.Files, Keep: x.Keep, Read: []NeedMet{}, Stage: "new", Came: d.stamp(), Moved: d.stamp(), Source: "page", Unsure: x.Unsure}
 	if !page {
 		a.Source = d.By.ID
 	}

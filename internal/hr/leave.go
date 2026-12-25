@@ -713,9 +713,9 @@ func (d *Do) Calendar(span civil.Span) ([]Bar, error) {
 			continue
 		}
 		s := a.span(civil.Max(d.today(), a.First))
-		b := Bar{Person: a.Person, First: s.From, Last: s.To, Half: a.Half, Open: a.Last.IsZero(), State: a.State}
+		b := Bar{Person: a.Person, First: s.From, Last: s.To, Half: a.Half, State: a.State}
 		if may {
-			b.ID, b.Kind = a.ID, a.Kind
+			b.ID, b.Kind, b.Open = a.ID, a.Kind, a.Last.IsZero() // only sickness has no end: to others it would name the reason
 		}
 		out = append(out, b)
 	}

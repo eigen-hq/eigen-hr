@@ -2,6 +2,7 @@ package hr
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -35,7 +36,27 @@ func TestContract(t *testing.T) {
 	if err != nil || len(lacks) != 0 || c2.ID != c.ID {
 		t.Fatal(lacks, err, c2.ID, c.ID)
 	}
+	step := func() (w Wait) {
+		for _, x := range must(o.as("rita").Waits())(t) {
+			if x.Do != nil && (x.Do.Op == "draftContract" || x.Do.Op == "sendPaper") {
+				w = x
+			}
+		}
+		return w
+	}
+	if w := step(); w.Do == nil || w.Do.Op != "draftContract" {
+		t.Errorf("nobody says that the contract has to go out: %+v", w)
+	}
 	must(hr.SendPaper(c.ID))(t)
+	if w := step(); w.Do != nil {
+		t.Errorf("it lies with her now and waits for HR all the same: %+v", w)
+	}
+	now := o.at
+	o.at = now.AddDate(0, 0, 4)
+	if w := step(); w.Do == nil || w.Do.Op != "sendPaper" || w.Page != "/papers/"+c.ID {
+		t.Errorf("four days later nobody says that she has not answered: %+v", w)
+	}
+	o.at = now
 	_, err = hr.AgreePaper(c.ID)
 	refused(t, err, "theirs")
 	_, err = o.as("tom").Paper(c.ID)
@@ -75,7 +96,7 @@ func TestJobs(t *testing.T) {
 	refused(t, err, "closed")
 	must(hr.OpenJob(j.ID))(t)
 	a := must(out.Apply(Application{Job: j.Slug, Name: "Kim Klein", Mail: "kim@post.test", Words: "Ich habe 2019 meinen Gesellenbrief als Bäcker gemacht."}, true))(t)
-	must(out.Apply(Application{Job: j.Slug, Name: "Kim Klein", Mail: "KIM@post.test", Words: "Nachtrag."}, true))(t)
+	must(out.Apply(Application{Job: j.Slug, Name: "Kim Klein", Mail: "KIM@post.test", Words: "Nachtrag.", Keep: true}, true))(t)
 	_, err = o.as("tom").Applicants(j.ID)
 	refused(t, err, "not-yours")
 	lena := o.as("lena")
@@ -93,9 +114,24 @@ func TestJobs(t *testing.T) {
 	}
 	hr = o.as("rita")
 	no := must(hr.MoveApplicant(Move{ID: a.ID, Stage: "no", Why: "Kommt erst im Herbst."}))(t)
-	if no.GoneOn != day("2027-07-21") || len(no.Said) != 1 {
+	// What came again over the form stands beside it, marked, and changes nothing they agreed to.
+	if no.GoneOn != day("2027-07-21") || no.Keep || len(no.Said) != 2 || no.Said[0].Words != "Nachtrag." || no.Said[0].Unsure != "form" || strings.Contains(no.Words, "Nachtrag") {
 		t.Errorf("%+v", no)
 	}
+	// An application nobody decided on goes too, once the job is closed.
+	ina := must(out.Apply(Application{Job: j.Slug, Name: "Ina", Mail: "ina@post.test"}, true))(t)
+	must(hr.CloseJob(j.ID))(t)
+	if ina = must(hr.Applicant(ina.ID))(t); ina.GoneOn != day("2027-07-21") {
+		t.Errorf("%+v", ina)
+	}
+	if w := must(hr.Waits())(t); !slices.ContainsFunc(w, func(w Wait) bool { return w.ID == "unanswered-"+j.ID }) {
+		t.Errorf("%+v", w)
+	}
+	must(hr.OpenJob(j.ID))(t)
+	if ina = must(hr.Applicant(ina.ID))(t); !ina.GoneOn.IsZero() {
+		t.Errorf("%+v", ina)
+	}
+	must(hr.CloseJob(j.ID))(t)
 	must(hr.MoveApplicant(Move{ID: a.ID, Stage: "offer"}))(t)
 	f := must(hr.HireApplicant(a.ID, Hire{Start: day("2027-03-01"), NewTerms: NewTerms{Hours: 40, Days: 5}}))(t)
 	if f.Person.Title != "Bäcker" || f.Person.OwnMail != "kim@post.test" || f.Person.Lead != o.id["lena"] || f.Stage != "coming" {

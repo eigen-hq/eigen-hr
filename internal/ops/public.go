@@ -63,7 +63,7 @@ type view struct {
 	Jobs                                       []hr.PublicJob
 	Job                                        hr.PublicJob
 	Hello                                      hr.Hello
-	Missing                                    bool
+	Missing, Renew                             bool
 	In                                         map[string]string
 	Wrong                                      *fault.Said
 	LD                                         template.JS
@@ -71,16 +71,54 @@ type view struct {
 
 func (v view) T(de, en string) string { return words1(v.Lang, de, en) }
 
-// key is a link nobody can guess that opens one person's welcome page.
-func (h *HR) key(person string) string {
-	m := hmac.New(sha256.New, []byte(h.k.Config.Secret))
-	m.Write([]byte("hello/" + person))
-	return person + "." + base64.RawURLEncoding.EncodeToString(m.Sum(nil)[:18])
+// linkLasts is how long the link in a mail opens someone's page. After that
+// the page sends a new one.
+const linkLasts = 180
+
+// key is a link nobody can guess that opens one person's own page. It holds
+// for the address it was sent to: with a new one the old link ends.
+func (h *HR) key(p hr.Person) string {
+	return h.keyTo(p, civil.On(h.Clock()).Add(linkLasts))
 }
 
-func (h *HR) opens(key string) (string, bool) {
-	id, _, _ := strings.Cut(key, ".")
-	return id, hmac.Equal([]byte(key), []byte(h.key(id)))
+func (h *HR) keyTo(p hr.Person, until civil.Date) string {
+	at := strings.ReplaceAll(until.String(), "-", "")
+	m := hmac.New(sha256.New, []byte(h.k.Config.Secret))
+	m.Write([]byte("hello/" + p.ID + "/" + at + "/" + strings.ToLower(p.Reach())))
+	return p.ID + "." + at + "." + base64.RawURLEncoding.EncodeToString(m.Sum(nil)[:18])
+}
+
+// opens is whose page a link opens, and whether it still does.
+func (h *HR) opens(ctx context.Context, key string) (p hr.Person, ok bool) {
+	part := strings.Split(key, ".")
+	p, err := Look(ctx, h, func(d *hr.Do) (hr.Person, error) { p, _, err := d.Lead(part[0]); return p, err })
+	if err != nil || len(part) != 3 || len(part[1]) != 8 {
+		return p, false
+	}
+	until, err := civil.Parse(part[1][:4] + "-" + part[1][4:6] + "-" + part[1][6:])
+	return p, err == nil && !until.Before(civil.On(h.Clock())) && hmac.Equal([]byte(key), []byte(h.keyTo(p, until)))
+}
+
+// newLink mails someone a new link to their page, to the address in their
+// file and at most once in ten minutes. Whoever asked learns nothing by it.
+func (h *HR) newLink(ctx context.Context, p hr.Person) error {
+	if p.ID == "" || p.Reach() == "" || p.Stage(civil.On(h.Clock())) == "left" && p.End.Add(90).Before(civil.On(h.Clock())) {
+		return nil
+	}
+	if at, ok := h.links.Load(p.ID); ok && h.Clock().Sub(at.(time.Time)) < 10*time.Minute {
+		return nil
+	}
+	h.links.Store(p.ID, h.Clock())
+	return Quiet(ctx, h, func(d *hr.Do) error {
+		s, err := d.Settings()
+		if err != nil {
+			return err
+		}
+		return h.letter(d, "link-"+p.ID, s.Lang, hr.Letter{To: p, Page: "/", Button: hr.Text{DE: "Zu deiner Seite", EN: "To your page"},
+			Subject: hr.Text{DE: "Dein neuer Link", EN: "Your new link"},
+			Body: hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\nhier ist ein neuer Link zu deiner Seite. Er gehört nur dir, gib ihn nicht weiter. Hast du ihn nicht bestellt, musst du nichts tun.",
+				EN: "Hello " + hr.First(p.Name) + ",\n\nhere is a new link to your page. It is yours alone, do not pass it on. If you did not ask for it, there is nothing to do."}})
+	})
 }
 
 // stranger is someone without an account, as far as the log goes.
@@ -216,6 +254,14 @@ func (h *HR) apply(w http.ResponseWriter, r *http.Request) {
 		h.show(w, 200, "thanks", v)
 		return
 	}
+	kept, took := []int64{}, false
+	defer func() { // a form that was not taken leaves nothing here
+		for _, id := range kept {
+			if !took {
+				_ = h.k.Files.Forget(context.WithoutCancel(ctx), id)
+			}
+		}
+	}()
 	x := hr.Application{Name: cut(v.In["name"], 120), Mail: cut(v.In["mail"], 200), Phone: cut(v.In["phone"], 60), Words: cut(v.In["words"], 8000), Keep: r.PostFormValue("keep") != ""}
 	for i, f := range r.MultipartForm.File["files"] {
 		if i == 6 {
@@ -230,13 +276,14 @@ func (h *HR) apply(w http.ResponseWriter, r *http.Request) {
 			fail(err)
 			return
 		}
-		kept, err := h.k.Files.Put(ctx, f.Filename, o)
+		put, err := h.k.Files.Put(ctx, f.Filename, o)
 		_ = o.Close()
 		if err != nil {
 			fail(err)
 			return
 		}
-		x.Files = append(x.Files, hr.Attached{ID: strconv.FormatInt(kept.ID, 10), Name: kept.Name})
+		kept = append(kept, put.ID)
+		x.Files = append(x.Files, hr.Attached{ID: strconv.FormatInt(put.ID, 10), Name: put.Name})
 	}
 	_, err = Work(ctx, h, func(d *hr.Do) (hr.Applicant, error) {
 		d.By = hr.Actor{} // a stranger, not the app
@@ -251,8 +298,8 @@ func (h *HR) apply(w http.ResponseWriter, r *http.Request) {
 		}
 		store.Note(d.Ctx, ref("applicant", a.ID), a.Name)
 		if err := h.toApplicant(d, "thanks-"+a.ID, a, mailOut{Subject: v.T("Deine Bewerbung ist angekommen: ", "Your application has arrived: ") + j.Title,
-			Text: v.T("Hallo "+a.Name+",\n\ndanke für deine Bewerbung als "+j.Title+". Ein Mensch liest sie und meldet sich in den nächsten Tagen bei dir, so oder so.\n\nMöchtest du etwas ergänzen, schick das Formular einfach noch einmal ab, es kommt dann dazu:\n"+h.url("/join/"+j.Slug)+"\n\nViele Grüße\n"+v.Company,
-				"Hello "+a.Name+",\n\nthank you for applying as "+j.Title+". A person reads it and gets back to you in the next days, either way.\n\nTo add something, just send the form again, it is added to it:\n"+h.url("/join/"+j.Slug)+"\n\nKind regards\n"+v.Company)}); err != nil {
+			Text: v.T("Hallo,\n\ndanke für deine Bewerbung als "+j.Title+". Ein Mensch liest sie und meldet sich in den nächsten Tagen bei dir, so oder so.\n\nMöchtest du etwas ergänzen, schick das Formular einfach noch einmal ab, es kommt dann dazu:\n"+h.url("/join/"+j.Slug)+"\n\nViele Grüße\n"+v.Company,
+				"Hello,\n\nthank you for applying as "+j.Title+". A person reads it and gets back to you in the next days, either way.\n\nTo add something, just send the form again, it is added to it:\n"+h.url("/join/"+j.Slug)+"\n\nKind regards\n"+v.Company)}); err != nil {
 			return a, err
 		}
 		return a, h.k.Jobs.Add(d.Ctx, "read-application", a.ID, byID{a.ID}, time.Time{})
@@ -261,6 +308,7 @@ func (h *HR) apply(w http.ResponseWriter, r *http.Request) {
 		fail(err)
 		return
 	}
+	took = true
 	v.Title = v.T("Danke", "Thank you") + " | " + v.Company
 	h.show(w, 200, "thanks", v)
 }
@@ -270,13 +318,23 @@ func (h *HR) apply(w http.ResponseWriter, r *http.Request) {
 func (h *HR) hello(w http.ResponseWriter, r *http.Request) {
 	v := h.view(r)
 	v.Hidden, v.Home = true, r.URL.Path
-	id, ok := h.opens(r.PathValue("key"))
+	who, ok := h.opens(r.Context(), r.PathValue("key"))
 	if !ok {
-		h.sorry(w, v, fault.New(404, "no-link", "Dieser Link stimmt nicht. | Vielleicht fehlt am Ende ein Stück. | Öffne ihn noch einmal aus der Mail, die du bekommen hast.", "This link is not right. | Perhaps its end is missing. | Open it again from the mail you got."))
+		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+		if v.Renew = true; r.PostFormValue("new") != "" {
+			if err := h.newLink(r.Context(), who); err != nil {
+				h.sorry(w, v, err)
+				return
+			}
+			v.Renew, v.Title = false, v.T("Schau in deine Mails", "Look at your mail")+" | "+v.Company
+			h.show(w, 200, "sent", v)
+			return
+		}
+		h.sorry(w, v, fault.New(404, "no-link", "Dieser Link öffnet nichts mehr. | Er gilt ein halbes Jahr und nur für die Adresse, an die er ging. Oder am Ende fehlt ein Stück. | Ich schicke dir gern einen neuen.", "This link opens nothing any more. | It works for half a year and only for the address it went to. Or its end is missing. | I can send you a new one."))
 		return
 	}
 	as := func(d *hr.Do) *hr.Do {
-		d.By = hr.Actor{ID: id, Name: d.Name(id)}
+		d.By = hr.Actor{ID: who.ID, Name: who.Name, Link: who.Reach()}
 		return d
 	}
 	if r.Method == http.MethodPost {
@@ -344,9 +402,7 @@ func (h *HR) helloPost(r *http.Request, lang string, as func(*hr.Do) *hr.Do) err
 			return hr.Person{}, err
 		}
 		c.ID = d.By.ID
-		p, err := d.ChangePerson(c)
-		store.Note(d.Ctx, ref("person", p.ID), p.Name)
-		return p, err
+		return h.change(d, c)
 	})
 	return err
 }

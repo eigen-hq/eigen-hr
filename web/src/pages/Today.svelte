@@ -8,7 +8,6 @@
   import Fault from "@cell/app/Fault.svelte";
   import Proposal from "@cell/app/Proposal.svelte";
   import type { Proposal as P } from "@cell/app";
-  import { call } from "@cell/app";
   import { api, type Today } from "../api.ts";
   import Beads from "../parts/Beads.svelte";
   import DayBar, { axis } from "../parts/DayBar.svelte";
@@ -18,11 +17,8 @@
   import Waiting from "../parts/Waiting.svelte";
   import { account, clock, days, dayName, holiday, hours, kind, longDay, span } from "../words.ts";
 
-  let { me, today }: { me: Me; today: Data<Today> } = $props();
+  let { me, today, made, waits }: { me: Me; today: Data<Today>; /** What the agent laid down for a yes. */ made: Data<P[]>; waits: Today["waits"] } = $props();
   const v = $derived(today.value);
-  const made = data(async () => (await call<{ proposals: P[] }>("listProposals", { state: "open" })).proposals.filter((p) => !p.talk), ["proposal"]);
-  // An answer that is drafted already stands as its own card, not twice.
-  const waits = $derived((v?.waits ?? []).filter((w) => !made.value?.some((p) => p.ref === "applicant/" + w.id.replace(/^wrote-/, ""))));
   let sheet = $state<"sick" | "leave" | "day">();
   const doing = new Doing();
 

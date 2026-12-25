@@ -44,7 +44,7 @@
 <label class="trap" aria-hidden="true"><span>Website</span><input name="website" tabindex="-1" autocomplete="off"></label>
 <label class="check"><input name="keep" type="checkbox" value="1"><span>{{.T "Passt es diesmal nicht, dürft ihr euch bis zu zwei Jahre lang wegen einer anderen Stelle melden." "If it does not fit this time, you may get in touch about another job for up to two years."}}</span></label>
 <button>{{.T "Abschicken" "Send"}}</button>
-<p class="small">{{.T "Deine Angaben sieht nur, wer über diese Stelle entscheidet. Ein Programm hilft beim Lesen, es bewertet dich nicht und sagt niemandem ab. Sechs Monate nach einer Absage löschen wir alles, auf Wunsch sofort." "Only the people who decide on this job see what you send. A program helps with reading, it does not judge you and turns nobody down. Six months after a no we delete everything, sooner if you ask."}} {{.T "Verantwortlich ist" "Responsible is"}} {{.Address}}.</p>
+<p class="small">{{.T "Deine Angaben sieht nur, wer über diese Stelle entscheidet. Eine KI hilft beim Lesen: Sie sucht heraus, wo etwas zu den Anforderungen steht. Sie bewertet dich nicht und sagt niemandem ab, das entscheiden Menschen. Sechs Monate nach einer Absage löschen wir alles, auf Wunsch sofort." "Only the people who decide on this job see what you send. An AI helps with reading: it looks up where something about the needs is said. It does not judge you and turns nobody down, people decide that. Six months after a no we delete everything, sooner if you ask."}} {{.T "Verantwortlich ist" "Responsible is"}} {{.Address}}.</p>
 </form></section>
 {{if .LD}}<script type="application/ld+json">{{.LD}}</script>{{end}}
 {{template "foot" .}}{{end}}
@@ -56,6 +56,12 @@
 
 {{define "sorry"}}{{template "head" .}}
 {{with .Wrong}}<h1>{{.Error}}</h1><p class="lead">{{.Detail}} {{.Next}}</p>{{end}}
+{{if .Renew}}<form method="post"><button name="new" value="1">{{.T "Neuen Link schicken" "Send a new link"}}</button><p class="small">{{.T "Er geht an die Mailadresse, die wir von dir haben." "It goes to the mail address we have for you."}}</p></form>{{end}}
+{{template "foot" .}}{{end}}
+
+{{define "sent"}}{{template "head" .}}
+<h1>{{.T "Schau in deine Mails" "Look at your mail"}}</h1>
+<p class="lead">{{.T "Kennen wir dich, ist ein neuer Link unterwegs an die Adresse, die wir von dir haben. Kommt in ein paar Minuten nichts, ruf uns kurz an." "If we know you, a new link is on its way to the address we have for you. If nothing comes in a few minutes, give us a call."}}</p>
 {{template "foot" .}}{{end}}
 
 {{define "hello"}}{{template "head" .}}

@@ -280,7 +280,7 @@ func TestWelcome(t *testing.T) {
 	}
 	s.as("rita.sommer", "sendPaper", m{"id": paper.ID}, &m{})
 	h := &HR{k: s.k, Clock: time.Now}
-	link := s.url + "/hello/" + h.key(nele)
+	link := s.url + "/hello/" + h.key(whois(t, h, nele))
 	get := func(u string) (int, string) {
 		res, err := http.Get(u)
 		if err != nil {
@@ -413,7 +413,7 @@ func TestAnAssistantOpensNoFileToAnyone(t *testing.T) {
 	}{
 		{"nameHR", m{"people": []string{lena}}, "Künftig sehen alle Akten, auch Gehälter: Lena Vogt. Nicht mehr: Rita Sommer"},
 		{"namePayroll", m{"mail": "lohn@fremd.example"}, "Alle Gehälter gehen künftig an lohn@fremd.example"},
-		{"handOverMonth", m{"month": "2026-01"}, "Lohnmonat 2026-01 an " + before.Adviser + " übergeben"},
+		{"handOverMonth", m{"month": "2026-01"}, "Lohnmonat Januar 2026 an " + before.Adviser + " übergeben"},
 		{"tellPayroll", m{"person": nele}, "Dem Lohnbüro von Nele Friedrich schreiben, an " + before.Adviser},
 	} {
 		out, code := run(c.op, c.in)
@@ -630,4 +630,13 @@ func TestUnread(t *testing.T) {
 	}
 	s.as("rita.sommer", "keepJob", in, &m{})
 	wait(refused.ID, "other needs", func(a applicant) bool { return len(a.Read) == 1 && a.Read[0].Need == "Fängt gern früh an" })
+}
+
+func whois(t *testing.T, h *HR, id string) hr.Person {
+	t.Helper()
+	p, err := Look(who.With(t.Context(), who.App(who.Rule, "de")), h, func(d *hr.Do) (hr.Person, error) { p, _, err := d.Lead(id); return p, err })
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
 }

@@ -49,7 +49,7 @@ func newOffice(t *testing.T) *office {
 	}
 	db.SetMaxOpenConns(1)
 	t.Cleanup(func() { db.Close() })
-	if _, err := db.Exec("PRAGMA foreign_keys = ON; CREATE TABLE proposal (id INTEGER PRIMARY KEY, ref TEXT NOT NULL);" + tables(t)); err != nil {
+	if _, err := db.Exec("PRAGMA foreign_keys = ON; CREATE TABLE proposal (id INTEGER PRIMARY KEY, ref TEXT NOT NULL); CREATE TABLE kit_now (forget INTEGER NOT NULL); CREATE TABLE kit_job (id INTEGER PRIMARY KEY, kind TEXT, key TEXT, state TEXT, payload TEXT, error TEXT, tries INTEGER, run_at TEXT, at TEXT); INSERT INTO kit_now VALUES (0);" + tables(t)); err != nil {
 		t.Fatal(err)
 	}
 	o := &office{t: t, db: db, at: time.Date(2027, 1, 13, 10, 0, 0, 0, time.UTC), id: map[string]string{}}

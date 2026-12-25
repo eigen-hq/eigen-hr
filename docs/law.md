@@ -23,7 +23,7 @@ collective agreement has rules of its own on top, which the app does not know.
 
 | What | Until |
 |---|---|
-| An application after a no | Six months (AGG 15, ArbGG 61b); 24 months if the applicant agreed |
+| An application after a no | Six months (AGG 15, ArbGG 61b); 24 months if the applicant agreed. One nobody answered counts from the day the job closed, or after a year without a word |
 | Working time | The end of the second year after (ArbZG 16) |
 | The file of someone who left | The end of the third year after (BGB 195, 199); what the payroll rests on six years (EStG 41) |
 | An uploaded list of staff | Until everyone is entered, at most until the next night |

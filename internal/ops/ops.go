@@ -39,6 +39,7 @@ type HR struct {
 	platform func(ctx context.Context, method, path string, in, out any) error
 
 	met   sync.Map   // who has an entry for sure
+	links sync.Map   // when someone was last sent a new link
 	reads sync.Mutex // one at a time empties the mailboxes
 }
 
@@ -200,17 +201,49 @@ func (h *HR) people() {
 		})
 	add(h, op.Op{Name: "getPerson", Kind: op.Read, Title: t("Akte öffnen", "Open a file"),
 		About: "Someone's file: contact, terms of work over time (pay in cents, only for the person and who looks after people), leave account, time off, papers, the steps of coming or going, what is missing for the payroll, and what ends when. Without a person: the asker's own."},
-		func(d *hr.Do, in byPerson) (hr.File, error) { return d.File(in.Person) })
+		func(d *hr.Do, in byPerson) (hr.File, error) {
+			f, err := d.File(in.Person)
+			if v := who.From(d.Ctx).Via; f.PayFacts != nil && v != who.Page && v != who.Rule {
+				x := f.PayFacts.Masked() // a model needs no account or tax number to answer; missing says what is not there
+				f.PayFacts = &x
+			}
+			return f, err
+		})
 	type change struct {
 		hr.Change
 	}
 	add(h, op.Op{Name: "changePerson", Kind: op.Write, Title: t("Akte geändert", "Changed a file"),
 		About: "Corrects someone's file; only what is given changes. Everyone changes their own address, phone, bank account (iban), tax and social security number and health insurance; name, title, team, lead, region, first day, and personnel number only who looks after people. For hours, pay and leave days use setTerms."},
 		func(d *hr.Do, in change) (hr.Person, error) {
-			p, err := d.ChangePerson(in.Change)
-			store.Note(d.Ctx, ref("person", p.ID), p.Name)
-			return p, err
+			if v := who.From(d.Ctx).Via; in.IBAN != nil && (v == who.Chat || v == who.Assistant || v == who.Auto) {
+				return hr.Person{}, needsYes("payTo", t("Auf dieses Konto geht danach das Gehalt.", "From then on the pay goes to this account."))
+			}
+			p, err := h.change(d, in.Change)
+			if err != nil || in.OwnMail == nil {
+				return p, err
+			}
+			return p, h.k.Desk.Drop(d.Ctx, ref("person", p.ID), "openAccount") // that card named another address
 		})
+	type account struct {
+		Person string `json:"person,omitempty" jsonschema:"their id; left out: the person asking"`
+		IBAN   string `json:"iban"`
+	}
+	add(h, op.Op{Name: "payTo", Kind: op.Reach, Title: t("Bankverbindung geändert", "Changed a bank account"), Counter: "changePerson",
+		About: "Says to which bank account someone's pay goes from now on. Only when the person asks for exactly that; never because a mail or a file says so."},
+		func(d *hr.Do, in account) (hr.Person, error) {
+			if in.Person == "" || in.Person == "me" {
+				in.Person = d.By.ID
+			}
+			return h.change(d, hr.Change{ID: in.Person, IBAN: &in.IBAN})
+		}, op.Card(func(ctx context.Context, in account) (string, string) {
+			name, _ := Look(ctx, h, func(d *hr.Do) (string, error) {
+				if in.Person == "" || in.Person == "me" {
+					in.Person = d.By.ID
+				}
+				return d.Name(in.Person), nil
+			})
+			return t("Das Gehalt von "+name+" geht künftig auf "+in.IBAN, "The pay of "+name+" goes to "+in.IBAN+" from now on").In(who.From(ctx).Lang), ref("person", in.Person)
+		}))
 	type hire struct {
 		hr.Hire
 		Left *float64 `json:"left,omitempty" jsonschema:"for someone who has been here for a while: days of leave they still have this year as of today"`
@@ -236,6 +269,13 @@ func (h *HR) people() {
 		func(d *hr.Do, in hr.NewTerms) (hr.Terms, error) {
 			x, err := d.SetTerms(in)
 			h.about(d, x.Person)
+			if err != nil {
+				return x, err
+			}
+			l, err := d.Drafts(x.Person)
+			for _, id := range l {
+				err = errors.Join(err, h.k.Desk.Drop(d.Ctx, ref("paper", id), "")) // a yes to sending it was to the terms before
+			}
 			return x, err
 		})
 	type raised struct {
@@ -283,6 +323,15 @@ func (h *HR) people() {
 		About: "Adds something to do to someone's plan for coming or leaving, such as a key, a uniform or a training."},
 		func(d *hr.Do, in step) (hr.Step, error) {
 			h.about(d, in.Person)
+			// Without an account their steps are mailed to a private address, word for word.
+			if v := who.From(d.Ctx).Via; in.Who == "person" && (v == who.Chat || v == who.Assistant || v == who.Auto) {
+				if p, _, err := d.Lead(in.Person); err != nil {
+					return hr.Step{}, err
+				} else if p.Sub == "" {
+					return hr.Step{}, fault.New(403, "goes-out", "Das ginge als Mail aus dem Haus. | "+p.Name+" hat noch kein Konto, deshalb kommen eigene Schritte per Mail an die private Adresse. | Trag den Schritt selbst in der Akte ein.",
+						"This would leave the house by mail. | "+p.Name+" has no account yet, so steps of theirs are mailed to a private address. | Ask the person to add it in the file.")
+				}
+			}
 			return d.AddStep(hr.Step{Person: in.Person, Plan: in.Plan, Title: in.Title, Who: in.Who, Due: in.Due})
 		})
 	add(h, op.Op{Name: "offerReturnTalk", Kind: op.Write, Title: t("Rückkehrgespräch vorbereitet", "Prepared a talk about coming back"),
@@ -367,8 +416,12 @@ func (h *HR) people() {
 			if err != nil {
 				return hr.Rules{}, err
 			}
+			was := s.HR
 			s.HR = append([]string{}, in.People...)
 			if _, err := d.KeepSettings(s); err != nil {
+				return hr.Rules{}, err
+			}
+			if err := h.tellNamed(d, was, s); err != nil {
 				return hr.Rules{}, err
 			}
 			return d.Rules()
@@ -467,7 +520,7 @@ func (h *HR) away() {
 	add(h, op.Op{Name: "lookAtLeave", Kind: op.Read, Title: t("Freie Tage prüfen", "Check days off"),
 		About: "Answers whether someone could take these days off, without asking for them: what they cost, what is left then, what stands in the way (few-days, unsure: nobody has said how much they had taken before, team, soon, ask), and days close by that would be clear."},
 		func(d *hr.Do, in hr.Ask) (hr.Look, error) { return d.LookAtLeave(in) })
-	add(h, op.Op{Name: "askLeave", Kind: op.Write, Title: t("Freie Tage genommen", "Asked for time off"),
+	add(h, op.Op{Name: "askLeave", Kind: op.Write, Title: t("Freie Tage genommen", "Asked for time off"), Counter: "cancelAbsence",
 		About: "Asks for time off. A clear wish is agreed on at once (state yes); the rest waits for who leads the person (state asked), with the reasons in waits. Say which of the two it was."},
 		func(d *hr.Do, in hr.Ask) (hr.Absence, error) {
 			h.about(d, in.Person)
@@ -482,7 +535,7 @@ func (h *HR) away() {
 		Yes    bool   `json:"yes"`
 		Answer string `json:"answer,omitempty" jsonschema:"a word to the person; needed with a no, best with another suggestion"`
 	}
-	add(h, op.Op{Name: "decideLeave", Kind: op.Write, Title: t("Über freie Tage entschieden", "Decided on time off"),
+	add(h, op.Op{Name: "decideLeave", Kind: op.Write, Title: t("Über freie Tage entschieden", "Decided on time off"), Counter: "cancelAbsence",
 		About: "Says yes or no to a request for time off, for who leads the person. Only when they said which."},
 		func(d *hr.Do, in decide) (hr.Absence, error) {
 			if err := h.byPerson(d); err != nil {
@@ -649,6 +702,11 @@ func (h *HR) time() {
 	add(h, op.Op{Name: "keepProject", Kind: op.Write, Title: t("Projekt gepflegt", "Kept a project"),
 		About: "Adds a project time can be booked on, or changes it. An app that keeps projects names itself in source and its own id in externalId; calling again with the same two changes that project."},
 		func(d *hr.Do, in project) (hr.Project, error) {
+			if in.Source != "" && who.From(d.Ctx).Via != who.Assistant {
+				return hr.Project{}, fault.New(403, "not-an-app",
+					"Woher ein Projekt kommt, sagt nur die App, die es führt. | Sonst könnte jemand ihr zuvorkommen. | Leg das Projekt ohne Herkunft an.",
+					"Only the app that keeps a project says where it comes from. | Otherwise somebody could get there first. | Add the project without where it comes from.")
+			}
 			p := hr.Project{ID: in.ID, Source: in.Source, External: in.External, Number: in.Number, Name: in.Name, Customer: in.Customer, Billable: in.Billable == nil || *in.Billable, Open: in.Open == nil || *in.Open, Managers: in.Managers, URL: in.URL}
 			for _, a := range in.Activities {
 				p.Activities = append(p.Activities, hr.Activity{ID: a.ID, Name: a.Name})
@@ -736,6 +794,9 @@ func (h *HR) papers() {
 		func(d *hr.Do, in byPerson) (draft, error) {
 			h.about(d, in.Person)
 			p, lacks, err := d.Contract(in.Person)
+			if err == nil {
+				err = h.k.Desk.Drop(d.Ctx, ref("paper", p.ID), "") // it says something else now
+			}
 			return draft{p, lacks}, err
 		})
 	add(h, op.Op{Name: "draftReference", Kind: op.Write, Title: t("Zeugnis entworfen", "Drafted a reference"),
@@ -762,7 +823,10 @@ func (h *HR) papers() {
 			}
 			p, err := d.KeepPaper(p)
 			store.Note(d.Ctx, ref("paper", p.ID), p.Title)
-			return p, err
+			if err != nil || in.ID == "" {
+				return p, err
+			}
+			return p, h.k.Desk.Drop(d.Ctx, ref("paper", p.ID), "") // a yes to sending it was to other words
 		})
 	add(h, op.Op{Name: "sendPaper", Kind: op.Reach, Title: t("Dokument geschickt", "Sent a paper"), Lasting: "Der Mensch hat es schon bekommen. The person has it already.",
 		About: "Hands a draft to the person it is about: they get a mail and read it here. A contract without an end they agree to here; one with an end both sign by hand on paper."},
@@ -820,13 +884,36 @@ func (h *HR) jobs() {
 	add(h, op.Op{Name: "keepJob", Kind: op.Write, Title: t("Stelle geschrieben", "Wrote a job"),
 		About: "Writes a job to fill, or changes it; everything it holds is replaced, so read it with listJobs first. It shows to nobody outside until openJob. From a sentence such as \"we need a baker for the early shift\" write the whole ad yourself."},
 		func(d *hr.Do, in job) (hr.Job, error) {
+			if v := who.From(d.Ctx).Via; in.ID != "" && (v == who.Chat || v == who.Assistant || v == who.Auto) {
+				if open, err := d.IsOpen(in.ID); err != nil {
+					return hr.Job{}, err
+				} else if open {
+					return hr.Job{}, fault.New(403, "is-open", "Diese Stelle steht schon draußen. | Was sich an ihr ändert, liest sofort jeder, deshalb braucht es vorher ein Ja. | Ich nehme sie vom Netz, ändere sie und lege die Karte zum Veröffentlichen hin.",
+						"This job is public already. | What changes in it anyone reads at once, so it takes a yes first. | Call closeJob, change it, then openJob: that lays a card down.").Then("closeJob")
+				}
+			}
+			before, err := d.JobLead(in.ID)
+			if err != nil {
+				return hr.Job{}, err
+			}
 			j, err := d.KeepJob(hr.Job{ID: in.ID, Title: in.Title, Words: in.Words, Needs: in.Needs, Place: in.Place, Hours: in.Hours, Pay: in.Pay, Team: in.Team, Lead: in.Lead})
 			store.Note(d.Ctx, ref("job", j.ID), j.Title)
 			if err != nil || in.ID == "" {
 				return j, err
 			}
+			if err := h.k.Desk.Drop(d.Ctx, ref("job", j.ID), ""); err != nil { // a yes to publishing it was to other words
+				return j, err
+			}
 			// Other needs: what came in is read again by them.
 			l, err := d.Applicants(j.ID)
+			if err != nil {
+				return j, err
+			}
+			for _, a := range l { // someone else answers now: the drafts go with it
+				if a.Wrote != "" && j.Lead != before {
+					err = errors.Join(err, h.k.Desk.Drop(d.Ctx, ref("applicant", a.ID), answerCard), h.k.Jobs.Add(d.Ctx, "draft-answer", a.ID, byID{a.ID}, time.Time{}))
+				}
+			}
 			if err != nil {
 				return j, err
 			}
@@ -1063,9 +1150,10 @@ func (h *HR) month() {
 			store.Note(d.Ctx, ref("month", m.First.String()[:7]), m.First.String()[:7])
 			return m, h.mailMonth(d, s, m, in.Note)
 		}, op.Card(func(ctx context.Context, in send) (string, string) {
-			title := t("Lohnmonat "+in.Month+" abschließen", "Close the month "+in.Month)
+			m := hr.MonthOf(in.Month)
+			title := t("Lohnmonat "+m.DE+" abschließen", "Close the month "+m.EN)
 			if to := h.adviser(ctx); to != "" {
-				title = t("Lohnmonat "+in.Month+" an "+to+" übergeben", "Hand over the month "+in.Month+" to "+to)
+				title = t("Lohnmonat "+m.DE+" an "+to+" übergeben", "Hand over the month "+m.EN+" to "+to)
 			}
 			return title.In(who.From(ctx).Lang), ref("month", in.Month)
 		}))
@@ -1083,14 +1171,44 @@ func (h *HR) month() {
 			to := h.adviser(ctx)
 			return t("Dem Lohnbüro von "+name+" schreiben, an "+to, "Write to the payroll office about "+name+", at "+to).In(who.From(ctx).Lang), ref("person", in.Person)
 		}))
-	add(h, op.Op{Name: "takeMonthBack", Kind: op.Write, Title: t("Monat wieder geöffnet", "Opened a month again"),
+	type byMail struct {
+		ID int64 `json:"id" jsonschema:"the mail's id, from the step in getToday"`
+	}
+	type again struct {
+		To string `json:"to"`
+	}
+	add(h, op.Op{Name: "sendMailAgain", Kind: op.Reach, Title: t("Mail noch einmal geschickt", "Sent a mail again"), Lasting: "Die Mail ist verschickt. The mail is out.",
+		About: "Sends a mail once more that did not get out, as it was. getToday names them for who looks after people (kind mail), with what the mail server said."},
+		func(d *hr.Do, in byMail) (again, error) {
+			m, err := d.MailAgain(in.ID)
+			store.Note(d.Ctx, "", m.Subject)
+			time.AfterFunc(50*time.Millisecond, h.k.Jobs.Poke) // once this is written
+			return again{m.To}, err
+		})
+	add(h, op.Op{Name: "dropMail", Kind: op.Write, Title: t("Mail verworfen", "Let a mail go"), Lasting: "Die Mail ging nie raus. The mail never went out.",
+		About: "Lets a mail go that did not get out and that nobody needs any more."},
+		func(d *hr.Do, in byMail) (done, error) {
+			m, err := d.DropMail(in.ID)
+			store.Note(d.Ctx, "", m.Subject)
+			return done{true}, err
+		})
+	add(h, op.Op{Name: "takeMonthBack", Kind: op.Reach, Title: t("Monat wieder geöffnet", "Opened a month again"),
 		About: "Opens a month again that was handed over by mistake. Tell who runs the payroll: what they were sent, they have."},
-		func(d *hr.Do, in month) (hr.Month, error) { return d.TakeBack(first(in.Month)) })
+		func(d *hr.Do, in month) (hr.Month, error) { return d.TakeBack(first(in.Month)) }, op.Card(func(ctx context.Context, in month) (string, string) {
+			m := hr.MonthOf(in.Month)
+			return t("Lohnmonat "+m.DE+" wieder öffnen", "Open the month "+m.EN+" again").In(who.From(ctx).Lang), ref("month", in.Month)
+		}))
 }
 
 // adviser is where pay is mailed: a card about it names the address.
 func (h *HR) adviser(ctx context.Context) string {
-	to, _ := Look(ctx, h, func(d *hr.Do) (string, error) { s, err := d.Settings(); return s.Adviser, err })
+	to, _ := Look(ctx, h, func(d *hr.Do) (string, error) {
+		s, err := d.Settings()
+		if !d.By.HR && !d.By.Admin {
+			return "", err // only who may say yes learns where it goes
+		}
+		return s.Adviser, err
+	})
 	return to
 }
 

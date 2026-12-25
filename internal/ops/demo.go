@@ -317,7 +317,7 @@ func (x *example) post() {
 	if x.err != nil {
 		return
 	}
-	did[hr.Applicant](x)(d.Wrote(jan.ID, "Hallo Lena,\n\nder Termin passt mir gut. Soll ich eigene Arbeitskleidung mitbringen, und wo komme ich morgens am besten hinein?\n\nViele Grüße\nJan", address, "jan@demo", nil))
+	did[hr.Applicant](x)(d.Wrote(jan.ID, "Hallo Lena,\n\nder Termin passt mir gut. Soll ich eigene Arbeitskleidung mitbringen, und wo komme ich morgens am besten hinein?\n\nViele Grüße\nJan", address, "jan@demo", nil, ""))
 }
 
 // demoAnswer is what a model would have drafted.

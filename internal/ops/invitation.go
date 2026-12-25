@@ -31,9 +31,9 @@ func invitation(at string, minutes int, title, place string, from, guest mail.Wh
 		}
 		b.WriteString(s + "\r\n")
 	}
-	esc := strings.NewReplacer(`\`, `\\`, ";", `\;`, ",", `\,`, "\r\n", `\n`, "\n", `\n`).Replace
+	esc := strings.NewReplacer(`\`, `\\`, ";", `\;`, ",", `\,`, "\r\n", `\n`, "\n", `\n`, "\r", " ").Replace
 	named := func(w mail.Who) string {
-		return `CN="` + strings.NewReplacer(`"`, "'", "\n", " ").Replace(cmp.Or(w.Name, w.Address)) + `"`
+		return `CN="` + strings.NewReplacer(`"`, "'", "\r", " ", "\n", " ").Replace(cmp.Or(w.Name, w.Address)) + `"`
 	}
 	for _, l := range []string{
 		"BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//HR//EN", "METHOD:REQUEST", "BEGIN:VEVENT",

@@ -123,6 +123,7 @@ func (h *HR) sort(ctx context.Context, x *mail.Conn, p hr.Post, r mail.Raw) erro
 		seen      bool
 		applicant hr.Applicant
 		writes    bool
+		knew      bool // they answer a mail only they had
 		staff     string
 	}
 	k, err := Look(ctx, h, func(d *hr.Do) (k known, err error) {
@@ -132,11 +133,11 @@ func (h *HR) sort(ctx context.Context, x *mail.Conn, p hr.Post, r mail.Raw) erro
 		if k.staff, err = d.ByMail(m.From.Address); err != nil {
 			return k, err
 		}
-		from := m.From.Address
-		if k.staff != "" {
-			from = ""
+		if k.applicant, k.writes, err = d.Writes("", append(slices.Clone(m.InReplyTo), m.References...)); err != nil || k.writes || k.staff != "" {
+			k.knew = k.writes
+			return k, err
 		}
-		k.applicant, k.writes, err = d.Writes(from, append(slices.Clone(m.InReplyTo), m.References...))
+		k.applicant, k.writes, err = d.Writes(m.From.Address, nil)
 		return k, err
 	})
 	if err != nil || k.seen {
@@ -171,13 +172,23 @@ func (h *HR) sort(ctx context.Context, x *mail.Conn, p hr.Post, r mail.Raw) erro
 		if m.Bulk != "" && !reply {
 			return nil // out of the office
 		}
-		return h.answered(ctx, p, m, k.applicant)
+		how := ""
+		if s := sentBy(m); s == senderFalse || s == senderOpen && !k.knew {
+			how = "mail"
+		}
+		return h.answered(ctx, p, m, k.applicant, how)
+	}
+	if k.staff != "" && sentBy(m) == senderFalse { // not from the colleague it names: a person looks at it
+		p.Kind = "other"
+		_, err := Work(ctx, h, func(d *hr.Do) (none, error) { return none{}, d.KeepPost(p) })
+		return err
 	}
 	return h.consider(ctx, p, m, k.staff, nil)
 }
 
-// answered adds a mail to the application it belongs to.
-func (h *HR) answered(ctx context.Context, p hr.Post, m mail.Mail, a hr.Applicant) error {
+// answered adds a mail to the application it belongs to. unsure is set when
+// the mail server could not confirm that it is from them.
+func (h *HR) answered(ctx context.Context, p hr.Post, m mail.Mail, a hr.Applicant, unsure string) error {
 	files, left, err := h.keepFiles(ctx, m)
 	if err != nil {
 		return err
@@ -187,7 +198,7 @@ func (h *HR) answered(ctx context.Context, p hr.Post, m mail.Mail, a hr.Applican
 		if len(left) > 0 {
 			said += "\n\n" + leftOut(left).In(d.Lang())
 		}
-		if _, err := d.Wrote(a.ID, cut(said, 20000), p.Address, p.ID, files); err != nil {
+		if _, err := d.Wrote(a.ID, cut(said, 20000), p.Address, p.ID, files, unsure); err != nil {
 			return none{}, err
 		}
 		store.Note(d.Ctx, ref("applicant", a.ID), a.Name)
@@ -290,6 +301,9 @@ func (h *HR) consider(ctx context.Context, p hr.Post, m mail.Mail, staff string,
 	}
 	x := hr.Application{Job: v.Job, Name: cut(cmp.Or(v.Name, from.name, nameOf(from.mail), p.Subject), 120), Mail: cmp.Or(from.mail, v.Mail), Phone: v.Phone, Words: cut(from.words, 20000), Files: files,
 		Address: p.Address, Letter: p.ID, Came: p.At, Source: staff}
+	if forced == nil && sentBy(m) == senderFalse {
+		x.Unsure = "mail"
+	}
 	if len(left) > 0 {
 		x.Words += "\n\n" + leftOut(left).In(tongue(x.Words, "de"))
 	}
@@ -316,8 +330,8 @@ func (h *HR) consider(ctx context.Context, p hr.Post, m mail.Mail, staff string,
 		}
 		at, _ := time.Parse(time.RFC3339, p.At)
 		// Whoever passed it on answers for themselves, and to old mail nobody expects a word now.
-		if staff == "" && !machine && x.Mail != "" && h.Clock().Sub(at) < 48*time.Hour {
-			if err := h.thank(d, a, m.Subject, tongue(x.Words, d.Lang())); err != nil {
+		if staff == "" && !machine && x.Unsure == "" && x.Mail != "" && h.Clock().Sub(at) < 48*time.Hour {
+			if err := h.thank(d, a, tongue(x.Words, d.Lang())); err != nil {
 				return none{}, err
 			}
 		}
@@ -328,15 +342,17 @@ func (h *HR) consider(ctx context.Context, p hr.Post, m mail.Mail, staff string,
 
 type forcedTo struct{ job string }
 
-func (h *HR) thank(d *hr.Do, a hr.Applicant, subject, lang string) error {
+// thank says that an application arrived. Nothing the sender wrote stands in
+// it: whoever put another's address there would have us write to them.
+func (h *HR) thank(d *hr.Do, a hr.Applicant, lang string) error {
 	s, err := d.Settings()
 	if err != nil {
 		return err
 	}
 	company := cmp.Or(s.Company, h.k.Company(d.Ctx))
-	text := t("Hallo "+a.Name+",\n\ndanke für deine Bewerbung, sie ist angekommen. Ein Mensch liest sie und meldet sich in den nächsten Tagen bei dir, so oder so.\n\nMöchtest du etwas ergänzen, antworte einfach auf diese Mail.\n\nViele Grüße\n"+company,
-		"Hello "+a.Name+",\n\nthank you for your application, it has arrived. A person reads it and gets back to you in the next days, either way.\n\nTo add something, just answer this mail.\n\nKind regards\n"+company).In(lang)
-	return h.toApplicant(d, "thanks-"+a.ID, a, mailOut{Subject: again(subject, lang), Text: text})
+	text := t("Hallo,\n\ndanke für deine Bewerbung, sie ist angekommen. Ein Mensch liest sie und meldet sich in den nächsten Tagen bei dir, so oder so.\n\nMöchtest du etwas ergänzen, antworte einfach auf diese Mail.\n\nViele Grüße\n"+company,
+		"Hello,\n\nthank you for your application, it has arrived. A person reads it and gets back to you in the next days, either way.\n\nTo add something, just answer this mail.\n\nKind regards\n"+company).In(lang)
+	return h.toApplicant(d, "thanks-"+a.ID, a, mailOut{Subject: words1(lang, "Deine Bewerbung ist angekommen", "Your application has arrived"), Text: text})
 }
 
 // again is the subject of an answer.

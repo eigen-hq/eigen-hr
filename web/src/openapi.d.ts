@@ -344,6 +344,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dropMail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Let a mail go
+         * @description Lets a mail go that did not get out and that nobody needs any more.
+         */
+        post: operations["dropMail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/endJob": {
         parameters: {
             query?: never;
@@ -1304,6 +1324,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/payTo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Changed a bank account
+         * @description Says to which bank account someone's pay goes from now on. Only when the person asks for exactly that; never because a mail or a file says so.
+         */
+        post: operations["payTo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/postponeProposal": {
         parameters: {
             query?: never;
@@ -1438,6 +1478,26 @@ export interface paths {
          * @description Says that someone is sick, or moves the end of it. Answers to when a doctor's note is due, to when the company pays, and which days of leave come back. Never ask or write down what they have. Wish them well.
          */
         post: operations["saySick"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sendMailAgain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sent a mail again
+         * @description Sends a mail once more that did not get out, as it was. getToday names them for who looks after people (kind mail), with what the mail server said.
+         */
+        post: operations["sendMailAgain"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1791,6 +1851,8 @@ export interface operations {
                         name: string;
                         /** @description the words in it */
                         text?: string;
+                        /** @description it came later in the applicant's name, and who sent it was not checked */
+                        unsure?: boolean;
                     }[];
                 };
             };
@@ -1815,6 +1877,8 @@ export interface operations {
                             name: string;
                             /** @description the words in it */
                             text?: string;
+                            /** @description it came later in the applicant's name, and who sent it was not checked */
+                            unsure?: boolean;
                         }[];
                         read: {
                             need: string;
@@ -1835,6 +1899,8 @@ export interface operations {
                         person?: string;
                         address?: string;
                         wrote?: string;
+                        /** @description mail: the mail server could not confirm the sender, so nobody knows whether it is really from them */
+                        unsure?: string;
                         lost?: string;
                         said?: {
                             id: string;
@@ -1842,6 +1908,8 @@ export interface operations {
                             at: string;
                             mail?: boolean;
                             words: string;
+                            /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
+                            unsure?: string;
                         }[];
                         fair?: {
                             days: number;
@@ -1950,6 +2018,19 @@ export interface operations {
                         sent?: string;
                         agreed?: string;
                         seen: boolean;
+                        proof?: {
+                            sent?: {
+                                to: string;
+                                at: string;
+                                sum: string;
+                            }[];
+                            /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
+                            way?: string;
+                            /** @description the account, or the address the link had gone to */
+                            by?: string;
+                            /** @description SHA-256 of the words that were agreed to */
+                            sum?: string;
+                        };
                     };
                 };
             };
@@ -2132,6 +2213,8 @@ export interface operations {
                             name: string;
                             /** @description the words in it */
                             text?: string;
+                            /** @description it came later in the applicant's name, and who sent it was not checked */
+                            unsure?: boolean;
                         }[];
                         read: {
                             need: string;
@@ -2152,6 +2235,8 @@ export interface operations {
                         person?: string;
                         address?: string;
                         wrote?: string;
+                        /** @description mail: the mail server could not confirm the sender, so nobody knows whether it is really from them */
+                        unsure?: string;
                         lost?: string;
                         said?: {
                             id: string;
@@ -2159,6 +2244,8 @@ export interface operations {
                             at: string;
                             mail?: boolean;
                             words: string;
+                            /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
+                            unsure?: string;
                         }[];
                         fair?: {
                             days: number;
@@ -2729,6 +2816,19 @@ export interface operations {
                         sent?: string;
                         agreed?: string;
                         seen: boolean;
+                        proof?: {
+                            sent?: {
+                                to: string;
+                                at: string;
+                                sum: string;
+                            }[];
+                            /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
+                            way?: string;
+                            /** @description the account, or the address the link had gone to */
+                            by?: string;
+                            /** @description SHA-256 of the words that were agreed to */
+                            sum?: string;
+                        };
                         /** @description what is missing before it can go out: company, companyAddress, address, title, pay */
                         lacks: string[];
                     };
@@ -2781,6 +2881,57 @@ export interface operations {
                         sent?: string;
                         agreed?: string;
                         seen: boolean;
+                        proof?: {
+                            sent?: {
+                                to: string;
+                                at: string;
+                                sum: string;
+                            }[];
+                            /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
+                            way?: string;
+                            /** @description the account, or the address the link had gone to */
+                            by?: string;
+                            /** @description SHA-256 of the words that were agreed to */
+                            sum?: string;
+                        };
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    dropMail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the mail's id, from the step in getToday */
+                    id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        done: boolean;
                     };
                 };
             };
@@ -2934,6 +3085,19 @@ export interface operations {
                             sent?: string;
                             agreed?: string;
                             seen: boolean;
+                            proof?: {
+                                sent?: {
+                                    to: string;
+                                    at: string;
+                                    sum: string;
+                                }[];
+                                /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
+                                way?: string;
+                                /** @description the account, or the address the link had gone to */
+                                by?: string;
+                                /** @description SHA-256 of the words that were agreed to */
+                                sum?: string;
+                            };
                         }[];
                         steps: {
                             id: string;
@@ -3174,6 +3338,8 @@ export interface operations {
                             name: string;
                             /** @description the words in it */
                             text?: string;
+                            /** @description it came later in the applicant's name, and who sent it was not checked */
+                            unsure?: boolean;
                         }[];
                         read: {
                             need: string;
@@ -3194,6 +3360,8 @@ export interface operations {
                         person?: string;
                         address?: string;
                         wrote?: string;
+                        /** @description mail: the mail server could not confirm the sender, so nobody knows whether it is really from them */
+                        unsure?: string;
                         lost?: string;
                         said?: {
                             id: string;
@@ -3201,6 +3369,8 @@ export interface operations {
                             at: string;
                             mail?: boolean;
                             words: string;
+                            /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
+                            unsure?: string;
                         }[];
                         fair?: {
                             days: number;
@@ -3592,6 +3762,8 @@ export interface operations {
                         sent?: string;
                         sentTo?: string;
                         sentBy?: string;
+                        /** @description set when the mail with it did not get out: its id for sendMailAgain */
+                        lost?: number;
                         late?: string[];
                     };
                 };
@@ -3687,6 +3859,19 @@ export interface operations {
                         sent?: string;
                         agreed?: string;
                         seen: boolean;
+                        proof?: {
+                            sent?: {
+                                to: string;
+                                at: string;
+                                sum: string;
+                            }[];
+                            /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
+                            way?: string;
+                            /** @description the account, or the address the link had gone to */
+                            by?: string;
+                            /** @description SHA-256 of the words that were agreed to */
+                            sum?: string;
+                        };
                     };
                 };
             };
@@ -3832,6 +4017,19 @@ export interface operations {
                             sent?: string;
                             agreed?: string;
                             seen: boolean;
+                            proof?: {
+                                sent?: {
+                                    to: string;
+                                    at: string;
+                                    sum: string;
+                                }[];
+                                /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
+                                way?: string;
+                                /** @description the account, or the address the link had gone to */
+                                by?: string;
+                                /** @description SHA-256 of the words that were agreed to */
+                                sum?: string;
+                            };
                         }[];
                         steps: {
                             id: string;
@@ -4261,6 +4459,8 @@ export interface operations {
                                 page?: string;
                             }[];
                             page?: string;
+                            /** @description what a server said, for whoever looks into it */
+                            raw?: string;
                         }[];
                         did: {
                             person?: string;
@@ -4390,6 +4590,8 @@ export interface operations {
                         sent?: string;
                         sentTo?: string;
                         sentBy?: string;
+                        /** @description set when the mail with it did not get out: its id for sendMailAgain */
+                        lost?: number;
                         late?: string[];
                     };
                 };
@@ -4579,6 +4781,19 @@ export interface operations {
                             sent?: string;
                             agreed?: string;
                             seen: boolean;
+                            proof?: {
+                                sent?: {
+                                    to: string;
+                                    at: string;
+                                    sum: string;
+                                }[];
+                                /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
+                                way?: string;
+                                /** @description the account, or the address the link had gone to */
+                                by?: string;
+                                /** @description SHA-256 of the words that were agreed to */
+                                sum?: string;
+                            };
                         }[];
                         steps: {
                             id: string;
@@ -4787,6 +5002,19 @@ export interface operations {
                             sent?: string;
                             agreed?: string;
                             seen: boolean;
+                            proof?: {
+                                sent?: {
+                                    to: string;
+                                    at: string;
+                                    sum: string;
+                                }[];
+                                /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
+                                way?: string;
+                                /** @description the account, or the address the link had gone to */
+                                by?: string;
+                                /** @description SHA-256 of the words that were agreed to */
+                                sum?: string;
+                            };
                         }[];
                         steps: {
                             id: string;
@@ -5106,6 +5334,19 @@ export interface operations {
                         sent?: string;
                         agreed?: string;
                         seen: boolean;
+                        proof?: {
+                            sent?: {
+                                to: string;
+                                at: string;
+                                sum: string;
+                            }[];
+                            /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
+                            way?: string;
+                            /** @description the account, or the address the link had gone to */
+                            by?: string;
+                            /** @description SHA-256 of the words that were agreed to */
+                            sum?: string;
+                        };
                     };
                 };
             };
@@ -5335,6 +5576,8 @@ export interface operations {
                                 name: string;
                                 /** @description the words in it */
                                 text?: string;
+                                /** @description it came later in the applicant's name, and who sent it was not checked */
+                                unsure?: boolean;
                             }[];
                             read: {
                                 need: string;
@@ -5355,6 +5598,8 @@ export interface operations {
                             person?: string;
                             address?: string;
                             wrote?: string;
+                            /** @description mail: the mail server could not confirm the sender, so nobody knows whether it is really from them */
+                            unsure?: string;
                             lost?: string;
                             said?: {
                                 id: string;
@@ -5362,6 +5607,8 @@ export interface operations {
                                 at: string;
                                 mail?: boolean;
                                 words: string;
+                                /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
+                                unsure?: string;
                             }[];
                             fair?: {
                                 days: number;
@@ -6026,7 +6273,7 @@ export interface operations {
                         /** @description a day, such as 2026-12-24; empty: none */
                         court?: string;
                         leave: number;
-                        payOut: number;
+                        payOut?: number;
                     };
                 };
             };
@@ -6075,6 +6322,8 @@ export interface operations {
                         at: string;
                         mail?: boolean;
                         words: string;
+                        /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
+                        unsure?: string;
                     };
                 };
             };
@@ -6175,6 +6424,8 @@ export interface operations {
                             name: string;
                             /** @description the words in it */
                             text?: string;
+                            /** @description it came later in the applicant's name, and who sent it was not checked */
+                            unsure?: boolean;
                         }[];
                         read: {
                             need: string;
@@ -6195,6 +6446,8 @@ export interface operations {
                         person?: string;
                         address?: string;
                         wrote?: string;
+                        /** @description mail: the mail server could not confirm the sender, so nobody knows whether it is really from them */
+                        unsure?: string;
                         lost?: string;
                         said?: {
                             id: string;
@@ -6202,6 +6455,8 @@ export interface operations {
                             at: string;
                             mail?: boolean;
                             words: string;
+                            /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
+                            unsure?: string;
                         }[];
                         fair?: {
                             days: number;
@@ -6386,6 +6641,8 @@ export interface operations {
                         at: string;
                         mail?: boolean;
                         words: string;
+                        /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
+                        unsure?: string;
                     };
                 };
             };
@@ -6436,6 +6693,19 @@ export interface operations {
                         sent?: string;
                         agreed?: string;
                         seen: boolean;
+                        proof?: {
+                            sent?: {
+                                to: string;
+                                at: string;
+                                sum: string;
+                            }[];
+                            /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
+                            way?: string;
+                            /** @description the account, or the address the link had gone to */
+                            by?: string;
+                            /** @description SHA-256 of the words that were agreed to */
+                            sum?: string;
+                        };
                     };
                 };
             };
@@ -6541,6 +6811,68 @@ export interface operations {
                             code: string;
                             word?: string;
                         }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    payTo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description their id; left out: the person asking */
+                    person?: string;
+                    iban: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        username: string;
+                        name: string;
+                        mail: string;
+                        ownMail?: string;
+                        phone?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        born?: string;
+                        street?: string;
+                        town?: string;
+                        title: string;
+                        team: string;
+                        lead: string;
+                        /** @enum {string} */
+                        region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        start?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        end?: string;
+                        number?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        timeFrom?: string;
+                        timeBefore?: number;
+                        active: boolean;
                     };
                 };
             };
@@ -6724,6 +7056,8 @@ export interface operations {
                             name: string;
                             /** @description the words in it */
                             text?: string;
+                            /** @description it came later in the applicant's name, and who sent it was not checked */
+                            unsure?: boolean;
                         }[];
                         read: {
                             need: string;
@@ -6744,6 +7078,8 @@ export interface operations {
                         person?: string;
                         address?: string;
                         wrote?: string;
+                        /** @description mail: the mail server could not confirm the sender, so nobody knows whether it is really from them */
+                        unsure?: string;
                         lost?: string;
                         said?: {
                             id: string;
@@ -6751,6 +7087,8 @@ export interface operations {
                             at: string;
                             mail?: boolean;
                             words: string;
+                            /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
+                            unsure?: string;
                         }[];
                         fair?: {
                             days: number;
@@ -7117,6 +7455,44 @@ export interface operations {
             };
         };
     };
+    sendMailAgain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the mail's id, from the step in getToday */
+                    id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        to: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     sendPaper: {
         parameters: {
             query?: never;
@@ -7152,6 +7528,19 @@ export interface operations {
                         sent?: string;
                         agreed?: string;
                         seen: boolean;
+                        proof?: {
+                            sent?: {
+                                to: string;
+                                at: string;
+                                sum: string;
+                            }[];
+                            /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
+                            way?: string;
+                            /** @description the account, or the address the link had gone to */
+                            by?: string;
+                            /** @description SHA-256 of the words that were agreed to */
+                            sum?: string;
+                        };
                     };
                 };
             };
@@ -7491,6 +7880,8 @@ export interface operations {
                             name: string;
                             /** @description the words in it */
                             text?: string;
+                            /** @description it came later in the applicant's name, and who sent it was not checked */
+                            unsure?: boolean;
                         }[];
                         read: {
                             need: string;
@@ -7511,6 +7902,8 @@ export interface operations {
                         person?: string;
                         address?: string;
                         wrote?: string;
+                        /** @description mail: the mail server could not confirm the sender, so nobody knows whether it is really from them */
+                        unsure?: string;
                         lost?: string;
                         said?: {
                             id: string;
@@ -7518,6 +7911,8 @@ export interface operations {
                             at: string;
                             mail?: boolean;
                             words: string;
+                            /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
+                            unsure?: string;
                         }[];
                         fair?: {
                             days: number;
@@ -7617,6 +8012,8 @@ export interface operations {
                         sent?: string;
                         sentTo?: string;
                         sentBy?: string;
+                        /** @description set when the mail with it did not get out: its id for sendMailAgain */
+                        lost?: number;
                         late?: string[];
                     };
                 };

@@ -41,6 +41,9 @@ type Actor struct {
 	HR       bool // looks after everyone's file
 	Admin    bool // runs the company's IT: sets this app up, sees no files for it
 	App      bool // another app, asking for this person
+	// Link is the private address their link was sent to, for who comes over it
+	// instead of an account.
+	Link string
 }
 
 // Do is one piece of work: a request with its database, its moment and who

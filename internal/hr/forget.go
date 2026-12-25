@@ -14,6 +14,7 @@ type Gone struct {
 	Rows  map[string][]int64
 	Files []string
 	Refs  []string
+	Mails []string // addresses: what waits to go to them goes too
 }
 
 func (g Gone) Empty() bool { return len(g.Rows) == 0 }
@@ -39,8 +40,14 @@ func (d *Do) goneCards(g *Gone, ref string) error {
 
 func (d *Do) goneApplicant(g *Gone, a Applicant) error {
 	g.Refs = append(g.Refs, "applicant/"+a.ID)
+	if a.Mail != "" {
+		g.Mails = append(g.Mails, a.Mail)
+	}
 	for _, f := range a.Files {
-		if f.ID != "" {
+		// What stands in someone's personnel file stays: they were hired with it.
+		if n, _, err := one(d, count, `SELECT count(*) FROM papers WHERE file = ?`, f.ID); err != nil {
+			return err
+		} else if f.ID != "" && n == 0 {
 			g.Files = append(g.Files, f.ID)
 		}
 	}
@@ -66,7 +73,7 @@ func (d *Do) DropApplicant(id string) (Gone, error) {
 }
 
 // Due is what may not be kept any longer: applications some months after a
-// no, working time after two years, and files three years after the year
+// no or after the job was closed, working time after two years, and files three years after the year
 // someone left in. It notes what goes, without names.
 func (d *Do) Due() (Gone, error) {
 	var g Gone
@@ -80,6 +87,9 @@ func (d *Do) Due() (Gone, error) {
 			t = one
 		}
 		return d.note(Note{Key: kind + "-" + today.String(), Kind: "gone", Words: t})
+	}
+	if err := d.unanswered(); err != nil {
+		return g, err
 	}
 	old, err := list(d, scanApplicant, `SELECT `+applicantCols+` FROM applicants WHERE gone_on <> '' AND gone_on < ?`, today)
 	if err != nil {
@@ -115,8 +125,23 @@ func (d *Do) Due() (Gone, error) {
 		}
 		files++
 		g.Refs = append(g.Refs, "person/"+p.ID)
+		for _, m := range []string{p.Mail, p.OwnMail} {
+			if m != "" {
+				g.Mails = append(g.Mails, m)
+			}
+		}
 		if err := d.goneCards(&g, "person/"+p.ID); err != nil {
 			return g, err
+		}
+		about, err := list(d, text, `SELECT 'paper/' || id FROM papers WHERE person = ?`, p.ID)
+		if err != nil {
+			return g, err
+		}
+		for _, ref := range about {
+			g.Refs = append(g.Refs, ref)
+			if err := d.goneCards(&g, ref); err != nil {
+				return g, err
+			}
 		}
 		papers, err := list(d, text, `SELECT file FROM papers WHERE person = ? AND file <> ''`, p.ID)
 		if err != nil {

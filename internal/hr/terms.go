@@ -108,7 +108,13 @@ func (d *Do) SetTerms(n NewTerms) (Terms, error) {
 		}
 		t.Leave = least
 	}
+	if slices.ContainsFunc(t.Week[:], func(m int) bool { return m < 0 || m > 24*60 }) {
+		return t, bad("week", Text{"Diese Woche geht nicht auf.", "This week does not work out."}, Text{"Ein Tag hat zwischen null und 24 Stunden.", "A day has between zero and 24 hours."}, Text{"Schau noch einmal auf die Stunden je Tag.", "Check the hours of each day once more."})
+	}
 	if n.Pay != nil {
+		if *n.Pay < 0 {
+			return t, bad("pay", Text{"Das Gehalt kann nicht unter null liegen.", "The pay cannot be below zero."}, Text{"So ginge es an die Lohnabrechnung.", "It would go to the payroll like that."}, Text{"Trag das Gehalt brutto ein.", "Enter the gross pay."})
+		}
 		t.Pay = *n.Pay
 	}
 	if n.PayPer == "hour" || n.PayPer == "month" {
@@ -225,7 +231,7 @@ type LastDays struct {
 	Leave float64    `json:"leave"`          // days of leave still to take or to pay out
 	// PayOut is what those days are worth in cents, roughly, when they cannot
 	// be taken. The payroll works out the amount.
-	PayOut int64 `json:"payOut"`
+	PayOut int64 `json:"payOut,omitempty"`
 }
 
 func (d *Do) LookAtLeaving(l Leaving) (LastDays, error) {
@@ -269,7 +275,7 @@ func (d *Do) LookAtLeaving(l Leaving) (LastDays, error) {
 		return out, err
 	}
 	out.Leave = max(0, y.Left)
-	if now.PayPer == "month" {
+	if now.PayPer == "month" && (d.By.HR || p.ID == d.By.ID) { // it tells the pay, which a lead does not see
 		out.PayOut = int64(out.Leave * float64(law.PayOut(now.Pay, now.Week.Days())))
 	}
 	return out, nil

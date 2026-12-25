@@ -295,6 +295,9 @@ func (d *Do) TellDay(t Tell) (Day, error) {
 	w := law.Worked{Day: t.Day, Work: t.Work, Breaks: max(0, t.Break)}
 	sum := 0
 	for _, l := range t.Lines {
+		if l.Minutes < 0 {
+			return Day{}, bad("minutes", Text{"Auf einem Projekt steht weniger als nichts.", "A project holds less than nothing."}, Text{"Eine Zeile unter null würde Platz schaffen für Zeit, die niemand gearbeitet hat.", "A line below zero would make room for time nobody worked."}, Text{"Trag die Minuten ein, die es waren.", "Enter the minutes it was."})
+		}
 		sum += l.Minutes
 	}
 	if sum > w.Minutes() {
@@ -517,7 +520,7 @@ func (d *Do) KeepProject(p Project) (Project, error) {
 	}
 	if ok {
 		if !d.manages(was) {
-			return p, fault(403, "not-yours", Text{"Dieses Projekt führen andere.", "Others run this project."}, Text{"Ändern kann es, wer es verantwortet.", "Who is responsible for it can change it."}, Text{"Frag " + join(was.Managers) + ".", "Ask " + join(was.Managers) + "."}, "")
+			return p, fault(403, "not-yours", Text{"Dieses Projekt führen andere.", "Others run this project."}, Text{"Ändern kann es, wer es verantwortet.", "Who is responsible for it can change it."}, Text{"Frag " + join(was.Managers) + ". Die Personalabteilung kann es jemand anderem übergeben.", "Ask " + join(was.Managers) + ". HR can hand it to someone else."}, "")
 		}
 		p.ID = was.ID
 	} else {

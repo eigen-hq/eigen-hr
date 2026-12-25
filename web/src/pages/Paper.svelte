@@ -2,7 +2,7 @@
   // A paper as a paper: to read, to change while it is a draft, to hand
   // over, and to say yes to.
   import Icon from "@cell/ui/Icon.svelte";
-  import { data, day, Doing, fileURL, first, go, list, t, talk, tell, type Me } from "@cell/app";
+  import { data, day, Doing, fileURL, first, go, list, t, talk, tell, when, type Me } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import Prose from "@cell/app/Prose.svelte";
   import { api, type Paper } from "../api.ts";
@@ -24,6 +24,10 @@
   const save = () => doing.do(async () => (paper.set(await api.keepPaper({ id, title, words })), (editing = false), tell(t("Gespeichert.", "Saved."), { undo: true })), true);
   const run = (f: () => Promise<Paper>, says: string) => doing.do(async () => (await f(), tell(says), paper.again()), true);
   const again = () => doing.do(async () => go("/papers/" + (await api.draftContract({ person: p!.person })).id, true), true);
+  const how = (way: string, by: string) =>
+    way === "paper" ? t(`Von Hand unterschrieben, eingetragen ${when(p!.agreed!)} von ${by}.`, `Signed by hand, entered ${when(p!.agreed!)} by ${by}.`)
+    : way === "link" ? t(`Zugestimmt ${when(p!.agreed!)} über den Link, der an ${by} ging.`, `Agreed ${when(p!.agreed!)} over the link sent to ${by}.`)
+    : t(`Zugestimmt ${when(p!.agreed!)}, angemeldet als ${by}.`, `Agreed ${when(p!.agreed!)}, signed in as ${by}.`);
   const says = $derived(
     !p ? "" : p.state === "draft" ? (p.words ? t("Entwurf", "Draft") : "") : p.state === "sent" ? t(`Geschickt ${day(p.sent!)}`, `Sent ${day(p.sent!)}`) : contract ? t(`Gilt seit ${day(p.agreed || p.made)}`, `Holds since ${day(p.agreed || p.made)}`) : t(`Vom ${day(p.sent || p.made)}`, `From ${day(p.sent || p.made)}`),
   );
@@ -90,7 +94,9 @@
             {#if p.onPaper}<div class="acts"><button class="b p l" disabled={doing.now} onclick={() => run(() => api.agreePaper({ id }), t("Abgelegt.", "Filed."))}>{t("Ja, von beiden", "Yes, by both")}</button></div>{/if}
           </section>
         {:else if contract && p.state === "agreed"}
-          <section class="card"><p class="done"><Icon name="check" size={16} />{t("Alle sind sich einig. Der Vertrag gilt.", "Everyone agrees. The contract holds.")}</p></section>
+          <section class="card"><p class="done"><Icon name="check" size={16} />{t("Alle sind sich einig. Der Vertrag gilt.", "Everyone agrees. The contract holds.")}</p>
+            {#if p.proof?.way}<p class="says small gap">{how(p.proof.way, p.proof.by ?? "")}</p>{/if}
+            {#if hr && p.proof?.sum}<details class="gap"><summary>{t("Nachweis", "Proof")}</summary><p class="says small">{#each p.proof.sent ?? [] as s (s.at)}{t(`Geschickt an ${s.to}, ${when(s.at)}.`, `Sent to ${s.to}, ${when(s.at)}.`)}{" "}{/each}{t("Fingerabdruck des Textes, dem zugestimmt wurde (SHA-256):", "Fingerprint of the words that were agreed to (SHA-256):")} <code>{p.proof.sum}</code></p></details>{/if}</section>
         {/if}
         <section class="card"><div class="acts">
           <button class="b l" onclick={() => print()}>{t("Drucken oder als PDF sichern", "Print, or save as PDF")}</button>

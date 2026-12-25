@@ -1,6 +1,7 @@
 package hr
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 
@@ -12,6 +13,15 @@ func First(name string) string { return first(name) }
 
 // Stretch is a span of days in words: from 3 to 7 March.
 func Stretch(a, b civil.Date) Text { return stretch(a, b) }
+
+// Reach is the address mail to someone goes to: their work address, or the
+// private one while they have no account or have none any more.
+func (p Person) Reach() string {
+	if p.Sub == "" || p.Mail == "" {
+		return cmp.Or(p.OwnMail, p.Mail)
+	}
+	return p.Mail
+}
 
 // Lead is a person with who leads them, for the app to write to.
 func (d *Do) Lead(id string) (p, lead Person, err error) {
