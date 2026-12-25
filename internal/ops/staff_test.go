@@ -45,6 +45,7 @@ type lines struct {
 	People  []json.RawMessage
 	Strange []string
 	ByEye   bool
+	Says    string
 }
 
 // entries are what enterStaff takes, as they came.
@@ -89,6 +90,9 @@ func TestAStaffList(t *testing.T) {
 	bjoern, kim, tom := l.at(t, 0), l.at(t, 1), l.at(t, 2)
 	if bjoern.Name != "Björn Übel" || bjoern.Start != "2015-02-01" || bjoern.Pay != 310000 || bjoern.Left == nil || *bjoern.Left != 4.5 || len(bjoern.Notes) != 0 {
 		t.Errorf("%+v", bjoern)
+	}
+	if want := "Bei Björn Übel steht nicht dabei: die Stelle und das Team. Bei Kim Klein steht nicht dabei: das Gehalt, die Stelle, das Team und der Resturlaub. Das lässt sich später nachtragen. Nach dem Resturlaub frage ich danach in einem Rutsch."; l.Says != want {
+		t.Errorf("what the list does not hold: %q", l.Says)
 	}
 	if !strings.Contains(fmt.Sprint(kim.Notes), "„zwanzig“") || kim.LeadName != "Björn Übel" {
 		t.Errorf("%+v", kim)

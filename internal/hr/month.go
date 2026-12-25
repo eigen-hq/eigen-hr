@@ -490,13 +490,9 @@ func (d *Do) stillOpen(m Month, partly map[civil.Date][]string) (out Text) {
 	default:
 		add(and(asked, "und")+" warten auf eine Antwort zu freien Tagen.", and(asked, "and")+" are waiting for an answer about time off.")
 	}
-	for len(who) > 0 { // whoever lacks the same stands together
-		what := lacks[who[0]]
-		same := func(name string) bool { return slices.Equal(lacks[name], what) }
-		l := slices.DeleteFunc(slices.Clone(who), func(name string) bool { return !same(name) })
-		who = slices.DeleteFunc(who, same)
-		add("Für den Lohn fehlt bei "+and(l, "und")+": "+Missing(what).DE+".", "Missing for the pay of "+and(l, "and")+": "+Missing(what).EN+".")
-	}
+	alike(who, lacks, func(l []string, what Text) {
+		add("Für den Lohn fehlt bei "+and(l, "und")+": "+what.DE+".", "Missing for the pay of "+and(l, "and")+": "+what.EN+".")
+	})
 	for _, from := range slices.SortedFunc(maps.Keys(partly), func(a, b civil.Date) int { return a.Sub(b) }) {
 		add("Von "+and(partly[from], "und")+" kenne ich Stunden und freie Tage erst ab dem "+long(from).DE+".", "Of "+and(partly[from], "and")+" I only know hours and days off from "+long(from).EN+" on.")
 	}

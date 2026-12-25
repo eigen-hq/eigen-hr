@@ -165,7 +165,7 @@ var lackNames = map[string]Text{
 	"start": {"der erste Tag", "the first day"}, "terms": {"der Vertrag", "the contract"}, "title": {"die Stelle", "the job title"}, "team": {"das Team", "the team"}, "address": {"die Anschrift", "the address"}, "born": {"der Geburtstag", "the date of birth"},
 	"pay": {"das Gehalt", "the pay"}, "until": {"das Ende der Ausbildung", "the end of the apprenticeship"}, "iban": {"die Bankverbindung", "the bank account"}, "taxId": {"die Steuer-ID", "the tax number"},
 	"socialNo": {"die Sozialversicherungsnummer", "the social security number"}, "insurer": {"die Krankenkasse", "the health insurance"}, "company": {"der Name eurer Firma", "the name of your company"}, "companyAddress": {"die Anschrift eurer Firma", "the address of your company"},
-	"tasks": {"die Aufgaben", "the tasks"}, "judgement": {"das Urteil über Leistung und Verhalten", "the judgement on work and conduct"},
+	"tasks": {"die Aufgaben", "the tasks"}, "left": {"der Resturlaub", "the leave left"}, "judgement": {"das Urteil über Leistung und Verhalten", "the judgement on work and conduct"},
 }
 
 // Missing names what is missing the way people say it: the address and the date of birth.
@@ -177,6 +177,17 @@ func Missing(what []string) Text {
 		}
 	}
 	return Text{and(de, "und"), and(en, "and")}
+}
+
+// alike says for whom the same is missing, together: "Ali und Mia" and what.
+func alike(who []string, lacks map[string][]string, say func(who []string, what Text)) {
+	for len(who) > 0 {
+		what := lacks[who[0]]
+		same := func(name string) bool { return slices.Equal(lacks[name], what) }
+		l := slices.DeleteFunc(slices.Clone(who), func(name string) bool { return !same(name) })
+		who = slices.DeleteFunc(slices.Clone(who), same)
+		say(l, Missing(what))
+	}
 }
 
 // Money is cents as people read them.

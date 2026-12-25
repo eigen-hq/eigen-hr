@@ -19662,6 +19662,8 @@ export interface operations {
                                 stops?: boolean;
                             }[];
                         }[];
+                        /** @description what the list does not hold, such as pay, job, team or the leave left: tell the person */
+                        says?: string;
                         /** @description columns that were not understood and are left out */
                         strange?: string[];
                         /** @description read by the AI from a picture or running text, so it needs a closer look */
