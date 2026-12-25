@@ -67,6 +67,11 @@ func TestWhatGoesOutIsReadBeforeTheYes(t *testing.T) {
 		{"keepClosing", m{"first": "2027-08-02", "last": "2027-08-06"}, []string{"Mails gehen hinaus, an: Ali Demir", "Eine davon:", "bleiben dir noch", "vom 2.8. bis 6.8.2027"}, ""},
 		{"forgetPerson", m{"person": nele, "tell": true}, []string{"Für immer weg:", "Danach geht eine Mail an Nele Friedrich"}, ""},
 		{"giveBriefing", m{"title": "Hausordnung", "words": "Die Hintertür bleibt zu."}, []string{"Die Hintertür bleibt zu."}, ""},
+		{"namePayroll", m{"mail": "neu@lohn.example"}, []string{"Bisher: ", "@", "Künftig: neu@lohn.example", "alle Gehälter mit Namen"}, ""},
+		{"keepStandIn", m{"person": s.id("Lena Vogt"), "standIn": mia}, []string{"Mia sieht in dieser Zeit Abwesenheiten, Zeiten, Pläne und Wünsche von: Ali Demir", "Gehälter und Gründe, warum jemand fehlt, sieht Mia nicht"}, ""},
+		{"openAccount", m{"person": nele}, []string{"das Konto nele.friedrich", "schickt die Einladung an nele"}, ""},
+		{"takeMonthBack", m{"month": civil.On(s.h.Clock()).MonthStart()}, []string{"Was das Lohnbüro schon bekommen hat"}, ""},
+		{"keepTrade", m{"trades": []string{"food"}}, []string{"- Bescheinigung vom Gesundheitsamt: Wer mit offenen"}, ""},
 		{"handOverMonth", m{"month": civil.On(s.h.Clock()).MonthStart()}, []string{"läuft noch bis zum ", "Arbeitstage sind noch nicht bestätigt: "}, ""},
 	} {
 		raw, _ := json.Marshal(c.in)

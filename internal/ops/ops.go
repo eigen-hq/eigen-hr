@@ -561,7 +561,16 @@ func (h *HR) people() {
 			if err != nil {
 				return hr.Rules{}, err
 			}
+			was := cmp.Or(s.Adviser, "–")
 			s.Adviser = strings.TrimSpace(in.Mail)
+			now := cmp.Or(s.Adviser, "–")
+			mind(d, hr.Text{DE: "Bisher: " + was + "\nKünftig: " + now, EN: "Until now: " + was + "\nFrom now on: " + now})
+			if s.Adviser != "" {
+				mind(d, hr.Text{DE: "\nDorthin gehen jeden Monat alle Gehälter mit Namen, dazu Anmeldungen, Austritte, Bankdaten und Fragen zur Abrechnung. Mails, die noch auf ein Ja warten, gehen auch dorthin.",
+					EN: "\nAll pay goes there every month with the names, and so do people who start or leave, bank details and questions about a payslip. Mails that still wait for a yes go there too."})
+			} else {
+				mind(d, hr.Text{DE: "\nOhne Adresse kann ich dem Lohnbüro nichts mehr schicken. Die Dateien für den Monat lädst du dann selbst herunter.", EN: "\nWithout an address I can send the payroll office nothing any more. You download the files for the month yourself then."})
+			}
 			if _, err := d.KeepSettings(s); err != nil {
 				return hr.Rules{}, err
 			}
@@ -1482,7 +1491,11 @@ func (h *HR) month() {
 		})
 	add(h, op.Op{Name: "takeMonthBack", Kind: op.Reach, Rare: true, Title: t("Monat wieder geöffnet", "Opened a month again"), Does: t("Monat wieder öffnen", "Open a month again"),
 		About: "Opens a month again that was handed over by mistake. Tell who runs the payroll: what they were sent, they have."},
-		func(d *hr.Do, in month) (hr.Month, error) { return d.TakeBack(first(in.Month)) }, op.Card(func(ctx context.Context, in month) (string, string) {
+		func(d *hr.Do, in month) (hr.Month, error) {
+			mind(d, hr.Text{DE: "Danach kannst du in diesem Monat wieder Zeiten, Tage und Zahlungen ändern und ihn neu übergeben. Was das Lohnbüro schon bekommen hat, hat es: Sag dort Bescheid, dass noch etwas kommt.",
+				EN: "After that you can change hours, days and payments of this month again and hand it over anew. What the payroll office was sent, it has: tell them that more is to come."})
+			return d.TakeBack(first(in.Month))
+		}, op.Card(func(ctx context.Context, in month) (string, string) {
 			m := hr.MonthOf(in.Month)
 			return t("Lohnmonat "+m.DE+" wieder öffnen", "Open the month "+m.EN+" again").In(who.From(ctx).Lang), ref("month", in.Month)
 		}))

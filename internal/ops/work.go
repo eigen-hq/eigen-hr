@@ -804,7 +804,22 @@ func (h *HR) accounts() {
 				out.Password = invite.Password
 			}
 			return out, nil
-		}, try, op.Card(func(ctx context.Context, in account) (string, string) {
+		}, try, shows(h, func(d *hr.Do, in account) (hr.Text, error) {
+			p, err := d.ForNewAccount(in.Person)
+			if err != nil {
+				return hr.Text{}, err
+			}
+			name, to, who := cmp.Or(p.Username, in.Username, Username(p.Name)), cmp.Or(p.OwnMail, p.Mail), hr.First(p.Name)
+			out := hr.Text{DE: "Auf der Plattform entsteht das Konto " + name + ".", EN: "The account " + name + " comes into being on the platform."}
+			if p.Username != "" {
+				out = hr.Text{DE: "Das Konto " + name + " gibt es schon. Es geht noch einmal eine Einladung hinaus, die alte gilt dann nicht mehr.", EN: "The account " + name + " exists already. An invitation goes out once more, the old one no longer holds then."}
+			}
+			if to == "" {
+				return hr.Text{DE: out.DE + " Eine Mailadresse von " + who + " steht nicht in der Akte. Du bekommst ein Passwort für den ersten Tag, das du selbst weitergibst.", EN: out.EN + " There is no mail address of " + who + " in the file. You get a password for the first day and hand it over yourself."}, nil
+			}
+			return hr.Text{DE: out.DE + " Die Plattform schickt die Einladung an " + to + ", mit ihren eigenen Worten. Damit richtet " + who + " die Anmeldung ein und kommt in alle Apps, die für alle da sind. Wer diese Mail lesen kann, kommt also hinein: Prüf die Adresse.",
+				EN: out.EN + " The platform sends the invitation to " + to + ", in its own words. With it " + who + " sets up the sign-in and gets into every app that is there for everyone. So whoever can read that mail gets in: check the address."}, nil
+		}), op.Card(func(ctx context.Context, in account) (string, string) {
 			p, err := Look(ctx, h, func(d *hr.Do) (hr.Person, error) { return d.ForAccount(in.Person) })
 			if err != nil {
 				return "", ""
@@ -850,7 +865,12 @@ func (h *HR) accounts() {
 				return opened{}, err
 			}
 			return opened{Username: p.Username}, h.tick(ctx, p, "out/account", p.Username)
-		}, leaveTry, op.Card(func(ctx context.Context, in shut) (string, string) {
+		}, leaveTry, shows(h, func(d *hr.Do, in shut) (hr.Text, error) {
+			p, err := d.ForAccount(in.Person)
+			at, who := hr.Long(p.End), hr.First(p.Name)
+			return hr.Text{DE: "Am " + at.DE + " um Mitternacht kommt " + who + " in keine App mehr, und der Computer sperrt sich. Bis dahin ändert sich nichts. Die Mails bleiben erhalten; wer sie weiter liest, wird auf der Plattform festgelegt.",
+				EN: "At midnight on " + at.EN + " " + who + " no longer gets into any app, and the computer locks. Until then nothing changes. The mail is kept; who reads it on is said on the platform."}, err
+		}), op.Card(func(ctx context.Context, in shut) (string, string) {
 			name, _ := Look(ctx, h, func(d *hr.Do) (string, error) { return d.Name(in.Person), nil })
 			return words1(who.From(ctx).Lang, "Konto von "+name+" zum letzten Tag schließen", "Close the account of "+name+" on the last day"), ref("person", in.Person)
 		}))

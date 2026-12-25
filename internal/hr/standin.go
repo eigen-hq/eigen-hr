@@ -184,6 +184,20 @@ func (d *Do) KeepStandIn(person, standin string) (StandIn, error) {
 	return d.StandInOf(p.ID, civil.Date{}, civil.Date{})
 }
 
+// Team names the people somebody leads.
+func (d *Do) Team(lead string) ([]string, error) {
+	p, err := d.may(lead)
+	if err != nil {
+		return nil, err
+	}
+	led, err := d.ledBy(p)
+	l := []string{}
+	for _, x := range led {
+		l = append(l, x.Name)
+	}
+	return l, err
+}
+
 // ledBy are the people somebody leads, without those who leave before them.
 func (d *Do) ledBy(p Person) ([]Person, error) {
 	return list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE lead = ?1 AND (end = '' OR end >= ?2 AND end > ?3) ORDER BY name COLLATE NOCASE`, p.ID, d.today(), p.End)

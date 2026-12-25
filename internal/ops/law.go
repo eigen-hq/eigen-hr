@@ -43,7 +43,18 @@ func (h *HR) law() {
 		About: "Names who answers wishes for time off, and what else waits for a lead, while the lead is away for more than two days. The stand-in sees what the lead sees for that time, no pay, and nothing before or after. For the lead themselves and who looks after people. For a lead who leaves, who looks after people settles with it who leads the team from the day after."},
 		func(d *hr.Do, in standin) (hr.StandIn, error) {
 			h.about(d, in.Person)
-			return d.KeepStandIn(in.Person, in.StandIn)
+			x, err := d.KeepStandIn(in.Person, in.StandIn)
+			if err != nil {
+				return x, err
+			}
+			mind(d, x.Says)
+			team, err := d.Team(x.Person)
+			if by := hr.First(d.Name(in.StandIn)); by != "" && len(team) > 0 {
+				l := strings.Join(team, ", ")
+				mind(d, hr.Text{DE: "\n" + by + " sieht in dieser Zeit Abwesenheiten, Zeiten, Pläne und Wünsche von: " + l + ". Gehälter und Gründe, warum jemand fehlt, sieht " + by + " nicht. Davor und danach ist davon nichts offen.",
+					EN: "\n" + by + " sees time off, hours, plans and wishes of these people in that time: " + l + ". Pay and the reason why somebody is away stay hidden. Before and after, none of it is open."})
+			}
+			return x, err
 		}, op.Card(func(ctx context.Context, in standin) (string, string) {
 			x, err := Look(ctx, h, func(d *hr.Do) (x struct {
 				lead, by string
