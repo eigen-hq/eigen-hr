@@ -25,9 +25,9 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/eigen-hq/eigen-hr/internal/attack"
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/hr"
+	"github.com/eigen-hq/eigen-kit/attack"
 	"github.com/eigen-hq/eigen-kit/desk"
 	"github.com/eigen-hq/eigen-kit/mail"
 	"github.com/eigen-hq/eigen-kit/op"
