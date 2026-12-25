@@ -19,6 +19,7 @@ type Advice struct {
 	Why   Text   `json:"why"`
 	Do    Act    `json:"do" jsonschema:"the call that mends it, ready to go"`
 	Other *Act   `json:"other,omitempty"`
+	by    civil.Date
 }
 
 // TermsLook answers what new terms would be before they hold.
@@ -273,7 +274,7 @@ func (d *Do) waitTerms() ([]Wait, error) {
 			continue
 		}
 		a, page := found[0], "/people/"+p.ID+"/terms"
-		w := Wait{ID: "terms-" + p.ID + "-" + a.Code, Kind: "term", Person: p.ID, Name: p.Name, Title: a.Title, Why: a.Why, Do: &a.Do, Page: page}
+		w := Wait{ID: "terms-" + p.ID + "-" + a.Code, Kind: "term", Person: p.ID, Name: p.Name, Due: a.by, Title: a.Title, Why: a.Why, Do: &a.Do, Page: page}
 		if !strings.Contains(a.Title.DE, First(p.Name)) {
 			w.Title = Text{p.Name + ": " + a.Title.DE, p.Name + ": " + a.Title.EN}
 		}
@@ -313,7 +314,7 @@ func (d *Do) adviseYear(p Person, l []Terms) ([]Advice, error) {
 			if !day.After(today) {
 				title = Text{p.Name + " ist im " + n.DE + "n Ausbildungsjahr", p.Name + " is in the " + n.EN + " year of the apprenticeship"}
 			}
-			return []Advice{{Code: "trainee-year", Title: title,
+			return []Advice{{Code: "trainee-year", by: day, Title: title,
 				Why: Text{fmt.Sprintf("Die Vergütung muss jedes Jahr steigen. Bisher sind es %s, mindestens nötig sind dann %s.", euro(t.Pay), euro(least)), fmt.Sprintf("The pay has to rise every year. It is %s so far, at least %s is needed then.", pounds(t.Pay), pounds(least))},
 				Do:  set(Text{"Auf " + euro(pay) + " anheben", "Raise to " + pounds(pay)}, day, map[string]any{"pay": pay})}}, nil
 		}

@@ -232,7 +232,7 @@ func ref(kind, id string) string { return kind + "/" + id }
 
 func (h *HR) people() {
 	add(h, op.Op{Name: "getToday", Kind: op.Read, Title: t("Was heute ansteht", "What is up today"),
-		About: "The person's start page: their working day, their leave, what waits for them (each with the one recommended step, ready to call), what the app did by itself, who is away and who starts soon. Use it for: what is up, what do I have to do, who is away today."},
+		About: "The person's start page: their working day, their leave, what waits for them (each with the one recommended step, ready to call, and the day it is due), what the app did by itself, who is away and who starts soon. Use it for: what is up, what do I have to do, who is away today."},
 		func(d *hr.Do, _ none) (hr.Today, error) { return d.Today() })
 	type staff struct {
 		People []hr.Card `json:"people"`

@@ -119,8 +119,24 @@ func TestProofs(t *testing.T) {
 	if w, ok := o.waits("ali", "proof-right"); !ok || !strings.Contains(w.Why.DE, "bevor sie endet") {
 		t.Errorf("%+v", w)
 	}
-	if w, ok := o.waits("rita", "right-"); !ok || w.Do.Op != "remindAbout" {
+	if w, ok := o.waits("rita", "right-"); !ok || w.Do.Op != "remindAbout" || w.Due != day("2027-06-30") {
 		t.Errorf("%+v", w)
+	}
+	// What runs out is one list: papers, trial periods, fixed terms, last days.
+	must(o.as("rita").Hire(Hire{NewTerms: NewTerms{Hours: 40, Days: 5}, Start: day("2027-08-01"), Name: "nina", OwnMail: "nina@example.org", Lead: o.id["lena"]}))(t)
+	must(o.as("rita").End(Leaving{Person: o.id["mia"], Last: day("2027-07-31")}))(t)
+	ends := func(who string) (out []string) {
+		for _, e := range must(o.as(who).Proofs())(t).Ends {
+			out = append(out, e.Name+" "+e.Title.DE+" "+e.Day.String())
+		}
+		return out
+	}
+	want := []string{"mia Erste Hilfe 2027-03-11", "ali Erlaubnis zu arbeiten 2027-06-30", "tom Führerschein 2027-07-13", "mia Letzter Tag 2027-07-31", "ali Schlüsselzahl 95 für Berufskraftfahrer 2027-08-01", "nina Probezeit 2028-01-31"}
+	if got := ends("rita"); !slices.Equal(got, want) {
+		t.Errorf("runs out: %q", got)
+	}
+	if got := ends("lena"); slices.ContainsFunc(got, func(s string) bool { return !strings.Contains(s, "Letzter Tag") && !strings.Contains(s, "Probezeit") }) || len(got) != 2 {
+		t.Errorf("a lead sees when papers run out: %q", got)
 	}
 	lena := must(o.as("lena").Proofs())(t)
 	for _, x := range lena.Topics {

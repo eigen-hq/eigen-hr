@@ -478,7 +478,7 @@ func TestTheMinimumWageRises(t *testing.T) {
 		return nil
 	}
 	w := card("rita")
-	if w == nil || w.Title.DE != "Ab 1.1. bekommen 2 Menschen zu wenig" || !strings.Contains(w.Why.DE, "14,60 Euro") || !strings.Contains(w.Why.DE, "ali, mia") {
+	if w == nil || w.Title.DE != "Ab 1.1. bekommen 2 Menschen zu wenig" || !strings.Contains(w.Why.DE, "14,60 Euro") || !strings.Contains(w.Why.DE, "ali, mia") || w.Due != day("2027-01-01") {
 		t.Fatalf("%+v", w)
 	}
 	if card("lena") != nil {

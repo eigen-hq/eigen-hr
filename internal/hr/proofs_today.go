@@ -131,7 +131,7 @@ func askFor(p Person, n Duty) Wait {
 	if n.ID != "" {
 		page += "&for=" + n.ID
 	}
-	w := Wait{ID: "proof-" + n.Topic + n.ID, Kind: "proof", Person: p.ID, Page: page, Why: x.Ask, Do: &Act{Label: Text{"Foto oder Datei schicken", "Send a photo or file"}, Page: page}}
+	w := Wait{ID: "proof-" + n.Topic + n.ID, Kind: "proof", Person: p.ID, Due: n.Due, Page: page, Why: x.Ask, Do: &Act{Label: Text{"Foto oder Datei schicken", "Send a photo or file"}, Page: page}}
 	at := full(n.Until)
 	switch {
 	case n.Seen:
@@ -182,7 +182,7 @@ func (d *Do) waitTeam(s *shelf) []Wait {
 		}
 		for _, n := range s.shown(p) {
 			if n.Seen && n.due() && !s.away[p.ID] {
-				out = append(out, Wait{ID: "see-" + n.Topic + p.ID, Kind: "proof", Person: p.ID, Name: p.Name, Title: Text{"Lass dir den Führerschein von " + p.Name + " zeigen", "Have " + p.Name + " show you their driving licence"},
+				out = append(out, Wait{ID: "see-" + n.Topic + p.ID, Kind: "proof", Person: p.ID, Name: p.Name, Due: n.Due, Title: Text{"Lass dir den Führerschein von " + p.Name + " zeigen", "Have " + p.Name + " show you their driving licence"},
 					Why: Text{"Zweimal im Jahr genügt ein kurzer Blick auf das Original. Fährt jemand ohne Führerschein für euch, haftet auch die Firma.", "A short look at the original twice a year is enough. If someone drives for you without a licence, the company is liable too."},
 					Do:  &Act{Op: "keepProof", Label: Text{"Gesehen, ist gültig", "Seen, it is valid"}, In: map[string]any{"person": p.ID, "kind": n.Topic}}, Page: "/people/" + p.ID})
 			}
@@ -238,7 +238,7 @@ func (d *Do) waitStuck(s *shelf) []Wait {
 	for _, key := range order {
 		g := by[key]
 		who := names(g.names)
-		w := Wait{ID: "stuck-" + key, Kind: "proof", Page: "/proofs", Title: Text{g.title.DE + ": es fehlt noch von " + who.DE, g.title.EN + ": still missing from " + who.EN},
+		w := Wait{ID: "stuck-" + key, Kind: "proof", Due: g.first.Due, Page: "/proofs", Title: Text{g.title.DE + ": es fehlt noch von " + who.DE, g.title.EN + ": still missing from " + who.EN},
 			Why: Text{proofText[g.first.Topic].Why.DE + " Ich habe schon darum gebeten.", proofText[g.first.Topic].Why.EN + " I have asked for it already."},
 			Do:  &Act{Op: "remindAbout", Label: Text{"Noch einmal erinnern", "Remind once more"}, In: map[string]any{"topic": g.first.Topic}}}
 		if len(g.names) == 1 {
@@ -288,7 +288,7 @@ func lostText(kind, name string) Text {
 // stuckRight says it kindly, and what holds: an extension asked for in time
 // keeps the old permit alive (section 81 (4) AufenthG).
 func stuckRight(p Person, n Duty) Wait {
-	w := Wait{ID: "right-" + p.ID, Kind: "proof", Person: p.ID, Name: p.Name, Page: "/people/" + p.ID,
+	w := Wait{ID: "right-" + p.ID, Kind: "proof", Person: p.ID, Name: p.Name, Due: n.Due, Page: "/people/" + p.ID,
 		Do: &Act{Op: "remindAbout", Label: Text{"Freundlich nachfragen", "Ask kindly"}, In: map[string]any{"topic": "right", "person": p.ID}}}
 	name := first(p.Name)
 	switch {

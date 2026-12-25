@@ -213,7 +213,7 @@ func (d *Do) waitSick() ([]Wait, error) {
 	if f.PrivateInsured {
 		why = Text{"Geh zur Ärztin oder zum Arzt und gib die Bescheinigung ab. Bei privat Versicherten kann die Firma sie nicht selbst abrufen.", "See a doctor and hand in the note. For people with private insurance the company cannot get it itself."}
 	}
-	return []Wait{{ID: "doctor-" + a.ID, Kind: "doctor", Person: p.ID, Name: p.Name,
+	return []Wait{{ID: "doctor-" + a.ID, Kind: "doctor", Person: p.ID, Name: p.Name, Due: s.DoctorBy,
 		Title: Text{"Ab " + short(s.DoctorBy).DE + " brauchst du eine Krankschreibung", "From " + short(s.DoctorBy).EN + " you need a doctor's note"}, Why: why,
 		Do:    &Act{Op: "saySick", Label: Text{"Ich bin krankgeschrieben", "I have a doctor's note"}, In: map[string]any{"first": a.First}, Asks: "doctorTo"},
 		Other: []Act{{Op: "recovered", Label: Text{"Ich bin wieder da", "I am back"}}}}}, nil
@@ -373,7 +373,7 @@ func (d *Do) waitPapers() ([]Wait, error) {
 			if err != nil {
 				return nil, err
 			}
-			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Name: p.Name, Title: Text{"Ist der Vertrag mit " + p.Name + " unterschrieben?", "Is the contract with " + p.Name + " signed?"},
+			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Name: p.Name, Due: p.Start, Title: Text{"Ist der Vertrag mit " + p.Name + " unterschrieben?", "Is the contract with " + p.Name + " signed?"},
 				Why: d.HandWhy(x, false),
 				Do:  &Act{Op: "agreePaper", Label: Text{"Ja, von allen", "Yes, by everyone"}, In: map[string]any{"id": x.ID}}, Page: page})
 		}
@@ -419,7 +419,7 @@ func (d *Do) waitSteps() ([]Wait, error) {
 		if !d.mine(s, p) || s.Said == asked && !d.By.Admin || s.Key == "account" && s.Plan == "in" && p.Sub != "" {
 			continue
 		}
-		w := Wait{ID: s.ID, Kind: "step", Person: p.ID, Name: p.Name, Page: "/people/" + p.ID}
+		w := Wait{ID: s.ID, Kind: "step", Person: p.ID, Name: p.Name, Due: s.Due, Page: "/people/" + p.ID}
 		done := Act{Op: "tickStep", Label: Text{"Erledigt", "Done"}, In: map[string]any{"id": s.ID}}
 		w.Title, w.Why = s.words()
 		if s.Who != "person" {
@@ -428,7 +428,7 @@ func (d *Do) waitSteps() ([]Wait, error) {
 		switch s.Plan + "/" + s.Key {
 		case "in/contract":
 			w.Do = &Act{Op: "draftContract", Label: Text{"Entwurf ansehen", "See the draft"}, In: map[string]any{"person": p.ID}}
-			w.Other = []Act{done}
+			w.Other, w.Due = []Act{done}, p.Start // sending it may wait, having it may not
 			c, sent, err := one(d, scanPaper, `SELECT `+paperCols+` FROM papers WHERE person = ? AND kind = 'contract' AND state = 'sent' ORDER BY sent DESC LIMIT 1`, p.ID)
 			if err != nil {
 				return nil, err
@@ -637,7 +637,7 @@ func (d *Do) waitPeople() ([]Wait, error) {
 		return nil, err
 	}
 	for _, p := range ends {
-		out = append(out, Wait{ID: "term-" + p.ID, Kind: "term", Person: p.ID, Name: p.Name, Page: "/people/" + p.ID,
+		out = append(out, Wait{ID: "term-" + p.ID, Kind: "term", Person: p.ID, Name: p.Name, Due: p.End, Page: "/people/" + p.ID,
 			Title: Text{"Der Vertrag mit " + p.Name + " endet am " + german(p.End), "The contract with " + p.Name + " ends on " + short(p.End).EN},
 			Why:   Text{"Soll " + first(p.Name) + " bleiben, braucht es vorher einen neuen Vertrag auf Papier. Wer danach einfach weiterarbeitet, ist unbefristet angestellt.", "If " + first(p.Name) + " is to stay, there has to be a new contract on paper before. Whoever just keeps working is employed for good."},
 			Do:    &Act{Label: Text{"Verlängern oder unbefristet anstellen", "Extend, or make it permanent"}, Page: "/people/" + p.ID + "/terms"},

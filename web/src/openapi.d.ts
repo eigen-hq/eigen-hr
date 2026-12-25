@@ -1815,7 +1815,7 @@ export interface paths {
         put?: never;
         /**
          * See proofs
-         * @description Where everyone stands with proofs (health office, first aid, driving licence, work permits), with safety briefings and texts to confirm, and who was handed what. For who looks after people about everyone, for a lead about their team and there only what someone may do. Use it for: is everything there for an inspection, who still has to confirm, who knows first aid, who has a key.
+         * @description Where everyone stands with proofs (health office, first aid, driving licence, work permits), with safety briefings and texts to confirm, and who was handed what. For who looks after people about everyone, for a lead about their team and there only what someone may do. And everything that runs out within a year in one list (ends): trial periods, fixed terms, last days, permits, licences, courses. Use it for: is everything there for an inspection, who still has to confirm, who knows first aid, who has a key, what ends soon.
          */
         post: operations["getProofs"];
         delete?: never;
@@ -1955,7 +1955,7 @@ export interface paths {
         put?: never;
         /**
          * What is up today
-         * @description The person's start page: their working day, their leave, what waits for them (each with the one recommended step, ready to call), what the app did by itself, who is away and who starts soon. Use it for: what is up, what do I have to do, who is away today.
+         * @description The person's start page: their working day, their leave, what waits for them (each with the one recommended step, ready to call, and the day it is due), what the app did by itself, who is away and who starts soon. Use it for: what is up, what do I have to do, who is away today.
          */
         post: operations["getToday"];
         delete?: never;
@@ -11813,6 +11813,16 @@ export interface operations {
                                 /** @description when it came back */
                                 back?: string;
                             }[];
+                        }[];
+                        /** @description what runs out within a year, the soonest first: trial periods, fixed terms, last days and, for who looks after people, permits, licences and courses. A day that is over is overdue */
+                        ends: {
+                            /** @description trial, term, job (the last day) or proof */
+                            kind: string;
+                            title: string;
+                            person: string;
+                            name: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
                         }[];
                     };
                 };

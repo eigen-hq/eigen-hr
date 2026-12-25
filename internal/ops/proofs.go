@@ -26,7 +26,7 @@ const proofKinds = "hygiene (the health office's sheet for work with food), meas
 // handed.
 func (h *HR) proofs() {
 	add(h, op.Op{Name: "getProofs", Kind: op.Read, Title: t("Nachweise ansehen", "See proofs"),
-		About: "Where everyone stands with proofs (health office, first aid, driving licence, work permits), with safety briefings and texts to confirm, and who was handed what. For who looks after people about everyone, for a lead about their team and there only what someone may do. Use it for: is everything there for an inspection, who still has to confirm, who knows first aid, who has a key."},
+		About: "Where everyone stands with proofs (health office, first aid, driving licence, work permits), with safety briefings and texts to confirm, and who was handed what. For who looks after people about everyone, for a lead about their team and there only what someone may do. And everything that runs out within a year in one list (ends): trial periods, fixed terms, last days, permits, licences, courses. Use it for: is everything there for an inspection, who still has to confirm, who knows first aid, who has a key, what ends soon."},
 		func(d *hr.Do, _ none) (hr.Overview, error) { return d.Proofs() })
 	add(h, op.Op{Name: "getPersonProofs", Kind: op.Read, Title: t("Nachweise und Ausgegebenes ansehen", "See proofs and things handed out"),
 		About: "One person's proofs with their dates, the briefings and texts they confirmed, and what they were handed. Without a person: the asker's own."},

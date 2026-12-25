@@ -308,6 +308,27 @@ type End struct {
 	Day  civil.Date `json:"day"`
 }
 
+// endsOf are the days a job has to come: a trial period, a fixed term, the last
+// day. What would come after the last day no longer counts.
+func endsOf(p Person, l []Terms, today civil.Date) []End {
+	out := []End{}
+	add := func(kind string, on civil.Date) {
+		if !on.IsZero() && !on.Before(today) && (p.End.IsZero() || on.Before(p.End)) {
+			out = append(out, End{kind, on})
+		}
+	}
+	for _, t := range l {
+		add("trial", t.TrialTo)
+	}
+	switch n := len(l); {
+	case n > 0 && !l[n-1].Until.IsZero() && (p.End.IsZero() || p.End == l[n-1].Until):
+		out = append(out, End{"term", l[n-1].Until})
+	case !p.End.IsZero():
+		out = append(out, End{"job", p.End})
+	}
+	return out
+}
+
 // File opens someone's file. Who leads them sees neither pay nor what the
 // payroll needs; that is between the person and who looks after people.
 func (d *Do) File(id string) (File, error) {
@@ -345,17 +366,7 @@ func (d *Do) File(id string) (File, error) {
 		}
 		f.Person.OwnMail, f.Person.Street, f.Person.Town, f.Person.Number = "", "", "", ""
 	}
-	for _, t := range f.Terms {
-		if !t.TrialTo.IsZero() && !t.TrialTo.Before(d.today()) {
-			f.Ends = append(f.Ends, End{"trial", t.TrialTo})
-		}
-	}
-	if n := len(f.Terms); n > 0 && !f.Terms[n-1].Until.IsZero() {
-		f.Ends = append(f.Ends, End{"term", f.Terms[n-1].Until})
-	}
-	if !p.End.IsZero() {
-		f.Ends = append(f.Ends, End{"job", p.End})
-	}
+	f.Ends = endsOf(p, f.Terms, d.today())
 	// Who starts next year has no leave this year: theirs is the first one.
 	if f.Leave, err = d.LeaveOf(p.ID, max(d.today().Year(), p.Start.Year())); err != nil {
 		return f, err

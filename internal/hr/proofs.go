@@ -306,6 +306,62 @@ type Overview struct {
 	AtOnce  bool    `json:"atOnce" jsonschema:"new people are registered before their first hour, contracts are on paper, hours are noted within seven days"`
 	Topics  []Topic `json:"topics"`
 	Things  []Kept  `json:"things" jsonschema:"what people have been handed and still have"`
+	// Ends is what runs out by itself, about the job as well as the papers.
+	Ends []Ending `json:"ends" jsonschema:"what runs out within a year, the soonest first: trial periods, fixed terms, last days and, for who looks after people, permits, licences and courses. A day that is over is overdue"`
+}
+
+// Ending is something that runs out for somebody.
+type Ending struct {
+	Kind   string     `json:"kind" jsonschema:"trial, term, job (the last day) or proof"`
+	Title  Text       `json:"title"`
+	Person string     `json:"person"`
+	Name   string     `json:"name"`
+	Day    civil.Date `json:"day"`
+}
+
+var endText = map[string]Text{"trial": {"Probezeit", "Trial period"}, "term": {"Befristeter Vertrag", "Fixed term"}, "training": {"Ausbildung", "Apprenticeship"}, "job": {"Letzter Tag", "Last day"}}
+
+// endings is everything that runs out within a year. A lead gets what the
+// files of their people show them, not the papers.
+func (d *Do) endings(s *shelf) ([]Ending, error) {
+	people, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE start <> '' AND (end = '' OR end >= ?) ORDER BY name COLLATE NOCASE`, s.day)
+	if err != nil {
+		return nil, err
+	}
+	past, err := list(d, scanTerms, `SELECT `+termsCols+` FROM terms WHERE ? OR `+untold+` ORDER BY since`, d.By.HR)
+	if err != nil {
+		return nil, err
+	}
+	out := []Ending{}
+	for _, p := range people {
+		if !d.By.HR && !s.leads(d.By.ID, p) {
+			continue
+		}
+		l := []Terms{}
+		for _, t := range past {
+			if t.Person == p.ID {
+				l = append(l, t)
+			}
+		}
+		for _, e := range endsOf(p, l, s.day) {
+			title := endText[e.Kind]
+			if e.Kind == "term" && l[len(l)-1].Kind == "trainee" {
+				title = endText["training"]
+			}
+			out = append(out, Ending{e.Kind, title, p.ID, p.Name, e.Day})
+		}
+		if !d.By.HR {
+			continue
+		}
+		for _, n := range s.shown(p) {
+			if !n.Until.IsZero() && (p.End.IsZero() || n.Until.Before(p.End)) {
+				out = append(out, Ending{"proof", n.Title, p.ID, p.Name, n.Until})
+			}
+		}
+	}
+	out = slices.DeleteFunc(out, func(e Ending) bool { return e.Day.After(s.day.AddMonths(12)) })
+	slices.SortStableFunc(out, func(a, b Ending) int { return a.Day.Sub(b.Day) })
+	return out, nil
 }
 
 // Kept is what one person has been handed.
@@ -399,6 +455,9 @@ func (d *Do) Proofs() (Overview, error) {
 		slices.SortStableFunc(out.Topics[i].People, func(a, b Mark) int { return rank[a.State] - rank[b.State] })
 	}
 	slices.SortStableFunc(out.Topics, func(a, b Topic) int { return cmp.Compare(min(b.Open, 1), min(a.Open, 1)) })
+	if out.Ends, err = d.endings(s); err != nil {
+		return out, err
+	}
 	out.Things, err = d.handed(s)
 	return out, err
 }
