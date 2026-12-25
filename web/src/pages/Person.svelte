@@ -178,7 +178,7 @@
             {#if past.length}<details><summary>{t("Was vorher galt", "What held before")}</summary>{#each past as x (x.id)}<p class="says small">{t(`Ab ${longDay(x.since)}`, `From ${longDay(x.since)}`)}: {hours(x.week.reduce((a, y) => a + y, 0)).replace(":00", "")} {t("in der Woche", "a week")}{x.pay ? `, ${money(x.pay)}` : ""}{x.why ? `. ${x.why}` : ""}</p>{/each}</details>{/if}
           {:else}<p class="mute">{t("Stunden und Gehalt stehen noch nicht fest.", "Hours and pay are not settled yet.")}</p>{/if}
         </section>
-        <section class="card">
+        {#if hr || mine || f.papers.length}<section class="card">
           <h2 class="ct"><Icon name="bk" />{t("Dokumente", "Papers")}{#if hr}<span class="end pa"><label class="lk">{t("Ablegen", "File one")}<input type="file" class="vh" bind:this={box} onchange={add} /></label><button class="lk" onclick={() => (sheet = "paper")}>{t("Schreiben", "Write one")}</button></span>{/if}</h2>
           <div class="rows">
             {#each f.papers as x (x.id)}
@@ -187,7 +187,7 @@
             {:else}<p class="mute pad">{t("Noch nichts abgelegt.", "Nothing filed yet.")}</p>{/each}
           </div>
           {#if (hr || mine) && p.start}<Wanted {me} {id} name={p.name} {leaves} />{/if}
-        </section>
+        </section>{/if}
         {#if hr || mine}<ProofCard {me} {id} name={p.name} {gone} />{/if}
         <AccidentCard {id} />
       </div>
