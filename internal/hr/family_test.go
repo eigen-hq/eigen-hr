@@ -59,7 +59,9 @@ func TestAChildComes(t *testing.T) {
 		t.Errorf("the day is missing: %v", err)
 	}
 	// She may look first, and nobody learns of it.
-	changed := func() int { return must(func() (int, error) { n, _, err := one(mia, count, `SELECT total_changes()`); return n, err }())(t) }
+	changed := func() int {
+		return must(func() (int, error) { n, _, err := one(mia, count, `SELECT total_changes()`); return n, err }())(t)
+	}
 	was := changed()
 	see := must(mia.LookAtChild(day("2027-07-01"), "mother"))(t)
 	says := ""
@@ -277,9 +279,18 @@ func TestOtherHours(t *testing.T) {
 	ask := Hours{Since: day("2027-05-01"), Week: &fri}
 
 	// Five people: no right, but an answer with a reason within a month.
+	if l := must(tom.LookAtHours(ask))(t); l.Open != nil || !strings.HasPrefix(l.Says.DE, "Das ist ein Wunsch, kein Recht. Ein Recht auf weniger Stunden gibt es erst mit mehr als 15 Leuten in der Firma. lena entscheidet") {
+		t.Errorf("a wish and no right: %s", l.Says.DE)
+	}
 	w := must(tom.AskHours(ask))(t)
 	if w.Rule != law.HoursWish || w.Silence || w.AnswerBy != day("2027-02-13") {
 		t.Errorf("section 7 (3) TzBfG: %+v", w)
+	}
+	if l := must(tom.LookAtHours(ask))(t); l.Open == nil || l.Open.ID != w.ID || !strings.HasPrefix(l.Says.DE, "Dein Wunsch (30 Stunden in der Woche, freitags frei, ab dem 1. Mai 2027) wartet noch auf eine Antwort, bis zum 13. Februar 2027.") {
+		t.Errorf("the open one is named: %+v %s", l.Open, l.Says.DE)
+	}
+	if _, err := tom.AskHours(Hours{Since: ask.Since, Hours: 20}); code(err) != "asked" || !strings.Contains(kf.Of(err).Says.De, "freitags frei") {
+		t.Errorf("one at a time: %v", err)
 	}
 	if _, err := tom.DecideWish(w.ID, true, ""); code(err) != "not-yours" {
 		t.Errorf("nobody decides on their own: %v", err)
@@ -301,6 +312,9 @@ func TestOtherHours(t *testing.T) {
 	l := must(tom.LookAtHours(ask))(t)
 	if l.Rule != law.HoursGood || !l.Silence || l.AnswerBy != day("2027-03-31") || l.Pay != 240000 || l.Leave != 24 || !strings.Contains(l.Says.DE, "gilt es als Ja") {
 		t.Errorf("section 8 TzBfG: %+v", l)
+	}
+	if l := must(hr.LookAtHours(Hours{Person: id, Since: ask.Since, Week: &fri}))(t); !strings.HasPrefix(l.Says.DE, "Darauf hat tom ein Recht. ") {
+		t.Errorf("Rita reads about Tom: %s", l.Says.DE)
 	}
 	if _, err := o.as("lena").LookAtHours(Hours{Person: id, Since: ask.Since, Hours: 20}); code(err) != "not-yours" {
 		t.Errorf("which right it is may tell of a child: %v", err)

@@ -137,7 +137,7 @@ func (h *HR) family() {
 			return a, h.tellAway(d, a.Absence)
 		})
 	add(h, op.Op{Name: "lookAtHours", Kind: op.Read, Rare: true, Title: t("Andere Stunden ausrechnen", "Work out other hours"),
-		About: "Answers what other working hours would mean, fewer or more, for good or for a time, without asking for them: which right it is (says), from when it is certain, until when an answer is due, and pay and leave before and after."},
+		About: "Answers what other working hours would mean, fewer or more, for good or for a time, without asking for them: whether it is a right or only a wish (says), a wish that waits already (open: takeWishBack comes first), from when it is certain, until when an answer is due, and pay and leave before and after."},
 		func(d *hr.Do, in hr.Hours) (hr.HoursLook, error) { return d.LookAtHours(in) })
 	add(h, op.Op{Name: "askHours", Kind: op.Write, Rare: true, Title: t("Andere Stunden gewünscht", "Asked for other hours"), Does: t("Andere Stunden wünschen", "Ask for other hours"),
 		About: "Asks for other working hours, such as 30 hours from March on with Fridays off (then give week), also part-time during parental leave. The app finds the right behind it and lays it before who decides, with the last day for an answer. Say what says in lookAtHours answered."},

@@ -3135,7 +3135,7 @@ export interface paths {
         put?: never;
         /**
          * Work out other hours
-         * @description Answers what other working hours would mean, fewer or more, for good or for a time, without asking for them: which right it is (says), from when it is certain, until when an answer is due, and pay and leave before and after.
+         * @description Answers what other working hours would mean, fewer or more, for good or for a time, without asking for them: whether it is a right or only a wish (says), a wish that waits already (open: takeWishBack comes first), from when it is certain, until when an answer is due, and pay and leave before and after.
          */
         post: operations["lookAtHours"];
         delete?: never;
@@ -17018,6 +17018,29 @@ export interface operations {
                         leaveWas: number;
                         leave: number;
                         says: string;
+                        open?: {
+                            id: string;
+                            person: string;
+                            kind: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            since: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            until?: string;
+                            week?: number[];
+                            rule: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            holds: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            answerBy: string;
+                            silence?: boolean;
+                            state: string;
+                            note?: string;
+                            asked: string;
+                            decided?: string;
+                            decidedBy?: string;
+                            answer?: string;
+                            says: string;
+                        };
                     };
                 };
             };

@@ -89,7 +89,10 @@ type HoursLook struct {
 	Pay      int64   `json:"pay,omitempty"`
 	LeaveWas float64 `json:"leaveWas"`
 	Leave    float64 `json:"leave"`
-	Says     Text    `json:"says"` // which right it is and what happens now
+	Says     Text    `json:"says"` // whether it is a right or a wish, and what happens now
+	// Open is a wish for other hours that waits for an answer already: a new
+	// one takes its place, it does not come on top.
+	Open *Wish `json:"open,omitempty"`
 }
 
 // scaled is a job's week with other hours on the same days.
@@ -127,7 +130,7 @@ func (d *Do) lookAtHours(p Person, k Hours) (out HoursLook, err error) {
 		return out, err
 	}
 	if len(all) == 0 {
-		return out, fault(409, "no-terms", Text{"Dein Vertrag steht hier noch nicht.", "Your contract is not in here yet."}, Text{"Ohne deine Stunden von heute lässt sich nichts ändern.", "Without your hours of today there is nothing to change."}, Text{"Wer sich um Personal kümmert, trägt ihn ein.", "Who looks after people enters it."}, "setTerms")
+		return out, fault(409, "no-terms", Text{"Der Vertrag steht hier noch nicht.", "The contract is not in here yet."}, Text{"Ohne die Stunden von heute lässt sich nichts ändern.", "Without the hours of today there is nothing to change."}, Text{"Wer sich um Personal kümmert, trägt ihn ein.", "Who looks after people enters it."}, "setTerms")
 	}
 	if k.Since.Before(d.today()) || !k.Until.IsZero() && k.Until.Before(k.Since) {
 		return out, bad("since", Text{"Ab wann?", "From when on?"}, Text{"Andere Stunden gehen nur für die Zeit, die vor dir liegt.", "Other hours only work for the time ahead of you."}, Text{"Nenn mir einen Tag ab heute.", "Name a day from today on."})
@@ -156,7 +159,11 @@ func (d *Do) lookAtHours(p Person, k Hours) (out HoursLook, err error) {
 		return out, bad("hours", Text{"So viele Stunden gehen nicht.", "That many hours do not work."}, Text{"Erlaubt sind höchstens zehn Stunden am Tag und im Schnitt 48 in der Woche.", "Ten hours a day and 48 a week on average are the most."}, Text{"Prüf die Stunden.", "Check the hours."})
 	}
 	if out.Week == now.Week {
-		return out, bad("same", Text{"So arbeitest du schon.", "That is how you work already."}, Text{"Stunden und Tage sind dieselben wie heute.", "Hours and days are the same as today."}, Text{"Ändere die Stunden oder die Tage.", "Change the hours or the days."})
+		as := Text{"So arbeitest du schon.", "That is how you work already."}
+		if p.ID != d.By.ID {
+			as = Text{"So arbeitet " + first(p.Name) + " schon.", "That is how " + first(p.Name) + " works already."}
+		}
+		return out, bad("same", as, Text{"Stunden und Tage sind dieselben wie heute.", "Hours and days are the same as today."}, Text{"Ändere die Stunden oder die Tage.", "Change the hours or the days."})
 	}
 	out.LeaveWas = now.Leave
 	out.Leave = math.Round(now.Leave/float64(max(1, now.Week.Days()))*float64(out.Week.Days())*2) / 2
@@ -198,32 +205,77 @@ func (d *Do) lookAtHours(p Person, k Hours) (out HoursLook, err error) {
 	} else if n != "" {
 		who = Text{first(n), first(n)}
 	}
-	out.Says = hoursSay(r, ask, who)
-	return out, nil
+	name := ""
+	if p.ID != d.By.ID {
+		name = first(p.Name)
+	}
+	out.Says = hoursSay(r, ask, who, name)
+	w, open, err := d.openHours(p)
+	if open {
+		of := Text{"Dein Wunsch", "Your wish"}
+		if name != "" {
+			of = Text{"Der Wunsch von " + name, "The wish of " + name}
+		}
+		out.Open = &w
+		out.Says.DE = of.DE + " (" + w.Says.DE + ") wartet noch auf eine Antwort, bis zum " + long(w.AnswerBy).DE + ". Einen neuen gibt es erst, wenn der zurückgenommen ist. " + out.Says.DE
+		out.Says.EN = of.EN + " (" + w.Says.EN + ") still waits for an answer, until " + long(w.AnswerBy).EN + ". A new one is only possible once that is taken back. " + out.Says.EN
+	}
+	return out, err
 }
 
-func hoursSay(r law.HoursRight, h law.Hours, who Text) Text {
+// openHours is the wish for other hours that waits for an answer.
+func (d *Do) openHours(p Person) (Wish, bool, error) {
+	return one(d, scanWish, `SELECT `+wishCols+` FROM wishes WHERE person = ? AND kind = 'hours' AND state = 'asked'`, p.ID)
+}
+
+// noRight says why a wish is not a right, where a person can know it by a
+// number: sections 8 (7) and 9a (1) TzBfG, section 15 (7) BEEG.
+func noRight(h law.Hours) Text {
+	switch {
+	case !h.Child.IsZero() && h.Heads <= 15:
+		return Text{" Ein Recht auf Teilzeit in der Elternzeit gibt es erst mit mehr als 15 Leuten in der Firma.", " There is a right to part-time in parental leave only with more than 15 people in the company."}
+	case !h.Child.IsZero() || h.Want >= h.Was:
+		return Text{}
+	case h.Until.IsZero() && h.Heads <= 15:
+		return Text{" Ein Recht auf weniger Stunden gibt es erst mit mehr als 15 Leuten in der Firma.", " There is a right to fewer hours only with more than 15 people in the company."}
+	case !h.Until.IsZero() && h.Heads <= 45:
+		return Text{" Ein Recht auf weniger Stunden für eine Zeit gibt es erst mit mehr als 45 Leuten in der Firma.", " There is a right to fewer hours for a time only with more than 45 people in the company."}
+	case !h.Before.IsZero() && h.Asked.Before(h.Before.AddMonths(24)):
+		return Text{" Über so einen Wunsch wurde in den letzten zwei Jahren schon entschieden.", " A wish like this was decided on within the last two years."}
+	}
+	return Text{}
+}
+
+// hoursSay says it to the person, or about them by name.
+func hoursSay(r law.HoursRight, h law.Hours, who Text, name string) Text {
 	by, from := long(r.AnswerBy), long(r.From)
+	pick := func(you, they string) string {
+		if name == "" {
+			return you
+		}
+		return they
+	}
 	var t Text
 	switch r.Rule {
 	case law.HoursGood, law.HoursTime, law.HoursParental:
-		t = Text{"Darauf hast du ein Recht. " + who.DE + " antwortet bis zum " + by.DE + ". Kommt bis dahin nichts, gilt es als Ja.", "You have a right to this. " + who.EN + " answers by " + by.EN + ". If nothing comes by then, it counts as a yes."}
+		t = Text{pick("Darauf hast du ein Recht. ", "Darauf hat "+name+" ein Recht. ") + who.DE + " antwortet bis zum " + by.DE + ". Kommt bis dahin nichts, gilt es als Ja.", pick("You have", name+" has") + " a right to this. " + who.EN + " answers by " + by.EN + ". If nothing comes by then, it counts as a yes."}
 		if r.From.After(h.Since) {
 			t.DE += " Sicher ist es ab dem " + from.DE + ", früher nur mit einem Ja."
 			t.EN += " It is certain from " + from.EN + " on, sooner only with a yes."
 		}
 		if r.Rule == law.HoursTime {
-			t.DE += " Danach arbeitest du wieder wie vorher."
-			t.EN += " After that you work as before again."
+			t.DE += pick(" Danach arbeitest du wieder wie vorher.", " Danach arbeitet "+name+" wieder wie vorher.")
+			t.EN += pick(" After that you work as before again.", " After that "+name+" works as before again.")
 		}
 		return t
 	case law.HoursNew:
-		return Text{"Ein Recht darauf gibt es erst nach einem halben Jahr. Fragen kannst du jetzt schon, " + who.DE + " antwortet bis zum " + by.DE + ".", "There is a right to this only after half a year. You can ask already, " + who.EN + " answers by " + by.EN + "."}
+		return Text{"Das ist ein Wunsch, kein Recht. Ein Recht darauf gibt es erst nach einem halben Jahr. Fragen geht jetzt schon, " + who.DE + " antwortet bis zum " + by.DE + ".", "This is a wish, not a right. There is a right to it only after half a year. Asking is fine already, " + who.EN + " answers by " + by.EN + "."}
 	}
-	t = Text{who.DE + " entscheidet und antwortet dir bis zum " + by.DE + ", mit einem Grund, falls es nicht geht.", who.EN + " decides and answers you by " + by.EN + ", with a reason if it does not work."}
+	no := noRight(h)
+	t = Text{"Das ist ein Wunsch, kein Recht." + no.DE + " " + who.DE + " entscheidet und antwortet bis zum " + by.DE + ", mit einem Grund, falls es nicht geht.", "This is a wish, not a right." + no.EN + " " + who.EN + " decides and answers by " + by.EN + ", with a reason if it does not work."}
 	if h.Want > h.Was {
-		t.DE += " Wird eine passende Stelle frei, kommst du zuerst dran."
-		t.EN += " If a fitting job opens up, you come first."
+		t.DE += pick(" Wird eine passende Stelle frei, kommst du zuerst dran.", " Wird eine passende Stelle frei, kommt "+name+" zuerst dran.")
+		t.EN += pick(" If a fitting job opens up, you come first.", " If a fitting job opens up, "+name+" comes first.")
 	}
 	return t
 }
@@ -238,11 +290,10 @@ func (d *Do) AskHours(k Hours) (Wish, error) {
 	if err != nil {
 		return Wish{}, err
 	}
-	if _, open, err := one(d, text, `SELECT id FROM wishes WHERE person = ? AND kind = 'hours' AND state = 'asked'`, p.ID); err != nil || open {
-		if err == nil {
-			err = fault(409, "asked", Text{"Ein Wunsch wartet schon auf eine Antwort.", "A wish is waiting for an answer already."}, Text{"Zwei auf einmal kann niemand beantworten.", "Nobody can answer two at once."}, Text{"Nimm den ersten zurück, dann stell den neuen.", "Take the first one back, then ask anew."}, "takeWishBack")
-		}
-		return Wish{}, err
+	if w := l.Open; w != nil {
+		return Wish{}, fault(409, "asked", Text{"Ein Wunsch wartet schon auf eine Antwort.", "A wish is waiting for an answer already."},
+			Text{"Gefragt ist: " + w.Says.DE + ". Die Antwort kommt bis zum " + long(w.AnswerBy).DE + ".", "Asked for: " + w.Says.EN + ". The answer comes by " + long(w.AnswerBy).EN + "."},
+			Text{"Warte sie ab, oder nimm den Wunsch zurück und stell den neuen.", "Wait for it, or take the wish back and ask anew."}, "takeWishBack")
 	}
 	return d.wish(Wish{Person: p.ID, Kind: "hours", Since: k.Since, Until: l.Until, Week: &l.Week, Rule: l.Rule, Holds: l.Holds, AnswerBy: l.AnswerBy, Silence: l.Silence, Note: k.Note})
 }
