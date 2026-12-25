@@ -331,7 +331,7 @@ func (h *HR) tellPayslip(d *hr.Do, s hr.Payslip) error {
 
 func noAdviser() error {
 	return fault.New(409, "no-adviser", "Ich weiß noch nicht, wer euren Lohn abrechnet. | Es ist keine Mailadresse dafür eingetragen. | Trag sie in den Einstellungen ein, dann schicke ich alles dorthin.",
-		"I do not know yet who runs your payroll. | There is no mail address for it. | Enter it in the settings and I send everything there.").Then("keepRules")
+		"I do not know yet who runs your payroll. | There is no mail address for it. | Enter it in the settings and I send everything there.").Then("namePayroll")
 }
 
 // inletLine is the private link of a month, as a sentence of a mail.
