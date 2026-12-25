@@ -7,6 +7,8 @@ import { defineConfig } from "@playwright/test";
 // PORT lets several checkouts run side by side.
 const from = Number(process.env.PORT ?? 8099);
 const files = readdirSync("e2e").filter((f) => f.endsWith(".spec.ts")).sort();
+// Whoever names files gets only their programs: each takes three seconds to begin.
+const asked = process.argv.filter((a) => a.endsWith(".spec.ts")).map((a) => a.split("/").at(-1)!);
 const at = (i: number) => `http://localhost:${from + i}`;
 export default defineConfig({
   testDir: "e2e",
@@ -16,5 +18,5 @@ export default defineConfig({
   use: { locale: "de-DE", timezoneId: "Europe/Berlin", contextOptions: { reducedMotion: "reduce" }, launchOptions: { executablePath: process.env.CHROMIUM || undefined } },
   projects: files.map((f, i) => ({ name: f.replace(".spec.ts", ""), testMatch: f, use: { baseURL: at(i) } })),
   // `npm run e2e` builds the program first.
-  webServer: files.map((_, i) => ({ command: `node_modules/.cache/hr demo --port ${from + i}`, url: `${at(i)}/healthz`, reuseExistingServer: false, timeout: 60_000, env: { PORT: String(from + i) } })),
+  webServer: files.map((f, i) => [f, i] as const).filter(([f]) => !asked.length || asked.includes(f)).map(([, i]) => ({ command: `node_modules/.cache/hr demo --port ${from + i}`, url: `${at(i)}/healthz`, reuseExistingServer: false, timeout: 60_000, env: { PORT: String(from + i) } })),
 });

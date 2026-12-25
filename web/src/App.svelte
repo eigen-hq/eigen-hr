@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { at, call, cards, data, lazy, pages, t, talk, things, type Area, type Hit, type Me, type Proposal } from "@cell/app";
+  import { at, call, cards, data, lazy, pages, pathOf, t, talk, things, type Area, type Hit, type Me, type Proposal } from "@cell/app";
   import Frame from "@cell/app/Frame.svelte";
   import Pages from "@cell/app/Pages.svelte";
   import Start from "@cell/app/Start.svelte";
@@ -40,7 +40,7 @@
 
   things((ref) => {
     const [kind, id] = ref.split("/");
-    return { wait: `/?wait=${id}`, person: `/people/${id}`, paper: `/papers/${id}`, job: `/jobs/${id}`, applicant: `/applicants/${id}`, month: `/payroll/${id}`, payslip: `/payslips/${id}`, confirmation: `/confirmations/${id}`, briefing: `/read/${id}`, accident: `/accidents/${id}`, project: "/time", leave: "/leave", plan: `/plan?week=${id}`, team: "/team", calendar: "/settings#calendar" }[kind ?? ""];
+    return { wait: `/?wait=${id}`, person: `/people/${id}`, paper: `/papers/${id}`, job: `/jobs/${id}`, applicant: `/applicants/${id}`, month: `/payroll/${id}`, payslip: `/payslips/${id}`, confirmation: `/confirmations/${id}`, briefing: `/read/${id}`, accident: `/accidents/${id}`, project: "/time", rule: `/settings?rule=${id}#house`, leave: "/leave", plan: `/plan?week=${id}`, team: "/team", calendar: "/settings#calendar" }[kind ?? ""];
   });
   const plain = { card: Plain };
   cards({
@@ -97,14 +97,10 @@
     forgetPaper: { ...plain, yes: { de: "Für immer löschen", en: "Delete for good" }, did: { de: "Gelöscht.", en: "Deleted." } },
   });
 
-  async function find(q: string): Promise<Hit[]> {
-    const s = q.toLowerCase(), has = (...x: (string | undefined)[]) => x.some((v) => v?.toLowerCase().includes(s));
-    const [staff, jobs] = await Promise.all([api.listStaff({}), api.listJobs({}).catch(() => ({ jobs: [] }))]);
-    return [
-      ...staff.people.filter((p) => has(p.name, p.title, p.team)).map((p) => ({ href: `/people/${p.id}`, title: p.name, sub: [p.title, p.team].filter(Boolean).join(", ") })),
-      ...jobs.jobs.filter((j) => has(j.title, j.team)).map((j) => ({ href: `/jobs/${j.id}`, title: j.title, sub: t("Stelle", "Job"), icon: "search" as const })),
-    ].slice(0, 7);
-  }
+  // What the line finds: the same as an assistant and the platform's search over all apps.
+  const icons = { applicant: "chat", job: "search", rule: "home", paper: "files", project: "clock" } as const;
+  const find = async (query: string): Promise<Hit[]> =>
+    (await api.search({ query })).results.map((x) => ({ href: pathOf(`${x.kind}/${x.id}`)!, title: x.title, sub: x.text as string, icon: icons[x.kind as keyof typeof icons] }));
 
   const parts = $derived(at.path.split("/").filter(Boolean));
   // What "this" is when someone asks the agent from a page.

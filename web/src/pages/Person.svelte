@@ -41,6 +41,9 @@
   let whole = $state(false);
   const file = data(() => api.getPerson({ person: id }), ["people", "terms", "payfacts", "absences", "papers", "steps", "settings"]);
   const staff = data(() => api.listStaff({}), ["people"]);
+  // Of a colleague there is no file to see, but who they are and how to reach them.
+  const mate = $derived(file.fault?.code === "not-yours");
+  $effect(() => void (mate && go("/people?who=" + id, true)));
   const f = $derived(file.value);
   const p = $derived(f?.person);
   titled(() => p?.name);
@@ -123,7 +126,7 @@
 </script>
 
 <div class="page">
-  {#if file.fault}<Lost fault={file.fault} again={file.again} to="/people" all={t("Zu den Menschen", "To the people")} />
+  {#if file.fault && !mate}<Lost fault={file.fault} again={file.again} to="/people" all={t("Zu den Menschen", "To the people")} />
   {:else if !f || !p}<div class="wait top"></div><div class="two"><div class="wait tall"></div><div class="wait tall"></div></div>
   {:else}
     <header class="head me">

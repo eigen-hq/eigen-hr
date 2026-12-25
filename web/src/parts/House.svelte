@@ -2,7 +2,7 @@
   // How things are done here: type what you want to know, and if someone has
   // answered it before, it stands there at once. If not, one press asks.
   import Icon from "@cell/ui/Icon.svelte";
-  import { data, day, Doing, first, t, tell, type Me } from "@cell/app";
+  import { at as here, data, day, Doing, first, t, tell, type Me } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import { api, type HouseRule } from "../api.ts";
@@ -15,7 +15,10 @@
   const asked = data(async () => (await api.listQuestions({})).questions, ["questions"]);
   const hrs = data(looksAfter, ["settings"]);
   const who = $derived(hrs.value?.length === 1 ? first(hrs.value[0]!.name) : t("das Personal", "HR"));
-  let q = $state(""), all = $state(false);
+  let q = $state("");
+  const named = $derived(here.query.get("rule")); // somebody searched for it
+  let more = $state(false);
+  const all = $derived(more || !!named);
   // The first letters of the longer words are enough to find what is meant.
   const stems = (s: string) => (s.toLowerCase().match(/\p{L}{4,}/gu) ?? []).filter((w) => !/^(darf|kann|wenn|dann|eine|mein|wird|muss|soll|habe|haben|nicht|oder|with|what|when|have|from|does)/.test(w)).map((w) => w.slice(0, 5));
   const found = $derived.by(() => {
@@ -74,12 +77,12 @@
     {#if shown.length}
       <ul class="rs">
         {#each shown as r (r.id)}
-          <li>{#if edit?.id === r.id}{@render writing()}{:else}<details open={asking && shown.length < 3}><summary>{r.question}</summary>
+          <li>{#if edit?.id === r.id}{@render writing()}{:else}<details open={asking && shown.length < 3 || r.id === named}><summary>{r.question}</summary>
             <p>{r.answer}</p><small>{r.by}, {day(r.at)}</small>
             {#if hr}<div class="acts"><button class="b" onclick={() => change(r)}>{t("Ändern", "Change")}</button><button class="b" disabled={doing.now} onclick={() => drop(r)}>{t("Löschen", "Delete")}</button></div>{/if}</details>{/if}</li>
         {/each}
       </ul>
-      {#if shown.length < found.length}<button class="lk go" onclick={() => (all = true)}>{t(`Alle ${found.length} zeigen`, `Show all ${found.length}`)}</button>{/if}
+      {#if shown.length < found.length}<button class="lk go" onclick={() => (more = true)}>{t(`Alle ${found.length} zeigen`, `Show all ${found.length}`)}</button>{/if}
     {:else if rules.value && !asking}<p class="says small">{hr ? t("Noch keine. Wenn du eine Frage beantwortest, kannst du die Antwort hier für alle behalten.", "None yet. When you answer a question you can keep the answer here for everyone.") : t("Schreib deine Frage. Was schon einmal beantwortet wurde, steht dann gleich hier.", "Write your question. What was answered before then stands right here.")}</p>{/if}
     {#if asking && !hr}
       <div class="acts"><button class="b l" class:p={!found.length} disabled={doing.now} onclick={ask}>{t(`${hrs.value?.length === 1 ? who : "Personal"} fragen`, `Ask ${who}`)}</button><p class="says small">{found.length ? t("Nicht die Antwort, die du suchst?", "Not the answer you are looking for?") : t("Dazu gibt es noch keine Regel.", "There is no rule on this yet.")}</p></div>

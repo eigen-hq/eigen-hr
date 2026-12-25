@@ -4144,6 +4144,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search
+         * @description Finds people, applications, jobs, papers, projects and how things are done here (kind rule, its answer in text) by a name, a few words or a whole question, each only where the person asking sees it. Every hit has its id for the other tools, and the page that shows it.
+         */
+        post: operations["search"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/seenLine": {
         parameters: {
             query?: never;
@@ -16925,6 +16945,8 @@ export interface operations {
                             undoOf?: number;
                             /** @description the act that took it back */
                             undone?: number;
+                            /** @description it was taken back in part: some of what it added had to stay. Undo it again once what came to that is gone */
+                            left?: boolean;
                             /** @description why it cannot be undone */
                             lasting?: string;
                             /** @description the operation that takes it back instead of undo */
@@ -21740,6 +21762,51 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description a name, a few words, or the whole question */
+                    query: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        results: {
+                            /** @description person, applicant, job, rule (how things are done here), paper or project */
+                            kind: string;
+                            id: string;
+                            title: string;
+                            text?: string;
+                            url?: string;
+                        }[];
+                    };
+                };
             };
             /** @description It did not work: what happened, why and what helps. */
             default: {

@@ -175,3 +175,24 @@ test("accounts of nobody who works here are asked about once, one after the othe
   await s.goto("/");
   await expect(s.getByText("Du bist hier als jemand von außen eingetragen")).toBeVisible();
 });
+
+test("the line finds a colleague, and how things are done here", async ({ as }) => {
+  const p = await as("tom.brandt");
+  await p.goto("/");
+  // Where it would lie over a button it is folded into its face; the shortcut opens it anywhere.
+  const type = async (words: string) => {
+    await p.getByRole("heading").first().waitFor();
+    await p.keyboard.press("Control+k");
+    await p.getByRole("textbox", { name: "Frag, erzähl oder such etwas" }).fill(words);
+  };
+  await type("novak");
+  await p.getByRole("option", { name: "Mia Novak" }).click();
+  // Her file is not Tom's to open: he sees who she is and how to reach her.
+  await expect(p.getByRole("dialog", { name: "Mia Novak" }).getByRole("link", { name: "@" })).toBeVisible();
+  await p.keyboard.press("Escape");
+  await expect(p).toHaveURL(/\/people$/);
+  await type("Wer zahlt Arbeitskleidung?");
+  await p.getByRole("option", { name: "Wer zahlt die Arbeitskleidung?" }).click();
+  // It stands open there, nothing to look for twice.
+  await expect(p.locator("details[open]", { hasText: "Wer zahlt die Arbeitskleidung?" })).toBeInViewport();
+});

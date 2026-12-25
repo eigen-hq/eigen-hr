@@ -111,6 +111,8 @@ spec:
     path: /mcp
     # What waits for a person, for the one list the platform shows of all their apps.
     waiting: listWaiting
+    # What the one search over all apps asks here.
+    search: [search]
   health:
     path: /healthz
     timeoutSeconds: 120

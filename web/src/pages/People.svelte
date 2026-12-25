@@ -24,7 +24,7 @@
   const view = $derived(at.query.get("view") === "tree" ? "tree" : "teams");
   const ids = $derived(new Set(here.map((p) => p.id)));
   const under = (id: string) => here.filter((p) => (ids.has(p.lead) && p.lead !== p.id ? p.lead : "") === id);
-  let picked = $state<Mate>(), hiring = $state(false), whom = $state<Mate>();
+  let hiring = $state(false), whom = $state<Mate>();
   /** One after the other, as the start page asks for it: everyone with an account and no file. */
   const row = $derived(at.query.has("new"));
   let done = $state<string[]>([]), said = $state("");
@@ -34,7 +34,10 @@
   /** The next one stands where a word about the last one would pop up, so that word goes into the sheet. */
   const next = (id: string, words: string) => (left.some((p) => p.id !== id) ? ((done = [...done, id]), (said = words)) : (tell(words, { undo: true }), shut()));
   const listing = $derived(at.query.has("list")), balances = $derived(at.query.has("left"));
-  const open = (p: Mate) => (p.mine ? go("/people/" + p.id) : (picked = p));
+  // Who opens somebody's file or not, a colleague has an address too: a search and a link lead here.
+  const to = (who?: string) => go(["/people", new URLSearchParams({ ...(view === "tree" ? { view } : {}), ...(who ? { who } : {}) })].join("?").replace(/\?$/, ""), true);
+  const picked = $derived(all.find((p) => p.id === at.query.get("who")));
+  const open = (p: Mate) => (p.mine ? go("/people/" + p.id) : to(p.id));
   const words = [t("Niemand", "Nobody"), t("Ein Mensch", "One person"), t("Zwei Menschen", "Two people")];
 </script>
 
@@ -107,7 +110,7 @@
 
 {#if picked}
   {@const p = picked}
-  <Sheet title={p.name} onclose={() => (picked = undefined)}>
+  <Sheet title={p.name} onclose={() => to()}>
     <div class="stack">
       <div class="who"><Avatar name={p.name} size={64} /><div><p class="t-title">{p.title}</p><p class="t2">{p.team}</p></div></div>
       {#if p.away}<p class="says">{daysTo(p.away) === 0 ? t("Heute nicht da.", "Not here today.") : t(`Nicht da bis ${longDay(p.away)}.`, `Away until ${longDay(p.away)}.`)}</p>{/if}
