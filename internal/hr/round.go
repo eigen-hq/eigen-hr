@@ -35,7 +35,8 @@ type Letter struct {
 	Button  Text
 	// Calendar is an entry that goes along.
 	Calendar []byte
-	Between  bool // two people: nobody else hears of it, not even that it did not get out
+	Answer   Person // who reads what they answer to the mail; nobody: it is not meant to be answered
+	Between  bool   // two people: nobody else hears of it, not even that it did not get out
 }
 
 // Round is the app's own work once a day: it tells people what they need to
@@ -43,7 +44,7 @@ type Letter struct {
 // round can run again at any time. What has to go is in Due.
 func (d *Do) Round() ([]Letter, error) {
 	r := &round{Do: d, day: d.today()}
-	for _, f := range []func() error{r.leaveWord, r.closings, r.cleared, r.waiting, r.wishes, r.courses, r.talks, r.openDays, r.jobSeeking, r.hello, r.heirs, r.farewell, r.adsOver, r.meets, r.steps, r.proofs, r.far, r.shifts, r.accidents} {
+	for _, f := range []func() error{r.comes, r.leaveWord, r.closings, r.cleared, r.waiting, r.wishes, r.courses, r.talks, r.openDays, r.jobSeeking, r.hello, r.heirs, r.farewell, r.adsOver, r.meets, r.steps, r.proofs, r.far, r.shifts, r.accidents} {
 		if err := f(); err != nil {
 			return r.out, err
 		}
@@ -366,6 +367,11 @@ func (r *round) steps() error {
 		}
 		if r.stands(s, p).State == "done" {
 			continue
+		}
+		if _, sent, err := r.lies(p.ID); err != nil {
+			return err
+		} else if sent && s.Key == "contract" {
+			continue // it lies with them already
 		}
 		var who []Person
 		switch {

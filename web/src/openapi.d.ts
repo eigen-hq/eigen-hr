@@ -424,6 +424,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/askToHire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask to hire somebody
+         * @description For a lead who wants a certain person hired: lays it ready with who looks after people, who hire them with one yes, and tells the lead by mail what became of it. A name and the first day are enough; ask for hours and pay if they are not said. Asked again for the same name it takes the place of what waits. Who looks after people uses hirePerson; for a job nobody is found for yet use keepJob.
+         */
+        post: operations["askToHire"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cancelAbsence": {
         parameters: {
             query?: never;
@@ -535,7 +555,7 @@ export interface paths {
         put?: never;
         /**
          * Change a file
-         * @description Corrects someone's file; only what is given changes. Everyone changes their own address, phone, tax and social security number and health insurance; a bank account goes over payTo; name, title, team, lead, region, first day, and personnel number only who looks after people. A new first day takes the trial period, the plan and the draft of the contract along; says names what is left to do. For hours, pay and leave days use setTerms.
+         * @description Corrects someone's file; only what is given changes. Everyone changes their own address, phone, tax and social security number and health insurance; a bank account goes over payTo; name, title, team, lead, region, first day, and personnel number only who looks after people. A new first day takes the trial period, the plan and the draft of the contract along; says names what is left to do. What starts on a day to come, a move or another lead, takes from: until then the old one holds, and coming in the file says what comes. For hours, pay and leave days use setTerms.
          */
         post: operations["changePerson"];
         delete?: never;
@@ -895,7 +915,7 @@ export interface paths {
         put?: never;
         /**
          * Draft a contract
-         * @description Writes the contract for someone's terms, with everything the law wants in it, or once it holds the change to their latest terms, which says only what is new. Calling again fills the same draft anew. lacks says what is missing: enter it with changePerson, setTerms or keepRules.
+         * @description Writes the contract for someone's terms, with everything the law wants in it, also for who has been here for years without one, or the change to their latest terms, which says only what is new. Calling again fills the same draft anew. lacks says what is missing: enter it with changePerson, setTerms or keepRules.
          */
         post: operations["draftContract"];
         delete?: never;
@@ -935,7 +955,7 @@ export interface paths {
         put?: never;
         /**
          * Draft a reference
-         * @description Starts a reference for someone with the facts. The tasks and the judgement come from who worked with them: ask, then write them in with keepPaper. It has to be true and kind.
+         * @description Starts a reference for someone with the facts, or opens the draft that is begun. The tasks and the judgement come from who worked with them: with ask, who leads them gets both questions, and the answers go into the draft. Or write them in with keepPaper. It has to be true and kind.
          */
         post: operations["draftReference"];
         delete?: never;
@@ -2195,7 +2215,7 @@ export interface paths {
         put?: never;
         /**
          * Hire
-         * @description Takes someone new in: their file, their terms, the plan for the first day (contract, account, computer, payroll). A name and the first day are enough to begin; ask for hours and pay if they are not said. For an applicant use hireApplicant, for a whole list readStaffList.
+         * @description Takes someone new in: their file, their terms, the plan for the first day (contract, account, computer, payroll). A name and the first day are enough to begin; ask for hours and pay if they are not said. says is what is missing for the contract and what to look out for: tell them. For an applicant use hireApplicant, for a whole list readStaffList. A lead asks for it with askToHire.
          */
         post: operations["hirePerson"];
         delete?: never;
@@ -2335,7 +2355,7 @@ export interface paths {
         put?: never;
         /**
          * Enter a one-off
-         * @description Adds a bonus or overtime paid out to a month; with an id and neither cents nor minutes it is taken back.
+         * @description Adds a bonus or overtime paid out to a month (person, month, title and how much). With the id from getMonth it changes one, and takes it back if nothing new is said.
          */
         post: operations["keepExtra"];
         delete?: never;
@@ -3055,7 +3075,7 @@ export interface paths {
         put?: never;
         /**
          * See people
-         * @description Everyone who works here or starts soon, with id, job, team, who leads them (lead: an id), and to when they are away. Stage new: an account without a file yet; aside: an account of nobody employed here. Use it to find someone's id by name, and for who is who and who leads whom.
+         * @description Everyone who works here or starts soon, with id, job, team, who leads them (lead: an id), the kind of contract (kind, for who may see it) and to when they are away. Stage new: an account without a file yet; aside: an account of nobody employed here. Use it to find someone's id by name, and for who is who and who leads whom.
          */
         post: operations["listStaff"];
         delete?: never;
@@ -3275,7 +3295,7 @@ export interface paths {
         put?: never;
         /**
          * Check terms of work
-         * @description Answers what new terms of work would be before anyone agrees on them: the trial period and the leave that follow, the least the law lets them earn, and what does not hold like this (a fixed term that is too long, extended too often or after an earlier job here, a trial period too long for it, a Minijob over its limit, an apprentice who earns too little), each with the one change that mends it. Changes nothing. Use it before setTerms, and without a person before hirePerson.
+         * @description Answers what new terms of work would be before anyone agrees on them: what changes about pay, hours and leave and whether it takes their yes, the trial period and the leave that follow, the least the law lets them earn, and what does not hold like this (a fixed term that is too long, extended too often or after an earlier job here, a trial period too long for it, a Minijob over its limit, an apprentice who earns too little), each with the one change that mends it. Changes nothing. Use it before setTerms, and without a person before hirePerson.
          */
         post: operations["lookAtTerms"];
         delete?: never;
@@ -4255,7 +4275,7 @@ export interface paths {
         put?: never;
         /**
          * Change terms of work
-         * @description Says on what terms someone works from a day on: hours, days, pay, leave, trial, end. What is left out stays as it was. The past keeps its own terms. Afterwards draftContract writes the paper for it.
+         * @description Says on what terms someone works from a day on: hours, days, pay, leave, trial, end. What is left out stays as it was. The past keeps its own terms. says is the difference; less pay, less leave and other hours only hold with their yes, so lookAtTerms first. Afterwards draftContract writes the paper for it, with kind change.
          */
         post: operations["setTerms"];
         delete?: never;
@@ -4555,7 +4575,7 @@ export interface paths {
         put?: never;
         /**
          * Tell of a child
-         * @description Somebody says that they are having a child, or that the expected day changed. Only when they told it by themselves and want it known here; who only asks for dates gets lookAtChild. Never ask whether someone is pregnant. Be glad with them. It needs the expected day and whether they are having it themselves (role mother) or their partner (parent). Who looks after people learns of it, everyone else does not; ask once whether who leads them may know, and leave leadKnows out if they do not say. Answers with rests (when a mother does not work around the birth) and parentalBy (the last day to ask for parental leave from the first possible day on).
+         * @description Somebody says that they are having a child, or that the expected day changed. Only when they told it by themselves and want it known here; who only asks for dates gets lookAtChild. Never ask whether someone is pregnant. Be glad with them. It needs the expected day and whether they are having it themselves (role mother) or their partner (parent). Who looks after people learns of it, everyone else does not; ask once whether who leads them may know, and leave leadKnows out if they do not say. Answers with rests (when a mother does not work around the birth), parentalBy (the last day to ask for parental leave from the first possible day on) and, for a day that changed, says and before.
          */
         post: operations["tellChild"];
         delete?: never;
@@ -4655,7 +4675,7 @@ export interface paths {
         put?: never;
         /**
          * Tick a step
-         * @description Says that a step of someone's coming or going is done.
+         * @description Says that a step of someone's coming or going is done. A question for a reference is answered with it: said is what goes into the draft, in their words.
          */
         post: operations["tickStep"];
         delete?: never;
@@ -5383,8 +5403,10 @@ export interface operations {
                         plan: string;
                         key?: string;
                         title: string;
-                        /** @description done, open, or late: its day has passed */
+                        /** @description done, open, late: its day has passed, or sent: the contract lies with them since that day and waits for their yes */
                         state: string;
+                        /** @description the day the contract went to them */
+                        since?: string;
                         /** @description the asker does it */
                         yours?: boolean;
                         who: string;
@@ -5510,6 +5532,10 @@ export interface operations {
                         };
                         /** @description what else has to happen, such as that it counts only signed by hand */
                         says?: string;
+                        /** @description where one reads and changes it: give them this address */
+                        page?: string;
+                        /** @description where one opens it to print */
+                        pdf?: string;
                     };
                 };
             };
@@ -5847,7 +5873,7 @@ export interface operations {
                 "application/json": {
                     /** @description whose it is; left out: the asker's own */
                     person?: string;
-                    /** @description home: a landlord; bank: a bank or a loan; visa: a visa; nursery: a nursery or school; job: the next employer; other: anyone else; leave: the leave had this year, for who leaves; reference: an interim reference */
+                    /** @description home: a landlord; bank: a bank or a loan; visa: a visa; nursery: a nursery or school; job: the next employer; other: anyone else; leave: the leave had this year, for who leaves; reference: an interim reference, which who looks after people begins with draftReference */
                     for: string;
                     /** @description de or en; left out: de */
                     lang?: string;
@@ -6484,6 +6510,72 @@ export interface operations {
             };
         };
     };
+    askToHire: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** @description the first day of work */
+                    start: string;
+                    /** @description what they will do, such as Baker */
+                    title?: string;
+                    /** @description open (no end), fixed, mini (Minijob), student, trainee or intern */
+                    kind?: string;
+                    /** @description the last day of a fixed term */
+                    until?: string;
+                    /** @description hours a week */
+                    hours?: number;
+                    /** @description days of work a week */
+                    days?: number;
+                    /** @description where the weekdays are known: minutes per weekday from Sunday to Saturday, instead of hours and days */
+                    week?: number[];
+                    /** @description gross pay with its currency, 14,60 €, or in whole cents */
+                    pay?: null | number | string;
+                    /** @description month or hour */
+                    payPer?: string;
+                    /** @description their private address */
+                    ownMail?: string;
+                    phone?: string;
+                    /** @description left out: the team the asker leads */
+                    team?: string;
+                    /** @description only for somebody under 18 */
+                    born?: string;
+                    /** @description why them and why now, in the lead's words, for who decides */
+                    why?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @description with whom it lies now, and what does not hold like this: tell them both */
+                        says: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     cancelAbsence: {
         parameters: {
             query?: never;
@@ -7080,7 +7172,10 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    id: string;
+                    /** @description their id; left out: the person asking */
+                    id?: string;
+                    /** @description for what starts on a day to come, such as a move or another lead: until then the old one holds. Only name, address, phone, private mail, health insurance, title, team, lead and region */
+                    from?: string;
                     name?: null | string;
                     ownMail?: null | string;
                     phone?: null | string;
@@ -7090,7 +7185,10 @@ export interface operations {
                     town?: null | string;
                     title?: null | string;
                     team?: null | string;
+                    /** @description the id of who leads them */
                     lead?: null | string;
+                    /** @description for a lead who stays here: the id of who leads everybody they lead instead */
+                    teamTo?: null | string;
                     /** @enum {null|string} */
                     region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH" | null;
                     /** @description a day, such as 2026-12-24; empty: none */
@@ -7212,6 +7310,10 @@ export interface operations {
                         /** @description a day, such as 2026-12-24; empty: none */
                         safeTo?: string;
                         news: boolean;
+                        /** @description the expected day until now, when this moved it: name both, so that a slip shows */
+                        before?: string;
+                        /** @description what moved, from when to when: tell them */
+                        says?: string;
                     };
                 };
             };
@@ -7470,6 +7572,8 @@ export interface operations {
                         askedBy?: string;
                         /** @description after writing it: where it lies now, and what is there already */
                         says?: string;
+                        /** @description where anyone reads it and applies, once it is public */
+                        page?: string;
                         stages?: {
                             [key: string]: number;
                         };
@@ -8490,8 +8594,10 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description their id from listStaff; left out: the person asking */
-                    person?: string;
+                    /** @description their id from listStaff */
+                    person: string;
+                    /** @description contract: the whole one with what holds today; change: only what the latest terms change. Left out: the whole one as long as the file holds none. After setTerms take change if there is a contract on paper */
+                    kind?: string;
                 };
             };
         };
@@ -8533,6 +8639,10 @@ export interface operations {
                         };
                         /** @description what else has to happen, such as that it counts only signed by hand */
                         says?: string;
+                        /** @description where one reads and changes it: give them this address */
+                        page?: string;
+                        /** @description where one opens it to print */
+                        pdf?: string;
                         /** @description what is missing before it can go out: company, companyAddress, address, title, pay, until */
                         lacks: string[];
                     };
@@ -8603,6 +8713,10 @@ export interface operations {
                         };
                         /** @description what else has to happen, such as that it counts only signed by hand */
                         says?: string;
+                        /** @description where one reads and changes it: give them this address */
+                        page?: string;
+                        /** @description where one opens it to print */
+                        pdf?: string;
                     };
                 };
             };
@@ -8627,8 +8741,10 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description their id from listStaff; left out: the person asking */
-                    person?: string;
+                    /** @description their id from listStaff */
+                    person: string;
+                    /** @description true: ask who leads them for what is missing */
+                    ask?: boolean;
                 };
             };
         };
@@ -8670,6 +8786,10 @@ export interface operations {
                         };
                         /** @description what else has to happen, such as that it counts only signed by hand */
                         says?: string;
+                        /** @description where one reads and changes it: give them this address */
+                        page?: string;
+                        /** @description where one opens it to print */
+                        pdf?: string;
                     };
                 };
             };
@@ -9484,6 +9604,10 @@ export interface operations {
                             };
                             /** @description what else has to happen, such as that it counts only signed by hand */
                             says?: string;
+                            /** @description where one reads and changes it: give them this address */
+                            page?: string;
+                            /** @description where one opens it to print */
+                            pdf?: string;
                         }[];
                         steps: {
                             id: string;
@@ -9491,8 +9615,10 @@ export interface operations {
                             plan: string;
                             key?: string;
                             title: string;
-                            /** @description done, open, or late: its day has passed */
+                            /** @description done, open, late: its day has passed, or sent: the contract lies with them since that day and waits for their yes */
                             state: string;
+                            /** @description the day the contract went to them */
+                            since?: string;
                             /** @description the asker does it */
                             yours?: boolean;
                             who: string;
@@ -9504,6 +9630,16 @@ export interface operations {
                         }[];
                         /** @description what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise */
                         missing?: string[];
+                        /** @description details that change on a day to come; until then the ones in person hold */
+                        coming?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            /** @description the new values by their names in changePerson; with from this day and the value of today one is called off */
+                            change: {
+                                [key: string]: string;
+                            };
+                            says: string;
+                        }[];
                         /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
                         hidden?: string;
                         ends: {
@@ -11391,6 +11527,7 @@ export interface operations {
                             cents: number;
                             minutes: number;
                             by: string;
+                            says?: string;
                         }[];
                         sent?: string;
                         sentTo?: string;
@@ -11930,6 +12067,10 @@ export interface operations {
                         };
                         /** @description what else has to happen, such as that it counts only signed by hand */
                         says?: string;
+                        /** @description where one reads and changes it: give them this address */
+                        page?: string;
+                        /** @description where one opens it to print */
+                        pdf?: string;
                     };
                 };
             };
@@ -11988,6 +12129,10 @@ export interface operations {
                             new: number;
                             /** @description month or hour */
                             per: string;
+                            /** @description pay for one hour of work, in cents, also of who is paid by the month: only this compares people with other hours */
+                            hour?: number;
+                            /** @description and new for one hour */
+                            newHour?: number;
                             /** @description minutes a week */
                             weekly: number;
                             /** @description since when they have had this pay for their hours */
@@ -12383,6 +12528,10 @@ export interface operations {
                             };
                             /** @description what else has to happen, such as that it counts only signed by hand */
                             says?: string;
+                            /** @description where one reads and changes it: give them this address */
+                            page?: string;
+                            /** @description where one opens it to print */
+                            pdf?: string;
                         }[];
                         steps: {
                             id: string;
@@ -12390,8 +12539,10 @@ export interface operations {
                             plan: string;
                             key?: string;
                             title: string;
-                            /** @description done, open, or late: its day has passed */
+                            /** @description done, open, late: its day has passed, or sent: the contract lies with them since that day and waits for their yes */
                             state: string;
+                            /** @description the day the contract went to them */
+                            since?: string;
                             /** @description the asker does it */
                             yours?: boolean;
                             who: string;
@@ -12403,6 +12554,16 @@ export interface operations {
                         }[];
                         /** @description what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise */
                         missing?: string[];
+                        /** @description details that change on a day to come; until then the ones in person hold */
+                        coming?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            /** @description the new values by their names in changePerson; with from this day and the value of today one is called off */
+                            change: {
+                                [key: string]: string;
+                            };
+                            says: string;
+                        }[];
                         /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
                         hidden?: string;
                         ends: {
@@ -13611,7 +13772,7 @@ export interface operations {
                         }[];
                         /** @description what they wait for from others, nothing to do about it: say it when they ask whether something arrived or where it stands */
                         asked: {
-                            /** @description leave, back (days of a leave somebody gives back), wish (other hours, parental leave, care), question, confirmation, talk, shift (one to give away, to swap or to take) or job */
+                            /** @description leave, back (days of a leave somebody gives back), wish (other hours, parental leave, care), question, confirmation, talk, shift (one to give away, to swap or to take), job, hire (somebody they want hired) or paper (a contract or a change that lies with somebody for their yes) */
                             kind: string;
                             id: string;
                             title: string;
@@ -13922,6 +14083,10 @@ export interface operations {
                         };
                         /** @description what else has to happen, such as that it counts only signed by hand */
                         says?: string;
+                        /** @description where one reads and changes it: give them this address */
+                        page?: string;
+                        /** @description where one opens it to print */
+                        pdf?: string;
                     };
                 };
             };
@@ -14154,6 +14319,7 @@ export interface operations {
                             cents: number;
                             minutes: number;
                             by: string;
+                            says?: string;
                         }[];
                         sent?: string;
                         sentTo?: string;
@@ -14414,6 +14580,10 @@ export interface operations {
                             };
                             /** @description what else has to happen, such as that it counts only signed by hand */
                             says?: string;
+                            /** @description where one reads and changes it: give them this address */
+                            page?: string;
+                            /** @description where one opens it to print */
+                            pdf?: string;
                         }[];
                         steps: {
                             id: string;
@@ -14421,8 +14591,10 @@ export interface operations {
                             plan: string;
                             key?: string;
                             title: string;
-                            /** @description done, open, or late: its day has passed */
+                            /** @description done, open, late: its day has passed, or sent: the contract lies with them since that day and waits for their yes */
                             state: string;
+                            /** @description the day the contract went to them */
+                            since?: string;
                             /** @description the asker does it */
                             yours?: boolean;
                             who: string;
@@ -14434,6 +14606,16 @@ export interface operations {
                         }[];
                         /** @description what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise */
                         missing?: string[];
+                        /** @description details that change on a day to come; until then the ones in person hold */
+                        coming?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            /** @description the new values by their names in changePerson; with from this day and the value of today one is called off */
+                            change: {
+                                [key: string]: string;
+                            };
+                            says: string;
+                        }[];
                         /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
                         hidden?: string;
                         ends: {
@@ -14693,6 +14875,10 @@ export interface operations {
                             };
                             /** @description what else has to happen, such as that it counts only signed by hand */
                             says?: string;
+                            /** @description where one reads and changes it: give them this address */
+                            page?: string;
+                            /** @description where one opens it to print */
+                            pdf?: string;
                         }[];
                         steps: {
                             id: string;
@@ -14700,8 +14886,10 @@ export interface operations {
                             plan: string;
                             key?: string;
                             title: string;
-                            /** @description done, open, or late: its day has passed */
+                            /** @description done, open, late: its day has passed, or sent: the contract lies with them since that day and waits for their yes */
                             state: string;
+                            /** @description the day the contract went to them */
+                            since?: string;
                             /** @description the asker does it */
                             yours?: boolean;
                             who: string;
@@ -14713,6 +14901,16 @@ export interface operations {
                         }[];
                         /** @description what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise */
                         missing?: string[];
+                        /** @description details that change on a day to come; until then the ones in person hold */
+                        coming?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            /** @description the new values by their names in changePerson; with from this day and the value of today one is called off */
+                            change: {
+                                [key: string]: string;
+                            };
+                            says: string;
+                        }[];
                         /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
                         hidden?: string;
                         ends: {
@@ -15148,12 +15346,13 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description of one that is to change; then only what is new, and nothing else takes it back */
                     id?: string;
-                    person: string;
+                    person?: string;
                     /** @description such as 2026-12 */
-                    month: string;
+                    month?: string;
                     /** @description such as bonus */
-                    title: string;
+                    title?: string;
                     /** @description gross, with its currency, 500 €, or in whole cents, 50000 */
                     cents?: number | string;
                     /** @description overtime to pay out instead of taking it as time off */
@@ -15178,6 +15377,7 @@ export interface operations {
                         cents: number;
                         minutes: number;
                         by: string;
+                        says?: string;
                     };
                 };
             };
@@ -15424,6 +15624,8 @@ export interface operations {
                         askedBy?: string;
                         /** @description after writing it: where it lies now, and what is there already */
                         says?: string;
+                        /** @description where anyone reads it and applies, once it is public */
+                        page?: string;
                         stages?: {
                             [key: string]: number;
                         };
@@ -15590,6 +15792,10 @@ export interface operations {
                         };
                         /** @description what else has to happen, such as that it counts only signed by hand */
                         says?: string;
+                        /** @description where one reads and changes it: give them this address */
+                        page?: string;
+                        /** @description where one opens it to print */
+                        pdf?: string;
                     };
                 };
             };
@@ -16606,8 +16812,10 @@ export interface operations {
                 "application/json": {
                     /** @description the job's id; left out: every job, closed ones too */
                     job?: string;
-                    /** @description instead of a job: a name, how it begins, or a mail address, looked for in every job, closed ones too */
+                    /** @description instead of a job: a name, how it begins, a mail address, or a word out of the letters and files, looked for in every job, closed ones too */
                     find?: string;
+                    /** @description with find: they asked to have it deleted, not only what is stored; it changes the text in reply */
+                    erase?: boolean;
                 };
             };
         };
@@ -16717,8 +16925,9 @@ export interface operations {
                             subject: string;
                             at: string;
                         }[];
+                        /** @description where it was looked and what stands where */
                         says?: string;
-                        /** @description a text for somebody who asks what is stored about them when nothing is: for the person to copy, nothing sends it */
+                        /** @description a text for somebody who asks what is stored about them when nothing is: for the person to copy once they have looked outside the app too, nothing sends it */
                         reply?: string;
                     };
                 };
@@ -17120,6 +17329,8 @@ export interface operations {
                             askedBy?: string;
                             /** @description after writing it: where it lies now, and what is there already */
                             says?: string;
+                            /** @description where anyone reads it and applies, once it is public */
+                            page?: string;
                             stages?: {
                                 [key: string]: number;
                             };
@@ -17811,6 +18022,8 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             away?: string;
                             mine: boolean;
+                            /** @description their contract today: open (no end), fixed, mini (Minijob), student, trainee or intern; left out: not the asker's to see, or nothing is entered */
+                            kind?: string;
                         }[];
                     };
                 };
@@ -18075,7 +18288,7 @@ export interface operations {
                 "application/json": {
                     /** @description whose it is; left out: the asker's own */
                     person?: string;
-                    /** @description home: a landlord; bank: a bank or a loan; visa: a visa; nursery: a nursery or school; job: the next employer; other: anyone else; leave: the leave had this year, for who leaves; reference: an interim reference */
+                    /** @description home: a landlord; bank: a bank or a loan; visa: a visa; nursery: a nursery or school; job: the next employer; other: anyone else; leave: the leave had this year, for who leaves; reference: an interim reference, which who looks after people begins with draftReference */
                     for: string;
                     /** @description de or en; left out: de */
                     lang?: string;
@@ -18566,6 +18779,8 @@ export interface operations {
                     reason?: null | string;
                     /** @description gross pay with its currency, 3.200 €, or in whole cents, 320000 */
                     pay?: null | number | string;
+                    /** @description for somebody new: their name, to see whether they work here already */
+                    name?: string;
                     /** @description for somebody new under 18: their birthday */
                     born?: string;
                 };
@@ -18601,6 +18816,8 @@ export interface operations {
                         };
                         /** @description the least the law lets them earn on these terms, in cents for the hour or the month */
                         leastPay?: number;
+                        /** @description what changes about pay, hours and leave, and whether it takes their yes; for somebody new what is missing and what to look out for. Say it before anything is entered */
+                        says?: string;
                         advice: {
                             code: string;
                             title: string;
@@ -19890,6 +20107,10 @@ export interface operations {
                         };
                         /** @description what else has to happen, such as that it counts only signed by hand */
                         says?: string;
+                        /** @description where one reads and changes it: give them this address */
+                        page?: string;
+                        /** @description where one opens it to print */
+                        pdf?: string;
                     };
                 };
             };
@@ -20118,6 +20339,8 @@ export interface operations {
                         askedBy?: string;
                         /** @description after writing it: where it lies now, and what is there already */
                         says?: string;
+                        /** @description where anyone reads it and applies, once it is public */
+                        page?: string;
                         stages?: {
                             [key: string]: number;
                         };
@@ -20714,6 +20937,10 @@ export interface operations {
                             new: number;
                             /** @description month or hour */
                             per: string;
+                            /** @description pay for one hour of work, in cents, also of who is paid by the month: only this compares people with other hours */
+                            hour?: number;
+                            /** @description and new for one hour */
+                            newHour?: number;
                             /** @description minutes a week */
                             weekly: number;
                             /** @description since when they have had this pay for their hours */
@@ -20772,33 +20999,19 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description whose pay went up */
+                        /** @description whose pay went up, from what to what */
                         people: {
-                            id: string;
-                            username: string;
+                            person: string;
                             name: string;
-                            mail: string;
-                            ownMail?: string;
-                            phone?: string;
+                            /** @description gross in cents, until then */
+                            was: number;
+                            /** @description and from since on */
+                            pay: number;
+                            /** @description month or hour */
+                            per: string;
                             /** @description a day, such as 2026-12-24; empty: none */
-                            born?: string;
-                            street?: string;
-                            town?: string;
-                            title: string;
-                            team: string;
-                            lead: string;
-                            /** @enum {string} */
-                            region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            start?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            end?: string;
-                            number?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            timeFrom?: string;
-                            timeBefore?: number;
-                            active: boolean;
-                            aside?: boolean;
+                            since: string;
+                            says: string;
                         }[];
                     };
                 };
@@ -22279,6 +22492,10 @@ export interface operations {
                         };
                         /** @description what else has to happen, such as that it counts only signed by hand */
                         says?: string;
+                        /** @description where one reads and changes it: give them this address */
+                        page?: string;
+                        /** @description where one opens it to print */
+                        pdf?: string;
                     };
                 };
             };
@@ -23216,6 +23433,7 @@ export interface operations {
                             cents: number;
                             minutes: number;
                             by: string;
+                            says?: string;
                         }[];
                         sent?: string;
                         sentTo?: string;
@@ -23655,6 +23873,10 @@ export interface operations {
                         /** @description a day, such as 2026-12-24; empty: none */
                         safeTo?: string;
                         news: boolean;
+                        /** @description the expected day until now, when this moved it: name both, so that a slip shows */
+                        before?: string;
+                        /** @description what moved, from when to when: tell them */
+                        says?: string;
                     };
                 };
             };
@@ -23976,8 +24198,10 @@ export interface operations {
                         plan: string;
                         key?: string;
                         title: string;
-                        /** @description done, open, or late: its day has passed */
+                        /** @description done, open, late: its day has passed, or sent: the contract lies with them since that day and waits for their yes */
                         state: string;
+                        /** @description the day the contract went to them */
+                        since?: string;
                         /** @description the asker does it */
                         yours?: boolean;
                         who: string;
@@ -24177,6 +24401,10 @@ export interface operations {
                             /** @description when the company took it back */
                             back?: string;
                         };
+                        /** @description where one reads and changes it: give them this address */
+                        page?: string;
+                        /** @description where one opens it to print */
+                        pdf?: string;
                         says: string;
                         /** @description the act that entered the terms this paper was about: they still stand in the file, and undo takes them back */
                         undo?: number;

@@ -83,6 +83,7 @@ var parts = []part{
 		{"day", Text{"Tag", "Day"}, asDay}, {"begins", Text{"Von", "From"}, asClock}, {"ends", Text{"Bis", "To"}, asClock}, {"brk", Text{"Pause", "Break"}, asMin}, {"team", Text{"Team", "Team"}, asIs}, {"skill", Text{"Aufgabe", "Job"}, asIs}}},
 	{table: "planned", Text: Text{"Stunden laut Plan", "Hours by the plan"}, order: "monday DESC", cols: []column{
 		{"monday", Text{"Woche ab", "Week from"}, asDay}, {"due", Text{"Soll", "Due"}, asMin}}},
+	{table: "coming", Text: Text{"Was sich bald ändert", "What changes soon"}, own: "NOT " + oursOnly, order: "day", cols: []column{{"day", Text{"Ab", "From"}, asDay}, {"field", Text{"Was", "What"}, worded(detailNames)}, {"value", Text{"Neu", "New"}, asIs}}},
 	{table: "standins", Text: Text{"Vertretung", "Stand-in"}, cols: []column{{"standin", Text{"Vertreten von", "Stood in for by"}, asIs}}},
 	{table: "bookings", Text: Text{"Zeit auf Projekten", "Time on projects"}, order: "day DESC", cols: []column{
 		{"day", Text{"Tag", "Day"}, asDay}, {"project", Text{"Projekt", "Project"}, asIs}, {"activity", Text{"Tätigkeit", "Activity"}, asIs}, {"minutes", Text{"Dauer", "Length"}, asMin}, {"note", Text{"Notiz", "Note"}, asIs}}},

@@ -37,7 +37,19 @@ func (h *HR) proofs() {
 	add(h, op.Op{Name: "keepTrade", Kind: op.Reach, Rare: true, Title: t("Nachweise für die Branche eingerichtet", "Set up proofs for the trade"), Does: t("Nachweise für die Branche einrichten", "Set up proofs for the trade"),
 		About: "Says what the company does, and from then on the app looks after the proofs and briefings that belong to it: it asks people in time and reminds them. Recommend all of it and leave out only what the person does not want (without). It also sets that contracts are signed on paper and new people registered before the first hour where the trade asks for it."},
 		func(d *hr.Do, in hr.TradeIn) (hr.TradeLook, error) {
-			return d.KeepTrade(in)
+			x, err := d.KeepTrade(in)
+			if err != nil || in.NotToday {
+				return x, err
+			}
+			for _, a := range x.Advice {
+				if a.On {
+					mind(d, hr.Text{DE: "- " + a.Title.DE + ": " + a.Why.DE, EN: "- " + a.Title.EN + ": " + a.Why.EN})
+				}
+			}
+			if x.AtOnce {
+				mind(d, hr.Text{DE: "\nVerträge werden auf Papier unterschrieben, und wer neu anfängt, wird vor der ersten Stunde angemeldet.", EN: "\nContracts are signed on paper, and who starts is registered before the first hour."})
+			}
+			return x, nil
 		}, op.Card(func(ctx context.Context, in hr.TradeIn) (string, string) {
 			if in.NotToday {
 				return t("Um Nachweise und Texte kümmert ihr euch selbst", "You look after proofs and texts yourselves").In(who.From(ctx).Lang), ref("settings", "trade")

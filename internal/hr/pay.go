@@ -2,7 +2,6 @@ package hr
 
 import (
 	"fmt"
-	"slices"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/law"
@@ -111,9 +110,20 @@ func (d *Do) waitPay() ([]Wait, error) {
 // pounds is money as English writes it; the money itself stays euros.
 func pounds(cents int64) string { return fmt.Sprintf("€%d.%02d", cents/100, cents%100) }
 
+// Lifted is somebody whose pay went up to the minimum wage.
+type Lifted struct {
+	Person string     `json:"person"`
+	Name   string     `json:"name"`
+	Was    int64      `json:"was" jsonschema:"gross in cents, until then"`
+	Pay    int64      `json:"pay" jsonschema:"and from since on"`
+	Per    string     `json:"per" jsonschema:"month or hour"`
+	Since  civil.Date `json:"since"`
+	Says   Text       `json:"says"`
+}
+
 // RaiseToMinimum gives everyone below the minimum wage what the law asks for,
-// from the day it does. It answers whom.
-func (d *Do) RaiseToMinimum() ([]Person, error) {
+// from the day it does. It answers whom, how much and since when.
+func (d *Do) RaiseToMinimum() ([]Lifted, error) {
 	if !d.By.HR {
 		return nil, errNotYours
 	}
@@ -121,12 +131,18 @@ func (d *Do) RaiseToMinimum() ([]Person, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := []Person{}
+	out := []Lifted{}
 	for _, x := range l {
-		if _, err := d.SetTerms(NewTerms{Person: x.p.ID, Since: civil.Max(from, x.p.Start), Pay: &x.least, Why: "Mindestlohn"}); err != nil {
+		t, err := d.SetTerms(NewTerms{Person: x.p.ID, Since: civil.Max(from, x.p.Start), Pay: &x.least, Why: "Mindestlohn"})
+		if err != nil {
 			return nil, err
 		}
-		out = append(out, x.p)
+		per := Text{" im Monat", " a month"}
+		if x.hour {
+			per = Text{" die Stunde", " an hour"}
+		}
+		out = append(out, Lifted{x.p.ID, x.p.Name, x.pay, x.least, t.PayPer, t.Since,
+			Text{x.p.Name + " bekommt ab dem " + long(t.Since).DE + " " + Money(x.least).DE + per.DE + " statt " + Money(x.pay).DE + ".", x.p.Name + " gets " + Money(x.least).EN + per.EN + " from " + long(t.Since).EN + " instead of " + Money(x.pay).EN + "."}})
 	}
-	return slices.Clip(out), nil
+	return out, nil
 }

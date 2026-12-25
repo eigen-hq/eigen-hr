@@ -377,6 +377,18 @@ func TestWhoSeesWhat(t *testing.T) {
 	if _, body = s.as("paul.winter", "getPlan", m{}, nil); !strings.Contains(body, "Hana Sato") || strings.Contains(body, `"was"`) || strings.Contains(body, `"why"`) || strings.Contains(body, "sick") {
 		t.Errorf("a colleague reads in the plan %s", body)
 	}
+	// Which contract somebody has is for them, for who leads them and for who looks after people.
+	for user, want := range map[string]string{"rita.sommer": "mini open", "lena.vogt": " open", "tom.brandt": " "} {
+		var l struct{ People []hr.Card }
+		s.as(user, "listStaff", m{}, &l)
+		kinds := map[string]string{}
+		for _, c := range l.People {
+			kinds[c.Name] = c.Kind
+		}
+		if got := kinds["Hana Sato"] + " " + kinds["Mia Novak"]; got != want || kinds["Tom Brandt"] != "open" {
+			t.Errorf("%s reads the contracts %q of Hana and Mia, not %q", user, got, want)
+		}
+	}
 	// An open job is public, a draft and who applied are not.
 	if _, body = s.as("tom.brandt", "listJobs", m{}, nil); strings.Contains(body, "Paul zieht") || strings.Contains(body, "stages") {
 		t.Errorf("a colleague sees %s", body)
@@ -788,6 +800,9 @@ func TestSaidAsPeopleDo(t *testing.T) {
 			t.Errorf("%s: %v %s", c.op, err, text)
 		}
 	}
+	if text, err := says("rita.sommer", "listLog", m{"ref": "person/" + tom, "limit": 1}); err != nil || !strings.Contains(text, "Tom Brandt (Prämie: 500 Euro, mit dem Lohn für ") {
+		t.Errorf("the log does not say how much: %v %s", err, text)
+	}
 	if _, err := says("rita.sommer", "setTerms", m{"person": tom, "since": "2027-05-01", "pay": "3200"}); err == nil {
 		t.Error("3200 is euros or cents, and it was not asked")
 	}
@@ -1025,11 +1040,20 @@ func TestUnread(t *testing.T) {
 	model.status.Store(400)
 	refused = add("Dana", words)
 	wait(refused.ID, "refused again", is("refused"))
+	rests := func() int { // how many are asked again in an hour only
+		n, err := store.One[int](t.Context(), s.k.DB, `SELECT count(*) FROM kit_job WHERE kind = 'read-application' AND state = 'waiting' AND run_at > ?`, store.Time(time.Now().Add(50*time.Minute)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	for end := time.Now().Add(10 * time.Second); rests() == 0 && time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+	} // the page says it a moment before the job lies down
 	if err := round(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if n, err := store.One[int](t.Context(), s.k.DB, `SELECT count(*) FROM kit_job WHERE kind = 'read-application' AND state = 'waiting' AND run_at > ?`, store.Time(time.Now().Add(50*time.Minute))); err != nil || n != 1 {
-		t.Errorf("a refused one is asked again right away: %d %v", n, err)
+	if n := rests(); n != 1 {
+		t.Errorf("a refused one is asked again right away: %d", n)
 	}
 	model.status.Store(0)
 	s.as("rita.sommer", "readApplicant", m{"id": refused.ID}, &m{})

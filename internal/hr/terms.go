@@ -51,6 +51,7 @@ func (d *Do) SetTerms(n NewTerms) (Terms, error) {
 		t.ID, t.Person, t.Since, t.Kind, t.Until, t.TrialTo, asJSON(t.Week), t.Leave, t.Pay, t.PayPer, t.Notice, t.NoticeSame, t.Why, t.Reason); err != nil {
 		return t, err
 	}
+	d.tell(d.moved(p, all, t))
 	i := slices.IndexFunc(all, func(x Terms) bool { return x.ID == t.ID })
 	if i < 0 {
 		return t, nil
@@ -69,6 +70,85 @@ func (d *Do) SetTerms(n NewTerms) (Terms, error) {
 		return t, err
 	}
 	return t, d.tellAgain(p.ID, "in") // later changes go out with the month
+}
+
+// moved says what new terms change about pay, hours and leave. More pay or leave
+// is the company's to give. Everything else holds only once both agree (section
+// 311 (1) BGB): on its own the company could only give notice and offer the new
+// terms with it (section 2 KSchG).
+func (d *Do) moved(p Person, all []Terms, t Terms) (says Text) {
+	i := slices.IndexFunc(all, func(x Terms) bool { return !x.Since.Before(t.Since) })
+	if i < 0 {
+		i = len(all)
+	}
+	if i == 0 && (len(all) == 0 || all[0].Since != t.Since || p.Start.After(d.today())) {
+		return says // the first terms, or put right before the first day
+	}
+	was, name, asks, start := all[max(0, i-1)], first(p.Name), false, true
+	say := func(who, does, de, en string) {
+		if start {
+			de, en = "Ab dem "+long(t.Since).DE+" "+does+" "+who+" "+de, "From "+long(t.Since).EN+" "+en
+		} else {
+			de, en = upper(who)+" "+does+" "+de, upper(en)
+		}
+		says, start = also(says, Text{de + ".", en + "."}), false
+	}
+	diff := func(more bool, by Text) Text {
+		if more {
+			return Text{", also " + by.DE + " mehr", ", " + by.EN + " more"}
+		}
+		return Text{", also " + by.DE + " weniger", ", " + by.EN + " less"}
+	}
+	per := map[string]Text{"hour": {" die Stunde", " an hour"}, "month": {" im Monat", " a month"}}
+	now, then := t.Week.Weekly(), was.Week.Weekly()
+	if t.Pay > 0 && was.Pay > 0 {
+		pay, old, is, had := roundMoney(t.Pay), roundMoney(was.Pay), per[t.PayPer], per[was.PayPer]
+		switch {
+		case t.PayPer != was.PayPer:
+			say(name, "bekommt", pay.DE+is.DE+" statt "+old.DE+had.DE, name+" gets "+pay.EN+is.EN+" instead of "+old.EN+had.EN)
+		case t.Pay != was.Pay:
+			x := diff(t.Pay > was.Pay, roundMoney(max(t.Pay-was.Pay, was.Pay-t.Pay)))
+			say(name, "bekommt", pay.DE+is.DE+" statt "+old.DE+x.DE, name+" gets "+pay.EN+is.EN+" instead of "+old.EN+x.EN)
+			asks = t.Pay < was.Pay
+		case now != then && t.PayPer == "month":
+			say("das Gehalt", "bleibt", "bei "+pay.DE+is.DE, "the pay stays at "+pay.EN+is.EN)
+		}
+		if a, b := t.hourly(), was.hourly(); a != b && (t.PayPer != was.PayPer || now != then && t.PayPer == "month") {
+			says = also(says, Text{"Auf die Stunde gerechnet sind das " + Money(a).DE + " statt " + Money(b).DE + ".", "By the hour that is " + Money(a).EN + " instead of " + Money(b).EN + "."})
+			asks = asks || a < b
+		}
+	}
+	if now != then {
+		x := diff(now > then, num(float64(max(now-then, then-now))/60))
+		say("die Woche", "hat", hours(now).DE+" statt "+decimal(float64(then)/60)+x.DE, "the week has "+hours(now).EN+" instead of "+point(float64(then)/60)+x.EN)
+		asks = true
+	}
+	if a, b := t.Leave/float64(max(1, t.Week.Days())), was.Leave/float64(max(1, was.Week.Days())); t.Leave != was.Leave {
+		x := diff(t.Leave > was.Leave, num(max(t.Leave-was.Leave, was.Leave-t.Leave)))
+		if t.Week.Days() != was.Week.Days() { // fewer days of work a week, fewer days of leave for the same weeks off
+			if x = (Text{". Das sind " + decimal(a) + " Wochen statt " + decimal(b), ". That is " + point(a) + " weeks instead of " + point(b)}); max(a-b, b-a) < .1 {
+				x = Text{". Das sind genauso viele Wochen wie bisher", ". That is as many weeks as before"}
+			}
+		}
+		say(name, "hat", daysText(t.Leave).DE+" Urlaub im Jahr statt "+decimal(was.Leave)+x.DE, name+" has "+daysText(t.Leave).EN+" of leave a year instead of "+point(was.Leave)+x.EN)
+		asks = asks || b-a >= .1
+	}
+	if asks {
+		says = also(says, Text{"Das gilt nur, wenn " + name + " zustimmt. Ohne das Ja bleibt es, wie es war.", "It only holds if " + name + " agrees. Without that yes it stays as it was."})
+	}
+	return says
+}
+
+// hourly is the pay for an hour of work.
+func (t Terms) hourly() int64 { return perHour(t.Pay, t.PayPer, t.Week.Weekly()) }
+
+// perHour turns a month into an hour, 52 weeks over 12 months. What nobody entered stays nothing.
+func perHour(pay int64, per string, weekly int) int64 {
+	w := int64(weekly)
+	if per == "hour" || w == 0 {
+		return pay
+	}
+	return (pay*12*60 + w*26) / (w * 52)
 }
 
 // newTerms works out what new terms would be, with the person as they would stand
@@ -226,6 +306,8 @@ type Hire struct {
 	Born    civil.Date `json:"born,omitzero"`
 }
 
+var errWhoWhen = bad("who-when", Text{"Wer fängt wann an?", "Who starts when?"}, Text{"Mehr als Name und erster Tag muss es für den Anfang nicht sein.", "A name and a first day are enough to begin with."}, Text{"Nenn mir beides.", "Name both."})
+
 // Hire takes someone in: their file, their terms, the draft of the contract
 // and the plan for the first days.
 func (d *Do) Hire(h Hire) (File, error) {
@@ -233,7 +315,7 @@ func (d *Do) Hire(h Hire) (File, error) {
 		return File{}, errNotYours
 	}
 	if h.Name == "" || h.Start.IsZero() {
-		return File{}, bad("who-when", Text{"Wer fängt wann an?", "Who starts when?"}, Text{"Mehr als Name und erster Tag muss es für den Anfang nicht sein.", "A name and a first day are enough to begin with."}, Text{"Nenn mir beides.", "Name both."})
+		return File{}, errWhoWhen
 	}
 	p := Person{ID: newID("p"), Name: h.Name, OwnMail: h.OwnMail, Phone: h.Phone, Title: h.Title, Team: h.Team, Lead: h.Lead, Street: h.Street, Town: h.Town, Born: h.Born, Start: h.Start, TimeFrom: civil.Max(h.Start, d.today())}
 	if h.Person != "" {
@@ -267,7 +349,8 @@ func (d *Do) Hire(h Hire) (File, error) {
 		return File{}, err
 	}
 	h.NewTerms.Person, h.Since = p.ID, h.Start
-	if _, err := d.SetTerms(h.NewTerms); err != nil {
+	t, err := d.SetTerms(h.NewTerms)
+	if err != nil {
 		return File{}, err
 	}
 	if p.Start.After(d.today().Add(-1)) {
@@ -275,7 +358,16 @@ func (d *Do) Hire(h Hire) (File, error) {
 			return File{}, err
 		}
 	}
-	return d.File(p.ID)
+	f, err := d.File(p.ID)
+	if err != nil {
+		return f, err
+	}
+	if f.Stage != "coming" { // else it stands there already
+		f.Says = lacking(f.Missing)
+	}
+	more, err := d.heed(p, t)
+	f.Says = also(f.Says, more)
+	return f, err
 }
 
 // Leaving is an end of a job.

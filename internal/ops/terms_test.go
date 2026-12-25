@@ -2,6 +2,7 @@ package ops
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -23,7 +24,7 @@ func TestAPaperIsTakenBack(t *testing.T) {
 	raise := z.last("setTerms")
 	var d hr.Paper
 	z.hanna.Must("keepRules", m{"company": "Firm", "street": "Main 1", "town": "10115 Berlin"}, nil)
-	z.hanna.Must("draftContract", m{"person": ben}, &d)
+	z.hanna.Must("draftContract", m{"person": ben, "kind": "change"}, &d)
 	z.hanna.Must("sendPaper", m{"id": d.ID}, nil)
 
 	n, b := ai.Call("undo", m{"act": raise})
@@ -70,7 +71,7 @@ func TestAPaperIsTakenBack(t *testing.T) {
 
 	// What both agreed to is changed by both.
 	z.hanna.Must("setTerms", m{"person": ben, "since": "2026-05-01", "pay": 320000}, nil)
-	z.hanna.Must("draftContract", m{"person": ben}, &d)
+	z.hanna.Must("draftContract", m{"person": ben, "kind": "change"}, &d)
 	z.hanna.Must("sendPaper", m{"id": d.ID}, nil)
 	z.ben.Must("agreePaper", m{"id": d.ID}, nil)
 	for op, in := range map[string]m{"undo": {"act": z.last("setTerms")}, "withdrawPaper": {"id": d.ID}} {
@@ -79,10 +80,51 @@ func TestAPaperIsTakenBack(t *testing.T) {
 		}
 	}
 
+	// Terms that are taken back take their draft along, and the card for it. Those that say something else again leave
+	// it, and it does not go out as it was.
+	z.hanna.Must("setTerms", m{"person": ben, "since": "2026-06-01", "pay": 330000}, nil)
+	z.hanna.Must("draftContract", m{"person": ben, "kind": "change"}, &d)
+	ai.Must("sendPaper", m{"id": d.ID}, nil)
+	z.hanna.Must("undo", m{"act": z.last("setTerms")}, nil)
+	if n, b := z.hanna.Call("getPaper", m{"id": d.ID}); n != 404 || len(z.cards()) != 0 {
+		t.Errorf("the draft of terms that were taken back: %d %s, %d cards", n, b, len(z.cards()))
+	}
+	z.hanna.Must("setTerms", m{"person": ben, "since": "2026-06-01", "pay": 330000}, nil)
+	z.hanna.Must("setTerms", m{"person": ben, "since": "2026-06-01", "pay": 340000}, nil)
+	z.hanna.Must("draftContract", m{"person": ben, "kind": "change"}, &d)
+	z.hanna.Must("undo", m{"act": z.last("setTerms")}, nil)
+	n, b = z.hanna.Call("sendPaper", m{"id": d.ID})
+	z.hanna.Must("getPaper", m{"id": d.ID}, &d)
+	if f := no(b); n != 409 || f.Code != "outdated" || f.Op != "draftContract" || !strings.Contains(d.Words, "3.400,00") || !strings.Contains(d.Says.In("en"), "out of date") {
+		t.Errorf("a draft with a pay nobody agreed on: %d %s, read as %q", n, b, d.Says.In("en"))
+	}
+	z.hanna.Must("draftContract", m{"person": ben, "kind": "change"}, &d)
+	z.hanna.Must("sendPaper", m{"id": d.ID}, nil)
+	if !strings.Contains(d.Words, "3.300,00") {
+		t.Errorf("written anew it says %s", d.Words)
+	}
+
 	// A reference goes out only once somebody wrote what he did, and the card says that a mail is not enough.
 	z.hanna.Must("draftReference", m{"person": ben}, &d)
-	if n, b := ai.Call("sendPaper", m{"id": d.ID}); n == 200 || no(b).Code != "gaps" || no(b).Op != "keepPaper" || len(z.cards()) != 0 {
+	if n, b := ai.Call("sendPaper", m{"id": d.ID}); n == 200 || no(b).Code != "gaps" || no(b).Op != "draftReference" || len(z.cards()) != 0 {
 		t.Errorf("a reference with nothing in it: %d %s", n, b)
+	}
+	// Who leads him is asked, answers, and the one who asked hears of it.
+	lea, hanna := len(z.sent("lea@firm.test")), len(z.sent("hanna@firm.test"))
+	ai.Must("draftReference", m{"person": ben, "ask": true}, &d)
+	if !strings.HasSuffix(d.Page, "/papers/"+d.ID) || !strings.HasPrefix(d.PDF, "http") || !strings.HasSuffix(d.PDF, d.ID+".pdf") {
+		t.Errorf("no address to read and print it: %q %q", d.Page, d.PDF)
+	}
+	var today hr.Today
+	z.lea.Must("getToday", nil, &today)
+	for _, w := range today.Waits {
+		if w.Do != nil && w.Do.Asks == "said" {
+			z.lea.Must("tickStep", m{"id": w.ID, "said": "He baked well."}, nil)
+		}
+	}
+	z.hanna.Must("getPaper", m{"id": d.ID}, &d)
+	if a, b := len(z.sent("lea@firm.test"))-lea, len(z.sent("hanna@firm.test"))-hanna; a != 1 || b != 1 || strings.Count(d.Words, "He baked well.") != 2 {
+		t.Errorf("%d mails to Lea, %d to Hanna, the draft says %s", a, b, d.Words)
 	}
 	z.hanna.Must("keepPaper", m{"id": d.ID, "words": "He baked well."}, nil)
 	ai.Must("sendPaper", m{"id": d.ID}, nil)
@@ -112,6 +154,61 @@ func TestNoWholeNumberForAnAssistant(t *testing.T) {
 				t.Errorf("%s gives an assistant the whole %s: %.200s", o.Name, x.name, b)
 			}
 		}
+	}
+}
+
+// A yes is for what the card said. Once the address on it is another one, a new card has its place, an undo included,
+// and with no address left there is nothing to say yes to.
+func TestACardNamesWhereItGoes(t *testing.T) {
+	z := newHouse(t).withJob()
+	z.post(t)
+	ai, ben := z.Assistant("hanna"), z.id["ben"]
+	titles := func() string {
+		l := []string{}
+		for _, c := range z.cards() {
+			l = append(l, c.Title)
+		}
+		slices.Sort(l)
+		return strings.Join(l, " | ")
+	}
+	z.hanna.Must("namePayroll", m{"mail": "pay@office.test"}, nil)
+	ai.Must("handOverMonth", m{"month": "2026-02"}, nil)
+	ai.Must("tellPayroll", m{"person": ben}, nil)
+	old := z.cards()
+	z.hanna.Must("namePayroll", m{"mail": "new@office.test"}, nil)
+	if got := titles(); got != "Hand over the month February 2026 to new@office.test | Write to the payroll office about Ben Berg, at new@office.test" || !strings.Contains(z.cards()[0].Why, "it was pay@office.test") {
+		t.Errorf("the cards say %s", got)
+	}
+	for _, c := range old {
+		if n, b := z.hanna.Call("acceptProposal", m{"id": c.ID}); n != 409 || no(b).Code != "newer" || !strings.Contains(string(b), "new@office.test") {
+			t.Errorf("a yes to the old address: %d %s", n, b)
+		}
+	}
+	z.hanna.Must("undo", m{"act": z.last("namePayroll")}, nil)
+	if got := titles(); got != "Hand over the month February 2026 to pay@office.test | Write to the payroll office about Ben Berg, at pay@office.test" {
+		t.Errorf("after an undo they say %s", got)
+	}
+	z.hanna.Must("namePayroll", m{"mail": ""}, nil)
+	ai.Must("handOverMonth", m{"month": "2026-02"}, nil)
+	if got := titles(); got != "Close the month February 2026" {
+		t.Errorf("with nobody to send it to: %s", got)
+	}
+	z.hanna.Must("namePayroll", m{"mail": "pay@office.test"}, nil)
+	if got := titles(); got != "" || len(z.sent("pay@office.test"))+len(z.sent("new@office.test")) != 0 {
+		t.Errorf("a yes to closing it would mail all pay now: %s", got)
+	}
+
+	nora := z.hire("Nora New", "nora@home.test")
+	ai.Must("openAccount", m{"person": nora}, nil)
+	var d hr.Paper
+	z.hanna.Must("keepRules", m{"company": "Firm", "street": "Main 1", "town": "10115 Berlin"}, nil)
+	z.hanna.Must("changePerson", m{"id": nora, "street": "Way 1", "town": "10115 Berlin", "title": "Baker"}, nil)
+	z.hanna.Must("draftContract", m{"person": nora}, &d)
+	ai.Must("sendPaper", m{"id": d.ID}, nil)
+	ai.Must("mailApplicant", m{"id": z.applicant, "subject": "Hello", "words": "Come by."}, nil)
+	z.hanna.Must("changePerson", m{"id": nora, "ownMail": "nora@new.test"}, nil)
+	if got := titles(); strings.Contains(got, "nora@home.test") || strings.Count(got, "nora@new.test") != 2 {
+		t.Errorf("Nora has another address, the cards say %s", got)
 	}
 }
 

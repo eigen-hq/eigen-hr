@@ -39,6 +39,7 @@ type Job struct {
 	Asked string `json:"-"`
 	Asks  string `json:"askedBy,omitempty" jsonschema:"the lead who needs somebody, by name: it takes the yes of who looks after people, which is openJob; closeJob is the no"`
 	Says  Text   `json:"says,omitzero" jsonschema:"after writing it: where it lies now, and what is there already"`
+	Page  string `json:"page,omitempty" jsonschema:"where anyone reads it and applies, once it is public"`
 	// Stages counts the applicants by where they are.
 	Stages map[string]int `json:"stages,omitempty"`
 	// New names who still waits for a first answer, the longest first, and since when.
@@ -384,9 +385,10 @@ func (d *Do) unanswered() error {
 
 // AdNote is a word in an ad that can cost the company money or good people.
 type AdNote struct {
-	Code string `json:"code"` // gender, age, native, photo, history, pay, range, wage, hours, address
-	Word string `json:"word,omitempty"`
-	Says Text   `json:"says,omitzero"`
+	Code string     `json:"code"` // gender, age, native, photo, history, pay, range, wage, hours, address
+	Word string     `json:"word,omitempty"`
+	Says Text       `json:"says,omitzero"`
+	on   civil.Date // wage: the day it is measured by, when that is not today
 }
 
 var adWords = []struct{ code, word string }{
@@ -564,20 +566,24 @@ func (d *Do) Applicants(job string) ([]Applicant, error) {
 type Found struct {
 	Applicants []Applicant `json:"applicants"`
 	Mails      []Post      `json:"mails,omitempty" jsonschema:"mails of the last weeks from somebody of that name that were taken for no application"`
-	Says       Text        `json:"says,omitzero"`
-	Reply      string      `json:"reply,omitempty" jsonschema:"a text for somebody who asks what is stored about them when nothing is: for the person to copy, nothing sends it"`
+	Says       Text        `json:"says,omitzero" jsonschema:"where it was looked and what stands where"`
+	Reply      string      `json:"reply,omitempty" jsonschema:"a text for somebody who asks what is stored about them when nothing is: for the person to copy once they have looked outside the app too, nothing sends it"`
 }
 
-// FindApplicants looks in every job the asker chooses for, closed ones too, by the beginning of a name or by an address.
-func (d *Do) FindApplicants(who string) (out Found, err error) {
+// FindApplicants looks in every job the asker chooses for, closed ones too: by the beginning of a name or by an
+// address, and if that is nobody's by the words of the letters and files. A text that says nothing is stored comes only
+// for a full name or an address, and only if there is no file of somebody who works or worked here either.
+func (d *Do) FindApplicants(who string, erase bool) (out Found, err error) {
 	jobs, err := list(d, scanJob, `SELECT `+jobCols+` FROM jobs ORDER BY rowid`)
 	if err != nil {
 		return out, err
 	}
+	who = strings.TrimSpace(who)
 	out.Applicants = []Applicant{}
 	words, may := strings.Fields(fold(who)), d.By.HR
-	is := func(name, mail string) bool {
-		if len(who) > 2 && strings.Contains(strings.ToLower(mail), strings.ToLower(strings.TrimSpace(who))) {
+	mail := strings.Contains(who, "@") && !strings.ContainsAny(who, " \t")
+	is := func(name, addr string) bool {
+		if len(who) > 2 && strings.Contains(strings.ToLower(addr), strings.ToLower(who)) {
 			return true
 		}
 		have := strings.Fields(fold(name))
@@ -585,6 +591,7 @@ func (d *Do) FindApplicants(who string) (out Found, err error) {
 			return !slices.ContainsFunc(have, func(h string) bool { return strings.HasPrefix(h, w) })
 		})
 	}
+	inside, where, closed := []Applicant{}, []Text{}, 0
 	for _, j := range jobs {
 		if !d.fills(j) {
 			continue
@@ -594,37 +601,124 @@ func (d *Do) FindApplicants(who string) (out Found, err error) {
 		if err != nil {
 			return out, err
 		}
-		for _, a := range l {
+		whole, err := list(d, scanApplicant, `SELECT `+applicantCols+` FROM applicants WHERE job = ? ORDER BY came`, j.ID)
+		if err != nil {
+			return out, err
+		}
+		for i, a := range l {
+			a.JobTitle = j.Title
 			if is(a.Name, a.Mail) {
-				a.JobTitle = j.Title
 				out.Applicants = append(out.Applicants, a)
+				continue
+			}
+			texts := []Attached{{Text: whole[i].Words}}
+			for _, f := range append(texts, whole[i].Files...) {
+				if f.Closed != "" {
+					closed++
+				}
+				if q := around(f.Text, words); q != "" {
+					at := Text{"im Anschreiben", "in the letter"}
+					if f.Name != "" {
+						at = Text{"in „" + f.Name + "“", "in “" + f.Name + "”"}
+					}
+					inside, where = append(inside, a), append(where, Text{a.Name + ", " + at.DE + ": „" + q + "“", a.Name + ", " + at.EN + ": “" + q + "”"})
+					break
+				}
 			}
 		}
 	}
 	if !may {
 		return out, errNotFilling
 	}
-	if who = strings.TrimSpace(who); len(out.Applicants) > 0 || who == "" {
+	if len(out.Applicants) > 0 || who == "" {
 		return out, nil
 	}
+	yours := Text{"", ""}
 	if !d.By.HR {
-		out.Says = Text{"Zu „" + who + "“ finde ich bei deinen Stellen keine Bewerbung. Andere Stellen siehst du nicht.", "I find no application by “" + who + "” for your jobs. You do not see other jobs."}
+		yours = Text{" Andere Stellen als deine siehst du nicht.", " You do not see other jobs than yours."}
+	}
+	if len(inside) > 0 {
+		if out.Applicants = inside; len(where) > 8 {
+			where = where[:8]
+		}
+		out.Says = Text{"„" + who + "“ steht in keinem Namen, aber in Unterlagen." + yours.DE, "“" + who + "” is in no name, but in what was sent." + yours.EN}
+		for _, w := range where {
+			out.Says = Text{out.Says.DE + "\n" + w.DE, out.Says.EN + "\n" + w.EN}
+		}
 		return out, nil
 	}
-	if out.Mails, err = list(d, scanPost, `SELECT `+postCols+` FROM x_post WHERE kind = 'other' ORDER BY at DESC`); err != nil {
+	if d.By.HR {
+		if out.Mails, err = list(d, scanPost, `SELECT `+postCols+` FROM x_post WHERE kind = 'other' ORDER BY at DESC`); err != nil {
+			return out, err
+		}
+		if out.Mails = slices.DeleteFunc(out.Mails, func(p Post) bool { return !is(p.Name, p.Mail) }); len(out.Mails) > 0 {
+			out.Says = Text{"Eine Bewerbung von „" + who + "“ finde ich nicht, aber eine Mail, die ich für keine Bewerbung gehalten habe.", "I find no application by “" + who + "”, but a mail that I took for none."}
+			return out, nil
+		}
+	}
+	out.Says = Text{"„" + who + "“ steht in keiner Bewerbung. Nachgesehen habe ich in Namen, Adressen, Anschreiben und Dateien, auch bei geschlossenen Stellen." + yours.DE,
+		"“" + who + "” is in no application. I looked at names, addresses, letters and files, closed jobs too." + yours.EN}
+	if closed > 0 {
+		n := Text{itoa(closed) + " Dateien konnte ich nicht lesen.", "I could not read " + itoa(closed) + " files."}
+		if closed == 1 {
+			n = Text{"Eine Datei konnte ich nicht lesen.", "I could not read one file."}
+		}
+		out.Says = also(out.Says, n)
+	}
+	if !d.By.HR || !mail && len(words) < 2 {
+		return out, nil
+	}
+	// The name may be that of somebody who works here or did.
+	people, err := list(d, scanPerson, `SELECT `+personCols+` FROM people ORDER BY name COLLATE NOCASE`)
+	if err != nil {
 		return out, err
 	}
-	if out.Mails = slices.DeleteFunc(out.Mails, func(p Post) bool { return !is(p.Name, p.Mail) }); len(out.Mails) > 0 {
-		out.Says = Text{"Eine Bewerbung von „" + who + "“ finde ich nicht, aber eine Mail, die ich für keine Bewerbung gehalten habe.", "I find no application by “" + who + "”, but a mail that I took for none."}
-		return out, nil
+	for _, p := range people {
+		if is(p.Name, p.Mail+" "+p.OwnMail) {
+			out.Says = also(out.Says, Text{"Aber es gibt eine Akte: " + p.Name + ". Was darin steht, gibst du dort heraus.", "But there is a file: " + p.Name + ". You hand out from there what it says."})
+			return out, nil
+		}
 	}
+	// Whoever asks gets an answer within a month, also that there is nothing (GDPR 12 (3), 15 (1)).
+	out.Says = also(out.Says, Text{"Eine Akte gibt es auch nicht. Nach einer Absage lösche ich Bewerbungen nach acht Monaten, mit Einwilligung nach 24. Wer fragt, was ihr speichert, oder es löschen lässt, braucht trotzdem innerhalb eines Monats eine Antwort. Ein Text dafür liegt bereit. Er sagt, dass ihr auch in euren Mails, Ordnern und Lieferscheinen nachgesehen habt. Die kenne ich nicht, also schau dort zuerst nach.",
+		"There is no file either. After a no I delete applications after eight months, with their consent after 24. Whoever asks what you store, or to have it deleted, still needs an answer within a month. A text for it is ready. It says that you looked in your mails, folders and delivery notes too. I do not know those, so look there first."})
 	s, err := d.Settings()
-	out.Says = Text{"Zu „" + who + "“ finde ich keine Bewerbung, auch nicht bei geschlossenen Stellen. Nach einer Absage lösche ich Bewerbungen nach acht Monaten, mit Einwilligung nach 24. Wer wissen will, was ihr speichert, oder es löschen lässt, braucht trotzdem innerhalb eines Monats eine Antwort. Ein Text dafür liegt bereit. Schau vorher in euren Mails und Ordnern nach, die kenne ich nicht.",
-		"I find no application by “" + who + "”, not for closed jobs either. After a no I delete applications after eight months, with their consent after 24. Whoever asks what you store, or to have it deleted, still needs an answer within a month. A text for it is ready. Look in your mails and folders first, I do not know those."}
 	bye := strings.Trim(d.By.Name+"\n"+s.Company, "\n")
-	out.Reply = Text{"Hallo,\n\ndanke für deine Nachricht. Wir haben nachgesehen: Von dir ist bei uns nichts mehr gespeichert, auch keine Bewerbung. Es gibt also nichts mehr zu löschen.\n\nViele Grüße\n" + bye,
-		"Hello,\n\nthank you for writing. We have looked: nothing about you is stored with us any more, and no application either. So there is nothing left to delete.\n\nKind regards\n" + bye}.In(d.Lang())
+	reply := Text{"Hallo,\n\ndanke für deine Nachricht. Wir haben in unserem Personalprogramm und in unseren Mails und Unterlagen nachgesehen: Über dich ist bei uns nichts gespeichert.",
+		"Hello,\n\nthank you for writing. We have looked in our HR program and in our mails and records: nothing about you is stored with us."}
+	if erase {
+		reply = also(reply, Text{"Es gibt also nichts zu löschen.", "So there is nothing to delete."})
+	}
+	out.Reply = Text{reply.DE + "\n\nViele Grüße\n" + bye, reply.EN + "\n\nKind regards\n" + bye}.In(d.Lang())
 	return out, err
+}
+
+// around is where a text has all of these words, each as the beginning of one of its own, with a few words on both
+// sides of the first. Shorter than three letters they stand everywhere.
+func around(text string, words []string) string {
+	have := strings.Fields(text)
+	at := -1
+	for i, w := range words {
+		n := slices.IndexFunc(have, func(h string) bool { return strings.HasPrefix(strings.ReplaceAll(fold(h), " ", ""), w) })
+		if n < 0 || len(w) < 3 {
+			return ""
+		}
+		if i == 0 {
+			at = n
+		}
+	}
+	if at < 0 {
+		return ""
+	}
+	from, to := max(0, at-6), min(len(have), at+7)
+	q := strings.Join(have[from:to], " ")
+	if from > 0 {
+		q = "… " + q
+	}
+	if to < len(have) {
+		q += " …"
+	}
+	return q
 }
 
 func (d *Do) fair(a Applicant) *FairNotice {
@@ -902,6 +996,7 @@ func (d *Do) HireApplicant(id string, h Hire) (File, error) {
 	if err != nil {
 		return f, err
 	}
+	says := f.Says
 	if err := d.endMeet(&a); err != nil {
 		return f, err
 	}
@@ -914,7 +1009,9 @@ func (d *Do) HireApplicant(id string, h Hire) (File, error) {
 			return f, err
 		}
 	}
-	return d.File(f.Person.ID)
+	f, err = d.File(f.Person.ID)
+	f.Says = says
+	return f, err
 }
 
 // PublicJob is what anyone may read.

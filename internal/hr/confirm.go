@@ -17,7 +17,7 @@ import (
 // WantConfirmation is what someone needs a paper for.
 type WantConfirmation struct {
 	Person string `json:"person,omitempty" jsonschema:"whose it is; left out: the asker's own"`
-	For    string `json:"for" jsonschema:"home: a landlord; bank: a bank or a loan; visa: a visa; nursery: a nursery or school; job: the next employer; other: anyone else; leave: the leave had this year, for who leaves; reference: an interim reference"`
+	For    string `json:"for" jsonschema:"home: a landlord; bank: a bank or a loan; visa: a visa; nursery: a nursery or school; job: the next employer; other: anyone else; leave: the leave had this year, for who leaves; reference: an interim reference, which who looks after people begins with draftReference"`
 	Lang   string `json:"lang,omitempty" jsonschema:"de or en; left out: de"`
 	// Facts is what it says beside the name; none: what this use usually needs.
 	Facts []string `json:"facts,omitempty" jsonschema:"what it says: job, since, open, end, notice, trial, hours, pay, leave, born, address; left out: what is usually needed"`
@@ -175,6 +175,11 @@ func (d *Do) write(c *Confirmation, p Person) error {
 	switch c.For {
 	case "reference":
 		c.Title = Text{"Zwischenzeugnis", "Interim reference"}.In(c.Lang)
+		hint := Text{"Ein Zeugnis braucht Worte über die Arbeit, deshalb steht es nicht fertig hier. Bitte darum, dann schreibt es, wer sich um Personal kümmert.", "A reference needs words on the work, so it is not ready here. Ask for it, and who looks after people writes it."}
+		if d.By.HR {
+			hint = Text{"Ein Zeugnis braucht Worte über die Arbeit, deshalb steht es nicht fertig hier. Der Entwurf füllt die Angaben aus und fragt auf Wunsch die Leitung nach Aufgaben und Urteil.", "A reference needs words on the work, so it is not ready here. The draft fills in the facts and asks who leads them for the tasks and the judgement if you like."}
+		}
+		c.Hints = append(c.Hints, hint)
 		return nil
 	case "leave":
 		return d.writeLeave(c, p)
@@ -610,6 +615,9 @@ func (d *Do) adviseConfirmation(id string) (w Wait, ok bool, err error) {
 		if there {
 			w.Title = Text{"Das Zwischenzeugnis für " + c.Name + " ist angefangen", "The interim reference for " + c.Name + " is begun"}
 			w.Why = Text{"Es fehlen die Worte über die Arbeit. Ist es unterschrieben übergeben, hak es ab.", "The words on the work are missing. Once it is signed and handed over, tick it off."}
+			if len(x.lacks()) == 0 {
+				w.Why = Text{"Der Entwurf ist vollständig. Lies ihn, druck ihn aus und unterschreib ihn. Ist er übergeben, hak es ab.", "The draft is complete. Read it, print it and sign it. Once it is handed over, tick it off."}
+			}
 			w.Do, w.Other = &Act{Label: Text{"Weiterschreiben", "Go on writing"}, Page: "/papers/" + x.ID}, []Act{{Op: "closeConfirmation", In: map[string]any{"id": id}, Label: Text{"Ist übergeben", "It is handed over"}}}
 			return w, true, nil
 		}

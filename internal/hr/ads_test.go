@@ -17,6 +17,11 @@ func TestReadPay(t *testing.T) {
 		{"15,50 € / Stunde", "15,50 Euro in der Stunde", "", PayRange{1550, 1550, "hour"}},
 		{"€42,000 to €48,000 a year plus bonus", "42.000 bis 48.000 Euro im Jahr", "plus bonus", PayRange{4200000, 4800000, "year"}},
 		{"ab 3.000 Euro im Monat", "ab 3.000 Euro im Monat", "", PayRange{300000, 0, "month"}},
+		{"14,50 Euro die Stunde", "14,50 Euro in der Stunde", "", PayRange{1450, 1450, "hour"}},
+		{"15 €/Std., Sonntag mehr", "15 Euro in der Stunde", "Sonntag mehr", PayRange{1500, 1500, "hour"}},
+		{"3.100 Euro monatlich", "3.100 Euro im Monat", "", PayRange{310000, 310000, "month"}},
+		{"600 Euro die Woche", "", "600 Euro die Woche", PayRange{}},
+		{"120 € pro Tag plus Trinkgeld", "", "120 € pro Tag plus Trinkgeld", PayRange{}},
 		{"nach Tarif", "", "nach Tarif", PayRange{}},
 		{"13 Gehälter", "", "13 Gehälter", PayRange{}},
 		{"", "", "", PayRange{}},
@@ -32,6 +37,14 @@ func TestReadPay(t *testing.T) {
 }
 
 func TestAds(t *testing.T) {
+	// Measured by the minimum wage of the day the job begins: 13.90 until the end of 2026, then 14.60.
+	hour := Job{PayRange: PayRange{1450, 1450, "hour"}, Start: day("2027-01-15")}
+	if n := adPay(hour, day("2026-12-20")); len(n) != 1 || n[0].words().DE != "Das liegt unter dem Mindestlohn, der am 15. Januar 2027 gilt. Für diese Stunden sind es dann mindestens 14,60 Euro." {
+		t.Errorf("14.50 for a job from January: %+v", n)
+	}
+	if hour.Start = day("2026-12-28"); len(adPay(hour, day("2026-12-20"))) != 0 {
+		t.Error("14.50 is enough in December")
+	}
 	o := newOffice(t)
 	rita := o.as("rita")
 	codes := func(j Job) (out []string) {

@@ -117,7 +117,10 @@ func (h *HR) forgets() {
 				return h.drop(ctx, g)
 			})
 			return done{err == nil}, err
-		}, paperTry, op.Card(func(ctx context.Context, in byID) (string, string) {
+		}, paperTry, shows(h, func(d *hr.Do, in byID) (hr.Text, error) {
+			p, err := d.Paper(in.ID)
+			return same(p.Words), err
+		}), op.Card(func(ctx context.Context, in byID) (string, string) {
 			x, err := Look(ctx, h, func(d *hr.Do) (string, error) {
 				p, err := d.Paper(in.ID)
 				if err != nil {

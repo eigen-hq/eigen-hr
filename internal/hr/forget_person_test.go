@@ -124,6 +124,19 @@ func TestForgetPerson(t *testing.T) {
 	if _, ok, _ := one(o.app(), scanPerson, `SELECT `+personCols+` FROM people WHERE id = ?`, x.Person.ID); ok {
 		t.Error("the entry is still there")
 	}
+
+	// Who a lead wanted hired goes eight months after the last answer, with every word about them; what waits stays.
+	if err := o.app().exec(`INSERT INTO proposal (kind, ref, state, decided_at, input) VALUES
+		('wanted', 'wanted/a', 'gone', '2027-04-12T09:00:00Z', '{"name":"Lina Roth","ownMail":"lina@home.test"}'), ('wanted', 'wanted/a', 'no', '2027-06-12T09:00:00Z', '{"name":"Lina Roth","ownMail":"lina@home.test"}'),
+		('wanted', 'wanted/b', 'no', '2027-04-12T09:00:00Z', '{"name":"Otto Ott"}'), ('wanted', 'wanted/b', 'open', '', '{"name":"Otto Ott"}')`); err != nil {
+		t.Fatal(err)
+	}
+	if g = must(o.on("2028-02-12").app().Due())(t); len(g.Rows["proposal"]) != 0 {
+		t.Errorf("too early: %v", g.Rows)
+	}
+	if g = must(o.on("2028-02-13").app().Due())(t); len(g.Rows["proposal"]) != 2 || !slices.Contains(g.Words, "Lina Roth") || !slices.Contains(g.Words, "lina@home.test") || slices.Contains(g.Words, "Otto Ott") {
+		t.Errorf("the wish: %v, words %v", g.Rows["proposal"], g.Words)
+	}
 }
 
 func TestForgetPaper(t *testing.T) {

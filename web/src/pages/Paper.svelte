@@ -26,13 +26,17 @@
   $effect(() => {
     if (hr && p?.state === "draft" && p.kind === "contract") void api.getPerson({ person: p.person }).then((f) => (lacks = (f.missing ?? []).filter((m) => ["address", "title", "pay", "until", "terms", "start", "born"].includes(m)))).catch(() => {});
   });
+  // Who leads them knows what a reference still lacks: whether they were asked stands in the file.
+  const asking = data(async () => (hr && reference && p?.state === "draft" ? await api.getPerson({ person: p.person }) : undefined), ["steps", "papers", "people"]);
+  const open = $derived((asking.value?.steps ?? []).filter((s) => s.plan === "reference" && !s.done)), lead = $derived(asking.value?.person.lead && asking.value.person.lead !== me.more.id ? first(asking.value.leadName ?? "") : "");
+  const ask = () => doing.do(async () => (tell((await api.draftReference({ person: p!.person, ask: true })).says ?? "", { undo: true }), asking.again()), true);
   let away = $state(false), back = $state(false);
   let editing = $state(false), words = $state(""), title = $state("");
   const doing = new Doing();
   const write = () => ((words = p!.words ?? ""), (title = p!.title), (editing = true));
   const save = () => doing.do(async () => (paper.set(await api.keepPaper({ id, title, words })), (editing = false), tell(t("Gespeichert.", "Saved."), { undo: true })), true);
   const run = (f: () => Promise<Paper>, says: string) => doing.do(async () => (await f(), tell(says), paper.again()), true);
-  const again = () => doing.do(async () => go("/papers/" + (await api.draftContract({ person: p!.person })).id, true), true);
+  const again = () => doing.do(async () => go("/papers/" + (await api.draftContract({ person: p!.person, kind: p!.kind })).id, true), true);
   const withdraw = () => doing.do(async () => (tell((await api.withdrawPaper({ id })).says), (back = false), paper.again()), true);
   const how = (way: string, by: string) =>
     way === "paper" ? t(`Von Hand unterschrieben, eingetragen ${when(p!.agreed!)} von ${by}.`, `Signed by hand, entered ${when(p!.agreed!)} by ${by}.`)
@@ -72,14 +76,22 @@
               <p class="t-title">{t("Nur die Anschrift fehlt noch", "Only the address is missing")}</p>
               <p class="says">{t("Welche Behörde zuständig ist, regelt jedes Land für sich. Such nach „Mutterschutz Mitteilung“ und dem Namen eures Landes. Dort steht die Anschrift, und oft geht es gleich online.", "Each state has an authority of its own for this. Search for “Mutterschutz Mitteilung” and the name of your state. It gives the address, and often you can do it online right there.")}</p>
               <div class="acts"><button class="b p l" onclick={() => print()}>{t("Drucken", "Print")}</button><button class="b l" disabled={doing.now} onclick={() => run(() => api.sendPaper({ id }), t("Abgehakt. Danke.", "Ticked off. Thank you."))}>{t("Ist abgeschickt", "It is sent")}</button></div>
+            {:else if p.says}
+              <p class="t-title">{t("Erst neu schreiben", "Write it anew first")}</p>
+              <p class="says">{p.says}</p>
+              <div class="acts"><button class="b p l" disabled={doing.now} onclick={again}>{t("Neu schreiben", "Write it anew")}</button></div>
             {:else if lacks.length}
               <p class="t-title">{t("Etwas fehlt noch", "Something is still missing")}</p>
               <p class="says">{t(`Im Vertrag ist Platz gelassen für: ${list(lacks.map((k) => missing[k]?.de ?? k))}. Trag es in der Akte ein, dann fülle ich ihn neu aus.`, `The contract leaves room for: ${list(lacks.map((k) => missing[k]?.en ?? k))}. Enter it in the file and I fill it in again.`)}</p>
               <div class="acts"><a class="b p l" href="/people/{p.person}">{t("Zur Akte", "To the file")}</a><button class="b l" disabled={doing.now} onclick={again}>{t("Neu ausfüllen", "Fill in again")}</button></div>
-            {:else if reference && p.words?.includes("(Hier ste")}
+            {:else if reference && /^\(.*\)$/m.test(p.words ?? "")}
               <p class="t-title">{t("Das Wichtigste fehlt noch", "The main part is still missing")}</p>
               <p class="says">{t(`Was hat ${first(name)} gemacht, und wie gut? Das weiß, wer mit ${first(name)} gearbeitet hat. Es muss wahr und freundlich sein.`, `What did ${first(name)} do, and how well? Whoever worked with ${first(name)} knows. It has to be true and kind.`)}</p>
-              <div class="acts"><button class="b p l" onclick={write}><Icon name="write" size={14} />{t("Hineinschreiben", "Write it in")}</button></div>
+              {#if open.length}<p class="says">{t(`${lead} ist gefragt. Die Antwort steht danach hier im Entwurf.`, `${lead} is asked. The answer then stands here in the draft.`)}</p>{/if}
+              <div class="acts">
+                {#if lead && !open.length}<button class="b p l" disabled={doing.now} onclick={ask}><Icon name="mail" size={14} />{t(`${lead} fragen`, `Ask ${lead}`)}</button>{/if}
+                <button class="b l" class:p={!lead} onclick={write}><Icon name="write" size={14} />{t("Selbst hineinschreiben", "Write it in yourself")}</button>
+              </div>
             {:else}
               <p class="t-title">{reference ? t("Drucken und unterschreiben", "Print and sign") : p.onPaper ? t("Diesen Vertrag unterschreibt ihr von Hand", "You sign this contract by hand") : contract ? t("Bereit zum Schicken", "Ready to send") : t("Soll es raus?", "Shall it go out?")}</p>
               <p class="says">

@@ -8,7 +8,7 @@
   import Log from "@cell/app/Log.svelte";
   import Menu, { type Item } from "@cell/app/Menu.svelte";
   import { openAccount, type Handover } from "../account.ts";
-  import { api, type Absence, type FreeDay, type Paper, type Step } from "../api.ts";
+  import { api, type Absence, type File as Folder, type FreeDay, type Paper, type Step } from "../api.ts";
   import AccidentCard from "../parts/accident/AccidentCard.svelte";
   import AccidentSheet from "../parts/accident/AccidentSheet.svelte";
   import AccountSheet from "../parts/AccountSheet.svelte";
@@ -62,6 +62,11 @@
   };
   const doing = new Doing();
   const tick = (s: Step) => doing.do(async () => (await api.tickStep({ id: s.id, undo: !!s.done || undefined }), file.again()));
+  /** What was to change stays as it is today. */
+  const stay = (c: NonNullable<Folder["coming"]>[number]) => {
+    const today = { ...p, insurer: f!.payFacts?.insurer } as Record<string, unknown>, change = Object.fromEntries(Object.keys(c.change).map((k) => [k, today[k] ?? ""]));
+    return doing.do(async () => (await api.changePerson({ id, from: c.day, ...change }), tell(t("Dann bleibt es, wie es ist.", "Then it stays as it is."), { undo: true }), file.again()), true);
+  };
   const whose = (s: Step) => (s.who === "app" ? t("mache ich", "I do it") : s.who === "it" ? "IT" : s.who === "lead" ? (lead ? first(lead.name) : t("Leitung", "Lead")) : s.who === "person" ? (p ? first(p.name) : "") : t("Personal", "HR"));
   // The end of a fixed term is known from the first day on: only a plan for leaving says that they go.
   const leaves = $derived(f?.stage === "left" || !!f?.steps.some((s) => s.plan === "out"));
@@ -73,6 +78,8 @@
   let as = "other", box = $state<HTMLInputElement>();
   const act = (s: Step) => {
     if (s.done || !p) return;
+    const out = s.key === "contract" && s.since ? f?.papers.find((x) => x.kind === "contract" && x.state === "sent") : undefined;
+    if (out) return { label: t("Ansehen", "Have a look"), press: () => go("/papers/" + out.id) };
     const run: Run = (fn, says) => ({ label: says, press: () => doing.do(async () => (await fn(), file.again())) });
     const known: Record<string, () => { label: string; press: () => unknown }> = {
       "in/contract": () => run(async () => go("/papers/" + (await api.draftContract({ person: id })).id), t("Entwurf ansehen", "See the draft")),
@@ -162,7 +169,7 @@
             <li class:done={s.done} class:late={s.state === "late"}>
               {#if s.who === "app" || !own}<span class="dot">{#if s.done}<Icon name="check" size={12} />{:else if s.who === "app"}<Icon name="ai" size={12} />{/if}</span>
               {:else}<button class="dot" aria-label={s.done ? t(`${s.title}: doch nicht erledigt`, `${s.title}: not done after all`) : t(`${s.title}: erledigt`, `${s.title}: done`)} aria-pressed={!!s.done} disabled={doing.now} onclick={() => tick(s)}>{#if s.done}<Icon name="check" size={12} />{/if}</button>{/if}
-              <span class="mid"><b>{s.title}</b><small>{s.done ? `${day(s.done)}${s.said ? `, ${s.said}` : ""}` : [s.said === "again" ? t("Noch einmal melden, es hat sich etwas geändert", "Tell them again, something has changed") : s.said === "asked" ? t("Die IT ist gebeten", "IT is asked") : whose(s), s.due && (s.state === "late" ? t(`seit ${longDay(s.due)} dran`, `due since ${longDay(s.due)}`) : t(`bis ${longDay(s.due)}`, `by ${longDay(s.due)}`))].filter(Boolean).join(", ")}</small></span>
+              <span class="mid"><b>{s.title}</b><small>{s.done ? `${day(s.done)}${s.said ? `, ${s.said}` : ""}` : [s.said === "again" ? t("Noch einmal melden, es hat sich etwas geändert", "Tell them again, something has changed") : s.said === "asked" ? t("Die IT ist gebeten", "IT is asked") : s.state === "sent" ? t(`seit ${longDay(s.since!)}`, `since ${longDay(s.since!)}`) : whose(s), s.due && (s.state === "late" ? t(`seit ${longDay(s.due)} dran`, `due since ${longDay(s.due)}`) : t(`bis ${longDay(s.due)}`, `by ${longDay(s.due)}`))].filter(Boolean).join(", ")}</small></span>
               {#if a}<button class="b" disabled={doing.now} onclick={() => void a.press()}>{a.label}</button>{/if}
             </li>
           {/each}
@@ -228,6 +235,7 @@
               {#if p.born}<dt>{t("Geboren", "Born")}</dt><dd>{longDay(p.born)}</dd>{/if}
               {#if p.number}<dt>{t("Personalnummer", "Staff number")}</dt><dd>{p.number}</dd>{/if}
             </dl>
+            {#if f.coming?.length}<ul class="soon">{#each f.coming as c (c.day)}<li><span>{c.says}</span><button class="lk" disabled={doing.now} aria-label={t(`Doch nicht: ${c.says}`, `Call it off: ${c.says}`)} onclick={() => stay(c)}>{t("Doch nicht", "Call it off")}</button></li>{/each}</ul>{/if}
             {#if f.payFacts}
               <h3>{t("Für den Lohn", "For the payroll")}<button class="lk" onclick={() => (sheet = "facts")}>{t("Ändern", "Change")}</button></h3>
               <dl class="kv">
@@ -267,6 +275,22 @@
 {/if}
 
 <style>
+  .soon {
+    display: grid;
+    gap: 6px;
+    margin-top: 12px;
+    color: var(--t2);
+    font-size: var(--t-sm);
+  }
+  .soon li {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .soon button {
+    flex: none;
+  }
   .fi {
     display: flex;
     align-items: center;

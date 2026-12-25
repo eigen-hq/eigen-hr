@@ -287,7 +287,7 @@ func (x *example) comings(today civil.Date) {
 	f := did[hr.File](x)(x.as("rita", 6).Hire(hr.Hire{NewTerms: hr.NewTerms{Hours: 38, Days: 5, Pay: ptr(int64(289000))}, Name: "Nele Friedrich", OwnMail: "nele@post.example", Title: "Konditorin", Team: "Backstube", Lead: x.id["lena"], Start: next, Street: "Probeweg 4", Town: "12047 Berlin", Born: civil.Must("1998-05-09")}))
 	did[hr.File](x)(x.as("rita", 3).End(hr.Leaving{Person: x.id["paul"], By: law.Person, Arrives: today.Add(-3)}))
 	if x.err == nil {
-		_, _, x.err = x.as("rita", 4).Contract(f.Person.ID)
+		_, _, x.err = x.as("rita", 4).Contract(f.Person.ID, "")
 	}
 	did[hr.Paper](x)(x.as("rita", 200).KeepPaper(hr.Paper{Person: x.id["rita"], Kind: "certificate", Title: "Ersthelferin im Betrieb", Words: "Rita Sommer hat am Lehrgang für Ersthelfer im Betrieb teilgenommen (9 Stunden). Die Auffrischung ist nach zwei Jahren fällig.", Seen: true}))
 }

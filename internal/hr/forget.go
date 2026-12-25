@@ -239,6 +239,9 @@ func (d *Do) Due() (Gone, error) {
 	if err := d.oldPapers(&g); err != nil {
 		return g, err
 	}
+	if err := d.oldWanted(&g); err != nil {
+		return g, err
+	}
 	if _, err := d.gone(&g, "wishes", `state <> 'asked' AND max(since, until) < ?`, civil.YearStart(today.Year()-3)); err != nil {
 		return g, err
 	}

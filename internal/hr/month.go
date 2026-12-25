@@ -1,6 +1,7 @@
 package hr
 
 import (
+	"cmp"
 	"maps"
 	"slices"
 	"strings"
@@ -64,6 +65,19 @@ type Extra struct {
 	Cents   int64      `json:"cents"`
 	Minutes int        `json:"minutes"`
 	By      string     `json:"by"`
+	Says    Text       `json:"says,omitzero"` // what KeepExtra did
+}
+
+// amount is how much it is.
+func (e Extra) amount() Text {
+	money, h := roundMoney(e.Cents), hours(e.Minutes)
+	switch {
+	case e.Minutes == 0:
+		return money
+	case e.Cents == 0:
+		return h
+	}
+	return Text{money.DE + " und " + h.DE, money.EN + " and " + h.EN}
 }
 
 const extraCols = `id, person, month, title, cents, minutes, by`
@@ -72,19 +86,16 @@ func scanExtra(r scanner) (e Extra, err error) {
 	return e, r.Scan(&e.ID, &e.Person, &e.Month, &e.Title, &e.Cents, &e.Minutes, &e.By)
 }
 
-// KeepExtra adds a one-off to a month; one without money and time is taken
-// back.
+// KeepExtra adds a one-off to a month. With an id only what is new has to be said; one with nothing new is taken back.
 func (d *Do) KeepExtra(e Extra) (Extra, error) {
 	if !d.By.HR {
 		return e, errNotYours
 	}
-	e.Month = e.Month.MonthStart()
-	if err := d.unsent(e.Month); err != nil {
-		return e, err
-	}
-	if e.ID != "" { // its own month counts, whatever month is named with it
-		was, ok, err := one(d, scanExtra, `SELECT `+extraCols+` FROM extras WHERE id = ?`, e.ID)
-		if err == nil && !ok {
+	var was Extra
+	if e.ID != "" {
+		var ok bool
+		var err error
+		if was, ok, err = one(d, scanExtra, `SELECT `+extraCols+` FROM extras WHERE id = ?`, e.ID); err == nil && !ok {
 			err = notFound("Diese Einmalzahlung", "This one-off")
 		}
 		if err == nil {
@@ -93,9 +104,22 @@ func (d *Do) KeepExtra(e Extra) (Extra, error) {
 		if err != nil {
 			return e, err
 		}
+		e.Person, e.Title = cmp.Or(e.Person, was.Person), cmp.Or(e.Title, was.Title)
+		if e.Month.IsZero() {
+			e.Month = was.Month
+		}
+		if e.Month = e.Month.MonthStart(); e.Cents == 0 && e.Minutes == 0 {
+			if e.Person == was.Person && e.Title == was.Title && e.Month == was.Month {
+				x := was.amount()
+				was.Says = Text{was.Title + " über " + x.DE + " zurückgenommen.", "Took back " + was.Title + ": " + x.EN + "."}
+				return was, d.exec(`DELETE FROM extras WHERE id = ?`, e.ID)
+			}
+			e.Cents, e.Minutes = was.Cents, was.Minutes
+		}
 	}
-	if e.ID != "" && e.Cents == 0 && e.Minutes == 0 {
-		return e, d.exec(`DELETE FROM extras WHERE id = ?`, e.ID)
+	e.Month = e.Month.MonthStart()
+	if err := d.unsent(e.Month); err != nil {
+		return e, err
 	}
 	if _, err := d.person(e.Person); err != nil {
 		return e, err
@@ -103,11 +127,16 @@ func (d *Do) KeepExtra(e Extra) (Extra, error) {
 	if e.Cents == 0 && e.Minutes <= 0 {
 		return e, bad("nothing", Text{"Wie viel soll es sein?", "How much is it?"}, Text{"Ohne Betrag oder Stunden gibt es nichts zu übergeben.", "Without an amount or hours there is nothing to hand over."}, Text{"Nenn einen Betrag oder Überstunden.", "Name an amount or overtime."})
 	}
-	if e.ID == "" {
-		e.ID = newID("x")
+	if e.Title = strings.TrimSpace(e.Title); e.Title == "" {
+		return e, bad("title", Text{"Wofür ist das Geld?", "What is the money for?"}, Text{"Der Name steht auf der Abrechnung.", "Its name stands on the payslip."}, Text{"Nenn es zum Beispiel Prämie oder Überstunden.", "Call it a bonus or overtime, for example."})
 	}
-	e.By = d.By.ID
-	return e, d.exec(`INSERT INTO extras (`+extraCols+`) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET title = excluded.title, cents = excluded.cents, minutes = excluded.minutes, by = excluded.by`, e.ID, e.Person, e.Month, e.Title, e.Cents, e.Minutes, e.By)
+	x, in := e.amount(), MonthOf(e.Month.String()[:7])
+	if y := was.amount(); was.ID != "" && y != x {
+		x = Text{x.DE + " statt " + y.DE, x.EN + " instead of " + y.EN}
+	}
+	e.Says = Text{e.Title + ": " + x.DE + ", mit dem Lohn für " + in.DE + ".", e.Title + ": " + x.EN + ", with the pay for " + in.EN + "."}
+	e.ID, e.By = cmp.Or(e.ID, newID("x")), d.By.ID
+	return e, d.exec(`INSERT INTO extras (`+extraCols+`) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET person = excluded.person, month = excluded.month, title = excluded.title, cents = excluded.cents, minutes = excluded.minutes, by = excluded.by`, e.ID, e.Person, e.Month, e.Title, e.Cents, e.Minutes, e.By)
 }
 
 // Handed says whether an act changed days in a month the payroll has.

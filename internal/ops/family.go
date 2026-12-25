@@ -27,7 +27,7 @@ func (h *HR) family() {
 		About: "What holds for the asker around a child on its way, without telling anybody: the protection before and after the birth, the last day to ask for parental leave, what starts once they tell, and by when that makes sense. Nothing is kept or logged. Use it whenever somebody only wants to know, and say that it stays between you."},
 		func(d *hr.Do, in expecting) (hr.ChildLook, error) { return d.LookAtChild(in.Due, in.Role) })
 	add(h, op.Op{Name: "tellChild", Kind: op.Write, Rare: true, Title: t("Von einem Kind erzählt", "Told of a child"), Does: t("Von einem Kind erzählen", "Tell of a child"),
-		About: "Somebody says that they are having a child, or that the expected day changed. Only when they told it by themselves and want it known here; who only asks for dates gets lookAtChild. Never ask whether someone is pregnant. Be glad with them. It needs the expected day and whether they are having it themselves (role mother) or their partner (parent). Who looks after people learns of it, everyone else does not; ask once whether who leads them may know, and leave leadKnows out if they do not say. Answers with rests (when a mother does not work around the birth) and parentalBy (the last day to ask for parental leave from the first possible day on)."},
+		About: "Somebody says that they are having a child, or that the expected day changed. Only when they told it by themselves and want it known here; who only asks for dates gets lookAtChild. Never ask whether someone is pregnant. Be glad with them. It needs the expected day and whether they are having it themselves (role mother) or their partner (parent). Who looks after people learns of it, everyone else does not; ask once whether who leads them may know, and leave leadKnows out if they do not say. Answers with rests (when a mother does not work around the birth), parentalBy (the last day to ask for parental leave from the first possible day on) and, for a day that changed, says and before."},
 		func(d *hr.Do, in hr.TellChild) (hr.Told, error) {
 			quietly(d, in.Person)
 			x, err := d.TellChild(in)
@@ -194,7 +194,8 @@ func (h *HR) family() {
 		About: "Drafts a letter the company owes around a child. It stays a draft; the one to the authority is printed and sent by hand."},
 		func(d *hr.Do, in letter) (hr.Paper, error) {
 			quietly(d, in.Person)
-			return d.FamilyLetter(in.Person, in.Which)
+			p, err := d.FamilyLetter(in.Person, in.Which)
+			return h.placed(p), err
 		})
 	add(h, op.Op{Name: "tellPayrollOfChild", Kind: op.Reach, Rare: true, Title: t("Dem Lohnbüro Bescheid gesagt", "Told the payroll office"), Does: t("Dem Lohnbüro Bescheid sagen", "Tell the payroll office"), Lasting: t("Das Lohnbüro hat die Mail schon.", "The payroll office has the mail already.").Both(),
 		About: "Writes to the payroll office from when to when someone is protected around a birth, so that it works out the top-up and gets it refunded by the health insurer."},

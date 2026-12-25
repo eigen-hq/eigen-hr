@@ -33,17 +33,19 @@ type OwnPay struct {
 
 // Raise is one person in a round.
 type Raise struct {
-	Person string     `json:"person"`
-	Name   string     `json:"name"`
-	Title  string     `json:"title,omitempty"`
-	Pay    int64      `json:"pay" jsonschema:"before the round, gross in cents"`
-	New    int64      `json:"new"`
-	Per    string     `json:"per" jsonschema:"month or hour"`
-	Weekly int        `json:"weekly" jsonschema:"minutes a week"`
-	From   civil.Date `json:"from" jsonschema:"since when they have had this pay for their hours"`
-	Why    string     `json:"why,omitempty" jsonschema:"own: set for them alone; wage: lifted to the minimum wage; trainee: apprentices and interns have pay of their own and stay out unless set; later: another pay is agreed already from the day in later, and new is what holds on the day of the round; unknown: nobody entered their pay; told: they have their letter"`
-	Later  civil.Date `json:"later,omitzero"`
-	Paper  string     `json:"paper,omitempty" jsonschema:"their letter, once the round is written"`
+	Person  string     `json:"person"`
+	Name    string     `json:"name"`
+	Title   string     `json:"title,omitempty"`
+	Pay     int64      `json:"pay" jsonschema:"before the round, gross in cents"`
+	New     int64      `json:"new"`
+	Per     string     `json:"per" jsonschema:"month or hour"`
+	Hour    int64      `json:"hour,omitempty" jsonschema:"pay for one hour of work, in cents, also of who is paid by the month: only this compares people with other hours"`
+	NewHour int64      `json:"newHour,omitempty" jsonschema:"and new for one hour"`
+	Weekly  int        `json:"weekly" jsonschema:"minutes a week"`
+	From    civil.Date `json:"from" jsonschema:"since when they have had this pay for their hours"`
+	Why     string     `json:"why,omitempty" jsonschema:"own: set for them alone; wage: lifted to the minimum wage; trainee: apprentices and interns have pay of their own and stay out unless set; later: another pay is agreed already from the day in later, and new is what holds on the day of the round; unknown: nobody entered their pay; told: they have their letter"`
+	Later   civil.Date `json:"later,omitzero"`
+	Paper   string     `json:"paper,omitempty" jsonschema:"their letter, once the round is written"`
 
 	now, at *Terms
 }
@@ -204,6 +206,7 @@ func (d *Do) PayRound(in RaiseFor) (PayRound, error) {
 			then.Per, then.Weekly = r.at.PayPer, r.at.Week.Weekly()
 		}
 		out.New += then.monthly(r.New)
+		r.Hour, r.NewHour = perHour(r.Pay, r.Per, r.Weekly), perHour(r.New, then.Per, then.Weekly)
 		if l.State == "draft" {
 			out.Drafts++
 		}

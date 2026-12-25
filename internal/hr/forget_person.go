@@ -251,6 +251,9 @@ func (d *Do) ForgetPaper(id string) (Paper, Gone, error) {
 			Text{"Stimmt etwas nicht mehr, vereinbart ihr eine Änderung.", "If something no longer fits, agree on a change."}, "setTerms")
 	}
 	g.Refs = append(g.Refs, "paper/"+x.ID)
+	if err := d.unasked(Paper{Person: x.Person, Kind: x.Kind}); err != nil {
+		return x, g, err
+	}
 	if err := d.goneCards(&g, "paper/"+x.ID); err != nil {
 		return x, g, err
 	}

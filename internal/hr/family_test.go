@@ -119,7 +119,17 @@ func TestAChildComes(t *testing.T) {
 	}
 
 	// Another expected day, and she wants to work a little longer.
-	mia.TellChild(TellChild{Due: day("2027-06-24")})
+	must(0, rita.StepsDone(id, "payroll"))(t)
+	if x := must(mia.TellChild(TellChild{Due: day("2027-06-24")}))(t); x.Before != day("2027-07-01") ||
+		x.Says.DE != "Erwartet ist das Kind jetzt am 24. Juni 2027, bisher stand hier der 1. Juli 2027. Der Mutterschutz geht vom 13. Mai 2027 bis zum 19. August 2027, bisher war es vom 20. Mai 2027 bis zum 26. August 2027." {
+		t.Errorf("what moved: %v %s", x.Before, x.Says.DE)
+	}
+	if n, _, _ := one(rita, count, `SELECT count(*) FROM papers p, steps s WHERE p.person = ?1 AND p.terms = 'family/authority' AND p.words LIKE '%24.06.2027%vom 13.05.2027 bis voraussichtlich 19.08.2027%' AND s.person = ?1 AND s.key = 'payroll' AND s.done = ''`, id); n != 1 {
+		t.Error("the draft has the old days, or nobody tells the payroll office of the new ones")
+	}
+	if x := must(rita.TellChild(TellChild{Person: id, Due: day("2027-06-24")}))(t); x.Says.DE != "" || !x.Before.IsZero() {
+		t.Errorf("nothing moved: %+v", x)
+	}
 	must(mia.TellChild(TellChild{WorksTo: ptr(day("2027-05-21")), LeadKnows: ptr(true)}))(t)
 	same(t, "the days moved, the leave came back", away(t, lena, id), "leave 2027-05-17 2027-05-21 yes", "maternity 2027-05-22 2027-08-19 yes")
 
@@ -128,6 +138,11 @@ func TestAChildComes(t *testing.T) {
 	if s := k.Sections[0]; s.Span != span("2027-08-20", "2028-06-23") || s.Holds != s.From || len(k.Wishes) != 0 || k.Binds != day("2029-06-23") || k.Back != day("2028-06-26") {
 		t.Errorf("section 16 BEEG: %+v", k)
 	}
+
+	if x := must(mia.TellChild(TellChild{Due: day("2027-06-26")}))(t); !strings.HasSuffix(x.Says.DE, " Die Elternzeit rückt mit, auf den 22. August 2027.") || (must(mia.parentalOf(id))(t))[0] != span("2027-08-22", "2028-06-25") {
+		t.Errorf("the parental leave moves with the day: %s %v", x.Says.DE, must(mia.parentalOf(id))(t))
+	}
+	must(mia.TellChild(TellChild{Due: day("2027-06-24")}))(t)
 
 	// It comes two weeks early, and those days are not lost.
 	o.on("2027-06-10")

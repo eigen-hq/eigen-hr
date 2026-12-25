@@ -28,7 +28,7 @@
   const save = () =>
     doing.do(async () => {
       const x = await api.tellChild({ person, role: child ? undefined : role, due, leadKnows: knows || undefined, worksTo: child && works !== (child.worksTo ?? "") ? works : undefined });
-      if (child) tell(t("Alles ist auf den neuen Stand gebracht.", "Everything follows the new dates."), { undo: true });
+      if (child) tell(x.says || t("Alles ist auf den neuen Stand gebracht.", "Everything follows the new dates."), { undo: true });
       else if (name) tell(t("Eingetragen. Was jetzt dran ist, steht unter Heute.", "Entered. What is up now stands under Today."), { undo: true });
       else tell(x.role === "mother" ? t("Herzlichen Glückwunsch. Um den Papierkram kümmern wir uns.", "Congratulations. We see to the paperwork.") : t("Herzlichen Glückwunsch euch beiden.", "Congratulations to you both."), { undo: true });
       ondone();

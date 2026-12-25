@@ -37,7 +37,7 @@ var lots = []lot{
 	{Text{"Gespräche, Fragen und Notizen", "Talks, questions and notes"}, []string{"x_talks", "x_ahead", "questions", "confirmations", "notes", "later"}, nil, Text{}, false},
 	{Text{"Was zu Kindern gesagt wurde", "What was said about children"}, []string{"children"}, nil, Text{}, false},
 	{Text{"Schichten, Vertretung und Tage zu Hause", "Shifts, stand-ins and days at home"}, []string{"shifts", "planned", "cannot", "standins", "homes", "x_teamdays", "x_pins", "x_far", "x_presses", "x_asks"}, nil, Text{}, false},
-	{Text{"Schritte beim Ankommen und Gehen", "Steps of coming and going"}, []string{"steps"}, nil, Text{}, false},
+	{Text{"Schritte beim Ankommen und Gehen", "Steps of coming and going"}, []string{"steps", "coming"}, nil, Text{}, false},
 	{Text{"Wer in die Akte gesehen hat", "Who looked into the file"}, []string{"x_looks"}, nil, Text{}, false},
 	{Text{"Verträge, Zeugnisse, Nachweise und Unterweisungen", "Contracts, references, proofs and briefings"}, []string{"papers", "proofs", "confirms", "things", "told", "severe", "wishes", "courses"}, law.FileTo, claims, false},
 	{Text{"Arbeitszeiten", "Working time"}, []string{"days", "bookings", "corrections"}, law.TimeTo,
@@ -85,6 +85,8 @@ func whose(table string) string {
 		return "(person = ?1 OR about = ?1)"
 	case "standins":
 		return "(person = ?1 OR standin = ?1)"
+	case "coming":
+		return "(person = ?1 OR field = 'lead' AND value = ?1)"
 	}
 	return "person = ?1"
 }

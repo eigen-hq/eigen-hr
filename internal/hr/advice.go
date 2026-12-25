@@ -26,17 +26,21 @@ type Advice struct {
 type TermsLook struct {
 	Terms    Terms    `json:"terms" jsonschema:"the terms as they would be entered, with what the app fills in, such as the trial period"`
 	LeastPay int64    `json:"leastPay,omitempty" jsonschema:"the least the law lets them earn on these terms, in cents for the hour or the month"`
+	Says     Text     `json:"says,omitzero" jsonschema:"what changes about pay, hours and leave, and whether it takes their yes; for somebody new what is missing and what to look out for. Say it before anything is entered"`
 	Advice   []Advice `json:"advice"`
 }
 
 // LookAtTerms works out what new terms would be and what the law says to them.
 // It changes nothing.
 // Without a person they are for somebody new.
-func (d *Do) LookAtTerms(n NewTerms, born civil.Date) (TermsLook, error) {
+func (d *Do) LookAtTerms(n NewTerms, name string, born civil.Date) (TermsLook, error) {
 	if !d.By.HR {
 		return TermsLook{}, errNotYours
 	}
-	p := Person{Born: born}
+	return d.lookAtTerms(n, Person{Name: name, Born: born})
+}
+
+func (d *Do) lookAtTerms(n NewTerms, p Person) (TermsLook, error) {
 	if n.Person != "" {
 		var err error
 		if p, err = d.person(n.Person); err != nil {
@@ -61,11 +65,25 @@ func (d *Do) LookAtTerms(n NewTerms, born civil.Date) (TermsLook, error) {
 			l = append(l, x)
 		}
 	}
-	out := TermsLook{Terms: t, Advice: advise(p, append(l, t), wasHere(p, people, past), civil.Max(t.Since, d.today()))}
+	out := TermsLook{Terms: t, Advice: advise(p, append(l, t), d.By.HR && wasHere(p, people, past), civil.Max(t.Since, d.today())), Says: d.moved(p, all, t)}
 	if j := (law.Job{Birth: p.Born}); t.Kind == "trainee" {
 		out.LeastPay = law.LeastTrainee(training(append(l, t)), t.Since)
 	} else if t.Kind != "intern" && !j.MinorOn(t.Since) {
 		out.LeastPay = law.LeastPay(t.Since, t.Week.Weekly(), t.PayPer == "hour", t.Kind == "mini")
+	}
+	if p.ID == "" || t.Since == p.Start && p.Start.After(d.today()) {
+		more, err := d.heed(p, t)
+		if err != nil {
+			return out, err
+		}
+		var lacks []string
+		if t.Pay == 0 {
+			lacks = append(lacks, "pay")
+		}
+		if t.Kind == "trainee" && t.Until.IsZero() {
+			lacks = append(lacks, "until")
+		}
+		out.Says = also(also(out.Says, lacking(lacks)), more)
 	}
 	return out, nil
 }

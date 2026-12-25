@@ -19,7 +19,7 @@ func TestContract(t *testing.T) {
 	if f.Person.Lead != o.id["lena"] {
 		t.Error("the team's lead leads the new one:", f.Person.Lead)
 	}
-	c, lacks, err := hr.Contract(f.Person.ID)
+	c, lacks, err := hr.Contract(f.Person.ID, "")
 	if err != nil || strings.Join(lacks, ",") != "companyAddress" {
 		t.Fatal(lacks, err)
 	}
@@ -36,7 +36,7 @@ func TestContract(t *testing.T) {
 	s := must(hr.Settings())(t)
 	s.Street, s.Town = "Ofenweg 3", "10117 Berlin"
 	must(hr.KeepSettings(s))(t)
-	c2, lacks, err := hr.Contract(f.Person.ID)
+	c2, lacks, err := hr.Contract(f.Person.ID, "")
 	if err != nil || len(lacks) != 0 || c2.ID != c.ID {
 		t.Fatal(lacks, err, c2.ID, c.ID)
 	}
@@ -51,14 +51,39 @@ func TestContract(t *testing.T) {
 	if w := step(); w.Do == nil || w.Do.Op != "draftContract" {
 		t.Errorf("nobody says that the contract has to go out: %+v", w)
 	}
+	// Whoever sends it late is late from the first day on, wherever one looks.
+	of := func(d *Do) (s Step, says string) {
+		f := must(d.File(f.Person.ID))(t)
+		return f.Steps[slices.IndexFunc(f.Steps, func(s Step) bool { return s.Key == "contract" })], f.Says.DE
+	}
+	if s, says := of(hr); s.State != "open" || s.Due != day("2027-02-01") || step().Due != s.Due || !strings.Contains(says, "Vertrag schicken (muss am ersten Tag da sein)") {
+		t.Errorf("%+v, due %s in the list, %s", s, step().Due, says)
+	}
 	must(hr.SendPaper(c.ID))(t)
 	if w := step(); w.Do != nil {
 		t.Errorf("it lies with her now and waits for HR all the same: %+v", w)
+	}
+	if s, says := of(hr); s.State != "sent" || s.Yours || s.Since != hr.today() || strings.Contains(says, "Vertrag schicken") || !strings.Contains(says, "Der Vertrag liegt bei Nele, seit dem 13. Januar 2027.") {
+		t.Errorf("the file does not say with whom it lies: %+v, %s", s, says)
+	}
+	if l := must(hr.asked())(t); len(l) != 1 || l[0].Kind != "paper" || l[0].Who != "Nele Neu" || l[0].Since != hr.today() || l[0].Page != "/papers/"+c.ID {
+		t.Errorf("nobody says that it waits for her: %+v", l)
+	}
+	if l := must(o.as("lena").asked())(t); len(l) != 0 {
+		t.Errorf("her lead reads of it: %+v", l)
+	}
+	nele := o.as("rita")
+	nele.By = Actor{ID: f.Person.ID}
+	if s, says := of(nele); !s.Yours || !strings.Contains(says, "Von dir fehlt noch: Vertrag lesen und zustimmen") {
+		t.Errorf("she does not read that it waits for her: %+v, %s", s, says)
 	}
 	now := o.at
 	o.at = now.AddDate(0, 0, 4)
 	if w := step(); w.Do == nil || w.Do.Op != "sendPaper" || w.Page != "/papers/"+c.ID {
 		t.Errorf("four days later nobody says that she has not answered: %+v", w)
+	}
+	if l := must(o.as("rita").asked())(t); len(l) != 0 {
+		t.Errorf("it is said twice: %+v", l)
 	}
 	o.at = now
 	_, err = hr.AgreePaper(c.ID)
@@ -77,7 +102,7 @@ func TestContract(t *testing.T) {
 	}
 	// A fixed term needs ink.
 	f = must(hr.Hire(Hire{NewTerms: NewTerms{Until: day("2027-08-31"), Pay: ptr(int64(1460)), PayPer: "hour", Hours: 20, Days: 5}, Name: "Finn Frist", Title: "Aushilfe", Start: day("2027-03-01"), Street: "Weg 2", Town: "Berlin"}))(t)
-	c, _, err = hr.Contract(f.Person.ID)
+	c, _, err = hr.Contract(f.Person.ID, "")
 	if err != nil || !c.OnPaper || !strings.Contains(c.Words, "endet am 31.08.2027") || !strings.Contains(c.Words, "14,60 Euro brutto je Stunde") {
 		t.Fatal(c, err)
 	}
@@ -101,7 +126,7 @@ func TestContract(t *testing.T) {
 	} {
 		x.in.Hours, x.in.Days = 40, 5
 		f = must(hr.Hire(Hire{NewTerms: x.in, Name: "Kim Klein", Title: "Auszubildender zum Bäcker", Start: day("2027-08-01"), Born: day(x.born), Street: "Weg 2", Town: "Berlin"}))(t)
-		c, lacks, err = hr.Contract(f.Person.ID)
+		c, lacks, err = hr.Contract(f.Person.ID, "")
 		if err != nil || len(lacks) > 0 || c.Title != x.title || c.OnPaper != x.onPaper {
 			t.Errorf("%s born %s: %s, on paper %v, lacks %v, %v", x.in.Kind, x.born, c.Title, c.OnPaper, lacks, err)
 		}
@@ -128,22 +153,55 @@ func TestPapersSayWhatIsNewAndNoMore(t *testing.T) {
 	} {
 		x.in.Person, x.in.Since = tom, day("2027-02-01")
 		must(hr.SetTerms(x.in))(t)
-		c, lacks, err := hr.Contract(tom)
+		c, lacks, err := hr.Contract(tom, "change")
 		if err != nil || len(lacks) > 0 || !strings.Contains(c.Words, x.words) || slices.ContainsFunc(x.not, func(s string) bool { return strings.Contains(c.Words, s) }) {
 			t.Errorf("%v, lacks %v:\n%s", err, lacks, c.Words)
 		}
+		// He has been here for years and the file holds no contract: he can have a whole one, with what holds today.
+		must(0, hr.exec(`DELETE FROM papers`))(t)
+		c, _, err = hr.Contract(tom, "")
+		if err != nil || c.Kind != "contract" || !strings.Contains(c.Words, "besteht seit dem 01.01.2022. Dieser Vertrag hält fest, was heute gilt.") || !strings.Contains(c.Words, "3.200,00 Euro") || strings.Contains(c.Words, "Probezeit") ||
+			strings.Contains(c.Words, "Mündliche") || !strings.Contains(c.Says.DE, "innerhalb von sieben Tagen") || !strings.Contains(c.Says.DE, "liegt kein Vertrag") {
+			t.Errorf("%v, %s:\n%s", err, c.Says.DE, c.Words)
+		}
+		if o.at = o.at.AddDate(0, 0, 30); o.as("rita").Outdated(c).DE != "" {
+			t.Error("the draft is out of date though nothing changed that is in it")
+		}
+		o.at = o.at.AddDate(0, 0, -30)
 		must(0, hr.exec(`DELETE FROM terms WHERE since = '2027-02-01'`))(t)
 	}
 	must(0, hr.exec(`UPDATE people SET title = 'Filialleitung' WHERE id = ?`, tom))(t)
-	r := must(hr.Reference(tom))(t)
+	r := must(hr.Reference(tom, false))(t)
 	if !strings.Contains(r.Words, "bei Bäckerei Krume als Filialleitung beschäftigt") {
 		t.Error(r.Words)
 	}
 	_, err := hr.SendPaper(r.ID)
 	refused(t, err, "gaps")
-	must(hr.KeepPaper(Paper{ID: r.ID, Words: strings.Replace(r.Words, noTasks, "Er führte die Filiale.", 1)}))(t)
+	// Lena leads him: she is asked for what only she knows, and her words go into the draft that is begun.
+	if r.Says.DE != "Im Entwurf fehlt noch: die Aufgaben und das Urteil über Leistung und Verhalten. Das weiß lena, ich kann danach fragen." {
+		t.Error(r.Says.DE)
+	}
+	if x := must(hr.Reference(tom, true))(t); x.ID != r.ID || x.Says.DE != "lena ist gefragt: die Aufgaben und das Urteil über Leistung und Verhalten. Die Antwort steht danach im Entwurf." {
+		t.Errorf("a second draft, or nobody is asked: %s %s", x.ID, x.Says.DE)
+	}
+	asks := func() (l []Wait) {
+		return slices.DeleteFunc(must(o.as("lena").waitSteps())(t), func(w Wait) bool { return w.Do.Asks != "said" })
+	}
+	if l := asks(); len(l) != 2 || l[0].Title.DE != "tom: Welche Aufgaben gehören ins Zeugnis?" || slices.ContainsFunc(must(o.as("tom").File("me"))(t).Steps, func(s Step) bool { return s.Plan == "reference" }) {
+		t.Fatalf("what Lena is asked: %+v", l)
+	}
+	_, err = o.as("lena").TickStep(asks()[0].ID, " ", false)
+	refused(t, err, "words")
+	if x := must(o.as("lena").TickStep(asks()[0].ID, "Er führte die Filiale.", false))(t); x.Said != "" || !strings.Contains(must(hr.Paper(r.ID))(t).Words, "## Aufgaben\n\nEr führte die Filiale.\n\n## Leistung") {
+		t.Errorf("her words are not in the draft: %+v", x)
+	}
+	// Other words in brackets are no judgement either.
+	must(hr.KeepPaper(Paper{ID: r.ID, Words: strings.Replace(must(hr.Paper(r.ID))(t).Words, noWord, "(Hier fehlt noch das Urteil von Lena.)", 1)}))(t)
 	if _, err := hr.SendPaper(r.ID); !strings.Contains(kf.Of(err).Error(), "the judgement") || strings.Contains(kf.Of(err).Error(), "tasks") {
 		t.Error(err)
+	}
+	if len(asks()) != 0 {
+		t.Error("Lena is still asked for what somebody else wrote on")
 	}
 	must(hr.KeepPaper(Paper{ID: r.ID, Words: "Er führte die Filiale stets sehr gut."}))(t)
 	if x := must(hr.SendPaper(r.ID))(t); !strings.Contains(x.Says.DE, "unterschreib es von Hand") {
@@ -581,7 +639,7 @@ func TestTheMinimumWageRises(t *testing.T) {
 	if !before() {
 		t.Error("two weeks ahead it stands behind a question")
 	}
-	if l := must(hr.RaiseToMinimum())(t); len(l) != 2 {
+	if l := must(hr.RaiseToMinimum())(t); len(l) != 2 || l[0].Says.DE != "ali bekommt ab dem 1. Januar 2027 2.540,40 Euro im Monat statt 2.500,00 Euro." {
 		t.Errorf("%+v", l)
 	}
 	f := must(hr.File(o.id["ali"]))(t)

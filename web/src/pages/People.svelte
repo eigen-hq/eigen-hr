@@ -75,6 +75,8 @@
       {#if me.more.hr}
         <button class="b l" class:p={staff.value && !here.length} onclick={() => go("/people?list=1", true)}><Icon name="files" size={14} />{t("Liste hochladen", "Upload a list")}</button>
         <button class="b l" class:p={here.length} onclick={() => ((whom = undefined), (hiring = true))}><Icon name="plus" size={14} />{t("Jemanden einstellen", "Hire someone")}</button>
+      {:else if me.more.lead}
+        <button class="b l" onclick={() => (hiring = true)}><Icon name="plus" size={14} />{t("Jemanden einstellen", "Hire someone")}</button>
       {/if}
     </div>
   </header>
@@ -119,7 +121,8 @@
     </div>
   </Sheet>
 {/if}
-{#if me.more.hr && (hiring || (row && staff.value))}{#key turn?.id}<HireSheet whom={turn} people={here} more={left.length - 1} {said} onnext={left.length ? next : undefined} onclose={shut} />{/key}{/if}
+{#if me.more.hr && (hiring || (row && staff.value))}{#key turn?.id}<HireSheet whom={turn} people={here} more={left.length - 1} {said} onnext={left.length ? next : undefined} onclose={shut} />{/key}
+{:else if me.more.lead && hiring}<HireSheet wish people={here} onclose={shut} />{/if}
 
 {#if listing && me.more.hr}<ListSheet {me} onclose={() => go("/people", true)} />{/if}
 {#if balances && me.more.hr}<LeftSheet onclose={() => go("/people", true)} />{/if}
