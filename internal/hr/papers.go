@@ -139,7 +139,7 @@ func (d *Do) Contract(person string) (Paper, []string, error) {
 	if now.Pay == 0 {
 		lacks = append(lacks, "pay")
 	}
-	c := Paper{ID: newID("d"), Person: p.ID, Kind: "contract", Title: "Arbeitsvertrag", State: "draft", Terms: now.ID, Made: d.stamp(), Seen: true, OnPaper: !now.Until.IsZero()}
+	c := Paper{ID: newID("d"), Person: p.ID, Kind: "contract", Title: "Arbeitsvertrag", State: "draft", Terms: now.ID, Made: d.stamp(), Seen: true, OnPaper: s.AtOnce || !now.Until.IsZero()}
 	if len(t) > 1 {
 		c.Kind, c.Title = "change", "Änderung des Arbeitsvertrags ab "+german(now.Since)
 	}
@@ -231,7 +231,10 @@ func contract(s Settings, p Person, t Terms, change bool) string {
 	sec("Urlaub", fmt.Sprintf("(1) Du hast %s Arbeitstage Urlaub im Kalenderjahr.", decimal(t.Leave)), extra)
 	if change {
 		sec("Schluss", "Mündliche Absprachen daneben gibt es nicht.")
-		return b.String() + signatures(!t.Until.IsZero())
+		return b.String() + signatures(!t.Until.IsZero(), s.AtOnce)
+	}
+	if s.AtOnce { // section 2a (2) SchwarzArbG: told in writing, before the first work
+		sec("Ausweis", "Bei der Arbeit hast du immer deinen Personalausweis, Pass, Passersatz oder Ausweisersatz dabei und zeigst ihn dem Zoll auf Verlangen. Dazu bist du nach § 2a des Schwarzarbeitsbekämpfungsgesetzes verpflichtet.")
 	}
 	sec("Krankheit",
 		"(1) Wenn du nicht arbeiten kannst, sag am selben Tag Bescheid, möglichst vor Arbeitsbeginn, und wie lange es voraussichtlich dauert.",
@@ -252,7 +255,7 @@ func contract(s Settings, p Person, t Terms, change bool) string {
 		"(2) Eine betriebliche Altersversorgung ist nicht vereinbart. Du kannst verlangen, dass ein Teil deines Entgelts dafür verwendet wird.",
 		"(3) Auf das Arbeitsverhältnis sind keine Tarifverträge und keine Betriebsvereinbarungen anzuwenden.")
 	sec("Schluss", "Mündliche Absprachen daneben gibt es nicht. Ist ein Teil dieses Vertrags unwirksam, bleibt der Rest gültig.")
-	return b.String() + signatures(!t.Until.IsZero())
+	return b.String() + signatures(!t.Until.IsZero(), s.AtOnce)
 }
 
 func doctorWords(on int) string {
@@ -262,9 +265,13 @@ func doctorWords(on int) string {
 	return fmt.Sprintf("(2) Vom %d. Kalendertag an lässt du die Krankheit ärztlich feststellen. Bist du gesetzlich versichert, ruft der Arbeitgeber die Bescheinigung bei der Krankenkasse ab, sonst legst du sie vor.", on)
 }
 
-func signatures(paper bool) string {
-	if paper {
-		return "\n---\n\n*Weil der Vertrag befristet ist, müssen beide ihn vor dem ersten Arbeitstag von Hand auf Papier unterschreiben. Sonst gilt er als unbefristet.*\n\nOrt, Datum: ________________\n\nFür den Arbeitgeber: ________________\n\nMitarbeiterin oder Mitarbeiter: ________________\n"
+func signatures(fixed, trade bool) string {
+	why := "Weil der Vertrag befristet ist, müssen beide ihn vor dem ersten Arbeitstag von Hand auf Papier unterschreiben. Sonst gilt er als unbefristet."
+	if !fixed {
+		why = "In dieser Branche will das Gesetz den Vertrag auf Papier. Beide unterschreiben ihn von Hand, spätestens am ersten Arbeitstag."
+	}
+	if fixed || trade {
+		return "\n---\n\n*" + why + "*\n\nOrt, Datum: ________________\n\nFür den Arbeitgeber: ________________\n\nMitarbeiterin oder Mitarbeiter: ________________\n"
 	}
 	return ""
 }
@@ -331,7 +338,7 @@ func (d *Do) AgreePaper(id string) (Paper, error) {
 		return p, fault(409, "draft", Text{"Das ist erst ein Entwurf.", "This is only a draft."}, Text{"Zustimmen kann man erst, wenn er verschickt ist.", "It can be agreed to once it was sent."}, Text{"Schick ihn zuerst.", "Send it first."}, "sendPaper")
 	}
 	if p.OnPaper && !d.By.HR {
-		return p, fault(409, "by-hand", Text{"Dieser Vertrag braucht deine Unterschrift auf Papier.", "This contract needs your signature on paper."}, Text{"Ein befristeter Vertrag gilt nur, wenn beide ihn von Hand unterschreiben, bevor die Arbeit beginnt.", "A fixed term only holds when both sign it by hand before work begins."}, Text{"Druck ihn aus, unterschreib und gib ihn ab.", "Print it, sign it and hand it in."}, "")
+		return p, fault(409, "by-hand", Text{"Dieser Vertrag braucht deine Unterschrift auf Papier.", "This contract needs your signature on paper."}, d.handWhy(p, Text{"Ein befristeter Vertrag gilt nur, wenn beide ihn von Hand unterschreiben, bevor die Arbeit beginnt.", "A fixed term only holds when both sign it by hand before work begins."}), Text{"Druck ihn aus, unterschreib und gib ihn ab.", "Print it, sign it and hand it in."}, "")
 	}
 	if !p.OnPaper && p.Person != d.By.ID {
 		return p, fault(403, "theirs", Text{"Das kann nur der Mensch selbst.", "Only the person can do this."}, Text{"Mit dem Ja bestätigt er, dass er das Dokument bekommen hat und einverstanden ist.", "The yes confirms that they have the document and agree."}, Text{"Bitte ihn, es sich anzusehen.", "Ask them to look at it."}, "")

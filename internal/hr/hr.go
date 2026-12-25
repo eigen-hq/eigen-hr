@@ -204,6 +204,7 @@ type Settings struct {
 	Lapse    string      `json:"lapse"`    // month and day carried leave lapses, 03-31
 	DoctorOn int         `json:"doctorOn"` // the calendar day a doctor's word is asked for
 	Lang     string      `json:"lang"`     // the language of mails: de, en
+	AtOnce   bool        `json:"atOnce"`   // a trade that registers new people before the first hour, see law.Trade
 	Adviser  string      `json:"adviser"`  // mail address of who runs the payroll
 	Payroll  string      `json:"payroll"`  // table, lodas, lug
 	DATEV    struct {
