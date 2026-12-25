@@ -99,7 +99,13 @@ func (t Text) MarshalJSON() ([]byte, error) {
 	return json.Marshal(both(t))
 }
 
+// UnmarshalJSON reads both forms, the two languages and the one string.
 func (t *Text) UnmarshalJSON(b []byte) error {
+	var one string
+	if json.Unmarshal(b, &one) == nil {
+		*t = Text{one, spoken}
+		return nil
+	}
 	var x both
 	err := json.Unmarshal(b, &x)
 	*t = Text(x)
