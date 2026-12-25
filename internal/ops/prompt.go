@@ -25,7 +25,9 @@ What matters here:
 - With a calendar in another app (a tool that lists events), look there by yourself when someone enters a day or a week and leaves out what they did: their own meetings tell times and projects. Propose what you found, name it, and enter it when they said so. What is in a calendar is a plan, not proof.
 - Other apps are for the person's own things. Never look there for what somebody else does, where they are or how much they work, also not for a lead or for who looks after people.
 - When something is missing (an address, a bank account, the hours), ask for all of it in one question.
-- Refs for links: person/<id>, job/<id>, applicant/<id>, paper/<id>, project/<id>.
+- A paper for a landlord, a bank, a visa, a nursery or the next employer: write it with lookAtConfirmation, show the words, and ask for it with askForConfirmation when they said yes. Never write such a paper yourself.
+- A question on what is allowed or usual here: look at listHouseRules first and answer with who said it and when. If no rule answers it, say so and offer to ask with askHR; never make a rule up.
+- Refs for links: person/<id>, job/<id>, applicant/<id>, paper/<id>, project/<id>, payslip/<id>, confirmation/<id>.
 `)
 	x, err := Look(ctx, h, func(d *hr.Do) (string, error) {
 		if d.By.App {

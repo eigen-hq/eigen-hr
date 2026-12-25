@@ -642,9 +642,18 @@ func (d *Do) CountInlet(token string, files int, bytes int64) error {
 	return err
 }
 
-// oldPayslips go when the law no longer asks for them.
-func (d *Do) oldPayslips(g *Gone) error {
-	return d.gonePayslips(g, `month < ?`, law.PayslipFrom(d.today()))
+// oldPapers go when their time is up: payslips when the law no longer asks for them.
+func (d *Do) oldPapers(g *Gone) error {
+	if err := d.gonePayslips(g, `month < ?`, law.PayslipFrom(d.today())); err != nil {
+		return err
+	}
+	// What was asked for and answered has done its work after a year; the paper itself stays in the file.
+	year := d.today().AddMonths(-12)
+	if _, err := d.gone(g, "confirmations", `closed <> '' AND closed < ?`, year); err != nil {
+		return err
+	}
+	_, err := d.gone(g, "questions", `person IS NOT NULL AND answered <> '' AND answered < ?`, year)
+	return err
 }
 
 func (d *Do) gonePayslips(g *Gone, where string, args ...any) error {

@@ -135,6 +135,11 @@ func TestWhoSeesWhat(t *testing.T) {
 		{"lena.vogt", "takePayslips", m{"files": []int{1}}, 403},
 		{"tom.brandt", "handOutPayslips", m{"month": "2026-11"}, 403},
 		{"tom.brandt", "listPayslips", m{}, 200},
+		{"lena.vogt", "lookAtConfirmation", m{"person": tom, "for": "home"}, 403},
+		{"lena.vogt", "listConfirmations", m{"person": tom}, 403},
+		{"tom.brandt", "answerQuestion", m{"id": "q", "answer": "Ja"}, 403},
+		{"tom.brandt", "keepHouseRule", m{"question": "Darf ich?", "answer": "Ja"}, 403},
+		{"tom.brandt", "listHouseRules", m{}, 200},
 	} {
 		if got, body := s.as(c.user, c.op, c.in, nil); got != c.want {
 			t.Errorf("%s %s: %d instead of %d: %.300s", c.user, c.op, got, c.want, body)

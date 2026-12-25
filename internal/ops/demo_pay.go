@@ -100,6 +100,7 @@ func (h *HR) demoPay(ctx context.Context) error {
 				}
 			}
 		}
+		x.papers()
 		return none{}, x.err
 	})
 	return err

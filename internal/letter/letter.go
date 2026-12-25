@@ -1,5 +1,5 @@
 // Package letter writes the company's papers as PDFs: a quiet head with name and address, the words,
-// who stands behind them, the address and the page at the foot. What the words may hold is the
+// the address and the page at the foot. What the words may hold is the
 // Markdown the app's papers are written in: headings, paragraphs, lists, bold.
 package letter
 
@@ -29,15 +29,9 @@ var (
 type Sheet struct {
 	Lang                  string
 	Company, Street, Town string
-	// Day stands at the right above the title, as it is to be read: "Berlin, 3. November 2026".
-	Day   string
-	Title string
-	Words string
-	// Sign is who stands behind the paper, line by line, with room for a signature above.
-	Sign []string
-	// Note is small print under it.
-	Note string
-	Made time.Time
+	Title                 string
+	Words                 string
+	Made                  time.Time
 }
 
 const (
@@ -62,6 +56,7 @@ func PDF(s Sheet) ([]byte, error) {
 	w.SetCreationDate(s.Made)
 	w.SetModificationDate(s.Made)
 	w.SetMargins(left, top, right)
+	w.SetCellMargin(0)
 	w.SetAutoPageBreak(true, bottom)
 	w.AliasNbPages("{all}")
 	address := strings.Join(filled(s.Street, s.Town), ", ")
@@ -84,11 +79,6 @@ func PDF(s Sheet) ([]byte, error) {
 	w.SetLineWidth(.2)
 	w.Line(left, w.GetY(), left+width, w.GetY())
 	w.Ln(14)
-	if s.Day != "" {
-		w.font("", size, 60)
-		w.CellFormat(width, lead, s.Day, "", 1, "R", false, 0, "")
-		w.Ln(8)
-	}
 	w.font("B", 15, 20)
 	w.MultiCell(width, 7.2, s.Title, "", "L", false)
 	w.Ln(5)
@@ -96,20 +86,6 @@ func PDF(s Sheet) ([]byte, error) {
 	doc := goldmark.DefaultParser().Parse(text.NewReader(w.src))
 	for n := doc.FirstChild(); n != nil; n = n.NextSibling() {
 		w.block(n, 0)
-	}
-	if len(s.Sign) > 0 {
-		w.room(38)
-		w.Ln(20)
-		for i, l := range s.Sign {
-			w.font(map[bool]string{true: "B"}[i == 0], size, 30)
-			w.MultiCell(width, lead, l, "", "L", false)
-		}
-	}
-	if s.Note != "" {
-		w.room(14)
-		w.Ln(6)
-		w.font("", 8.5, 110)
-		w.MultiCell(width, 4.4, s.Note, "", "L", false)
 	}
 	var b bytes.Buffer
 	err := w.Output(&b)

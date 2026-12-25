@@ -180,6 +180,7 @@ func (h *HR) Setup(k *app.Kit) error {
 	h.mailboxes()
 	h.month()
 	h.payslips()
+	h.confirmations()
 	h.work()
 	return nil
 }
@@ -727,7 +728,13 @@ func (h *HR) time() {
 
 func (h *HR) papers() {
 	add(h, op.Op{Name: "getPaper", Kind: op.Read, Title: t("Dokument lesen", "Read a paper"), About: "One paper of someone's file with its words: a contract, a change, a letter, a reference."},
-		func(d *hr.Do, in byID) (hr.Paper, error) { return d.Paper(in.ID) })
+		func(d *hr.Do, in byID) (hr.Paper, error) {
+			p, err := d.Paper(in.ID)
+			if err == nil {
+				err = h.opened(d, p.ID)
+			}
+			return p, err
+		})
 	type draft struct {
 		hr.Paper
 		Lacks []string `json:"lacks" jsonschema:"what is missing before it can go out: company, companyAddress, address, title, pay"`

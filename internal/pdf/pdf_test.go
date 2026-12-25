@@ -21,7 +21,7 @@ func TestMain(m *testing.M) {
 }
 
 func paper(t *testing.T, words string) []byte {
-	b, err := letter.PDF(letter.Sheet{Lang: "de", Company: "Bäckerei Krume GmbH", Street: "Beispielweg 12", Town: "10999 Berlin", Day: "Berlin, 3. November 2026", Title: "Bestätigung", Words: words, Sign: []string{"Rita Sommer", "Personal"}})
+	b, err := letter.PDF(letter.Sheet{Lang: "de", Company: "Bäckerei Krume GmbH", Street: "Beispielweg 12", Town: "10999 Berlin", Title: "Bestätigung", Words: words})
 	if err != nil {
 		t.Fatal(err)
 	}

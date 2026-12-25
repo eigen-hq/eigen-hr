@@ -126,7 +126,7 @@ func (d *Do) Due() (Gone, error) {
 		if err := d.gonePayslips(&g, `person = ?`, p.ID); err != nil {
 			return g, err
 		}
-		for _, t := range []string{"payfacts", "terms", "absences", "days", "bookings", "told", "papers", "steps", "extras"} {
+		for _, t := range []string{"payfacts", "terms", "absences", "days", "bookings", "told", "papers", "steps", "extras", "confirmations", "questions"} {
 			if _, err := d.gone(&g, t, `person = ?`, p.ID); err != nil {
 				return g, err
 			}
@@ -141,7 +141,7 @@ func (d *Do) Due() (Gone, error) {
 	if err := say("gone-files", files, Text{"Eine Personalakte gelöscht, drei Jahre nach dem Ende des Jahres", "Deleted a personnel file, three years after the end of the year"}, Text{"%d Personalakten gelöscht, drei Jahre nach dem Ende des Jahres", "Deleted %d personnel files, three years after the end of the year"}); err != nil {
 		return g, err
 	}
-	if err := d.oldPayslips(&g); err != nil {
+	if err := d.oldPapers(&g); err != nil {
 		return g, err
 	}
 	if _, err := d.gone(&g, "months", `month < ?`, civil.YearStart(today.Year()-3)); err != nil {

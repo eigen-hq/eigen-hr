@@ -114,6 +114,7 @@ func (h *HR) Public(k *app.Kit, mux *http.ServeMux) {
 	mux.HandleFunc("GET /hello/{key}", k.Limit(60, h.hello))
 	mux.HandleFunc("POST /hello/{key}", k.Limit(20, h.hello))
 	h.payslipPages(k, mux)
+	h.paperPages(k, mux)
 }
 
 func (h *HR) view(r *http.Request) view {

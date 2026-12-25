@@ -84,6 +84,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/answerQuestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answered a question
+         * @description Answers a question of someone who works here, for who looks after people. With rule the answer is kept as a house rule that everyone reads.
+         */
+        post: operations["answerQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/askForConfirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Asked for a confirmation
+         * @description Asks who looks after people for a confirmation (or an interim reference) as lookAtConfirmation shows it. They confirm it with one press and it lies in the person's file, as a page and a PDF.
+         */
+        post: operations["askForConfirmation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/askHR": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Asked a question
+         * @description Hands a question that no rule and no paper answers to who looks after people, such as whether one may work from abroad for two weeks. Look at listHouseRules first: often it was answered before.
+         */
+        post: operations["askHR"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/askLeave": {
         parameters: {
             query?: never;
@@ -198,6 +258,26 @@ export interface paths {
          * @description Tells the platform to close someone's account at the end of their last day: it locks access and their computer by itself then. Their mail is kept; who reads it on is said on the platform.
          */
         post: operations["closeAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/closeConfirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Closed a confirmation
+         * @description Ends a request for a confirmation without one: the person takes it back, or who looks after people says why not. Also ticks off an interim reference that was handed over on paper.
+         */
+        post: operations["closeConfirmation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -364,6 +444,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dropHouseRule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dropped a house rule
+         * @description Takes a house rule away that no longer holds.
+         */
+        post: operations["dropHouseRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dropPayslip": {
         parameters: {
             query?: never;
@@ -458,6 +558,26 @@ export interface paths {
          * @description One application with its words, files, notes and what it says to each need.
          */
         post: operations["getApplicant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getConfirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a confirmation
+         * @description One confirmation someone asked for, as it would read today, for them and for who looks after people.
+         */
+        post: operations["getConfirmation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -744,6 +864,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/handOutConfirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Handed out a confirmation
+         * @description The yes of who looks after people to a confirmation: it lies in the person's file at once, with the name of who confirmed it, and they get a mail. Only when they said so.
+         */
+        post: operations["handOutConfirmation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/handOutPayslips": {
         parameters: {
             query?: never;
@@ -884,6 +1024,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/keepHouseRule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Wrote a house rule
+         * @description Writes a house rule for everyone, or changes one. Only for who looks after people.
+         */
+        post: operations["keepHouseRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/keepJob": {
         parameters: {
             query?: never;
@@ -998,6 +1158,46 @@ export interface paths {
          * @description Who is away between two days, and the public holidays. Why someone is away only shows to them, who leads them and who looks after people: say "away" to everyone else.
          */
         post: operations["listAway"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listConfirmations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open confirmations
+         * @description The confirmations someone has asked for and not got yet. Without a person: the asker's own. The finished ones are papers in the file.
+         */
+        post: operations["listConfirmations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listHouseRules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * House rules
+         * @description How things are done in this company, as who looks after people has answered it before: each with the question, the answer, who said it and when. Look here first when someone asks what is allowed or usual here.
+         */
+        post: operations["listHouseRules"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1164,6 +1364,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/listQuestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open questions
+         * @description The questions that wait for an answer: the asker's own, or everyone's for who looks after people.
+         */
+        post: operations["listQuestions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/listStaff": {
         parameters: {
             query?: never;
@@ -1198,6 +1418,26 @@ export interface paths {
          * @description Lists the person's own conversations with the agent, newest first. Not for an AI: it is the conversation itself.
          */
         post: operations["listTalks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lookAtConfirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look at a confirmation
+         * @description Writes a confirmation of employment, of pay or of leave from someone's file and shows it, without asking for it: for a landlord, a bank, a visa, a nursery, the next employer. facts lists what it can say and what is switched on. Show the person the words before you ask for it.
+         */
+        post: operations["lookAtConfirmation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1478,6 +1718,26 @@ export interface paths {
          * @description Gives everyone who earns less than the minimum wage, now or from the day it next rises, what the law asks for from that day on. getToday says who that is. For any other pay use setTerms.
          */
         post: operations["raiseToMinimumWage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/readAnswer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read an answer
+         * @description The person has read the answer to their question, so it no longer waits for them. A question without an answer is taken back.
+         */
+        post: operations["readAnswer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2124,6 +2384,160 @@ export interface operations {
             };
         };
     };
+    answerQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    answer: string;
+                    /** @description to keep the answer as a house rule for everyone: the question in general words, without anything about who asked */
+                    rule?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person?: string;
+                        name?: string;
+                        words: string;
+                        asked: string;
+                        answer?: string;
+                        answered?: string;
+                        by?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    askForConfirmation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description whose it is; left out: the asker's own */
+                    person?: string;
+                    /** @description home: a landlord; bank: a bank or a loan; visa: a visa; nursery: a nursery or school; job: the next employer; other: anyone else; leave: the leave had this year, for who leaves; reference: an interim reference */
+                    for: string;
+                    /** @description de or en; left out: de */
+                    lang?: string;
+                    /** @description what it says: job, since, open, end, notice, trial, hours, pay, leave, born, address; left out: what is usually needed */
+                    facts?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id?: string;
+                        person: string;
+                        name: string;
+                        for: string;
+                        lang: string;
+                        title: string;
+                        words: string;
+                        facts: {
+                            key: string;
+                            label: string;
+                            on: boolean;
+                        }[];
+                        hints: string[];
+                        asked?: string;
+                        closed?: string;
+                        by?: string;
+                        answer?: string;
+                        paper?: string;
+                        mine?: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    askHR: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the question as the person put it */
+                    words: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person?: string;
+                        name?: string;
+                        words: string;
+                        asked: string;
+                        answer?: string;
+                        answered?: string;
+                        by?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     askLeave: {
         parameters: {
             query?: never;
@@ -2494,6 +2908,63 @@ export interface operations {
                         asked?: boolean;
                         /** @description they signed in before, so there was nothing to invite them to */
                         in?: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    closeConfirmation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    /** @description for who asked, in a sentence; needed unless they take it back themselves */
+                    why?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id?: string;
+                        person: string;
+                        name: string;
+                        for: string;
+                        lang: string;
+                        title: string;
+                        words: string;
+                        facts: {
+                            key: string;
+                            label: string;
+                            on: boolean;
+                        }[];
+                        hints: string[];
+                        asked?: string;
+                        closed?: string;
+                        by?: string;
+                        answer?: string;
+                        paper?: string;
+                        mine?: boolean;
                     };
                 };
             };
@@ -2998,6 +3469,41 @@ export interface operations {
             };
         };
     };
+    dropHouseRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     dropPayslip: {
         parameters: {
             query?: never;
@@ -3465,6 +3971,61 @@ export interface operations {
                         fair?: {
                             days: number;
                         };
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    getConfirmation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id?: string;
+                        person: string;
+                        name: string;
+                        for: string;
+                        lang: string;
+                        title: string;
+                        words: string;
+                        facts: {
+                            key: string;
+                            label: string;
+                            on: boolean;
+                        }[];
+                        hints: string[];
+                        asked?: string;
+                        closed?: string;
+                        by?: string;
+                        answer?: string;
+                        paper?: string;
+                        mine?: boolean;
                     };
                 };
             };
@@ -4694,6 +5255,57 @@ export interface operations {
             };
         };
     };
+    handOutConfirmation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    /** @description other words than getConfirmation shows, Markdown; place, day and name come by themselves */
+                    words?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        kind: string;
+                        title: string;
+                        words?: string;
+                        file?: string;
+                        state: string;
+                        terms?: string;
+                        onPaper?: boolean;
+                        made: string;
+                        sent?: string;
+                        agreed?: string;
+                        seen: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     handOutPayslips: {
         parameters: {
             query?: never;
@@ -5421,6 +6033,51 @@ export interface operations {
             };
         };
     };
+    keepHouseRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description to change one */
+                    id?: string;
+                    /** @description what it answers, in general words */
+                    question: string;
+                    answer: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        question: string;
+                        answer: string;
+                        by: string;
+                        at: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     keepJob: {
         parameters: {
             query?: never;
@@ -5855,6 +6512,105 @@ export interface operations {
                             day: string;
                             name: string;
                             share: number;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    listConfirmations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description their id from listStaff; left out: the person asking */
+                    person?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        confirmations: {
+                            id?: string;
+                            person: string;
+                            name: string;
+                            for: string;
+                            lang: string;
+                            title: string;
+                            words: string;
+                            facts: {
+                                key: string;
+                                label: string;
+                                on: boolean;
+                            }[];
+                            hints: string[];
+                            asked?: string;
+                            closed?: string;
+                            by?: string;
+                            answer?: string;
+                            paper?: string;
+                            mine?: boolean;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    listHouseRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        rules: {
+                            id: string;
+                            question: string;
+                            answer: string;
+                            by: string;
+                            at: string;
                         }[];
                     };
                 };
@@ -6330,6 +7086,50 @@ export interface operations {
             };
         };
     };
+    listQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        questions: {
+                            id: string;
+                            person?: string;
+                            name?: string;
+                            words: string;
+                            asked: string;
+                            answer?: string;
+                            answered?: string;
+                            by?: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     listStaff: {
         parameters: {
             query?: never;
@@ -6406,6 +7206,68 @@ export interface operations {
                             at: string;
                             lastAt: string;
                         }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    lookAtConfirmation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description whose it is; left out: the asker's own */
+                    person?: string;
+                    /** @description home: a landlord; bank: a bank or a loan; visa: a visa; nursery: a nursery or school; job: the next employer; other: anyone else; leave: the leave had this year, for who leaves; reference: an interim reference */
+                    for: string;
+                    /** @description de or en; left out: de */
+                    lang?: string;
+                    /** @description what it says: job, since, open, end, notice, trial, hours, pay, leave, born, address; left out: what is usually needed */
+                    facts?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id?: string;
+                        person: string;
+                        name: string;
+                        for: string;
+                        lang: string;
+                        title: string;
+                        words: string;
+                        facts: {
+                            key: string;
+                            label: string;
+                            on: boolean;
+                        }[];
+                        hints: string[];
+                        asked?: string;
+                        closed?: string;
+                        by?: string;
+                        answer?: string;
+                        paper?: string;
+                        mine?: boolean;
                     };
                 };
             };
@@ -7227,6 +8089,50 @@ export interface operations {
                             timeBefore?: number;
                             active: boolean;
                         }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    readAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person?: string;
+                        name?: string;
+                        words: string;
+                        asked: string;
+                        answer?: string;
+                        answered?: string;
+                        by?: string;
                     };
                 };
             };

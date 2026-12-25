@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
+	"github.com/eigen-hq/eigen-hr/internal/hr"
 	"github.com/eigen-hq/eigen-kit/ai"
 	"github.com/eigen-hq/eigen-kit/app"
 )
@@ -77,7 +78,9 @@ func (s *script) RoundTrip(r *http.Request) (*http.Response, error) {
 				name = c.Function.Name
 			}
 		}
-		delta["content"] = s.tell(name, last.text(), de)
+		if delta["content"] = s.tell(name, last.text(), de); name == "listHouseRules" {
+			delta["content"] = s.house(in.Messages, last.text(), de)
+		}
 	default:
 		if name, args := s.hear(strings.ToLower(last.text())); name != "" {
 			call(name, args)
@@ -121,6 +124,15 @@ func (s *script) hear(q string) (string, map[string]any) {
 		return "getToday", map[string]any{}
 	case has("wie viel", "wieviel", "how much", "how many") && has("urlaub", "leave", "tage", "days"):
 		return "getLeave", map[string]any{}
+	case has("bescheinigung", "confirmation"):
+		for use, l := range map[string][]string{"home": {"vermieter", "wohnung", "landlord", "flat"}, "bank": {"bank", "kredit", "loan"}, "visa": {"visum", "visa"}, "nursery": {"kita", "nursery"}} {
+			if has(l...) {
+				return "askForConfirmation", map[string]any{"for": use}
+			}
+		}
+		return "askForConfirmation", map[string]any{"for": "other"}
+	case has("darf ich", "wer zahlt", "schlüssel", "may i", "who pays", "my key"):
+		return "listHouseRules", map[string]any{}
 	}
 	if m := fromTo.FindStringSubmatch(q); m != nil && !has("frei", "off") {
 		n := func(a, b string) int {
@@ -192,6 +204,8 @@ func (s *script) tell(op, raw string, de bool) string {
 			return pick("Erledigt, am "+when("first")+" hast du frei. Nichts sprach dagegen, deshalb ist es gleich zugesagt.", "Done, you are off on "+when("first")+". Nothing spoke against it, so it is agreed on at once.")
 		}
 		return pick("Ich habe für den "+when("first")+" gefragt. Es gibt etwas abzuwägen, deshalb entscheidet deine Leitung. Du bekommst eine Mail.", "I asked for "+when("first")+". There is something to weigh, so who leads you decides. You will get a mail.")
+	case "askForConfirmation":
+		return pick(fmt.Sprintf("Ist geschrieben und liegt zum Bestätigen bereit: [%s](#confirmation/%s). Sobald sie bestätigt ist, findest du sie in deiner Akte.", x["title"], x["id"]), fmt.Sprintf("It is written and waits for a yes: [%s](#confirmation/%s). Once confirmed, you find it in your file.", x["title"], x["id"]))
 	case "tellDay":
 		m, _ := x["minutes"].(float64)
 		return pick(fmt.Sprintf("Eingetragen, %d:%02d Stunden Arbeit. Eine halbe Stunde Pause habe ich angenommen, sag Bescheid, wenn es anders war.", int(m)/60, int(m)%60), fmt.Sprintf("Entered, %d:%02d hours of work. I assumed half an hour of break, tell me if it was different.", int(m)/60, int(m)%60))
@@ -209,6 +223,34 @@ func (s *script) tell(op, raw string, de bool) string {
 		return pick("Heute nicht da: ", "Away today: ") + strings.Join(names, ", ") + "."
 	}
 	return pick("Erledigt.", "Done.")
+}
+
+// house answers with the house rule that shares the most words with the question.
+func (s *script) house(l []said, raw string, de bool) string {
+	var x struct{ Rules []hr.HouseRule }
+	_ = json.Unmarshal([]byte(raw), &x)
+	asked := ""
+	for _, m := range l {
+		if m.Role == "user" {
+			asked = strings.ToLower(m.text())
+		}
+	}
+	best, most := hr.HouseRule{}, 0
+	for _, r := range x.Rules {
+		n := 0
+		for _, w := range strings.Fields(strings.ToLower(r.Question)) {
+			if w = strings.Trim(w, ".,?!"); len(w) > 4 && strings.Contains(asked, w) {
+				n++
+			}
+		}
+		if n > most {
+			best, most = r, n
+		}
+	}
+	if most == 0 {
+		return words1(map[bool]string{true: "de", false: "en"}[de], "Dazu gibt es noch keine Hausregel. Frag in deiner Akte unter „So machen wir das hier“, dann bekommst du eine Antwort.", "There is no house rule on this yet. Ask in your file under “How we do things here” and you will get an answer.")
+	}
+	return best.Answer + "\n\n" + words1(map[bool]string{true: "de", false: "en"}[de], "Das hat "+best.By+" so festgelegt.", best.By+" has settled it that way.")
 }
 
 // quotes finds for each need the sentence of the letter that shares a word
