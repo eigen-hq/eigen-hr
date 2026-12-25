@@ -180,6 +180,7 @@ func (h *HR) Setup(k *app.Kit) error {
 	h.mailboxes()
 	h.month()
 	h.payslips()
+	h.raises()
 	h.confirmations()
 	h.archives()
 	h.work()
@@ -873,7 +874,6 @@ func (h *HR) jobs() {
 			return j, err
 		})
 	h.ads()
-	h.raises()
 	type ofJob struct {
 		Job string `json:"job"`
 	}

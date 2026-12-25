@@ -28,7 +28,8 @@ The name is a working title. In the code it is only `hr`.
 - **The law in time.** Who falls below the next minimum wage, whose leave is about to lapse, which
   contract ends: it says so weeks before, and does it on a yes.
 - **The month for the payroll office.** Hours, leave and sick days, checked, as a table or as a file
-  for DATEV. It never works out pay itself.
+  for DATEV. It never works out pay itself. The payslips come back through a private link, are checked
+  against what was handed over, and one yes gives everyone theirs.
 - **Forgets.** Applications, times and files go when the law says so ([docs/law.md](docs/law.md)).
 
 What a person can do on a page, their own assistant can do over MCP, and an app over HTTP

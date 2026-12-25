@@ -169,7 +169,7 @@ func (h *HR) payslips() {
 				return asked{}, err
 			}
 			run := monthOf(in.Month)
-			q := cmp.Or(strings.TrimSpace(in.Words))
+			q := strings.TrimSpace(in.Words)
 			if q == "" {
 				x, err := d.Question(run, in.Person)
 				if err != nil {
@@ -371,7 +371,7 @@ func (h *HR) payslipPages(k *app.Kit, mux *http.ServeMux) {
 		w.Header().Set("Content-Type", "application/pdf")
 		w.Header().Set("Content-Security-Policy", "sandbox")
 		w.Header().Set("Cache-Control", "no-store")
-		w.Header().Set("Content-Disposition", `inline; filename="Abrechnungen `+month+`.pdf"`)
+		w.Header().Set("Content-Disposition", `inline; filename="Abrechnungen `+all.Month.String()[:7]+`.pdf"`)
 		_, _ = w.Write(b)
 		return nil
 	}))

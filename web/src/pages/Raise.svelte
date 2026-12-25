@@ -109,7 +109,7 @@
         {#each r.people as x (x.person)}
           <li>
             <Avatar name={x.name} size={32} />
-            <div class="who"><a href="/people/{x.person}"><b>{x.name}</b></a><small>{#if x.paper && (written || over)}<a class="lk" href="/papers/{x.paper}" aria-label={t(`Brief an ${x.name} lesen`, `Read the letter to ${x.name}`)}>{x.why === "told" ? says(x) : t("Brief lesen", "Read the letter")}</a>{:else}{says(x)}{/if}</small></div>
+            <div class="who"><a href="/people/{x.person}"><b>{x.name}</b></a><small>{#if x.paper && (written || over)}<a class="lk" href="/papers/{x.paper}">{x.why === "told" ? says(x) : t("Brief lesen", "Read the letter")}<span class="vh">, {x.name}</span></a>{:else}{says(x)}{/if}</small></div>
             <div class="track" aria-hidden="true"><i style:width="{(month(x, x.pay) / top) * 100}%"></i>{#if x.new > x.pay}<i class="new" style:width="{(month(x, x.new - x.pay) / top) * 100}%"></i>{/if}</div>
             <div class="pay">
               {#if open(x)}<label><input class="in" inputmode="decimal" value={typed(x.new)} aria-label={t(`Neues Gehalt für ${x.name}`, `New pay for ${x.name}`)} onchange={(e) => set(x, e.currentTarget.value)} /><span aria-hidden="true">{x.per === "hour" ? "€/h" : "€"}</span></label>
@@ -227,6 +227,11 @@
   .pay {
     display: grid;
     min-width: 0;
+  }
+  .who a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
   }
   .pay {
     grid-template-columns: 118px 1fr;
