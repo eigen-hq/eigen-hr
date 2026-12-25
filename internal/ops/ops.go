@@ -384,11 +384,20 @@ func (h *HR) people() {
 		Undo bool   `json:"undo,omitempty" jsonschema:"it is not done after all"`
 	}
 	add(h, op.Op{Name: "tickStep", Kind: op.Write, Title: t("Schritt erledigt", "Ticked a step"), Does: t("Schritt abhaken", "Tick a step"),
-		About: "Says that a step of someone's coming or going is done."},
+		About: "Says that a step of someone's coming or going is done. A question for a reference is answered with it: said is what goes into the draft, in their words."},
 		func(d *hr.Do, in tick) (hr.Step, error) {
 			s, err := d.TickStep(in.ID, in.Said, in.Undo)
 			h.about(d, s.Person)
-			return s, err
+			if err != nil || s.Plan != "reference" || s.Done == "" {
+				return s, err
+			}
+			x, err := d.ReferenceDone(s.Person)
+			if err != nil || x == "" {
+				return s, err
+			}
+			name := d.Name(s.Person)
+			return s, h.toHR(d, "refer-"+s.ID, "/papers/"+x, t("Worte für das Zeugnis von "+name, "Words for the reference of "+name),
+				t(d.By.Name+" hat geschrieben, was ins Zeugnis von "+name+" gehört. Es steht im Entwurf. Lies es, bevor du es unterschreibst.", d.By.Name+" wrote what belongs into the reference of "+name+". It stands in the draft. Read it before you sign it."))
 		})
 	type step struct {
 		Person string     `json:"person"`
@@ -416,7 +425,8 @@ func (h *HR) people() {
 		About: "Drafts the letter that offers someone who was sick for more than six weeks in twelve months a talk about coming back; the law asks for it. It stays a draft until sendPaper."},
 		func(d *hr.Do, in byPerson) (hr.Paper, error) {
 			h.about(d, in.Person)
-			return d.OfferReturnTalk(in.Person)
+			p, err := d.OfferReturnTalk(in.Person)
+			return h.placed(p), err
 		})
 	add(h, op.Op{Name: "getRules", Kind: op.Read, Title: t("Regeln ansehen", "See the rules"),
 		About: "The company's own rules: leave days, hours, state for public holidays, how many of a team may be away at once, when a doctor's note is due, extra days off, and who looks after people."},
@@ -936,6 +946,17 @@ func (h *HR) time() {
 		})
 }
 
+// placed says where one reads a paper and where one prints it.
+func (h *HR) placed(p hr.Paper) hr.Paper {
+	if p.ID != "" {
+		p.Page = h.url("/papers/" + p.ID)
+	}
+	if p.ID != "" && p.Words != "" {
+		p.PDF = h.url("/api/papers/" + p.ID + ".pdf")
+	}
+	return p
+}
+
 func (h *HR) papers() {
 	add(h, op.Op{Name: "getPaper", Kind: op.Read, Title: t("Dokument lesen", "Read a paper"), About: "One paper of someone's file with its words: a contract, a change, a letter, a reference."},
 		func(d *hr.Do, in byID) (hr.Paper, error) {
@@ -944,7 +965,7 @@ func (h *HR) papers() {
 				p.Says = d.Outdated(p)
 				err = errors.Join(h.opened(d, p.ID), h.looked(d, p.Person, "paper"))
 			}
-			return p, err
+			return h.placed(p), err
 		})
 	type draft struct {
 		hr.Paper
@@ -962,13 +983,27 @@ func (h *HR) papers() {
 			if err == nil {
 				err = h.k.Desk.Drop(d.Ctx, ref("paper", p.ID), "") // it says something else now
 			}
-			return draft{p, lacks}, err
+			return draft{h.placed(p), lacks}, err
 		})
+	type refer struct {
+		Person string `json:"person" jsonschema:"their id from listStaff"`
+		Ask    bool   `json:"ask,omitempty" jsonschema:"true: ask who leads them for what is missing"`
+	}
 	add(h, op.Op{Name: "draftReference", Kind: op.Write, Rare: true, Title: t("Zeugnis entworfen", "Drafted a reference"), Does: t("Zeugnis entwerfen", "Draft a reference"),
-		About: "Starts a reference for someone with the facts. The tasks and the judgement come from who worked with them: ask, then write them in with keepPaper. It has to be true and kind."},
-		func(d *hr.Do, in byPerson) (hr.Paper, error) {
+		About: "Starts a reference for someone with the facts, or opens the draft that is begun. The tasks and the judgement come from who worked with them: with ask, who leads them gets both questions, and the answers go into the draft. Or write them in with keepPaper. It has to be true and kind."},
+		func(d *hr.Do, in refer) (hr.Paper, error) {
 			h.about(d, in.Person)
-			return d.Reference(in.Person)
+			x, err := d.Reference(in.Person, in.Ask)
+			if err != nil || !in.Ask {
+				return h.placed(x), err
+			}
+			return h.placed(x), h.toLead(d, in.Person, "refer-"+x.ID+"-"+d.Now.Format("20060102"), "/", func(p, _ hr.Person) words.T {
+				return t("Deine Worte für das Zeugnis von "+p.Name, "Your words for the reference of "+p.Name)
+			}, func(p, _ hr.Person) words.T {
+				who := hr.First(p.Name)
+				return t(d.By.Name+" schreibt das Zeugnis für "+p.Name+". Was "+who+" gemacht hat und wie gut, weißt du am besten. Ein paar Stichworte reichen. Bitte gib sie in den nächsten sieben Tagen weiter.",
+					d.By.Name+" is writing the reference for "+p.Name+". What "+who+" did and how well, you know best. A few words will do. Please pass them on within seven days.")
+			})
 		})
 	type paper struct {
 		ID     string `json:"id,omitempty" jsonschema:"to change a draft"`
@@ -988,6 +1023,7 @@ func (h *HR) papers() {
 			}
 			p, err := d.KeepPaper(p)
 			store.Note(d.Ctx, ref("paper", p.ID), p.Title)
+			p = h.placed(p)
 			if err != nil || in.ID == "" {
 				return p, err
 			}
@@ -1004,7 +1040,7 @@ func (h *HR) papers() {
 			if p.Kind == "office" { // it went to an authority by hand
 				return p, nil
 			}
-			return p, h.tellPaper(d, p)
+			return h.placed(p), h.tellPaper(d, p)
 		}, op.Card(func(ctx context.Context, in byID) (string, string) {
 			p, err := Look(ctx, h, func(d *hr.Do) (hr.Paper, error) { return d.Paper(in.ID) })
 			if err != nil {

@@ -935,7 +935,7 @@ export interface paths {
         put?: never;
         /**
          * Draft a reference
-         * @description Starts a reference for someone with the facts. The tasks and the judgement come from who worked with them: ask, then write them in with keepPaper. It has to be true and kind.
+         * @description Starts a reference for someone with the facts, or opens the draft that is begun. The tasks and the judgement come from who worked with them: with ask, who leads them gets both questions, and the answers go into the draft. Or write them in with keepPaper. It has to be true and kind.
          */
         post: operations["draftReference"];
         delete?: never;
@@ -4635,7 +4635,7 @@ export interface paths {
         put?: never;
         /**
          * Tick a step
-         * @description Says that a step of someone's coming or going is done.
+         * @description Says that a step of someone's coming or going is done. A question for a reference is answered with it: said is what goes into the draft, in their words.
          */
         post: operations["tickStep"];
         delete?: never;
@@ -5468,6 +5468,10 @@ export interface operations {
                         };
                         /** @description what else has to happen, such as that it counts only signed by hand */
                         says?: string;
+                        /** @description where one reads and changes it: give them this address */
+                        page?: string;
+                        /** @description where one opens it to print */
+                        pdf?: string;
                     };
                 };
             };
@@ -5803,7 +5807,7 @@ export interface operations {
                 "application/json": {
                     /** @description whose it is; left out: the asker's own */
                     person?: string;
-                    /** @description home: a landlord; bank: a bank or a loan; visa: a visa; nursery: a nursery or school; job: the next employer; other: anyone else; leave: the leave had this year, for who leaves; reference: an interim reference */
+                    /** @description home: a landlord; bank: a bank or a loan; visa: a visa; nursery: a nursery or school; job: the next employer; other: anyone else; leave: the leave had this year, for who leaves; reference: an interim reference, which who looks after people begins with draftReference */
                     for: string;
                     /** @description de or en; left out: de */
                     lang?: string;
@@ -8434,6 +8438,10 @@ export interface operations {
                         };
                         /** @description what else has to happen, such as that it counts only signed by hand */
                         says?: string;
+                        /** @description where one reads and changes it: give them this address */
+                        page?: string;
+                        /** @description where one opens it to print */
+                        pdf?: string;
                         /** @description what is missing before it can go out: company, companyAddress, address, title, pay, until */
                         lacks: string[];
                     };
@@ -8504,6 +8512,10 @@ export interface operations {
                         };
                         /** @description what else has to happen, such as that it counts only signed by hand */
                         says?: string;
+                        /** @description where one reads and changes it: give them this address */
+                        page?: string;
+                        /** @description where one opens it to print */
+                        pdf?: string;
                     };
                 };
             };
@@ -8528,8 +8540,10 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description their id from listStaff; left out: the person asking */
-                    person?: string;
+                    /** @description their id from listStaff */
+                    person: string;
+                    /** @description true: ask who leads them for what is missing */
+                    ask?: boolean;
                 };
             };
         };
@@ -8571,6 +8585,10 @@ export interface operations {
                         };
                         /** @description what else has to happen, such as that it counts only signed by hand */
                         says?: string;
+                        /** @description where one reads and changes it: give them this address */
+                        page?: string;
+                        /** @description where one opens it to print */
+                        pdf?: string;
                     };
                 };
             };
@@ -9362,6 +9380,10 @@ export interface operations {
                             };
                             /** @description what else has to happen, such as that it counts only signed by hand */
                             says?: string;
+                            /** @description where one reads and changes it: give them this address */
+                            page?: string;
+                            /** @description where one opens it to print */
+                            pdf?: string;
                         }[];
                         steps: {
                             id: string;
@@ -11746,6 +11768,10 @@ export interface operations {
                         };
                         /** @description what else has to happen, such as that it counts only signed by hand */
                         says?: string;
+                        /** @description where one reads and changes it: give them this address */
+                        page?: string;
+                        /** @description where one opens it to print */
+                        pdf?: string;
                     };
                 };
             };
@@ -12196,6 +12222,10 @@ export interface operations {
                             };
                             /** @description what else has to happen, such as that it counts only signed by hand */
                             says?: string;
+                            /** @description where one reads and changes it: give them this address */
+                            page?: string;
+                            /** @description where one opens it to print */
+                            pdf?: string;
                         }[];
                         steps: {
                             id: string;
@@ -13708,6 +13738,10 @@ export interface operations {
                         };
                         /** @description what else has to happen, such as that it counts only signed by hand */
                         says?: string;
+                        /** @description where one reads and changes it: give them this address */
+                        page?: string;
+                        /** @description where one opens it to print */
+                        pdf?: string;
                     };
                 };
             };
@@ -14198,6 +14232,10 @@ export interface operations {
                             };
                             /** @description what else has to happen, such as that it counts only signed by hand */
                             says?: string;
+                            /** @description where one reads and changes it: give them this address */
+                            page?: string;
+                            /** @description where one opens it to print */
+                            pdf?: string;
                         }[];
                         steps: {
                             id: string;
@@ -14476,6 +14514,10 @@ export interface operations {
                             };
                             /** @description what else has to happen, such as that it counts only signed by hand */
                             says?: string;
+                            /** @description where one reads and changes it: give them this address */
+                            page?: string;
+                            /** @description where one opens it to print */
+                            pdf?: string;
                         }[];
                         steps: {
                             id: string;
@@ -15377,6 +15419,10 @@ export interface operations {
                         };
                         /** @description what else has to happen, such as that it counts only signed by hand */
                         says?: string;
+                        /** @description where one reads and changes it: give them this address */
+                        page?: string;
+                        /** @description where one opens it to print */
+                        pdf?: string;
                     };
                 };
             };
@@ -17846,7 +17892,7 @@ export interface operations {
                 "application/json": {
                     /** @description whose it is; left out: the asker's own */
                     person?: string;
-                    /** @description home: a landlord; bank: a bank or a loan; visa: a visa; nursery: a nursery or school; job: the next employer; other: anyone else; leave: the leave had this year, for who leaves; reference: an interim reference */
+                    /** @description home: a landlord; bank: a bank or a loan; visa: a visa; nursery: a nursery or school; job: the next employer; other: anyone else; leave: the leave had this year, for who leaves; reference: an interim reference, which who looks after people begins with draftReference */
                     for: string;
                     /** @description de or en; left out: de */
                     lang?: string;
@@ -19627,6 +19673,10 @@ export interface operations {
                         };
                         /** @description what else has to happen, such as that it counts only signed by hand */
                         says?: string;
+                        /** @description where one reads and changes it: give them this address */
+                        page?: string;
+                        /** @description where one opens it to print */
+                        pdf?: string;
                     };
                 };
             };
@@ -21972,6 +22022,10 @@ export interface operations {
                         };
                         /** @description what else has to happen, such as that it counts only signed by hand */
                         says?: string;
+                        /** @description where one reads and changes it: give them this address */
+                        page?: string;
+                        /** @description where one opens it to print */
+                        pdf?: string;
                     };
                 };
             };
@@ -23856,6 +23910,10 @@ export interface operations {
                             /** @description when the company took it back */
                             back?: string;
                         };
+                        /** @description where one reads and changes it: give them this address */
+                        page?: string;
+                        /** @description where one opens it to print */
+                        pdf?: string;
                         says: string;
                         /** @description the act that entered the terms this paper was about: they still stand in the file, and undo takes them back */
                         undo?: number;

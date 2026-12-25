@@ -106,8 +106,25 @@ func TestAPaperIsTakenBack(t *testing.T) {
 
 	// A reference goes out only once somebody wrote what he did, and the card says that a mail is not enough.
 	z.hanna.Must("draftReference", m{"person": ben}, &d)
-	if n, b := ai.Call("sendPaper", m{"id": d.ID}); n == 200 || no(b).Code != "gaps" || no(b).Op != "keepPaper" || len(z.cards()) != 0 {
+	if n, b := ai.Call("sendPaper", m{"id": d.ID}); n == 200 || no(b).Code != "gaps" || no(b).Op != "draftReference" || len(z.cards()) != 0 {
 		t.Errorf("a reference with nothing in it: %d %s", n, b)
+	}
+	// Who leads him is asked, answers, and the one who asked hears of it.
+	lea, hanna := len(z.sent("lea@firm.test")), len(z.sent("hanna@firm.test"))
+	ai.Must("draftReference", m{"person": ben, "ask": true}, &d)
+	if !strings.HasSuffix(d.Page, "/papers/"+d.ID) || !strings.HasPrefix(d.PDF, "http") || !strings.HasSuffix(d.PDF, d.ID+".pdf") {
+		t.Errorf("no address to read and print it: %q %q", d.Page, d.PDF)
+	}
+	var today hr.Today
+	z.lea.Must("getToday", nil, &today)
+	for _, w := range today.Waits {
+		if w.Do != nil && w.Do.Asks == "said" {
+			z.lea.Must("tickStep", m{"id": w.ID, "said": "He baked well."}, nil)
+		}
+	}
+	z.hanna.Must("getPaper", m{"id": d.ID}, &d)
+	if a, b := len(z.sent("lea@firm.test"))-lea, len(z.sent("hanna@firm.test"))-hanna; a != 1 || b != 1 || strings.Count(d.Words, "He baked well.") != 2 {
+		t.Errorf("%d mails to Lea, %d to Hanna, the draft says %s", a, b, d.Words)
 	}
 	z.hanna.Must("keepPaper", m{"id": d.ID, "words": "He baked well."}, nil)
 	ai.Must("sendPaper", m{"id": d.ID}, nil)

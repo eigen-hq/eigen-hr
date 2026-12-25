@@ -418,33 +418,35 @@ func (d *Do) waitPapers() ([]Wait, error) {
 
 // StepText is what a step says, by its key.
 var StepText = map[string]struct{ Title, Why Text }{
-	"in/contract":   {Text{"Vertrag schicken", "Send the contract"}, Text{"Der Entwurf ist fertig ausgefüllt. Name, Gehalt und Arbeitszeit müssen am ersten Tag schriftlich vorliegen.", "The draft is filled in. Name, pay and hours have to be there in writing on the first day."}},
-	"in/facts":      {Text{"Angaben für das Gehalt eintragen", "Enter what the pay needs"}, Text{"Bankverbindung, Steuernummer, Sozialversicherungsnummer und Krankenkasse. Ohne sie gibt es kein pünktliches Gehalt.", "Bank account, tax number, social security number and health insurance. Without them the pay is late."}},
-	"in/payroll":    {Text{"Bei der Lohnabrechnung anmelden", "Register with the payroll"}, Text{"Das Steuerbüro meldet neue Leute bei der Sozialversicherung an. In Gastronomie, Bau und einigen anderen Branchen muss das vor der ersten Stunde sein.", "The tax adviser registers new people with social security. In catering, construction and some other trades that has to be before the first hour."}},
-	"in/account":    {Text{"Konto anlegen", "Create the account"}, Text{"Damit am ersten Tag alle Apps da sind. Die Einladung geht an die private Adresse.", "So every app is there on the first day. The invitation goes to the private address."}},
-	"in/computer":   {Text{"Computer vorbereiten", "Prepare a computer"}, Text{"Beim ersten Anmelden richtet er sich selbst ein.", "It sets itself up at the first sign-in."}},
-	"in/firstday":   {Text{"Den ersten Tag planen", "Plan the first day"}, Text{"Wer holt ab, wer zeigt alles, was gibt es zu tun? Eine Stunde Vorbereitung entscheidet, wie jemand ankommt.", "Who picks them up, who shows them around, what is there to do? An hour of preparation decides how someone arrives."}},
-	"in/chamber":    {Text{"Ausbildung bei der Kammer eintragen lassen", "Register the apprenticeship with the chamber"}, Text{"Schick der Kammer den Vertrag und den Ausbildungsplan, am besten gleich nach dem Unterschreiben. Ohne den Eintrag gibt es später keine Prüfung.", "Send the chamber the contract and the training plan, best right after signing. Without it there is no exam later."}},
-	"in/health":     {Text{"Ärztliche Bescheinigung zeigen lassen", "Ask for the doctor's certificate"}, Text{"Wer noch keine 18 ist, darf erst anfangen, wenn die Bescheinigung über die erste Untersuchung da ist. Sie darf höchstens 14 Monate alt sein.", "Nobody under 18 may start before the certificate of the first examination is there. It may be 14 months old at most."}},
-	"in/hello":      {Text{"Dem Team Bescheid sagen", "Tell the team"}, Text{"Ich sage am Tag vorher allen im Team Bescheid.", "I tell everyone in the team the day before."}},
-	"in/trial":      {Text{"Über die Probezeit sprechen", "Talk about the trial period"}, Text{"Die Probezeit endet in einem Monat. Danach gelten längere Fristen, also sprecht vorher miteinander.", "The trial period ends in a month. Longer notice holds after it, so talk before."}},
-	"in/atonce":     {Text{"Vor der ersten Stunde anmelden", "Register before the first hour"}, Text{"In eurer Branche muss die Sofortmeldung bei der Rentenversicherung sein, bevor die Arbeit beginnt. Frag das Lohnbüro kurz, ob sie raus ist. Der Zoll prüft genau das.", "In your trade the immediate registration has to be with the pension insurance before work begins. Ask the payroll office whether it went out. Customs checks exactly that."}},
-	"in/things":     {Text{"Schlüssel und Kleidung ausgeben", "Hand out keys and clothes"}, Text{"Mit einem Klick steht in der Akte, wer was hat.", "One press, and the file says who has what."}},
-	"out/permit":    {Text{"Der Ausländerbehörde Bescheid geben", "Tell the immigration office"}, Text{"Die Erlaubnis gilt für die Arbeit bei euch, und die endet früher als geplant. Dafür habt ihr vier Wochen. Ein kurzer Brief oder eine Mail genügt.", "The permit is for the work here, and that ends earlier than planned. You have four weeks. A short letter or mail is enough."}},
-	"out/notice":    {Text{"Kündigung oder Vereinbarung ablegen", "File the notice or agreement"}, Text{"Sie gilt nur auf Papier mit Unterschrift. Heb das Original auf.", "It only holds on paper with a signature. Keep the original."}},
-	"out/leave":     {Text{"Resturlaub planen", "Plan the leave that is left"}, Text{"Was bis zum letzten Tag nicht genommen wird, muss ausgezahlt werden.", "What is not taken by the last day has to be paid out."}},
-	"out/account":   {Text{"Konto zum letzten Tag schließen", "Close the account on the last day"}, Text{"Die Plattform sperrt es dann von selbst, übergibt Dateien und sperrt den Computer.", "The platform then locks it by itself, hands over files and locks the computer."}},
-	"out/handover":  {Text{"Aufgaben übergeben", "Hand over the work"}, Text{"Wer übernimmt was? Am besten, solange man noch fragen kann.", "Who takes over what? Best while one can still ask."}},
-	"out/reference": {Text{"Zeugnis schreiben", "Write the reference"}, Text{"Darauf gibt es einen Anspruch. Ich kann einen Entwurf machen.", "They have a right to it. I can draft one."}},
-	"out/computer":  {Text{"Computer und Schlüssel zurücknehmen", "Take back computer and keys"}, Text{"Am letzten Tag, damit nichts hinterhergeschickt werden muss.", "On the last day, so nothing has to be sent after."}},
-	"out/team":      {Text{"Festlegen, wer das Team danach leitet", "Settle who leads the team afterwards"}, Text{}},
-	"out/payroll":   {Text{"Bei der Lohnabrechnung abmelden", "Sign off with the payroll"}, Text{"Das Steuerbüro braucht den letzten Tag und den Resturlaub.", "The tax adviser needs the last day and the leave that is left."}},
+	"in/contract":         {Text{"Vertrag schicken", "Send the contract"}, Text{"Der Entwurf ist fertig ausgefüllt. Name, Gehalt und Arbeitszeit müssen am ersten Tag schriftlich vorliegen.", "The draft is filled in. Name, pay and hours have to be there in writing on the first day."}},
+	"in/facts":            {Text{"Angaben für das Gehalt eintragen", "Enter what the pay needs"}, Text{"Bankverbindung, Steuernummer, Sozialversicherungsnummer und Krankenkasse. Ohne sie gibt es kein pünktliches Gehalt.", "Bank account, tax number, social security number and health insurance. Without them the pay is late."}},
+	"in/payroll":          {Text{"Bei der Lohnabrechnung anmelden", "Register with the payroll"}, Text{"Das Steuerbüro meldet neue Leute bei der Sozialversicherung an. In Gastronomie, Bau und einigen anderen Branchen muss das vor der ersten Stunde sein.", "The tax adviser registers new people with social security. In catering, construction and some other trades that has to be before the first hour."}},
+	"in/account":          {Text{"Konto anlegen", "Create the account"}, Text{"Damit am ersten Tag alle Apps da sind. Die Einladung geht an die private Adresse.", "So every app is there on the first day. The invitation goes to the private address."}},
+	"in/computer":         {Text{"Computer vorbereiten", "Prepare a computer"}, Text{"Beim ersten Anmelden richtet er sich selbst ein.", "It sets itself up at the first sign-in."}},
+	"in/firstday":         {Text{"Den ersten Tag planen", "Plan the first day"}, Text{"Wer holt ab, wer zeigt alles, was gibt es zu tun? Eine Stunde Vorbereitung entscheidet, wie jemand ankommt.", "Who picks them up, who shows them around, what is there to do? An hour of preparation decides how someone arrives."}},
+	"in/chamber":          {Text{"Ausbildung bei der Kammer eintragen lassen", "Register the apprenticeship with the chamber"}, Text{"Schick der Kammer den Vertrag und den Ausbildungsplan, am besten gleich nach dem Unterschreiben. Ohne den Eintrag gibt es später keine Prüfung.", "Send the chamber the contract and the training plan, best right after signing. Without it there is no exam later."}},
+	"in/health":           {Text{"Ärztliche Bescheinigung zeigen lassen", "Ask for the doctor's certificate"}, Text{"Wer noch keine 18 ist, darf erst anfangen, wenn die Bescheinigung über die erste Untersuchung da ist. Sie darf höchstens 14 Monate alt sein.", "Nobody under 18 may start before the certificate of the first examination is there. It may be 14 months old at most."}},
+	"in/hello":            {Text{"Dem Team Bescheid sagen", "Tell the team"}, Text{"Ich sage am Tag vorher allen im Team Bescheid.", "I tell everyone in the team the day before."}},
+	"in/trial":            {Text{"Über die Probezeit sprechen", "Talk about the trial period"}, Text{"Die Probezeit endet in einem Monat. Danach gelten längere Fristen, also sprecht vorher miteinander.", "The trial period ends in a month. Longer notice holds after it, so talk before."}},
+	"in/atonce":           {Text{"Vor der ersten Stunde anmelden", "Register before the first hour"}, Text{"In eurer Branche muss die Sofortmeldung bei der Rentenversicherung sein, bevor die Arbeit beginnt. Frag das Lohnbüro kurz, ob sie raus ist. Der Zoll prüft genau das.", "In your trade the immediate registration has to be with the pension insurance before work begins. Ask the payroll office whether it went out. Customs checks exactly that."}},
+	"in/things":           {Text{"Schlüssel und Kleidung ausgeben", "Hand out keys and clothes"}, Text{"Mit einem Klick steht in der Akte, wer was hat.", "One press, and the file says who has what."}},
+	"out/permit":          {Text{"Der Ausländerbehörde Bescheid geben", "Tell the immigration office"}, Text{"Die Erlaubnis gilt für die Arbeit bei euch, und die endet früher als geplant. Dafür habt ihr vier Wochen. Ein kurzer Brief oder eine Mail genügt.", "The permit is for the work here, and that ends earlier than planned. You have four weeks. A short letter or mail is enough."}},
+	"out/notice":          {Text{"Kündigung oder Vereinbarung ablegen", "File the notice or agreement"}, Text{"Sie gilt nur auf Papier mit Unterschrift. Heb das Original auf.", "It only holds on paper with a signature. Keep the original."}},
+	"out/leave":           {Text{"Resturlaub planen", "Plan the leave that is left"}, Text{"Was bis zum letzten Tag nicht genommen wird, muss ausgezahlt werden.", "What is not taken by the last day has to be paid out."}},
+	"out/account":         {Text{"Konto zum letzten Tag schließen", "Close the account on the last day"}, Text{"Die Plattform sperrt es dann von selbst, übergibt Dateien und sperrt den Computer.", "The platform then locks it by itself, hands over files and locks the computer."}},
+	"out/handover":        {Text{"Aufgaben übergeben", "Hand over the work"}, Text{"Wer übernimmt was? Am besten, solange man noch fragen kann.", "Who takes over what? Best while one can still ask."}},
+	"out/reference":       {Text{"Zeugnis schreiben", "Write the reference"}, Text{"Darauf gibt es einen Anspruch. Ich kann einen Entwurf machen.", "They have a right to it. I can draft one."}},
+	"out/computer":        {Text{"Computer und Schlüssel zurücknehmen", "Take back computer and keys"}, Text{"Am letzten Tag, damit nichts hinterhergeschickt werden muss.", "On the last day, so nothing has to be sent after."}},
+	"reference/tasks":     {Text{"Welche Aufgaben gehören ins Zeugnis?", "Which tasks belong into the reference?"}, Text{"Zähl die wichtigsten auf, Stichworte reichen. Was du schreibst, kommt in den Entwurf, und wer sich um Personal kümmert, liest ihn vorher.", "Name the main ones, a few words will do. What you write goes into the draft, and who looks after people reads it first."}},
+	"reference/judgement": {Text{"Wie war die Arbeit? Das kommt ins Zeugnis", "How was the work? It goes into the reference"}, Text{"Was ist gut gelungen, und wie war der Umgang im Team? Es muss wahr und wohlwollend sein. Was du schreibst, kommt in den Entwurf, und wer sich um Personal kümmert, liest ihn vorher.", "What went well, and how was it to work together? It has to be true and kind. What you write goes into the draft, and who looks after people reads it first."}},
+	"out/team":            {Text{"Festlegen, wer das Team danach leitet", "Settle who leads the team afterwards"}, Text{}},
+	"out/payroll":         {Text{"Bei der Lohnabrechnung abmelden", "Sign off with the payroll"}, Text{"Das Steuerbüro braucht den letzten Tag und den Resturlaub.", "The tax adviser needs the last day and the leave that is left."}},
 }
 
 // waitSteps are the steps that are due. The first day of somebody new comes two
 // weeks ahead, with everything a lead has to do for it, while a plan can change.
 func (d *Do) waitSteps() ([]Wait, error) {
-	steps, err := list(d, scanStep, `SELECT `+stepCols+` FROM steps WHERE done = '' AND plan <> 'family' AND who <> 'app' AND (due = '' OR due <= ?1 OR key = 'firstday' AND person IN (SELECT id FROM people WHERE start <= ?2)) ORDER BY due, pos`, d.today().Add(2), d.today().Add(14))
+	steps, err := list(d, scanStep, `SELECT `+stepCols+` FROM steps WHERE done = '' AND plan <> 'family' AND who <> 'app' AND (due = '' OR due <= ?1 OR plan = 'reference' OR key = 'firstday' AND person IN (SELECT id FROM people WHERE start <= ?2)) ORDER BY due, pos`, d.today().Add(2), d.today().Add(14))
 	if err != nil {
 		return nil, err
 	}
@@ -512,6 +514,8 @@ func (d *Do) waitSteps() ([]Wait, error) {
 		case "out/reference":
 			w.Do = &Act{Op: "draftReference", Label: Text{"Entwurf machen", "Draft it"}, In: map[string]any{"person": p.ID}}
 			w.Other = []Act{done}
+		case "reference/tasks", "reference/judgement":
+			w.Do, w.Page = &Act{Op: "tickStep", Label: Text{"Weitergeben", "Pass it on"}, In: done.In, Asks: "said"}, ""
 		case "in/things", "out/computer":
 			w.Do = &done
 			if err := d.handing(&w, p, s.Plan); err != nil {
@@ -782,48 +786,6 @@ func (d *Do) OfferReturnTalk(person string) (Paper, error) {
 		return c, err
 	}
 	return c, d.note(Note{Key: "bem-" + p.ID + "-" + l[i].Since.String()[:7], Kind: "return", About: p.ID, Words: Text{"Rückkehrgespräch für " + p.Name + " vorbereitet", "Prepared the talk with " + p.Name}})
-}
-
-// These stand in the draft of a reference until somebody who worked with them has written it.
-const (
-	noTasks = "(Hier stehen die Aufgaben.)"
-	noWord  = "(Hier steht dein Urteil. Es muss wahr und wohlwollend sein.)"
-)
-
-// Reference drafts a simple reference, the facts only: what someone did and
-// since when. How they did it is a person's word.
-func (d *Do) Reference(person string) (Paper, error) {
-	if !d.By.HR {
-		return Paper{}, errNotYours
-	}
-	p, err := d.person(person)
-	if err != nil {
-		return Paper{}, err
-	}
-	s, err := d.Settings()
-	if err != nil {
-		return Paper{}, err
-	}
-	to := "ist seit dem " + german(p.Start)
-	kind := "Zwischenzeugnis"
-	if !p.End.IsZero() {
-		to, kind = "war vom "+german(p.Start)+" bis zum "+german(p.End), "Arbeitszeugnis"
-	}
-	born := ""
-	if !p.Born.IsZero() {
-		born = ", geboren am " + german(p.Born) + ","
-	}
-	as := ""
-	if p.Title != "" {
-		as = " als " + p.Title
-	}
-	words := "# " + kind + "\n\n" + p.Name + born + " " + to + " bei " + s.Company + as + " beschäftigt.\n\n## Aufgaben\n\n" + noTasks + "\n\n## Leistung und Verhalten\n\n" + noWord + "\n\n" + s.Town + ", " + german(civil.Max(p.End, d.today())) + "\n"
-	c, err := d.KeepPaper(Paper{Person: p.ID, Kind: "reference", Title: kind, Words: words})
-	if err != nil {
-		return c, err
-	}
-	c.OnPaper = true // the law still wants ink on it, unless the person agrees to a signed file
-	return c, d.savePaper(c)
 }
 
 // waitSetup asks for what the app cannot work out by itself: who the company

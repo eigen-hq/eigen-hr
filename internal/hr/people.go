@@ -404,6 +404,9 @@ func (d *Do) File(id string) (File, error) {
 	if !full { // that somebody expects a child or has a permit is not for who leads them
 		f.Steps = slices.DeleteFunc(f.Steps, func(s Step) bool { return s.Plan == "family" || s.Key == "permit" })
 	}
+	if !d.By.HR && p.ID == d.By.ID { // they read the reference, not that somebody was asked for it
+		f.Steps = slices.DeleteFunc(f.Steps, func(s Step) bool { return s.Plan == "reference" })
+	}
 	if f.Stage == "coming" {
 		if err := d.arrival(&f); err != nil {
 			return f, err

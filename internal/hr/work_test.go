@@ -171,15 +171,37 @@ func TestPapersSayWhatIsNewAndNoMore(t *testing.T) {
 		must(0, hr.exec(`DELETE FROM terms WHERE since = '2027-02-01'`))(t)
 	}
 	must(0, hr.exec(`UPDATE people SET title = 'Filialleitung' WHERE id = ?`, tom))(t)
-	r := must(hr.Reference(tom))(t)
+	r := must(hr.Reference(tom, false))(t)
 	if !strings.Contains(r.Words, "bei Bäckerei Krume als Filialleitung beschäftigt") {
 		t.Error(r.Words)
 	}
 	_, err := hr.SendPaper(r.ID)
 	refused(t, err, "gaps")
-	must(hr.KeepPaper(Paper{ID: r.ID, Words: strings.Replace(r.Words, noTasks, "Er führte die Filiale.", 1)}))(t)
+	// Lena leads him: she is asked for what only she knows, and her words go into the draft that is begun.
+	if r.Says.DE != "Im Entwurf fehlt noch: die Aufgaben und das Urteil über Leistung und Verhalten. Das weiß lena, ich kann danach fragen." {
+		t.Error(r.Says.DE)
+	}
+	if x := must(hr.Reference(tom, true))(t); x.ID != r.ID || x.Says.DE != "lena ist gefragt: die Aufgaben und das Urteil über Leistung und Verhalten. Die Antwort steht danach im Entwurf." {
+		t.Errorf("a second draft, or nobody is asked: %s %s", x.ID, x.Says.DE)
+	}
+	asks := func() (l []Wait) {
+		return slices.DeleteFunc(must(o.as("lena").waitSteps())(t), func(w Wait) bool { return w.Do.Asks != "said" })
+	}
+	if l := asks(); len(l) != 2 || l[0].Title.DE != "tom: Welche Aufgaben gehören ins Zeugnis?" || slices.ContainsFunc(must(o.as("tom").File("me"))(t).Steps, func(s Step) bool { return s.Plan == "reference" }) {
+		t.Fatalf("what Lena is asked: %+v", l)
+	}
+	_, err = o.as("lena").TickStep(asks()[0].ID, " ", false)
+	refused(t, err, "words")
+	if x := must(o.as("lena").TickStep(asks()[0].ID, "Er führte die Filiale.", false))(t); x.Said != "" || !strings.Contains(must(hr.Paper(r.ID))(t).Words, "## Aufgaben\n\nEr führte die Filiale.\n\n## Leistung") {
+		t.Errorf("her words are not in the draft: %+v", x)
+	}
+	// Other words in brackets are no judgement either.
+	must(hr.KeepPaper(Paper{ID: r.ID, Words: strings.Replace(must(hr.Paper(r.ID))(t).Words, noWord, "(Hier fehlt noch das Urteil von Lena.)", 1)}))(t)
 	if _, err := hr.SendPaper(r.ID); !strings.Contains(kf.Of(err).Error(), "the judgement") || strings.Contains(kf.Of(err).Error(), "tasks") {
 		t.Error(err)
+	}
+	if len(asks()) != 0 {
+		t.Error("Lena is still asked for what somebody else wrote on")
 	}
 	must(hr.KeepPaper(Paper{ID: r.ID, Words: "Er führte die Filiale stets sehr gut."}))(t)
 	if x := must(hr.SendPaper(r.ID))(t); !strings.Contains(x.Says.DE, "unterschreib es von Hand") {

@@ -189,7 +189,8 @@ func (h *HR) family() {
 		About: "Drafts a letter the company owes around a child. It stays a draft; the one to the authority is printed and sent by hand."},
 		func(d *hr.Do, in letter) (hr.Paper, error) {
 			quietly(d, in.Person)
-			return d.FamilyLetter(in.Person, in.Which)
+			p, err := d.FamilyLetter(in.Person, in.Which)
+			return h.placed(p), err
 		})
 	add(h, op.Op{Name: "tellPayrollOfChild", Kind: op.Reach, Rare: true, Title: t("Dem Lohnbüro Bescheid gesagt", "Told the payroll office"), Does: t("Dem Lohnbüro Bescheid sagen", "Tell the payroll office"), Lasting: t("Das Lohnbüro hat die Mail schon.", "The payroll office has the mail already.").Both(),
 		About: "Writes to the payroll office from when to when someone is protected around a birth, so that it works out the top-up and gets it refunded by the health insurer."},

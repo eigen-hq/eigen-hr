@@ -11,7 +11,7 @@ import (
 type Step struct {
 	ID     string     `json:"id"`
 	Person string     `json:"person"`
-	Plan   string     `json:"plan"` // in, out
+	Plan   string     `json:"plan"` // in, out, family, reference: a question to who leads them
 	Key    string     `json:"key,omitempty"`
 	Title  Text       `json:"title"`
 	State  string     `json:"state" jsonschema:"done, open, late: its day has passed, or sent: the contract lies with them since that day and waits for their yes"`
@@ -279,6 +279,12 @@ func (d *Do) TickStep(id, said string, undo bool) (Step, error) {
 	}
 	if !d.By.HR && !d.mine(s, p) {
 		return s, errNotYours
+	}
+	if s.Plan == "reference" && !undo { // the words stand in the draft, nowhere else
+		if _, err := d.Answered(s, said); err != nil {
+			return s, err
+		}
+		said = ""
 	}
 	s.Done, s.DoneBy, s.Said = d.stamp(), d.By.ID, said
 	if undo {

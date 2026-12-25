@@ -26,6 +26,10 @@
   $effect(() => {
     if (hr && p?.state === "draft" && p.kind === "contract") void api.getPerson({ person: p.person }).then((f) => (lacks = (f.missing ?? []).filter((m) => ["address", "title", "pay", "until", "terms", "start", "born"].includes(m)))).catch(() => {});
   });
+  // Who leads them knows what a reference still lacks: whether they were asked stands in the file.
+  const asking = data(async () => (hr && reference && p?.state === "draft" ? await api.getPerson({ person: p.person }) : undefined), ["steps", "papers", "people"]);
+  const open = $derived((asking.value?.steps ?? []).filter((s) => s.plan === "reference" && !s.done)), lead = $derived(asking.value?.person.lead && asking.value.person.lead !== me.more.id ? first(asking.value.leadName ?? "") : "");
+  const ask = () => doing.do(async () => (tell((await api.draftReference({ person: p!.person, ask: true })).says ?? "", { undo: true }), asking.again()), true);
   let away = $state(false), back = $state(false);
   let editing = $state(false), words = $state(""), title = $state("");
   const doing = new Doing();
@@ -80,10 +84,14 @@
               <p class="t-title">{t("Etwas fehlt noch", "Something is still missing")}</p>
               <p class="says">{t(`Im Vertrag ist Platz gelassen für: ${list(lacks.map((k) => missing[k]?.de ?? k))}. Trag es in der Akte ein, dann fülle ich ihn neu aus.`, `The contract leaves room for: ${list(lacks.map((k) => missing[k]?.en ?? k))}. Enter it in the file and I fill it in again.`)}</p>
               <div class="acts"><a class="b p l" href="/people/{p.person}">{t("Zur Akte", "To the file")}</a><button class="b l" disabled={doing.now} onclick={again}>{t("Neu ausfüllen", "Fill in again")}</button></div>
-            {:else if reference && p.words?.includes("(Hier ste")}
+            {:else if reference && /^\(.*\)$/m.test(p.words ?? "")}
               <p class="t-title">{t("Das Wichtigste fehlt noch", "The main part is still missing")}</p>
               <p class="says">{t(`Was hat ${first(name)} gemacht, und wie gut? Das weiß, wer mit ${first(name)} gearbeitet hat. Es muss wahr und freundlich sein.`, `What did ${first(name)} do, and how well? Whoever worked with ${first(name)} knows. It has to be true and kind.`)}</p>
-              <div class="acts"><button class="b p l" onclick={write}><Icon name="write" size={14} />{t("Hineinschreiben", "Write it in")}</button></div>
+              {#if open.length}<p class="says">{t(`${lead} ist gefragt. Die Antwort steht danach hier im Entwurf.`, `${lead} is asked. The answer then stands here in the draft.`)}</p>{/if}
+              <div class="acts">
+                {#if lead && !open.length}<button class="b p l" disabled={doing.now} onclick={ask}><Icon name="mail" size={14} />{t(`${lead} fragen`, `Ask ${lead}`)}</button>{/if}
+                <button class="b l" class:p={!lead} onclick={write}><Icon name="write" size={14} />{t("Selbst hineinschreiben", "Write it in yourself")}</button>
+              </div>
             {:else}
               <p class="t-title">{reference ? t("Drucken und unterschreiben", "Print and sign") : p.onPaper ? t("Diesen Vertrag unterschreibt ihr von Hand", "You sign this contract by hand") : contract ? t("Bereit zum Schicken", "Ready to send") : t("Soll es raus?", "Shall it go out?")}</p>
               <p class="says">

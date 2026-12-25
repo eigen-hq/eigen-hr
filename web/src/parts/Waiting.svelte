@@ -35,7 +35,7 @@
     takeShift: () => t("Danke! Wer es wissen muss, erfährt es von mir.", "Thank you! I tell everyone who has to know."),
     passShift: () => t("Alles klar, danke für die Antwort.", "All right, thank you for answering."),
     keepStandIn: (out) => out.says,
-    tickStep: () => t("Abgehakt.", "Ticked off."),
+    tickStep: (out) => (out.plan === "reference" ? t("Danke. Es steht im Entwurf.", "Thank you. It stands in the draft.") : t("Abgehakt.", "Ticked off.")),
     saySick: (_, of) => (of.person ? t("Eingetragen. Die Schichten bis dahin sind frei.", "Entered. The shifts until then are open.") : t("Eingetragen. Gute Besserung.", "Entered. Get well soon.")),
     recovered: () => t("Schön, dass du wieder da bist.", "Good to have you back."),
     tellPayroll: () => t("Die Mail ans Lohnbüro ist unterwegs.", "The mail to the payroll office is on its way."),
@@ -126,13 +126,16 @@
         {#if asks?.op === "answerQuestion"}
           <Answer {...asks.in as { id: string }} name={w.name ?? ""} words={asked(w)} onclose={() => (asks = undefined)} ondone={again} />
         {:else if asks}
-          <form class="acts" class:low={asks.asks === "day" || asks.asks === "last"} onsubmit={(e) => (e.preventDefault(), press(asks!, w, word))}>
+          <form class={asks.op === "tickStep" ? "stack" : "acts"} class:low={asks.asks === "day" || asks.asks === "last"} onsubmit={(e) => (e.preventDefault(), press(asks!, w, word))}>
             {#if asks.asks === "doctorTo"}
               <label class="field"><span>{t("Krankgeschrieben bis", "Signed off until")}</span><input type="date" bind:value={word} required /></label>
             {:else if asks.asks === "last"}
               <label class="field"><span>{t("Letzter kranker Tag", "Last day sick")}</span><input type="date" bind:value={word} min={iso(new Date())} required /></label>
             {:else if asks.asks === "day"}
               <label class="field"><span>{t("Welcher Tag?", "Which day?")}</span><input type="date" bind:value={word} min={iso(new Date())} required /></label>
+            {:else if asks.op === "tickStep"}
+              <!-- svelte-ignore a11y_autofocus -->
+              <label class="field"><span>{t("Deine Worte", "Your words")}</span><textarea rows="4" bind:value={word} autofocus required></textarea></label>
             {:else}
               <!-- svelte-ignore a11y_autofocus -->
               <input class="in" bind:value={word} autofocus placeholder={asks.op === "decideWish" ? t("Der Grund, am besten mit einem Vorschlag", "The reason, best with a suggestion") : asks.op === "learnFromAccident" ? t("Die langen Handschuhe hängen jetzt am Ofen", "The long gloves now hang by the oven") : t("Ein Satz dazu, wenn du magst", "A sentence with it, if you like")} required={["decideWish", "learnFromAccident"].includes(asks.op ?? "")} aria-label={t("Ein Satz dazu", "A sentence with it")} />

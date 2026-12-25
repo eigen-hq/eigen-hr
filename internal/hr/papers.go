@@ -31,6 +31,8 @@ type Paper struct {
 	Seen    bool       `json:"seen"` // the person may read it
 	Proof   *Agreement `json:"proof,omitempty"`
 	Says    Text       `json:"says,omitzero" jsonschema:"what else has to happen, such as that it counts only signed by hand"`
+	Page    string     `json:"page,omitempty" jsonschema:"where one reads and changes it: give them this address"`
+	PDF     string     `json:"pdf,omitempty" jsonschema:"where one opens it to print"`
 	basis   string     // the sum of what the app had written, see holds
 }
 
@@ -130,7 +132,7 @@ func (d *Do) KeepPaper(p Paper) (Paper, error) {
 			}
 			was.basis = now.basis
 		}
-		return was, d.savePaper(was)
+		return was, errors.Join(d.savePaper(was), d.unasked(was))
 	}
 	if _, err := d.person(p.Person); err != nil {
 		return p, err
@@ -654,17 +656,12 @@ func (d *Do) SendPaper(id string) (Paper, error) {
 // gaps refuses to send what is not written to its end, and names what it lacks and where that is entered.
 func (d *Do) gaps(p Paper) error {
 	if p.Kind == "reference" {
-		var l []string
-		for _, x := range []struct{ words, what string }{{noTasks, "tasks"}, {noWord, "judgement"}} {
-			if strings.Contains(p.Words, x.words) {
-				l = append(l, x.what)
-			}
-		}
+		l := p.lacks()
 		if len(l) == 0 {
 			return nil
 		}
 		m := Missing(l)
-		return fault(409, "gaps", Text{"Im Zeugnis fehlt noch etwas: " + m.DE + ".", "The reference still lacks something: " + m.EN + "."}, Text{"Das weiß, wer mit " + first(d.Name(p.Person)) + " gearbeitet hat. Erfinden will ich es nicht.", "Whoever worked with " + first(d.Name(p.Person)) + " knows. I do not want to make it up."}, Text{"Schreib es in den Entwurf, dann kann er hinaus.", "Write it into the draft, then it can go."}, "keepPaper")
+		return fault(409, "gaps", Text{"Im Zeugnis fehlt noch etwas: " + m.DE + ".", "The reference still lacks something: " + m.EN + "."}, Text{"Das weiß, wer mit " + first(d.Name(p.Person)) + " gearbeitet hat. Erfinden will ich es nicht.", "Whoever worked with " + first(d.Name(p.Person)) + " knows. I do not want to make it up."}, Text{"Schreib es in den Entwurf, oder lass die Leitung fragen.", "Write it into the draft, or have who leads them asked."}, "draftReference")
 	}
 	body, _, _ := strings.Cut(p.Words, "\n---\n") // below it they sign
 	if !strings.Contains(p.Words, blank("")+", ") && (p.Kind != "contract" && p.Kind != "change" || !strings.Contains(body, blank(""))) {
