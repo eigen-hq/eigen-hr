@@ -3,9 +3,10 @@
   // one does not work, and what colleagues have to give.
   import Icon from "@cell/ui/Icon.svelte";
   import { Doing, t, tell } from "@cell/app";
+  import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
-  import { api, type MyShifts } from "../api.ts";
+  import { api, type MyShifts, type Shift } from "../api.ts";
   import { cannotOn, list, soon, times, upper } from "../plan.ts";
   import { dayName, longDay, monday, week } from "../words.ts";
   import Calendar from "./Calendar.svelte";
@@ -16,12 +17,24 @@
   type Mine = MyShifts["shifts"][number];
   const range = $derived(axis([...v.shifts, ...v.free], [360, 1080]));
   const weeks = $derived([...Map.groupBy(v.shifts, (s) => monday(s.day))]);
-  let giving = $state.raw<Mine>(), edit = $state(false), sick = $state(false);
+  let giving = $state.raw<Mine>(), edit = $state(false), sick = $state(false), trades = $state.raw<Shift[]>();
+  const open = (s: Mine) => {
+    giving = s;
+    trades = undefined;
+    void api.getShifts({ swap: s.id }).then((x) => (trades = x.trades ?? []), () => (trades = []));
+  };
   const doing = new Doing(), taking = new Doing();
   const offer = (s: Mine, back: boolean) =>
     doing.do(async () => {
       await api.offerShift({ shift: s.id, back });
       tell(back ? t("Du behältst die Schicht.", "You keep the shift.") : t("Angeboten. Bis jemand zusagt, bleibt es deine.", "Offered. Until somebody says yes it stays yours."));
+      giving = undefined;
+      await again();
+    }, true);
+  const swap = (s: Mine, o: Shift) =>
+    doing.do(async () => {
+      await api.offerShift({ shift: s.id, for: o.id });
+      tell(t(`${list([o.name ?? ""])} ist gefragt. Bis dahin bleibt es deine Schicht.`, `${list([o.name ?? ""])} is asked. Until then it stays your shift.`));
       giving = undefined;
       await again();
     }, true);
@@ -32,8 +45,8 @@
       await again();
     }, true);
   const unwish = (id: string) => taking.do(async () => (await api.passShift({ shift: id }), tell(t("Zurückgenommen.", "Taken back.")), again()), true);
-  const nots = $derived(week.map((d) => [d, cannotOn(v.cannot, d)] as const).filter(([, w]) => w));
   const wd = (d: number) => dayName(`2024-01-${String(7 + d).padStart(2, "0")}`);
+  const nots = $derived([...week.map((d) => [wd(d), cannotOn(v.cannot, d)] as const), ...v.cannot.filter((b) => b.day).map((b) => [`${dayName(b.day!)}, ${longDay(b.day!)}`, cannotOn([b], b.weekday, b.day!)] as const)].filter(([, w]) => w));
 </script>
 
 <div class="cols">
@@ -45,8 +58,8 @@
         {#each l as s (s.id)}
           <li>
             <span class="d"><b>{dayName(s.day, "short")}</b> <small>{+s.day.slice(8)}.</small></span>
-            <span class="p"><span class="line"><b>{times(s)}</b><small>{s.with.length ? t(`mit ${list(s.with)}`, `with ${list(s.with)}`) : t("allein", "on your own")}</small></span><DayBar work={[s]} {range} height={8} /></span>
-            <button class="b" disabled={doing.now} aria-label={s.offered ? t(`${dayName(s.day)} doch behalten`, `${dayName(s.day)}: keep it`) : t(`${dayName(s.day)}, ${longDay(s.day)}: geht nicht`, `${dayName(s.day)}, ${longDay(s.day)}: I cannot`)} onclick={() => (s.offered ? offer(s, true) : (giving = s))}>{s.offered ? t("Doch behalten", "Keep it") : t("Geht nicht", "I cannot")}</button>
+            <span class="p"><span class="line"><b>{times(s)}</b><small>{s.swap ? t("Tausch angefragt", "swap asked for") : s.with.length ? t(`mit ${list(s.with)}`, `with ${list(s.with)}`) : t("allein", "on your own")}</small></span><DayBar work={[s]} {range} height={8} /></span>
+            <button class="b" disabled={doing.now} aria-label={s.offered || s.swap ? t(`${dayName(s.day)} doch behalten`, `${dayName(s.day)}: keep it`) : t(`${dayName(s.day)}, ${longDay(s.day)}: geht nicht`, `${dayName(s.day)}, ${longDay(s.day)}: I cannot`)} onclick={() => (s.offered || s.swap ? offer(s, true) : open(s))}>{s.offered || s.swap ? t("Doch behalten", "Keep it") : t("Geht nicht", "I cannot")}</button>
           </li>
         {/each}
       </ul>
@@ -68,7 +81,7 @@
     {/if}
     <section class="card">
       <h2 class="ct"><Icon name="clock" />{t("Wann es bei dir nicht geht", "When it does not work for you")}</h2>
-      <p class="says">{nots.length ? nots.map(([d, w]) => `${wd(d)} ${w}`).join(", ") + "." : t("Der Plan weiß von nichts. Musst du dienstags um zwei weg, sag es hier einmal.", "The plan knows of nothing. If you have to leave at two on Tuesdays, say it here once.")}</p>
+      <p class="says">{nots.length ? nots.map(([d, w]) => `${d} ${w}`).join("; ") + "." : t("Der Plan weiß von nichts. Musst du dienstags um zwei weg, sag es hier einmal.", "The plan knows of nothing. If you have to leave at two on Tuesdays, say it here once.")}</p>
       <div class="acts gap"><button class="b l" onclick={() => (edit = true)}>{nots.length ? t("Ändern", "Change") : t("Zeiten sagen", "Say when")}</button></div>
     </section>
   </div>
@@ -79,6 +92,14 @@
     <div class="stack">
       <p class="t-title">{upper(soon(giving.day).replace(/^(am|on) /, ""))}, {times(giving)}</p>
       <p class="says">{v.swaps === "lead" ? t("Ich biete die Schicht allen an, die sie nehmen können. Sagt jemand zu, entscheidet deine Leitung. Bis dahin bleibt es deine Schicht.", "I offer the shift to everybody who can take it. Once somebody says yes, your lead decides. Until then it stays yours.") : t("Ich biete die Schicht allen an, die sie nehmen können. Wer zuerst zusagt, hat sie, und deine Leitung erfährt es. Bis dahin bleibt es deine Schicht.", "I offer the shift to everybody who can take it. The first yes gets it, and your lead hears of it. Until then it stays yours.")}</p>
+      {#if trades?.length}
+        <section>
+          <h3>{t("Oder tauschen gegen eine von diesen", "Or swap it for one of these")}</h3>
+          <div class="rows">
+            {#each trades.slice(0, 5) as o (o.id)}<button class="row" disabled={doing.now} onclick={() => swap(giving!, o)}><Avatar name={o.name ?? "?"} size={32} /><span class="mid"><b>{o.name}</b><small>{upper(soon(o.day).replace(/^(am|on) /, ""))}, {times(o)}</small></span><Icon name="arrow" size={13} /></button>{/each}
+          </div>
+        </section>
+      {/if}
       {#if doing.fault}<Fault fault={doing.fault} small />{/if}
       <p class="says small">{t("Bist du krank, dann melde dich krank. Die Schicht wird dann von selbst frei, und du musst niemanden fragen.", "If you are ill, say so. Your shift opens by itself then, and you need not ask anybody.")} <button class="lk" onclick={() => ((sick = true), (giving = undefined))}>{t("Krank melden", "Say I am ill")}</button></p>
     </div>
@@ -138,6 +159,15 @@
   }
   .gap {
     margin-top: 16px;
+  }
+  h3 {
+    margin-bottom: 4px;
+  }
+  .mid {
+    display: grid;
+  }
+  .mid b {
+    font-weight: 500;
   }
   .lk {
     padding: 0;

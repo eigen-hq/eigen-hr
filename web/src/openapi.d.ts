@@ -1175,7 +1175,7 @@ export interface paths {
         put?: never;
         /**
          * Look for cover
-         * @description Who can take a shift by the rules (rest, hours, what it takes, not away), who fits best first, and what speaks against the others. For who leads the team.
+         * @description Who can take a shift by the rules (rest, hours, what it takes, not away), who fits best first, then who could at other times (from, to: moveShift with them), and what speaks against the others. swap: the way over two people, moveShift with its person and fill. For who leads the team.
          */
         post: operations["findCover"];
         delete?: never;
@@ -1795,7 +1795,7 @@ export interface paths {
         put?: never;
         /**
          * Look at the shift plan
-         * @description A team's shifts in a week: who works when, what is open, and for who plans the team also why somebody stands there, hours planned against hours due, and who does not know yet what changed (tell). A week that is not out (state draft) wrote itself from what the team needs, hours, time off, rest and fairness; only its lead sees it. State none: nobody has said yet what the team needs, see getNeed.
+         * @description A team's shifts in a week: who works when, what is open, and for who plans the team also why somebody stands there, hours planned against hours due, who does not know yet what changed (tell), and whom it cannot reach (says). A week that is not out (state draft) wrote itself from what the team needs, hours, time off, rest and fairness; only its lead sees it. State none: nobody has said yet what the team needs, see getNeed.
          */
         post: operations["getPlan"];
         delete?: never;
@@ -1895,7 +1895,7 @@ export interface paths {
         put?: never;
         /**
          * Look at one's shifts
-         * @description Somebody's own shifts from today on with who else is there, open shifts they could take (free), and the times of the week they said they cannot work (cannot).
+         * @description Somebody's own shifts from today on with who else is there, open shifts they could take (free), and the times of the week and single days they said they cannot work (cannot). With swap also what they could swap a shift for.
          */
         post: operations["getShifts"];
         delete?: never;
@@ -2495,7 +2495,7 @@ export interface paths {
         put?: never;
         /**
          * Say when it does not work
-         * @description Keeps at which times of the week somebody cannot work, every week; the plan goes around them. Never ask why. For single days off use askLeave.
+         * @description Keeps when somebody cannot work, every week or on a single day (day); a plan that is not out goes around it at once. It costs no leave: the hours stay due and lie on other days. Never ask why. says names shifts they still have then. What somebody said themselves (firm) their lead cannot change.
          */
         post: operations["keepTimes"];
         delete?: never;
@@ -3315,7 +3315,7 @@ export interface paths {
         put?: never;
         /**
          * Change a shift
-         * @description Gives a shift to somebody else, leaves it open, or changes its day or times. What the law forbids is refused with the reason; what is merely not good is refused once and done with anyway, after the person heard why. In a week that is out nobody hears of it before publishPlan.
+         * @description Gives a shift to somebody else, leaves it open, or changes its day or times. What the law or the person's own word rules out is refused with the reason; what is merely not good is refused once and done with anyway, after the person heard why. In a week that is out nobody hears of it before publishPlan. If somebody cannot on a day, keepTimes with day has the plan find who can.
          */
         post: operations["moveShift"];
         delete?: never;
@@ -3495,7 +3495,7 @@ export interface paths {
         put?: never;
         /**
          * Offer a shift
-         * @description Offers the asker's own shift to colleagues who can take it. Until somebody does, it stays theirs, so say that. Somebody who is ill does not offer shifts: call saySick, and their shifts open by themselves.
+         * @description Offers the asker's own shift to colleagues who can take it, or to one of them in return for one of theirs (for, see getShifts with swap). Until somebody says yes, it stays theirs, so say that. Somebody who is ill does not offer shifts: call saySick, and their shifts open by themselves.
          */
         post: operations["offerShift"];
         delete?: never;
@@ -3575,7 +3575,7 @@ export interface paths {
         put?: never;
         /**
          * Say that it does not work
-         * @description The asker cannot step in, or takes back a wish to take a shift. Never ask for a reason: none is needed, and the no is forgotten the next day.
+         * @description The asker cannot step in, does not want to swap, or takes back a wish to take a shift. Never ask for a reason: none is needed, and the no is forgotten the next day.
          */
         post: operations["passShift"];
         delete?: never;
@@ -4355,7 +4355,7 @@ export interface paths {
         put?: never;
         /**
          * Take a shift
-         * @description The asker takes an open shift, or one a colleague offers. The rules are checked again; the first one gets it. Where the lead decides on swaps the answer has a wish: the lead is asked, and nothing has changed yet. Only when they said they can.
+         * @description The asker takes an open shift, or one a colleague offers. A shift offered for one of the asker's own (swap) is swapped: that one goes to the colleague. The rules are checked again; the first one gets it. Where the lead decides on swaps the answer has a wish: the lead is asked, and nothing has changed yet. Only when they said they can.
          */
         post: operations["takeShift"];
         delete?: never;
@@ -5041,6 +5041,7 @@ export interface operations {
                         tellBy?: string;
                         told?: string;
                         tell: string[];
+                        says?: null | string;
                         days: {
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
@@ -5051,7 +5052,7 @@ export interface operations {
                             id: string;
                             name: string;
                             title: string;
-                            planned: number;
+                            planned?: null | number;
                             due?: number;
                             away: string[];
                             cannot?: {
@@ -5061,6 +5062,10 @@ export interface operations {
                                 from: number;
                                 /** @description minutes from midnight, the whole day is 0 to 1440 */
                                 to: number;
+                                /** @description only on this day, not every week */
+                                day?: string;
+                                /** @description who leads the team cannot change it */
+                                firm?: boolean;
                             }[];
                         }[];
                         shifts: {
@@ -5077,6 +5082,8 @@ export interface operations {
                             hand?: boolean;
                             extra?: boolean;
                             offered?: boolean;
+                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
+                            swap?: string;
                             why?: null | string;
                             was?: string[];
                             wish?: string;
@@ -5630,6 +5637,7 @@ export interface operations {
                         tellBy?: string;
                         told?: string;
                         tell: string[];
+                        says?: null | string;
                         days: {
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
@@ -5640,7 +5648,7 @@ export interface operations {
                             id: string;
                             name: string;
                             title: string;
-                            planned: number;
+                            planned?: null | number;
                             due?: number;
                             away: string[];
                             cannot?: {
@@ -5650,6 +5658,10 @@ export interface operations {
                                 from: number;
                                 /** @description minutes from midnight, the whole day is 0 to 1440 */
                                 to: number;
+                                /** @description only on this day, not every week */
+                                day?: string;
+                                /** @description who leads the team cannot change it */
+                                firm?: boolean;
                             }[];
                         }[];
                         shifts: {
@@ -5666,6 +5678,8 @@ export interface operations {
                             hand?: boolean;
                             extra?: boolean;
                             offered?: boolean;
+                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
+                            swap?: string;
                             why?: null | string;
                             was?: string[];
                             wish?: string;
@@ -7600,6 +7614,7 @@ export interface operations {
                         tellBy?: string;
                         told?: string;
                         tell: string[];
+                        says?: null | string;
                         days: {
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
@@ -7610,7 +7625,7 @@ export interface operations {
                             id: string;
                             name: string;
                             title: string;
-                            planned: number;
+                            planned?: null | number;
                             due?: number;
                             away: string[];
                             cannot?: {
@@ -7620,6 +7635,10 @@ export interface operations {
                                 from: number;
                                 /** @description minutes from midnight, the whole day is 0 to 1440 */
                                 to: number;
+                                /** @description only on this day, not every week */
+                                day?: string;
+                                /** @description who leads the team cannot change it */
+                                firm?: boolean;
                             }[];
                         }[];
                         shifts: {
@@ -7636,6 +7655,8 @@ export interface operations {
                             hand?: boolean;
                             extra?: boolean;
                             offered?: boolean;
+                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
+                            swap?: string;
                             why?: null | string;
                             was?: string[];
                             wish?: string;
@@ -8461,6 +8482,7 @@ export interface operations {
                         tellBy?: string;
                         told?: string;
                         tell: string[];
+                        says?: null | string;
                         days: {
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
@@ -8471,7 +8493,7 @@ export interface operations {
                             id: string;
                             name: string;
                             title: string;
-                            planned: number;
+                            planned?: null | number;
                             due?: number;
                             away: string[];
                             cannot?: {
@@ -8481,6 +8503,10 @@ export interface operations {
                                 from: number;
                                 /** @description minutes from midnight, the whole day is 0 to 1440 */
                                 to: number;
+                                /** @description only on this day, not every week */
+                                day?: string;
+                                /** @description who leads the team cannot change it */
+                                firm?: boolean;
                             }[];
                         }[];
                         shifts: {
@@ -8497,6 +8523,8 @@ export interface operations {
                             hand?: boolean;
                             extra?: boolean;
                             offered?: boolean;
+                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
+                            swap?: string;
                             why?: null | string;
                             was?: string[];
                             wish?: string;
@@ -9063,6 +9091,8 @@ export interface operations {
                             hand?: boolean;
                             extra?: boolean;
                             offered?: boolean;
+                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
+                            swap?: string;
                             why?: null | string;
                             was?: string[];
                             wish?: string;
@@ -9074,8 +9104,17 @@ export interface operations {
                             name: string;
                             can: boolean;
                             asked?: boolean;
+                            from?: number;
+                            to?: number;
                             says: string;
                         }[];
+                        swap?: {
+                            person: string;
+                            name: string;
+                            fill?: string;
+                            fillName?: string;
+                            says: string;
+                        };
                         ask: string[];
                     };
                 };
@@ -11550,6 +11589,7 @@ export interface operations {
                         tellBy?: string;
                         told?: string;
                         tell: string[];
+                        says?: null | string;
                         days: {
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
@@ -11560,7 +11600,7 @@ export interface operations {
                             id: string;
                             name: string;
                             title: string;
-                            planned: number;
+                            planned?: null | number;
                             due?: number;
                             away: string[];
                             cannot?: {
@@ -11570,6 +11610,10 @@ export interface operations {
                                 from: number;
                                 /** @description minutes from midnight, the whole day is 0 to 1440 */
                                 to: number;
+                                /** @description only on this day, not every week */
+                                day?: string;
+                                /** @description who leads the team cannot change it */
+                                firm?: boolean;
                             }[];
                         }[];
                         shifts: {
@@ -11586,6 +11630,8 @@ export interface operations {
                             hand?: boolean;
                             extra?: boolean;
                             offered?: boolean;
+                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
+                            swap?: string;
                             why?: null | string;
                             was?: string[];
                             wish?: string;
@@ -11989,8 +12035,10 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description their id from listStaff; left out: the person asking */
+                    /** @description left out: the person asking */
                     person?: string;
+                    /** @description one of the asker's own shifts: trades are then the colleagues' shifts that fit in return, for offerShift with for */
+                    swap?: string;
                 };
             };
         };
@@ -12016,6 +12064,8 @@ export interface operations {
                             hand?: boolean;
                             extra?: boolean;
                             offered?: boolean;
+                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
+                            swap?: string;
                             why?: null | string;
                             was?: string[];
                             wish?: string;
@@ -12037,6 +12087,8 @@ export interface operations {
                             hand?: boolean;
                             extra?: boolean;
                             offered?: boolean;
+                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
+                            swap?: string;
                             why?: null | string;
                             was?: string[];
                             wish?: string;
@@ -12050,10 +12102,37 @@ export interface operations {
                             from: number;
                             /** @description minutes from midnight, the whole day is 0 to 1440 */
                             to: number;
+                            /** @description only on this day, not every week */
+                            day?: string;
+                            /** @description who leads the team cannot change it */
+                            firm?: boolean;
                         }[];
+                        says?: null | string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         to?: string;
                         swaps: string;
+                        trades?: {
+                            id: string;
+                            team: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            from: number;
+                            to: number;
+                            break: number;
+                            skill?: string;
+                            person?: string;
+                            name?: string;
+                            hand?: boolean;
+                            extra?: boolean;
+                            offered?: boolean;
+                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
+                            swap?: string;
+                            why?: null | string;
+                            was?: string[];
+                            wish?: string;
+                            asked?: number;
+                            cannot?: number;
+                        }[];
                     };
                 };
             };
@@ -12473,6 +12552,8 @@ export interface operations {
                             hand?: boolean;
                             extra?: boolean;
                             offered?: boolean;
+                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
+                            swap?: string;
                             why?: null | string;
                             was?: string[];
                             wish?: string;
@@ -14718,10 +14799,14 @@ export interface operations {
                 "application/json": {
                     /** @description left out: the person asking */
                     person?: string;
-                    /** @description all times of the week they cannot work; replaces the list. "Tuesdays not after 2 pm" is weekday 2 from 840 to 1440 */
-                    times: {
-                        /** @description 0 is Sunday, 6 is Saturday */
-                        weekday: number;
+                    /** @description only this one day: "cannot on Wednesday". What holds every week stays */
+                    day?: string;
+                    /** @description with day: that day works after all */
+                    works?: boolean;
+                    /** @description with day: the hours that do not work, left out: the whole day. Without: all times of the week they cannot work; replaces the list. "Tuesdays not after 2 pm" is weekday 2 from 840 to 1440 */
+                    times?: {
+                        /** @description 0 is Sunday, 6 is Saturday; left out with day */
+                        weekday?: number;
                         /** @description minutes from midnight */
                         from: number;
                         /** @description minutes from midnight, the whole day is 0 to 1440 */
@@ -14752,6 +14837,8 @@ export interface operations {
                             hand?: boolean;
                             extra?: boolean;
                             offered?: boolean;
+                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
+                            swap?: string;
                             why?: null | string;
                             was?: string[];
                             wish?: string;
@@ -14773,6 +14860,8 @@ export interface operations {
                             hand?: boolean;
                             extra?: boolean;
                             offered?: boolean;
+                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
+                            swap?: string;
                             why?: null | string;
                             was?: string[];
                             wish?: string;
@@ -14786,10 +14875,37 @@ export interface operations {
                             from: number;
                             /** @description minutes from midnight, the whole day is 0 to 1440 */
                             to: number;
+                            /** @description only on this day, not every week */
+                            day?: string;
+                            /** @description who leads the team cannot change it */
+                            firm?: boolean;
                         }[];
+                        says?: null | string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         to?: string;
                         swaps: string;
+                        trades?: {
+                            id: string;
+                            team: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            from: number;
+                            to: number;
+                            break: number;
+                            skill?: string;
+                            person?: string;
+                            name?: string;
+                            hand?: boolean;
+                            extra?: boolean;
+                            offered?: boolean;
+                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
+                            swap?: string;
+                            why?: null | string;
+                            was?: string[];
+                            wish?: string;
+                            asked?: number;
+                            cannot?: number;
+                        }[];
                     };
                 };
             };
@@ -17464,7 +17580,9 @@ export interface operations {
                     shift: string;
                     /** @description who shall work it. Someone who has a shift that day swaps with who had this one */
                     person?: string;
-                    /** @description nobody shall work it for now */
+                    /** @description for an open shift: who takes the one person leaves for it, as the swap of findCover says */
+                    fill?: string;
+                    /** @description nobody shall work it for now. Who had it is off that day */
                     open?: boolean;
                     /** @description another day of the same week */
                     day?: string;
@@ -17501,6 +17619,7 @@ export interface operations {
                         tellBy?: string;
                         told?: string;
                         tell: string[];
+                        says?: null | string;
                         days: {
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
@@ -17511,7 +17630,7 @@ export interface operations {
                             id: string;
                             name: string;
                             title: string;
-                            planned: number;
+                            planned?: null | number;
                             due?: number;
                             away: string[];
                             cannot?: {
@@ -17521,6 +17640,10 @@ export interface operations {
                                 from: number;
                                 /** @description minutes from midnight, the whole day is 0 to 1440 */
                                 to: number;
+                                /** @description only on this day, not every week */
+                                day?: string;
+                                /** @description who leads the team cannot change it */
+                                firm?: boolean;
                             }[];
                         }[];
                         shifts: {
@@ -17537,6 +17660,8 @@ export interface operations {
                             hand?: boolean;
                             extra?: boolean;
                             offered?: boolean;
+                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
+                            swap?: string;
                             why?: null | string;
                             was?: string[];
                             wish?: string;
@@ -18208,6 +18333,8 @@ export interface operations {
                 "application/json": {
                     /** @description the shift's id, from getShifts */
                     shift: string;
+                    /** @description the id of a colleague's shift they would take for it: asks only that colleague for a swap */
+                    for?: string;
                     /** @description take the offer back */
                     back?: boolean;
                 };
@@ -18234,6 +18361,8 @@ export interface operations {
                         hand?: boolean;
                         extra?: boolean;
                         offered?: boolean;
+                        /** @description the colleague's shift they would take for this one, who has not said yes yet */
+                        swap?: string;
                         why?: null | string;
                         was?: string[];
                         wish?: string;
@@ -18794,6 +18923,7 @@ export interface operations {
                         tellBy?: string;
                         told?: string;
                         tell: string[];
+                        says?: null | string;
                         days: {
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
@@ -18804,7 +18934,7 @@ export interface operations {
                             id: string;
                             name: string;
                             title: string;
-                            planned: number;
+                            planned?: null | number;
                             due?: number;
                             away: string[];
                             cannot?: {
@@ -18814,6 +18944,10 @@ export interface operations {
                                 from: number;
                                 /** @description minutes from midnight, the whole day is 0 to 1440 */
                                 to: number;
+                                /** @description only on this day, not every week */
+                                day?: string;
+                                /** @description who leads the team cannot change it */
+                                firm?: boolean;
                             }[];
                         }[];
                         shifts: {
@@ -18830,6 +18964,8 @@ export interface operations {
                             hand?: boolean;
                             extra?: boolean;
                             offered?: boolean;
+                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
+                            swap?: string;
                             why?: null | string;
                             was?: string[];
                             wish?: string;
@@ -19828,6 +19964,7 @@ export interface operations {
                         tellBy?: string;
                         told?: string;
                         tell: string[];
+                        says?: null | string;
                         days: {
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
@@ -19838,7 +19975,7 @@ export interface operations {
                             id: string;
                             name: string;
                             title: string;
-                            planned: number;
+                            planned?: null | number;
                             due?: number;
                             away: string[];
                             cannot?: {
@@ -19848,6 +19985,10 @@ export interface operations {
                                 from: number;
                                 /** @description minutes from midnight, the whole day is 0 to 1440 */
                                 to: number;
+                                /** @description only on this day, not every week */
+                                day?: string;
+                                /** @description who leads the team cannot change it */
+                                firm?: boolean;
                             }[];
                         }[];
                         shifts: {
@@ -19864,6 +20005,8 @@ export interface operations {
                             hand?: boolean;
                             extra?: boolean;
                             offered?: boolean;
+                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
+                            swap?: string;
                             why?: null | string;
                             was?: string[];
                             wish?: string;
@@ -21384,6 +21527,8 @@ export interface operations {
                         hand?: boolean;
                         extra?: boolean;
                         offered?: boolean;
+                        /** @description the colleague's shift they would take for this one, who has not said yes yet */
+                        swap?: string;
                         why?: null | string;
                         was?: string[];
                         wish?: string;

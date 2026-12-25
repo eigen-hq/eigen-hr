@@ -20,11 +20,11 @@ export const short = (min: number) => (min % 60 ? hours(min).replace(" h", "") :
 export const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const list = (l: string[]) => new Intl.ListFormat(t("de-DE", "en-GB")).format(l.map(first));
 
-/** Why somebody's row says something on a day without a shift. */
-export function cannotOn(blocks: Block[] | undefined, weekday: number): string {
-  const b = blocks?.find((x) => x.weekday === weekday);
+/** Why somebody's row says something on a day without a shift. A single day counts before what holds every week. */
+export function cannotOn(blocks: Block[] | undefined, weekday: number, day = ""): string {
+  const b = (day && blocks?.find((x) => x.day === day)) || blocks?.find((x) => !x.day && x.weekday === weekday);
   if (!b) return "";
-  if (b.from === 0 && b.to >= 1440) return t("geht nicht", "cannot");
+  if (b.from === 0 && b.to >= 1440) return b.day ? t("frei", "off") : t("geht nicht", "cannot");
   if (b.to >= 1440) return t(`nicht ab ${clock(b.from)}`, `not from ${clock(b.from)}`);
   if (b.from === 0) return t(`nicht vor ${clock(b.to)}`, `not before ${clock(b.to)}`);
   return t(`nicht ${times(b)}`, `not ${times(b)}`);

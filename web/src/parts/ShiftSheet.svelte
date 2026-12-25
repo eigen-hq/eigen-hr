@@ -34,7 +34,7 @@
       const set = (p: Plan) => (onplan(p), tell(says, { undo: true }), onclose());
       no = await change(f, set);
     }, true);
-  const give = (id: string, name: string) => run((anyway) => api.moveShift({ shift: shift!.id, person: id, anyway }), t(`${first(name)} hat die Schicht.`, `${first(name)} has the shift.`));
+  const give = (id: string, name: string, more: { from?: number; to?: number; fill?: string } = {}) => run((anyway) => api.moveShift({ shift: shift!.id, person: id, ...more, anyway }), t(`${first(name)} hat die Schicht.`, `${first(name)} has the shift.`));
   const send = () =>
     doing.do(async () => {
       onplan(await api.askForCover({ shifts: [shift!.id], people: ask }));
@@ -93,13 +93,20 @@
             </div>
           </section>
         {/if}
+        {#if cover.value.swap}
+          {@const s = cover.value.swap}
+          <section>
+            <h3>{t("Über Eck geht es", "It works in two steps")}</h3>
+            <div class="rows"><button class="row" disabled={doing.now} onclick={() => give(s.person, s.name, { fill: s.fill })}><Avatar name={s.name} size={32} /><span class="mid"><b>{s.name}{s.fillName ? t(` und ${s.fillName}`, ` and ${s.fillName}`) : ""}</b><small>{s.says}</small></span><Icon name="arrow" size={13} /></button></div>
+          </section>
+        {/if}
         {#if rest.length}
           <details open={!can.length && !shift.person}>
             <summary>{can.length || shift.person ? t("Bei wem etwas dagegen spricht", "Where something speaks against it") : t("Bei allen spricht etwas dagegen", "Something speaks against everybody")}</summary>
             <div class="rows">
               {#each rest as p (p.id)}
                 {@const swap = !!shift.person && has(p.id)}
-                <button class="row" disabled={doing.now} onclick={() => give(p.id, p.name)}><Avatar name={p.name} size={32} /><span class="mid"><b>{p.name}</b><small>{p.says}</small></span>{#if swap}<span class="tag">{t("Tauschen", "Swap")}</span>{/if}</button>
+                <button class="row" disabled={doing.now} onclick={() => give(p.id, p.name, p.to ? { from: p.from ?? 0, to: p.to } : {})}><Avatar name={p.name} size={32} /><span class="mid"><b>{p.name}</b><small>{p.says}</small></span>{#if swap}<span class="tag">{t("Tauschen", "Swap")}</span>{:else if p.to}<span class="tag">{times({ from: p.from ?? 0, to: p.to })}</span>{/if}</button>
               {/each}
             </div>
           </details>

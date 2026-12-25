@@ -19,7 +19,7 @@
   const at = (person: string, day: string) => of.get(`${person} ${day}`) ?? [];
   const open = $derived(plan.shifts.filter((s) => !s.person));
   const gone = $derived(new Set(plan.people.flatMap((p) => p.away.map((d) => `${p.id} ${d}`))));
-  const share = (p: PlanPerson) => Math.min(1, p.planned / Math.max(1, p.due ?? 0));
+  const share = (p: PlanPerson) => Math.min(1, (p.planned ?? 0) / Math.max(1, p.due ?? 0));
   const may = (day: string) => !!onmove && day >= today;
 
   // One shift in the hand: who may not have it steps back.
@@ -110,7 +110,7 @@
           <tr class:cannot={held && cannot.has(p.id)}>
             <th scope="row">
               {#if onperson}
-                <button class="name" onclick={() => onperson(p)}><Avatar name={p.name} size={28} /><span><span class="cut">{p.name}</span><small>{t(`${short(p.planned)} von ${short(p.due ?? 0)} h`, `${short(p.planned)} of ${short(p.due ?? 0)} h`)}</small><i><i style:width="{share(p) * 100}%"></i></i></span></button>
+                <button class="name" onclick={() => onperson(p)}><Avatar name={p.name} size={28} /><span><span class="cut">{p.name}</span><small>{t(`${short(p.planned ?? 0)} von ${short(p.due ?? 0)} h`, `${short(p.planned ?? 0)} of ${short(p.due ?? 0)} h`)}</small><i><i style:width="{share(p) * 100}%"></i></i></span></button>
               {:else}<span class="name"><Avatar name={p.name} size={28} /><span class="cut" class:mine={p.id === me.more.id}>{p.id === me.more.id ? t("Du", "You") : p.name}</span></span>{/if}
             </th>
             {#each plan.days as d (d.day)}
@@ -118,7 +118,7 @@
               <td data-at={key} class:rest={d.closed} class:now={d.day === today} class:over={over === key} ondragover={(e) => lets(e, key, d.day)} ondrop={(e) => drop(e, p.id, d.day)}>
                 {#each at(p.id, d.day) as s (s.id)}{@render block(s)}
                 {:else}
-                  {@const no = cannotOn(p.cannot, weekday(d.day))}
+                  {@const no = cannotOn(p.cannot, weekday(d.day), d.day)}
                   {#if gone.has(key)}<span class="off">{t("nicht da", "away")}</span>
                   {:else}
                     {#if no}<span class="off">{no}</span>{/if}
