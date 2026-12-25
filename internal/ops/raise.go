@@ -9,13 +9,33 @@ import (
 	"github.com/eigen-hq/eigen-kit/who"
 )
 
+// raiseFor takes amounts as people say them, 100 €, or in whole cents.
+type raiseFor struct {
+	hr.RaiseFor
+	Cents op.Cents `json:"cents,omitempty" jsonschema:"so much more a month for full time, with its currency, 100 €, or in whole cents, instead of percent or on top of it; part time gets its share, who is paid by the hour the same for each hour"`
+	Own   []ownPay `json:"own,omitempty" jsonschema:"who gets something else than the others"`
+}
+
+type ownPay struct {
+	Person string   `json:"person"`
+	Pay    op.Cents `json:"pay" jsonschema:"the new gross pay with its currency, 3.200 €, or in whole cents, by the month or the hour as today; the pay of today for no raise"`
+}
+
+func (r raiseFor) round() hr.RaiseFor {
+	r.RaiseFor.Cents = int64(r.Cents)
+	for _, o := range r.Own {
+		r.RaiseFor.Own = append(r.RaiseFor.Own, hr.OwnPay{Person: o.Person, Pay: int64(o.Pay)})
+	}
+	return r.RaiseFor
+}
+
 // raises is the pay round: look at it, write it, hand out the letters.
 func (h *HR) raises() {
 	add(h, op.Op{Name: "getPayRound", Kind: op.Read, Rare: true, Title: t("Gehaltsrunde ansehen", "See the pay round"),
 		About: "What everyone earns and since when, and what it would be with a raise: percent or euros for all, single people set on their own, and what the gross pay of all adds up to in a month. Writes nothing, so try numbers here first and name the sum. Without a number it shows today, or the round that is under way. Only for who looks after people. It says nothing about how anyone works; never compare people by that."},
-		func(d *hr.Do, in hr.RaiseFor) (hr.PayRound, error) { return d.PayRound(in) })
+		func(d *hr.Do, in raiseFor) (hr.PayRound, error) { return d.PayRound(in.round()) })
 	type raise struct {
-		hr.RaiseFor
+		raiseFor
 		Note string `json:"note,omitempty" jsonschema:"a sentence of the one who decides that goes into every letter, such as thanks for the year"`
 	}
 	add(h, op.Op{Name: "raisePay", Kind: op.Write, Rare: true, Title: t("Gehälter angehoben", "Raised the pay"), Does: t("Gehälter anheben", "Raise the pay"),
@@ -24,7 +44,7 @@ func (h *HR) raises() {
 			if err := h.byPerson(d); err != nil {
 				return hr.PayRound{}, err
 			}
-			x, err := d.RaisePay(in.RaiseFor, in.Note)
+			x, err := d.RaisePay(in.round(), in.Note)
 			for _, r := range x.People {
 				if r.Paper != "" && r.Why != "told" {
 					h.about(d, r.Person)

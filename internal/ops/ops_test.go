@@ -697,6 +697,27 @@ func TestSaidAsPeopleDo(t *testing.T) {
 			t.Errorf("%s: %v %s", c.op, err, text)
 		}
 	}
+	// Money stands with its currency, so that nobody is hired for 32 euros. A bare number in words is asked for.
+	tom, month := s.id("Tom Brandt"), civil.On(time.Now()).String()[:7]
+	for _, c := range []struct {
+		op  string
+		in  m
+		has string
+	}{
+		{"hirePerson", m{"name": "Ida Stern", "start": "2027-03-01", "pay": "3.200 €"}, `"amountsRead":["3200.00 €"]`},
+		{"getPayRound", m{"cents": "100 €", "own": []m{{"person": tom, "pay": "3.900 €"}}}, `"amountsRead":["100.00 €","3900.00 €"]`},
+		{"setTerms", m{"person": tom, "since": "2027-03-01", "pay": "17,50 €", "payPer": "hour"}, `"pay":1750,`},
+		{"lookAtTerms", m{"person": tom, "since": "2027-04-01", "pay": "3.100 Euro", "payPer": "month"}, `"amountsRead":["3100.00 €"]`},
+		{"keepExtra", m{"person": tom, "month": month, "title": "Prämie", "cents": "500 €"}, `"cents":50000`},
+		{"keepJob", m{"title": "Konditor (m/w/d)", "payFrom": "2.800 €", "payTo": 320000, "payPer": "month"}, `"payFrom":280000,"payTo":320000`},
+	} {
+		if text, err := says("rita.sommer", c.op, c.in); err != nil || !strings.Contains(text, c.has) {
+			t.Errorf("%s: %v %s", c.op, err, text)
+		}
+	}
+	if _, err := says("rita.sommer", "setTerms", m{"person": tom, "since": "2027-05-01", "pay": "3200"}); err == nil {
+		t.Error("3200 is euros or cents, and it was not asked")
+	}
 }
 
 // Who sees every file and where all pay goes changes for an AI only with a yes to a card that says so.

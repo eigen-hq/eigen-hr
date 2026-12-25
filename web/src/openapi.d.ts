@@ -11763,13 +11763,13 @@ export interface operations {
                     since?: string;
                     /** @description for everyone, such as 3.5 */
                     percent?: number;
-                    /** @description so much more a month for full time, in cents, instead of percent or on top of it; part time gets its share, who is paid by the hour the same for each hour */
-                    cents?: number;
+                    /** @description so much more a month for full time, with its currency, 100 €, or in whole cents, instead of percent or on top of it; part time gets its share, who is paid by the hour the same for each hour */
+                    cents?: number | string;
                     /** @description who gets something else than the others */
                     own?: {
                         person: string;
-                        /** @description the new gross pay in cents, by the month or the hour as today; the pay of today for no raise */
-                        pay: number;
+                        /** @description the new gross pay with its currency, 3.200 €, or in whole cents, by the month or the hour as today; the pay of today for no raise */
+                        pay: number | string;
                     }[];
                 };
             };
@@ -13983,8 +13983,6 @@ export interface operations {
                     week?: number[];
                     /** @description days of leave a year */
                     leave?: null | number;
-                    /** @description gross pay in cents */
-                    pay?: null | number;
                     /** @description month or hour */
                     payPer?: string;
                     /** @description agreed notice in months to the end of a month; 0: as the law says */
@@ -14010,6 +14008,8 @@ export interface operations {
                     town?: string;
                     /** @description a day, such as 2026-12-24; empty: none */
                     born?: string;
+                    /** @description gross pay with its currency, 3.200 €, or in whole cents, 320000 */
+                    pay?: null | number | string;
                 };
             };
         };
@@ -14257,8 +14257,6 @@ export interface operations {
                     week?: number[];
                     /** @description days of leave a year */
                     leave?: null | number;
-                    /** @description gross pay in cents */
-                    pay?: null | number;
                     /** @description month or hour */
                     payPer?: string;
                     /** @description agreed notice in months to the end of a month; 0: as the law says */
@@ -14284,6 +14282,8 @@ export interface operations {
                     town?: string;
                     /** @description a day, such as 2026-12-24; empty: none */
                     born?: string;
+                    /** @description gross pay with its currency, 3.200 €, or in whole cents, 320000 */
+                    pay?: null | number | string;
                     /** @description for someone who has been here for a while: days of leave they still have this year as of today */
                     left?: null | number;
                 };
@@ -14921,8 +14921,8 @@ export interface operations {
                     month: string;
                     /** @description such as bonus */
                     title: string;
-                    /** @description gross, in cents */
-                    cents?: number;
+                    /** @description gross, with its currency, 500 €, or in whole cents, 50000 */
+                    cents?: number | string;
                     /** @description overtime to pay out instead of taking it as time off */
                     minutes?: number;
                 };
@@ -15129,10 +15129,10 @@ export interface operations {
                     hours?: string;
                     /** @description a range such as 2,800 to 3,200 euros a month, and what comes with it, such as extra pay at night; the numbers are read out of it. None known: recommendPay, if you have it, otherwise leave it out */
                     pay?: string;
-                    /** @description the least it pays before tax, in cents */
-                    payFrom?: number;
-                    /** @description the most it pays, in cents; the same as payFrom for one amount */
-                    payTo?: number;
+                    /** @description the least it pays before tax, with its currency, 2.800 €, or in whole cents */
+                    payFrom?: number | string;
+                    /** @description the most it pays; the same as payFrom for one amount */
+                    payTo?: number | string;
                     /** @description hour, month or year */
                     payPer?: string;
                     /** @description where the work is, street and number; left out: at the company's address */
@@ -18294,8 +18294,6 @@ export interface operations {
                     week?: number[];
                     /** @description days of leave a year */
                     leave?: null | number;
-                    /** @description gross pay in cents */
-                    pay?: null | number;
                     /** @description month or hour */
                     payPer?: string;
                     /** @description agreed notice in months to the end of a month; 0: as the law says */
@@ -18304,6 +18302,8 @@ export interface operations {
                     why?: string;
                     /** @description why the job has an end, if there is a reason the law knows: standing in for somebody who is away, work there is only for a time, a try. With one, the limits of two years and three extensions do not hold */
                     reason?: null | string;
+                    /** @description gross pay with its currency, 3.200 €, or in whole cents, 320000 */
+                    pay?: null | number | string;
                     /** @description for somebody new under 18: their birthday */
                     born?: string;
                 };
@@ -20372,13 +20372,13 @@ export interface operations {
                     since?: string;
                     /** @description for everyone, such as 3.5 */
                     percent?: number;
-                    /** @description so much more a month for full time, in cents, instead of percent or on top of it; part time gets its share, who is paid by the hour the same for each hour */
-                    cents?: number;
+                    /** @description so much more a month for full time, with its currency, 100 €, or in whole cents, instead of percent or on top of it; part time gets its share, who is paid by the hour the same for each hour */
+                    cents?: number | string;
                     /** @description who gets something else than the others */
                     own?: {
                         person: string;
-                        /** @description the new gross pay in cents, by the month or the hour as today; the pay of today for no raise */
-                        pay: number;
+                        /** @description the new gross pay with its currency, 3.200 €, or in whole cents, by the month or the hour as today; the pay of today for no raise */
+                        pay: number | string;
                     }[];
                     /** @description a sentence of the one who decides that goes into every letter, such as thanks for the year */
                     note?: string;
@@ -21987,8 +21987,6 @@ export interface operations {
                     week?: number[];
                     /** @description days of leave a year */
                     leave?: null | number;
-                    /** @description gross pay in cents */
-                    pay?: null | number;
                     /** @description month or hour */
                     payPer?: string;
                     /** @description agreed notice in months to the end of a month; 0: as the law says */
@@ -21997,6 +21995,8 @@ export interface operations {
                     why?: string;
                     /** @description why the job has an end, if there is a reason the law knows: standing in for somebody who is away, work there is only for a time, a try. With one, the limits of two years and three extensions do not hold */
                     reason?: null | string;
+                    /** @description gross pay with its currency, 3.200 €, or in whole cents, 320000 */
+                    pay?: null | number | string;
                 };
             };
         };

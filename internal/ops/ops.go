@@ -170,6 +170,17 @@ func polish(v reflect.Value, lang string, short bool) {
 
 type none = app.None
 
+// newTerms takes the pay as people say it, 3.200 €, or in whole cents.
+type newTerms struct {
+	hr.NewTerms
+	Pay *op.Cents `json:"pay,omitempty" jsonschema:"gross pay with its currency, 3.200 €, or in whole cents, 320000"`
+}
+
+func (n newTerms) terms() hr.NewTerms {
+	n.NewTerms.Pay = (*int64)(n.Pay)
+	return n.NewTerms
+}
+
 type byID struct {
 	ID string `json:"id"`
 }
@@ -295,11 +306,13 @@ func (h *HR) people() {
 		}))
 	type hire struct {
 		hr.Hire
-		Left *float64 `json:"left,omitempty" jsonschema:"for someone who has been here for a while: days of leave they still have this year as of today"`
+		Pay  *op.Cents `json:"pay,omitempty" jsonschema:"gross pay with its currency, 3.200 €, or in whole cents, 320000"`
+		Left *float64  `json:"left,omitempty" jsonschema:"for someone who has been here for a while: days of leave they still have this year as of today"`
 	}
 	add(h, op.Op{Name: "hirePerson", Kind: op.Write, Title: t("Eingestellt", "Hired"), Does: t("Einstellen", "Hire"),
 		About: "Takes someone new in: their file, their terms, the plan for the first day (contract, account, computer, payroll). A name and the first day are enough to begin; ask for hours and pay if they are not said. For an applicant use hireApplicant, for a whole list readStaffList."},
 		func(d *hr.Do, in hire) (hr.File, error) {
+			in.Hire.Pay = (*int64)(in.Pay)
 			f, err := d.Hire(in.Hire)
 			if err != nil {
 				return f, err
@@ -329,9 +342,9 @@ func (h *HR) people() {
 	}
 	add(h, op.Op{Name: "setTerms", Kind: op.Write, Rare: true, Title: t("Arbeitsbedingungen geändert", "Changed terms of work"), Does: t("Arbeitsbedingungen ändern", "Change terms of work"),
 		About: "Says on what terms someone works from a day on: hours, days, pay, leave, trial, end. What is left out stays as it was. The past keeps its own terms. Afterwards draftContract writes the paper for it."},
-		func(d *hr.Do, in hr.NewTerms) (terms, error) {
+		func(d *hr.Do, in newTerms) (terms, error) {
 			var x hr.Terms
-			err := h.keeping(d, func() (err error) { x, err = d.SetTerms(in); return err })
+			err := h.keeping(d, func() (err error) { x, err = d.SetTerms(in.terms()); return err })
 			h.about(d, x.Person)
 			if err != nil {
 				return terms{Terms: x}, err
@@ -1065,14 +1078,16 @@ func (h *HR) jobs() {
 			return jobs{l}, err
 		})
 	type job struct {
-		ID    string   `json:"id,omitempty" jsonschema:"to change one"`
-		Title string   `json:"title" jsonschema:"with (m/w/d) or in a form for everyone"`
-		Words string   `json:"words,omitempty" jsonschema:"the ad, Markdown: what the day is like, what the company offers, how it goes on after applying. Plain, honest, no phrases"`
-		Needs []string `json:"needs,omitempty" jsonschema:"what the job really needs, one short sentence each, five at most: applications are read by these. Nothing about age, origin, family or looks"`
-		Place string   `json:"place,omitempty"`
-		Hours string   `json:"hours,omitempty" jsonschema:"such as 30 to 40 hours, early shift"`
-		Pay   string   `json:"pay,omitempty" jsonschema:"a range such as 2,800 to 3,200 euros a month, and what comes with it, such as extra pay at night; the numbers are read out of it. None known: recommendPay, if you have it, otherwise leave it out"`
-		hr.PayRange
+		ID     string     `json:"id,omitempty" jsonschema:"to change one"`
+		Title  string     `json:"title" jsonschema:"with (m/w/d) or in a form for everyone"`
+		Words  string     `json:"words,omitempty" jsonschema:"the ad, Markdown: what the day is like, what the company offers, how it goes on after applying. Plain, honest, no phrases"`
+		Needs  []string   `json:"needs,omitempty" jsonschema:"what the job really needs, one short sentence each, five at most: applications are read by these. Nothing about age, origin, family or looks"`
+		Place  string     `json:"place,omitempty"`
+		Hours  string     `json:"hours,omitempty" jsonschema:"such as 30 to 40 hours, early shift"`
+		Pay    string     `json:"pay,omitempty" jsonschema:"a range such as 2,800 to 3,200 euros a month, and what comes with it, such as extra pay at night; the numbers are read out of it. None known: recommendPay, if you have it, otherwise leave it out"`
+		From   op.Cents   `json:"payFrom,omitempty" jsonschema:"the least it pays before tax, with its currency, 2.800 €, or in whole cents"`
+		To     op.Cents   `json:"payTo,omitempty" jsonschema:"the most it pays; the same as payFrom for one amount"`
+		Per    string     `json:"payPer,omitempty" jsonschema:"hour, month or year"`
 		Street string     `json:"street,omitempty" jsonschema:"where the work is, street and number; left out: at the company's address"`
 		Town   string     `json:"town,omitempty" jsonschema:"postcode and town, such as 10999 Berlin"`
 		Until  civil.Date `json:"until,omitzero" jsonschema:"the last day to apply, only if there is one: the ad closes by itself after it"`
@@ -1096,7 +1111,7 @@ func (h *HR) jobs() {
 			if err != nil {
 				return hr.Job{}, err
 			}
-			j, err := d.KeepJob(hr.Job{ID: in.ID, Title: in.Title, Words: in.Words, Needs: in.Needs, Place: in.Place, Hours: in.Hours, Pay: in.Pay, PayRange: in.PayRange, Street: in.Street, Town: in.Town, Until: in.Until, Start: in.Start, Seats: in.Seats, Team: in.Team, Lead: in.Lead})
+			j, err := d.KeepJob(hr.Job{ID: in.ID, Title: in.Title, Words: in.Words, Needs: in.Needs, Place: in.Place, Hours: in.Hours, Pay: in.Pay, PayRange: hr.PayRange{From: int64(in.From), To: int64(in.To), Per: in.Per}, Street: in.Street, Town: in.Town, Until: in.Until, Start: in.Start, Seats: in.Seats, Team: in.Team, Lead: in.Lead})
 			store.Note(d.Ctx, ref("job", j.ID), j.Title)
 			if err == nil && in.ID == "" && j.Asked != "" {
 				f := j.Facts(d.Day())
@@ -1334,10 +1349,12 @@ func (h *HR) jobs() {
 	type hire struct {
 		ID string `json:"id" jsonschema:"the application"`
 		hr.Hire
+		Pay *op.Cents `json:"pay,omitempty" jsonschema:"gross pay with its currency, 3.200 €, or in whole cents, 320000"`
 	}
 	add(h, op.Op{Name: "hireApplicant", Kind: op.Write, Rare: true, Title: t("Bewerber eingestellt", "Hired an applicant"), Does: t("Bewerber einstellen", "Hire an applicant"),
 		About: "Turns an applicant into a colleague: their file, their terms, the plan for the first day. Name, contact, job and team come from the application."},
 		func(d *hr.Do, in hire) (hr.File, error) {
+			in.Hire.Pay = (*int64)(in.Pay)
 			f, err := d.HireApplicant(in.ID, in.Hire)
 			store.Note(d.Ctx, ref("person", f.Person.ID), f.Person.Name)
 			return f, err
@@ -1373,18 +1390,18 @@ func (h *HR) month() {
 			return out, err
 		})
 	type extra struct {
-		ID      string `json:"id,omitempty"`
-		Person  string `json:"person"`
-		Month   string `json:"month" jsonschema:"such as 2026-12"`
-		Title   string `json:"title" jsonschema:"such as bonus"`
-		Cents   int64  `json:"cents,omitempty" jsonschema:"gross, in cents"`
-		Minutes int    `json:"minutes,omitempty" jsonschema:"overtime to pay out instead of taking it as time off"`
+		ID      string   `json:"id,omitempty"`
+		Person  string   `json:"person"`
+		Month   string   `json:"month" jsonschema:"such as 2026-12"`
+		Title   string   `json:"title" jsonschema:"such as bonus"`
+		Cents   op.Cents `json:"cents,omitempty" jsonschema:"gross, with its currency, 500 €, or in whole cents, 50000"`
+		Minutes int      `json:"minutes,omitempty" jsonschema:"overtime to pay out instead of taking it as time off"`
 	}
 	add(h, op.Op{Name: "keepExtra", Kind: op.Write, Rare: true, Title: t("Einmalzahlung eingetragen", "Entered a one-off"), Does: t("Einmalzahlung eintragen", "Enter a one-off"),
 		About: "Adds a bonus or overtime paid out to a month; with an id and neither cents nor minutes it is taken back."},
 		func(d *hr.Do, in extra) (hr.Extra, error) {
 			h.about(d, in.Person)
-			return d.KeepExtra(hr.Extra{ID: in.ID, Person: in.Person, Month: first(in.Month), Title: in.Title, Cents: in.Cents, Minutes: in.Minutes})
+			return d.KeepExtra(hr.Extra{ID: in.ID, Person: in.Person, Month: first(in.Month), Title: in.Title, Cents: int64(in.Cents), Minutes: in.Minutes})
 		})
 	type send struct {
 		Month string `json:"month"`
