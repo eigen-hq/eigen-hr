@@ -38,7 +38,7 @@ type Mate struct {
 // why, and the call that does it.
 type Wait struct {
 	ID     string `json:"id"`
-	Kind   string `json:"kind"` // leave, paper, step, applicants, days, return, month, doctor, term
+	Kind   string `json:"kind"` // leave, paper, step, applicants, days, return, month, doctor, term, hours, changed
 	Person string `json:"person,omitempty"`
 	Name   string `json:"name,omitempty"`
 	Title  Text   `json:"title"`
@@ -166,7 +166,7 @@ func (d *Do) Today() (Today, error) {
 // Waits is what needs the asker, the most pressing first.
 func (d *Do) Waits() ([]Wait, error) {
 	out := []Wait{}
-	for _, f := range []func() ([]Wait, error){d.waitSetup, d.waitSick, d.waitLeave, d.waitPapers, d.waitSteps, d.waitApplicants, d.waitDays, d.waitPay, d.waitPeople} {
+	for _, f := range []func() ([]Wait, error){d.waitSetup, d.waitSick, d.waitLeave, d.waitPapers, d.waitSteps, d.waitApplicants, d.waitChanged, d.waitDays, d.waitPay, d.waitPeople, d.waitHours} {
 		w, err := f()
 		if err != nil {
 			return out, err
@@ -488,6 +488,9 @@ func (d *Do) waitDays() ([]Wait, error) {
 	s, err := d.Days(p.ID, civil.Span{From: d.today().Add(-60), To: d.today().Add(-1)}, nil)
 	if err != nil || s.Open == 0 {
 		return nil, err
+	}
+	if w := forgotWait(s); w != nil {
+		return []Wait{*w}, nil
 	}
 	t := Text{fmt.Sprintf("%d Tage sind noch offen", s.Open), fmt.Sprintf("%d days are still open", s.Open)}
 	why := Text{"Ich habe sie so ausgefüllt, wie deine Tage sonst sind. Schau kurz drüber, dann zählen sie.", "I filled them in the way your days usually are. Have a quick look, then they count."}

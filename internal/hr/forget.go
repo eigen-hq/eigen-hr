@@ -100,6 +100,9 @@ func (d *Do) Due() (Gone, error) {
 		if err != nil {
 			return g, err
 		}
+		if err := d.forgetCorrections(&g, keep); err != nil {
+			return g, err
+		}
 		if err := say("gone-days", n, Text{"Eine Arbeitszeit gelöscht, die Frist war um", "Deleted the working time of a day, its time was up"}, Text{"Arbeitszeiten von %d Tagen gelöscht, die Frist war um", "Deleted the working time of %d days, their time was up"}); err != nil {
 			return g, err
 		}
@@ -123,7 +126,7 @@ func (d *Do) Due() (Gone, error) {
 			return g, err
 		}
 		g.Files = append(g.Files, papers...)
-		for _, t := range []string{"payfacts", "terms", "absences", "days", "bookings", "told", "papers", "steps", "extras"} {
+		for _, t := range []string{"payfacts", "terms", "absences", "days", "bookings", "told", "papers", "steps", "extras", "corrections", "later"} {
 			if _, err := d.gone(&g, t, `person = ?`, p.ID); err != nil {
 				return g, err
 			}

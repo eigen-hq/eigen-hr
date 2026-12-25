@@ -204,6 +204,7 @@ type Settings struct {
 	Lapse    string      `json:"lapse"`    // month and day carried leave lapses, 03-31
 	DoctorOn int         `json:"doctorOn"` // the calendar day a doctor's word is asked for
 	Lang     string      `json:"lang"`     // the language of mails: de, en
+	Hours    int         `json:"hours"`    // how far an hours account may go either way, for a week of forty; 0: any
 	Adviser  string      `json:"adviser"`  // mail address of who runs the payroll
 	Payroll  string      `json:"payroll"`  // table, lodas, lug
 	DATEV    struct {
@@ -218,7 +219,7 @@ type Settings struct {
 }
 
 func defaults() Settings {
-	return Settings{Region: "BE", Leave: 28, Weekly: 2400, Away: 50, Lapse: "03-31", DoctorOn: 4, Lang: "de", Payroll: "table"}
+	return Settings{Region: "BE", Leave: 28, Weekly: 2400, Away: 50, Lapse: "03-31", DoctorOn: 4, Hours: 40, Lang: "de", Payroll: "table"}
 }
 
 // Settings reads the company's rules.
@@ -242,6 +243,7 @@ func (d *Do) KeepSettings(s Settings) (Settings, error) {
 	}
 	s.Away = min(max(s.Away, 0), 100)
 	s.DoctorOn = min(max(s.DoctorOn, 1), 4)
+	s.Hours = min(max(s.Hours, 0), 400)
 	return s, d.exec(`INSERT INTO settings (key, value) VALUES ('company', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value`, asJSON(s))
 }
 

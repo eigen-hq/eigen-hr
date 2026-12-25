@@ -1,0 +1,208 @@
+package hr
+
+import (
+	"testing"
+	"time"
+
+	"github.com/eigen-hq/eigen-hr/internal/civil"
+	"github.com/eigen-hq/eigen-hr/internal/law"
+)
+
+// adds says that an account is exactly what one sees of it, and what the
+// other pages call the balance.
+func adds(t *testing.T, d *Do, person string) HoursAccount {
+	t.Helper()
+	a := must(d.HoursAccount(person))(t)
+	sum := a.Before
+	for _, m := range a.Months {
+		sum += m.Worked - m.Due
+		for _, e := range m.Entries {
+			sum += e.Minutes
+		}
+		if m.Balance != sum {
+			t.Errorf("%s: %d after the month, its parts say %d", m.Month, m.Balance, sum)
+		}
+	}
+	if s := must(d.Days(person, civil.Span{From: d.today(), To: d.today()}, nil))(t); a.Balance != sum || s.Balance != sum {
+		t.Errorf("the account says %d, its parts %d, the days %d", a.Balance, sum, s.Balance)
+	}
+	return a
+}
+
+func nine(from int) []law.Stretch {
+	return []law.Stretch{{From: from, To: from + 240}, {From: from + 270, To: from + 570}}
+}
+
+func TestHoursAccount(t *testing.T) {
+	o := newOffice(t)
+	hr, tom := o.as("rita"), o.as("tom")
+	must(0, hr.KeepBalance(Balance{Person: o.id["tom"], Overtime: ptr(50.0)}))(t)
+	must(tom.TellDay(Tell{Work: nine(360)}))(t)
+	if a := adds(t, tom, "me"); a.Balance != 51*60 || a.Before != 3000 || a.Limit != 2400 {
+		t.Errorf("fifty hours and one more: %+v", a)
+	}
+
+	// What is paid out leaves the account at once, also with next month's pay.
+	x := must(hr.KeepExtra(Extra{Person: o.id["tom"], Month: day("2027-02-01"), Title: "Überstunden", Minutes: 1200}))(t)
+	if a := adds(t, tom, "me"); a.Balance != 31*60 || a.Advice != nil {
+		t.Errorf("twenty hours paid out: %+v", a)
+	}
+	must(hr.KeepExtra(Extra{ID: x.ID, Month: x.Month}))(t)
+
+	// Put right by who looks after people, with a reason the person reads.
+	if _, err := o.as("lena").CorrectHours(Correct{Person: o.id["tom"], Minutes: 60, Why: "x"}); code(err) != "not-yours" {
+		t.Errorf("a lead corrects: %v", err)
+	}
+	if _, err := hr.CorrectHours(Correct{Person: o.id["tom"], Minutes: 60, Why: " "}); code(err) != "why" {
+		t.Errorf("without a reason: %v", err)
+	}
+	must(hr.CorrectHours(Correct{Person: o.id["tom"], Day: day("2027-01-12"), Minutes: -90, Why: "Am 12. war Inventur, die ist bezahlt."}))(t)
+	a := adds(t, tom, "me")
+	if e := a.Months[0].Entries; a.Balance != 51*60-90 || len(e) != 1 || e[0].By != "rita" || e[0].Why == "" {
+		t.Errorf("corrected: %+v", a)
+	}
+	if n := must(tom.Notes(day("2027-01-01"), 5))(t); len(n) != 1 || n[0].Kind != "hours" {
+		t.Errorf("nobody told Tom: %+v", n)
+	}
+	if _, err := o.as("ali").HoursAccount(o.id["tom"]); code(err) != "not-yours" {
+		t.Errorf("a colleague reads the account: %v", err)
+	}
+
+	// Far over: two days beside a weekend that the team can spare, for him and
+	// for Lena, until they are taken.
+	if v := a.Advice; v == nil || v.Kind != "off" || *v.Days != (civil.Span{From: day("2027-01-28"), To: day("2027-01-29")}) || v.Minutes != 960 {
+		t.Fatalf("what to do: %+v", a.Advice)
+	}
+	waits := func(user string) (out []Wait) {
+		for _, w := range must(o.as(user).waitHours())(t) {
+			out = append(out, w)
+		}
+		return out
+	}
+	must(hr.Round())(t)
+	if l := waits("lena"); len(l) != 1 || l[0].Do.Op != "askLeave" || l[0].Do.In["person"] != o.id["tom"] {
+		t.Errorf("Lena is not asked: %+v", l)
+	}
+	if len(waits("tom")) != 1 || len(waits("rita")) != 0 || len(waits("ali")) != 0 {
+		t.Error("only Tom and who leads him decide on days off")
+	}
+	must(0, o.as("lena").PutOff("hours-"+o.id["tom"]))(t)
+	if len(waits("lena")) != 0 || len(waits("tom")) != 1 {
+		t.Error("Lena put it off, for herself")
+	}
+	off := must(tom.AskLeave(Ask{Kind: "comp", First: day("2027-01-28"), Last: day("2027-01-29")}))(t)
+	if a := adds(t, tom, "me"); off.State != "yes" || a.Planned != 960 || a.Advice != nil {
+		t.Errorf("planned: %s %+v", off.State, a)
+	}
+	must(tom.CancelAbsence(off.ID))(t)
+
+	// Nobody can be spared: then it is money, and who looks after people decides.
+	for _, u := range []string{"ali", "mia", "lena"} {
+		must(hr.AskLeave(Ask{Person: o.id[u], Kind: "leave", First: day("2027-01-25"), Last: day("2027-04-02")}))(t)
+	}
+	if l := waits("rita"); len(l) != 1 || l[0].Do.Op != "keepExtra" || l[0].Do.In["month"] != "2026-12" || l[0].Do.In["minutes"] != 1770 {
+		t.Errorf("paying out: %+v", l)
+	}
+	if len(waits("tom")) != 0 {
+		t.Error("Tom cannot pay himself out")
+	}
+
+	// Far under: a little more a day, and no debt for days without work.
+	must(hr.CorrectHours(Correct{Person: o.id["tom"], Minutes: -100 * 60, Why: "Übertrag war falsch."}))(t)
+	if v := adds(t, tom, "me").Advice; v == nil || v.Kind != "more" || v.Minutes != 30 || v.Until.Before(day("2027-06-01")) {
+		t.Errorf("short of hours: %+v", v)
+	}
+
+	// Paid by the hour, every hour is in the pay and none on the account.
+	must(hr.SetTerms(NewTerms{Person: o.id["ali"], Since: day("2027-01-01"), Pay: ptr(int64(1500)), PayPer: "hour", Hours: 20, Days: 5}))(t)
+	must(o.as("ali").TellDay(Tell{Work: nine(360)}))(t)
+	if a := adds(t, hr, o.id["ali"]); a.Balance != 0 || !a.Hourly || a.Months[0].Worked != 540 {
+		t.Errorf("by the hour: %+v", a)
+	}
+
+	// Leads see their team, by name.
+	l := must(o.as("lena").TeamHours())(t)
+	if len(l) != 3 || l[0].Name != "ali" || l[2].Name != "tom" || len(must(tom.TeamHours())(t)) != 0 || len(must(hr.TeamHours())(t)) != 4 {
+		t.Errorf("the team: %+v", l)
+	}
+}
+
+// Two years on, what was corrected goes and the balance stays.
+func TestForgetCorrections(t *testing.T) {
+	o := newOffice(t)
+	must(o.as("rita").CorrectHours(Correct{Person: o.id["tom"], Minutes: 300, Why: "Nachtrag"}))(t)
+	was := must(o.as("tom").HoursAccount("me"))(t).Balance
+	o.at = time.Date(2030, 1, 2, 3, 0, 0, 0, time.UTC)
+	for range 2 {
+		if g := must(o.as("rita").Due())(t); len(g.Rows["corrections"]) != 1 {
+			t.Errorf("stays: %v", g.Rows)
+		}
+	}
+	if a := adds(t, o.as("tom"), "me"); a.Balance != was || a.Before != 300 {
+		t.Errorf("%d after forgetting, was %d", a.Balance, was)
+	}
+}
+
+// Who else changed a day is said, with how the person had it.
+func TestChangedByOthers(t *testing.T) {
+	o := newOffice(t)
+	tom, lena := o.as("tom"), o.as("lena")
+	must(tom.TellDay(Tell{Work: nine(360)}))(t)
+	for _, from := range []int{420, 480} {
+		must(lena.TellDay(Tell{Person: o.id["tom"], Work: nine(from)}))(t)
+	}
+	x := must(tom.day(o.id["tom"], day("2027-01-13")))(t)
+	if !x.Look || x.ByName != "lena" || x.Was == nil || x.Was.Work[0].From != 360 || x.Was.Minutes != 540 {
+		t.Errorf("changed twice: %+v", x)
+	}
+	if w := must(tom.waitChanged())(t); len(w) != 1 || w[0].Do.Op != "agreeDays" {
+		t.Errorf("nobody asks Tom: %+v", w)
+	}
+	if n := must(tom.AgreeDays([]civil.Date{day("2027-01-12")}))(t); n != 0 {
+		t.Errorf("agreed to another day: %d", n)
+	}
+	if n := must(tom.AgreeDays(nil))(t); n != 1 || len(must(tom.waitChanged())(t)) != 0 {
+		t.Errorf("agreed to %d", n)
+	}
+	must(tom.TellDay(Tell{Work: nine(360)}))(t)
+	if x := must(tom.day(o.id["tom"], day("2027-01-13")))(t); x.Look || x.By != "" || x.Was != nil {
+		t.Errorf("his own word again: %+v", x)
+	}
+}
+
+// Nobody stopped the clock yesterday: today starts all the same, and the
+// usual end is proposed.
+func TestForgottenStop(t *testing.T) {
+	o := newOffice(t)
+	for _, d := range []string{"2027-01-13", "2027-01-14"} {
+		o.at = time.Date(2027, 1, civil.Must(d).Day(), 20, 0, 0, 0, time.UTC)
+		must(o.as("tom").TellDay(Tell{Day: day(d), Work: nine(360)}))(t)
+	}
+	o.at = time.Date(2027, 1, 15, 6, 0, 0, 0, time.UTC)
+	must(o.as("tom").StartWork())(t)
+	o.at = time.Date(2027, 1, 16, 5, 30, 0, 0, time.UTC)
+	tom := o.as("tom")
+	x := must(tom.day(o.id["tom"], day("2027-01-15")))(t)
+	if x.State != "open" || x.Proposed == nil || x.Proposed.Work[0].To != 930 || !x.Proposed.Usual || x.Proposed.Break != 45 {
+		t.Fatalf("the end he usually has: %+v", x.Proposed)
+	}
+	if _, err := tom.StopWork(); code(err) != "forgot" {
+		t.Errorf("stopped a day later: %v", err)
+	}
+	must(tom.StartWork())(t)
+	w := must(tom.waitDays())(t)
+	if len(w) != 1 || w[0].Do.Op != "tellDay" {
+		t.Fatalf("nobody asks him: %+v", w)
+	}
+	must(tom.ConfirmDays("me", civil.Span{}, nil))(t)
+	if x = must(tom.day(o.id["tom"], day("2027-01-15")))(t); x.State != "done" || x.Minutes != 525 {
+		t.Errorf("confirmed: %+v", x)
+	}
+	// Over midnight is no forgotten clock.
+	o.at = time.Date(2027, 1, 18, 21, 0, 0, 0, time.UTC)
+	must(o.as("mia").StartWork())(t)
+	o.at = o.at.Add(8 * time.Hour)
+	if x := must(o.as("mia").StopWork())(t); x.Day != day("2027-01-18") || x.Minutes != 480 {
+		t.Errorf("a night: %+v", x)
+	}
+}

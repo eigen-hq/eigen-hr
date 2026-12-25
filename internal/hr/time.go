@@ -20,6 +20,7 @@ type Day struct {
 	Running   bool   `json:"running,omitempty"`
 	Confirmed string `json:"confirmed,omitempty"`
 	By        string `json:"by,omitempty"` // who confirmed it, if not the person
+	Changed
 
 	Minutes  int           `json:"minutes"`
 	Due      int           `json:"due"`
@@ -32,6 +33,8 @@ type Day struct {
 	Proposed *dayplan.Plan `json:"proposed,omitempty"`
 	// State: free, away, open (not told yet), running, done, ahead, before (the record began later).
 	State string `json:"state"`
+	// Moves is what the day does to the hours account.
+	Moves int `json:"moves"`
 }
 
 // Booking is time on a project.
@@ -55,10 +58,10 @@ func scanBooking(r scanner) (b Booking, err error) {
 }
 
 func scanDay(r scanner) (x Day, err error) {
-	return x, r.Scan(&x.Person, &x.Day, js[[]law.Stretch]{&x.Work}, &x.Break, &x.Note, &x.Running, &x.Confirmed, &x.By)
+	return x, r.Scan(&x.Person, &x.Day, js[[]law.Stretch]{&x.Work}, &x.Break, &x.Note, &x.Running, &x.Confirmed, &x.By, js[*Was]{&x.Was}, &x.seen, &x.ByName)
 }
 
-const dayCols = `person, day, work, brk, note, running, confirmed, confirmed_by`
+const dayCols = `person, day, work, brk, note, running, confirmed, confirmed_by, was, seen, coalesce((SELECT name FROM people WHERE id = confirmed_by), '')`
 
 // Sheet is a stretch of days with what they add up to.
 type Sheet struct {
@@ -82,6 +85,11 @@ func (d *Do) Days(person string, span civil.Span, events map[civil.Date][]daypla
 	if span.Days() > 370 || span.Days() < 1 {
 		return Sheet{}, bad("span", Text{"Zu viele Tage auf einmal.", "Too many days at once."}, Text{"Hier passt höchstens ein Jahr hin.", "At most a year fits here."}, Text{"Wähle einen kürzeren Zeitraum.", "Pick a shorter span."})
 	}
+	return d.sheet(p, span, events)
+}
+
+// sheet is Days without its bounds: the account needs every day there is.
+func (d *Do) sheet(p Person, span civil.Span, events map[civil.Date][]dayplan.Event) (Sheet, error) {
 	c, err := d.calendar(p)
 	if err != nil {
 		return Sheet{}, err
@@ -104,6 +112,10 @@ func (d *Do) Days(person string, span civil.Span, events map[civil.Date][]daypla
 		return Sheet{}, err
 	}
 	projects, err := d.Projects(false)
+	if err != nil {
+		return Sheet{}, err
+	}
+	entered, err := d.entered(p.ID)
 	if err != nil {
 		return Sheet{}, err
 	}
@@ -173,8 +185,9 @@ func (d *Do) Days(person string, span civil.Span, events map[civil.Date][]daypla
 		if len(x.Work) > 0 {
 			before = &w
 		}
+		x.Look = x.By != "" && x.seen == ""
 		switch {
-		case x.Running:
+		case x.Running && !d.forgot(x):
 			x.State = "running"
 		case x.Confirmed != "":
 			x.State = "done"
@@ -191,20 +204,21 @@ func (d *Do) Days(person string, span civil.Span, events map[civil.Date][]daypla
 		}
 		return x
 	}
-	out := Sheet{Person: p.ID, Days: []Day{}, Projects: projects, Balance: p.TimeBefore}
+	out := Sheet{Person: p.ID, Days: []Day{}, Projects: projects, Balance: p.TimeBefore + entered}
 	for day := range (civil.Span{From: civil.Min(span.From, civil.Max(record, civil.Date{})), To: civil.Max(span.To, today)}).Each {
 		x := build(day)
 		counts := !record.IsZero() && !day.Before(record)
 		if counts && !day.After(today) {
-			switch x.State {
-			case "done":
-				out.Balance += x.Minutes - x.Due
-			case "away":
-				out.Balance -= x.Due
-			case "open":
-				if day.Before(today) {
-					out.Open++
-				}
+			switch {
+			case c.hourly(day): // every hour is in the month's pay, none is left for the account
+			case x.State == "done":
+				x.Moves = x.Minutes - x.Due
+			case x.State == "away":
+				x.Moves = -x.Due
+			}
+			out.Balance += x.Moves
+			if x.State == "open" && day.Before(today) {
+				out.Open++
 			}
 		}
 		if !span.Has(day) {
@@ -213,6 +227,8 @@ func (d *Do) Days(person string, span civil.Span, events map[civil.Date][]daypla
 		if x.State == "open" && len(x.Work) == 0 {
 			plan := dayplan.Propose(day, x.Due, c.job.MinorOn(day), past, events[day], pick)
 			x.Proposed = &plan
+		} else if x.State == "open" && day.Before(today) {
+			x.Proposed = asPressed(x, past, c.job.MinorOn(day))
 		}
 		out.Due += x.Due
 		out.Worked += x.Minutes
@@ -246,6 +262,9 @@ func (d *Do) ConfirmDays(person string, span civil.Span, events map[civil.Date][
 			if l.Project != "" {
 				t.Lines = append(t.Lines, TellLine{Project: l.Project, Minutes: l.Minutes, Note: l.Note})
 			}
+		}
+		if len(x.Work) > 0 {
+			t.Lines = nil // what is booked on a day of the clock stays
 		}
 		if _, err := d.TellDay(t); err != nil {
 			return s, err
@@ -305,13 +324,13 @@ func (d *Do) TellDay(t Tell) (Day, error) {
 			return Day{}, err
 		}
 	}
-	by := ""
-	if p.ID != d.By.ID {
-		by = d.By.ID
+	by, was, err := d.changed(p, t.Day, w)
+	if err != nil {
+		return Day{}, err
 	}
-	if err := d.exec(`INSERT INTO days (person, day, work, brk, note, running, confirmed, confirmed_by, changed) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)
-		ON CONFLICT (person, day) DO UPDATE SET work = excluded.work, brk = excluded.brk, note = excluded.note, running = 0, confirmed = excluded.confirmed, confirmed_by = excluded.confirmed_by, changed = excluded.changed`,
-		p.ID, t.Day, asJSON(t.Work), w.Breaks, t.Note, d.stamp(), by, d.stamp()); err != nil {
+	if err := d.exec(`INSERT INTO days (person, day, work, brk, note, running, confirmed, confirmed_by, was, seen, changed) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, '', ?)
+		ON CONFLICT (person, day) DO UPDATE SET work = excluded.work, brk = excluded.brk, note = excluded.note, running = 0, confirmed = excluded.confirmed, confirmed_by = excluded.confirmed_by, was = excluded.was, seen = '', changed = excluded.changed`,
+		p.ID, t.Day, asJSON(t.Work), w.Breaks, t.Note, d.stamp(), by, was, d.stamp()); err != nil {
 		return Day{}, err
 	}
 	return d.day(p.ID, t.Day)
@@ -424,6 +443,12 @@ func (d *Do) clock(start bool) (Day, error) {
 	if err != nil {
 		return Day{}, err
 	}
+	if open && d.forgot(x) {
+		if !start {
+			return Day{}, fault(409, "forgot", Text{"Du hast dich am " + weekdaysDE[x.Day.Weekday()] + " nicht abgemeldet.", "You did not clock out on " + x.Day.Weekday().String() + "."}, Text{"Seitdem läuft die Uhr, so lange hast du sicher nicht gearbeitet.", "The clock has been running since, you surely did not work that long."}, Text{"Sag mir, wann du gegangen bist.", "Tell me when you went."}, "tellDay")
+		}
+		open = false // that day waits for its end, today begins anew
+	}
 	if !open {
 		if x, _, err = one(d, scanDay, `SELECT `+dayCols+` FROM days WHERE person = ? AND day = ?`, p.ID, today); err != nil {
 			return Day{}, err
@@ -448,7 +473,7 @@ func (d *Do) clock(start bool) (Day, error) {
 		x.Work[len(x.Work)-1].To = max(at, x.Work[len(x.Work)-1].From+1)
 	}
 	if err := d.exec(`INSERT INTO days (person, day, work, brk, note, running, confirmed, confirmed_by, changed) VALUES (?, ?, ?, ?, ?, ?, '', '', ?)
-		ON CONFLICT (person, day) DO UPDATE SET work = excluded.work, running = excluded.running, confirmed = '', changed = excluded.changed`,
+		ON CONFLICT (person, day) DO UPDATE SET work = excluded.work, running = excluded.running, confirmed = '', confirmed_by = '', was = '', seen = '', changed = excluded.changed`,
 		p.ID, x.Day, asJSON(x.Work), x.Break, x.Note, start, d.stamp()); err != nil {
 		return Day{}, err
 	}

@@ -251,3 +251,20 @@ func hits(have, want []string) (n int) {
 func tokens(s string) []string {
 	return strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '-' })
 }
+
+// End is when this person usually goes, on this weekday or, with fewer than
+// two of them, on any day. Zero: they never went later than after.
+func End(day civil.Date, after int, past []Past) int {
+	for _, same := range []bool{true, false} {
+		var ends []int
+		for _, d := range past {
+			if n := len(d.Work); n > 0 && day.Sub(d.Day) <= 60 && (!same || d.Day.Weekday() == day.Weekday()) && d.Work[n-1].To > after {
+				ends = append(ends, d.Work[n-1].To)
+			}
+		}
+		if len(ends) > 1 || !same && len(ends) > 0 {
+			return median(ends)
+		}
+	}
+	return 0
+}

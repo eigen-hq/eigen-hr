@@ -64,6 +64,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agreeDays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Agreed to days
+         * @description Says for the person that days someone else entered or changed for them (look in getDays) are right. Only when they said so. To change one, use tellDay.
+         */
+        post: operations["agreeDays"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agreePaper": {
         parameters: {
             query?: never;
@@ -238,6 +258,26 @@ export interface paths {
          * @description Connects a shared mailbox of the company, such as jobs@, and makes it when there is none: applications sent there are taken in by themselves, and answers go out from it. Everyone who may read the mailbox goes on reading it.
          */
         post: operations["connectJobMail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/correctHours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put a time account right
+         * @description Adds hours to someone's time account or takes them off, with a reason the person reads. Only for who looks after people. If a day itself is wrong, change the day with tellDay; for overtime paid out use keepExtra.
+         */
+        post: operations["correctHours"];
         delete?: never;
         options?: never;
         head?: never;
@@ -438,6 +478,26 @@ export interface paths {
          * @description Someone's days: when they worked (minutes from midnight), what is due, holidays and time off, what went into which project, what the law says about it (findings), the balance of hours. A day nobody told yet has a proposal of how it most likely was: it does not count until confirmed.
          */
         post: operations["getDays"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getHoursAccount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See the time account
+         * @description Someone's hours account (overtime, flexitime) and how it came about: what they brought along (before), then month by month worked against due, overtime paid out and corrections with their reason. All of it adds up to the balance. With what to do if it went far (advice). For the days of a month call getDays.
+         */
+        post: operations["getHoursAccount"];
         delete?: never;
         options?: never;
         head?: never;
@@ -904,6 +964,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/listHoursAccounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See the team's time accounts
+         * @description The hours accounts of the people the person leads, or of everyone for who looks after people, by name, each with the limit the company set for it. Never rank people by it or compare them.
+         */
+        post: operations["listHoursAccounts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/listJobs": {
         parameters: {
             query?: never;
@@ -1318,6 +1398,26 @@ export interface paths {
          * @description Puts a prepared step off until a day or time; it comes back by itself.
          */
         post: operations["postponeProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/putOff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Later
+         * @description Lets a suggestion about a time account on the start page rest for four weeks (waits of kind hours in getToday).
+         */
+        post: operations["putOff"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1915,6 +2015,45 @@ export interface operations {
             };
         };
     };
+    agreeDays: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description which ones; left out: all of them */
+                    days?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description how many there were */
+                        days: number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     agreePaper: {
         parameters: {
             query?: never;
@@ -2401,6 +2540,16 @@ export interface operations {
                             running?: boolean;
                             confirmed?: string;
                             by?: string;
+                            byName?: string;
+                            was?: {
+                                work: {
+                                    from: number;
+                                    to: number;
+                                }[];
+                                break: number;
+                                minutes: number;
+                            };
+                            look?: boolean;
                             minutes: number;
                             due: number;
                             holiday?: string;
@@ -2443,6 +2592,7 @@ export interface operations {
                                 usual: boolean;
                             };
                             state: string;
+                            moves: number;
                         }[];
                         due: number;
                         worked: number;
@@ -2504,6 +2654,92 @@ export interface operations {
                         address: string;
                         /** @description the asker may not open mailboxes, so who runs the IT was asked by mail */
                         asked?: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    correctHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description whose account */
+                    person: string;
+                    /** @description the day it is about; left out: today */
+                    day?: string;
+                    /** @description what to add, below zero: to take off */
+                    minutes: number;
+                    /** @description one plain sentence, the person reads it */
+                    why: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        person: string;
+                        name: string;
+                        balance: number;
+                        before: number;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        since?: string;
+                        months: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            month: string;
+                            worked: number;
+                            due: number;
+                            entries: {
+                                id: string;
+                                kind: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                day: string;
+                                minutes: number;
+                                why?: string;
+                                by?: string;
+                            }[];
+                            moves: number;
+                            balance: number;
+                            open: number;
+                            sent?: boolean;
+                        }[];
+                        limit: number;
+                        planned: number;
+                        hourly?: boolean;
+                        advice?: {
+                            kind: string;
+                            days?: {
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                from: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                to: string;
+                            };
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            month?: string;
+                            minutes: number;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            until?: string;
+                            why: string;
+                        };
                     };
                 };
             };
@@ -3260,6 +3496,16 @@ export interface operations {
                             running?: boolean;
                             confirmed?: string;
                             by?: string;
+                            byName?: string;
+                            was?: {
+                                work: {
+                                    from: number;
+                                    to: number;
+                                }[];
+                                break: number;
+                                minutes: number;
+                            };
+                            look?: boolean;
                             minutes: number;
                             due: number;
                             holiday?: string;
@@ -3302,6 +3548,7 @@ export interface operations {
                                 usual: boolean;
                             };
                             state: string;
+                            moves: number;
                         }[];
                         due: number;
                         worked: number;
@@ -3323,6 +3570,86 @@ export interface operations {
                             managers: string[];
                             url?: string;
                         }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    getHoursAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description left out: the person asking */
+                    person?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        person: string;
+                        name: string;
+                        balance: number;
+                        before: number;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        since?: string;
+                        months: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            month: string;
+                            worked: number;
+                            due: number;
+                            entries: {
+                                id: string;
+                                kind: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                day: string;
+                                minutes: number;
+                                why?: string;
+                                by?: string;
+                            }[];
+                            moves: number;
+                            balance: number;
+                            open: number;
+                            sent?: boolean;
+                        }[];
+                        limit: number;
+                        planned: number;
+                        hourly?: boolean;
+                        advice?: {
+                            kind: string;
+                            days?: {
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                from: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                to: string;
+                            };
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            month?: string;
+                            minutes: number;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            until?: string;
+                            why: string;
+                        };
                     };
                 };
             };
@@ -3972,6 +4299,7 @@ export interface operations {
                             lapse: string;
                             doctorOn: number;
                             lang: string;
+                            hours: number;
                             adviser: string;
                             payroll: string;
                             datev: {
@@ -4110,6 +4438,16 @@ export interface operations {
                             running?: boolean;
                             confirmed?: string;
                             by?: string;
+                            byName?: string;
+                            was?: {
+                                work: {
+                                    from: number;
+                                    to: number;
+                                }[];
+                                break: number;
+                                minutes: number;
+                            };
+                            look?: boolean;
                             minutes: number;
                             due: number;
                             holiday?: string;
@@ -4152,6 +4490,7 @@ export interface operations {
                                 usual: boolean;
                             };
                             state: string;
+                            moves: number;
                         };
                         leave: {
                             year: number;
@@ -4957,6 +5296,7 @@ export interface operations {
                             lapse: string;
                             doctorOn: number;
                             lang: string;
+                            hours: number;
                             adviser: string;
                             payroll: string;
                             datev: {
@@ -5224,6 +5564,8 @@ export interface operations {
                     lapse?: null | string;
                     /** @description the calendar day of a sickness a doctor's note is due, 1 to 4 */
                     doctorOn?: null | number;
+                    /** @description how many hours a time account may go over or under before I recommend something, for a week of 40 hours, less for part time; 0: any */
+                    hours?: null | number;
                     /** @description language of mails, de or en */
                     lang?: null | string;
                     /** @description mail address of who runs the payroll */
@@ -5268,6 +5610,7 @@ export interface operations {
                             lapse: string;
                             doctorOn: number;
                             lang: string;
+                            hours: number;
                             adviser: string;
                             payroll: string;
                             datev: {
@@ -5423,6 +5766,47 @@ export interface operations {
                             day: string;
                             name: string;
                             share: number;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    listHoursAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        people: {
+                            person: string;
+                            name: string;
+                            balance: number;
+                            limit: number;
+                            hourly?: boolean;
                         }[];
                     };
                 };
@@ -6257,6 +6641,7 @@ export interface operations {
                             lapse: string;
                             doctorOn: number;
                             lang: string;
+                            hours: number;
                             adviser: string;
                             payroll: string;
                             datev: {
@@ -6326,6 +6711,7 @@ export interface operations {
                             lapse: string;
                             doctorOn: number;
                             lang: string;
+                            hours: number;
                             adviser: string;
                             payroll: string;
                             datev: {
@@ -6616,6 +7002,42 @@ export interface operations {
                         decidedBy?: string;
                         decidedAt?: string;
                     };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    putOff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the id of what waits, from getToday */
+                    wait: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -7275,6 +7697,16 @@ export interface operations {
                         running?: boolean;
                         confirmed?: string;
                         by?: string;
+                        byName?: string;
+                        was?: {
+                            work: {
+                                from: number;
+                                to: number;
+                            }[];
+                            break: number;
+                            minutes: number;
+                        };
+                        look?: boolean;
                         minutes: number;
                         due: number;
                         holiday?: string;
@@ -7317,6 +7749,7 @@ export interface operations {
                             usual: boolean;
                         };
                         state: string;
+                        moves: number;
                     };
                 };
             };
@@ -7398,6 +7831,16 @@ export interface operations {
                         running?: boolean;
                         confirmed?: string;
                         by?: string;
+                        byName?: string;
+                        was?: {
+                            work: {
+                                from: number;
+                                to: number;
+                            }[];
+                            break: number;
+                            minutes: number;
+                        };
+                        look?: boolean;
                         minutes: number;
                         due: number;
                         holiday?: string;
@@ -7440,6 +7883,7 @@ export interface operations {
                             usual: boolean;
                         };
                         state: string;
+                        moves: number;
                     };
                 };
             };
@@ -7687,6 +8131,16 @@ export interface operations {
                         running?: boolean;
                         confirmed?: string;
                         by?: string;
+                        byName?: string;
+                        was?: {
+                            work: {
+                                from: number;
+                                to: number;
+                            }[];
+                            break: number;
+                            minutes: number;
+                        };
+                        look?: boolean;
                         minutes: number;
                         due: number;
                         holiday?: string;
@@ -7729,6 +8183,7 @@ export interface operations {
                             usual: boolean;
                         };
                         state: string;
+                        moves: number;
                     };
                 };
             };

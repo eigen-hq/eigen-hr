@@ -1,0 +1,518 @@
+package hr
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/eigen-hq/eigen-hr/internal/civil"
+	"github.com/eigen-hq/eigen-hr/internal/dayplan"
+	"github.com/eigen-hq/eigen-hr/internal/law"
+)
+
+// HoursAccount is someone's hours account and how it came about: Before, and what
+// each month did, add up to Balance. Nothing else touches it.
+type HoursAccount struct {
+	Person  string     `json:"person"`
+	Name    string     `json:"name"`
+	Balance int        `json:"balance"`
+	Before  int        `json:"before"`         // brought along from before the first day here
+	Since   civil.Date `json:"since,omitzero"` // the first day that counts here
+	// Months are those with something in them, the oldest first.
+	Months []HoursMonth `json:"months"`
+	// Limit is how far it may go either way before the app recommends something.
+	Limit int `json:"limit"`
+	// Planned are the hours that days off in lieu will still take.
+	Planned int `json:"planned"`
+	// Hourly: every hour is paid with its month, so the account stands still.
+	Hourly bool    `json:"hourly,omitempty"`
+	Advice *Advice `json:"advice,omitempty"`
+}
+
+// HoursMonth is what a month did to the account: Worked less Due, and what
+// was entered by hand.
+type HoursMonth struct {
+	Month   civil.Date   `json:"month"`
+	Worked  int          `json:"worked"` // on days that count
+	Due     int          `json:"due"`
+	Entries []HoursEntry `json:"entries"`
+	Moves   int          `json:"moves"`         // all of it together
+	Balance int          `json:"balance"`       // after this month
+	Open    int          `json:"open"`          // days nobody has told; they do not count yet
+	Sent    bool         `json:"sent,omitzero"` // the payroll has it
+}
+
+// HoursEntry is time put on the account or taken off it by hand.
+type HoursEntry struct {
+	ID      string     `json:"id"`
+	Kind    string     `json:"kind"` // paid: overtime paid out, corrected
+	Day     civil.Date `json:"day"`
+	Minutes int        `json:"minutes"`
+	Why     string     `json:"why,omitempty"`
+	By      string     `json:"by,omitempty"` // who did it, by name
+}
+
+// Advice is the one thing to do about an account that went far.
+type Advice struct {
+	Kind    string      `json:"kind"`           // off: days off in lieu, pay: pay hours out, more: work a little longer
+	Days    *civil.Span `json:"days,omitempty"` // the days off the team can spare
+	Month   civil.Date  `json:"month,omitzero"` // the payroll month it goes into
+	Minutes int         `json:"minutes"`        // what it evens out; for more: a day
+	Until   civil.Date  `json:"until,omitzero"` // when it is even that way
+	Why     Text        `json:"why"`
+}
+
+// Overtime paid out leaves the account the moment it is in a payroll month,
+// also one that has not gone out yet.
+const entries = `SELECT id, 'paid' kind, month day, -minutes minutes, title why, by, person FROM extras WHERE minutes <> 0
+	UNION ALL SELECT id, 'corrected', day, minutes, why, by, person FROM corrections`
+
+// entered is what all entries of someone's account add up to.
+func (d *Do) entered(person string) (int, error) {
+	n, _, err := one(d, count, `SELECT coalesce(sum(minutes), 0) FROM (`+entries+`) WHERE person = ?`, person)
+	return n, err
+}
+
+// hourly says that someone was paid by the hour on a day.
+func (c calendar) hourly(day civil.Date) bool {
+	hour := false
+	for _, t := range c.terms {
+		if !t.Since.After(day) {
+			hour = t.PayPer == "hour"
+		}
+	}
+	return hour
+}
+
+// weekly are the minutes agreed on for a week now.
+func (c calendar) weekly(day civil.Date) int {
+	t, _ := c.job.At(day)
+	return t.Pattern.Weekly()
+}
+
+// limit is how far an account may go for someone with these weekly hours: the
+// company's rule is for a week of forty.
+func (s Settings) limit(weekly int) int { return s.Hours * 60 * weekly / 2400 }
+
+// HoursAccount shows how someone's hours account came about, and what to do if it
+// went far.
+func (d *Do) HoursAccount(person string) (HoursAccount, error) {
+	p, err := d.may(person)
+	if err != nil {
+		return HoursAccount{}, err
+	}
+	today := d.today()
+	since := civil.Max(p.TimeFrom, p.Start)
+	out := HoursAccount{Person: p.ID, Name: p.Name, Before: p.TimeBefore, Since: since, Months: []HoursMonth{}}
+	span := civil.Span{From: today, To: today}
+	if !since.IsZero() && since.Before(today) {
+		span.From = since
+	}
+	s, err := d.sheet(p, span, nil)
+	if err != nil {
+		return out, err
+	}
+	by := map[civil.Date]*HoursMonth{}
+	month := func(day civil.Date) *HoursMonth {
+		first := day.MonthStart()
+		if by[first] == nil {
+			by[first] = &HoursMonth{Month: first, Entries: []HoursEntry{}}
+		}
+		return by[first]
+	}
+	for _, x := range s.Days {
+		if since.IsZero() || x.Day.Before(since) {
+			continue
+		}
+		m := month(x.Day)
+		if x.State == "open" && x.Day.Before(today) {
+			m.Open++
+		}
+		if x.State == "done" || x.State == "away" {
+			m.Worked += x.Minutes
+			m.Due += x.Minutes - x.Moves // what is due where the day counts, all of it where the hour is paid
+		}
+	}
+	l, err := list(d, func(r scanner) (e HoursEntry, err error) {
+		return e, r.Scan(&e.ID, &e.Kind, &e.Day, &e.Minutes, &e.Why, &e.By)
+	}, `SELECT id, kind, day, minutes, why, coalesce((SELECT name FROM people WHERE id = by), '') FROM (`+entries+`) WHERE person = ? ORDER BY day, id`, p.ID)
+	if err != nil {
+		return out, err
+	}
+	for _, e := range l {
+		m := month(e.Day)
+		m.Entries = append(m.Entries, e)
+	}
+	sent, err := list(d, func(r scanner) (m civil.Date, err error) { return m, r.Scan(&m) }, `SELECT month FROM months`)
+	if err != nil {
+		return out, err
+	}
+	for _, m := range by {
+		m.Moves = m.Worked - m.Due
+		for _, e := range m.Entries {
+			m.Moves += e.Minutes
+		}
+		m.Sent = slices.Contains(sent, m.Month)
+		out.Months = append(out.Months, *m)
+	}
+	slices.SortFunc(out.Months, func(a, b HoursMonth) int { return a.Month.Sub(b.Month) })
+	out.Balance = out.Before
+	for i := range out.Months {
+		out.Balance += out.Months[i].Moves
+		out.Months[i].Balance = out.Balance
+	}
+	return out, d.advise(p, &out)
+}
+
+// advise says what to do about an account that went far: days off in lieu
+// where the team can spare the person, else hours paid out; with hours
+// missing, a little more a day.
+func (d *Do) advise(p Person, a *HoursAccount) error {
+	today := d.today()
+	c, err := d.calendar(p)
+	if err != nil {
+		return err
+	}
+	s, err := d.Settings()
+	if err != nil {
+		return err
+	}
+	a.Hourly = c.hourly(today)
+	weekly := c.weekly(today)
+	a.Limit = s.limit(weekly)
+	if a.Limit == 0 || p.Stage(today) != "here" {
+		return nil
+	}
+	off, err := list(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND kind = 'comp' AND state IN ('yes', 'asked') AND last > ?`, p.ID, today)
+	if err != nil {
+		return err
+	}
+	for _, x := range off {
+		for day := range (civil.Span{From: civil.Max(x.First, today.Add(1)), To: x.Last}).Each {
+			n := c.due(day)
+			if x.Half {
+				n /= 2
+			}
+			a.Planned += n
+		}
+	}
+	over := a.Balance - a.Planned
+	why := Text{}
+	if old := a.old(today); old > 0 && over > 0 && c.mini(today) {
+		// Section 2 (2) MiLoG: hours above the agreed ones are made up for
+		// within twelve calendar months. Only a mini job is close enough to the
+		// minimum wage for it to matter.
+		over = max(over, a.Limit+1)
+		why = Text{fmt.Sprintf("%s davon sind bald ein Jahr alt, und bei einem Minijob müssen sie dann ausgeglichen sein.", clock(old)), fmt.Sprintf("%s of them are nearly a year old, and with a mini job they have to be made up for by then.", clock(old))}
+	}
+	switch {
+	case over > a.Limit:
+		days, n, err := d.spare(p, c, s)
+		if err != nil {
+			return err
+		}
+		if days != nil && n <= over {
+			a.Advice = &Advice{Kind: "off", Days: days, Minutes: n, Why: also(why, Text{"An den Tagen bleiben genug andere da.", "Enough others are there on these days."})}
+			return nil
+		}
+		month, err := d.payMonth()
+		a.Advice = &Advice{Kind: "pay", Month: month, Minutes: round30(max(over-a.Limit/2, min(over, 60))), Why: also(why, Text{"In den nächsten zehn Wochen kann das Team nicht auf freie Tage verzichten.", "The team cannot spare anyone in the next ten weeks."})}
+		return err
+	case a.Balance < -a.Limit:
+		// Half an hour a day is what a day can take without breaking a rule.
+		n := (-a.Balance + 29) / 30
+		until := today
+		for ; n > 0 && until.Sub(today) < 400; n-- {
+			for until = until.Add(1); c.due(until) == 0 && until.Sub(today) < 400; until = until.Add(1) {
+			}
+		}
+		a.Advice = &Advice{Kind: "more", Minutes: 30, Until: until,
+			// Section 615 BGB: who was there and got no work owes no hours.
+			Why: Text{"Gab es an manchen Tagen nichts zu tun, sind das keine Minusstunden. Dann stellt die Personalstelle das Konto richtig.", "If there was nothing to do on some days, those are no missing hours. Who looks after people then puts the account right."}}
+	}
+	return nil
+}
+
+func also(a, b Text) Text {
+	return Text{strings.TrimSpace(a.DE + " " + b.DE), strings.TrimSpace(a.EN + " " + b.EN)}
+}
+
+func round30(n int) int { return (n + 15) / 30 * 30 }
+
+func (c calendar) due(day civil.Date) int {
+	n := c.job.Due(c.state, day)
+	return n - int(float64(n)*c.free[day])
+}
+
+func (c calendar) mini(day civil.Date) bool {
+	mini := false
+	for _, t := range c.terms {
+		if !t.Since.After(day) {
+			mini = t.Kind == "mini"
+		}
+	}
+	return mini
+}
+
+// old is how much of the balance came about more than eleven months ago: what
+// is taken always comes off the oldest hours.
+func (a HoursAccount) old(today civil.Date) int {
+	young := 0
+	for _, m := range a.Months {
+		if m.Month.After(today.MonthStart().AddMonths(-11)) {
+			young += max(0, m.Worked-m.Due)
+			for _, e := range m.Entries {
+				young += max(0, e.Minutes)
+			}
+		}
+	}
+	return max(0, a.Balance-young)
+}
+
+// spare finds two working days beside free ones, two weeks to ten weeks
+// ahead, on which the team can do without the person.
+func (d *Do) spare(p Person, c calendar, s Settings) (*civil.Span, int, error) {
+	today := d.today()
+	taken, err := list(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND state IN ('yes', 'asked') AND (last = '' OR last >= ?)`, p.ID, today)
+	if err != nil {
+		return nil, 0, err
+	}
+	for first := range (civil.Span{From: today.Add(15), To: today.Add(70)}).Each {
+		x := civil.Span{From: first, To: first.Add(1)}
+		n := c.due(x.From) + c.due(x.To)
+		if c.due(x.From) == 0 || c.due(x.To) == 0 || c.due(x.From.Add(-1)) > 0 && c.due(x.To.Add(1)) > 0 ||
+			slices.ContainsFunc(taken, func(a Absence) bool { _, ok := a.span(today).Cut(x); return ok }) {
+			continue
+		}
+		snag, err := d.crowded(p, s, x)
+		if err != nil || snag == nil {
+			return &x, n, err
+		}
+	}
+	return nil, 0, nil
+}
+
+// payMonth is the payroll month an entry of today goes into: the one before
+// while it is still here, or the next one that has not gone out.
+func (d *Do) payMonth() (civil.Date, error) {
+	m := d.today().MonthStart()
+	if d.today().Day() < 15 {
+		m = m.AddMonths(-1)
+	}
+	for {
+		_, sent, err := one(d, text, `SELECT month FROM months WHERE month = ?`, m)
+		if err != nil || !sent {
+			return m, err
+		}
+		m = m.AddMonths(1)
+	}
+}
+
+// TeamHours is one person's account at a glance.
+type TeamHours struct {
+	Person  string `json:"person"`
+	Name    string `json:"name"`
+	Balance int    `json:"balance"`
+	Limit   int    `json:"limit"`
+	Hourly  bool   `json:"hourly,omitempty"`
+}
+
+// TeamHours are the hours accounts of who the asker leads or looks after, by name:
+// each against its own limit, never against another.
+func (d *Do) TeamHours() ([]TeamHours, error) {
+	out := []TeamHours{}
+	l, err := d.led()
+	if err != nil || len(l) == 0 {
+		return out, err
+	}
+	s, err := d.Settings()
+	if err != nil {
+		return out, err
+	}
+	today := d.today()
+	for _, p := range l {
+		c, err := d.calendar(p)
+		if err != nil {
+			return out, err
+		}
+		x, err := d.sheet(p, civil.Span{From: today, To: today}, nil)
+		if err != nil {
+			return out, err
+		}
+		out = append(out, TeamHours{p.ID, p.Name, x.Balance, s.limit(c.weekly(today)), c.hourly(today)})
+	}
+	return out, nil
+}
+
+// led are the people here now whom the asker leads, or all others for who
+// looks after people.
+func (d *Do) led() ([]Person, error) {
+	all, err := list(d, scanPerson, `SELECT `+personCols+` FROM people ORDER BY name COLLATE NOCASE`)
+	if err != nil {
+		return nil, err
+	}
+	lead := map[string]string{}
+	for _, p := range all {
+		lead[p.ID] = p.Lead
+	}
+	return slices.DeleteFunc(all, func(p Person) bool {
+		if p.Stage(d.today()) != "here" || p.ID == d.By.ID {
+			return true
+		}
+		at := p.Lead
+		for range all { // a circle ends too
+			if at == d.By.ID || at == "" {
+				break
+			}
+			at = lead[at]
+		}
+		return !d.By.HR && (at == "" || at != d.By.ID)
+	}), nil
+}
+
+// Correct puts hours on an account or takes them off.
+type Correct struct {
+	Person  string     `json:"person" jsonschema:"whose account"`
+	Day     civil.Date `json:"day,omitzero" jsonschema:"the day it is about; left out: today"`
+	Minutes int        `json:"minutes" jsonschema:"what to add, below zero: to take off"`
+	Why     string     `json:"why" jsonschema:"one plain sentence, the person reads it"`
+}
+
+// CorrectHours puts an account right, with a reason the person reads.
+func (d *Do) CorrectHours(c Correct) (HoursAccount, error) {
+	if !d.By.HR {
+		return HoursAccount{}, errNotYours
+	}
+	p, err := d.may(c.Person)
+	if err != nil {
+		return HoursAccount{}, err
+	}
+	if ok, err := d.decider(p); err != nil || !ok {
+		if err == nil {
+			err = fault(403, "own-account", Text{"Dein eigenes Zeitkonto stellt jemand anderes richtig.", "Someone else puts your own time account right."}, Text{"So bleibt für alle klar, dass es stimmt.", "That way everyone can trust it."}, Text{"Bitte deine Leitung oder eine Kollegin aus der Personalstelle darum.", "Ask your lead or a colleague who looks after people."}, "")
+		}
+		return HoursAccount{}, err
+	}
+	if c.Why = strings.TrimSpace(c.Why); c.Why == "" {
+		return HoursAccount{}, bad("why", Text{"Warum stimmt das Konto nicht?", "Why is the account not right?"}, Text{first(p.Name) + " liest den Grund und soll ihn verstehen.", first(p.Name) + " reads the reason and should understand it."}, Text{"Schreib einen Satz dazu.", "Add a sentence."})
+	}
+	if c.Minutes == 0 || c.Minutes > 60000 || c.Minutes < -60000 {
+		return HoursAccount{}, bad("minutes", Text{"Um wie viele Stunden geht es?", "How many hours is it about?"}, Text{"Ohne eine Zahl kann ich nichts ändern, und mehr als tausend Stunden sind sicher ein Versehen.", "Without a number I cannot change anything, and more than a thousand hours are surely a slip."}, Text{"Nenn die Stunden, die dazukommen oder wegfallen.", "Name the hours to add or to take off."})
+	}
+	if c.Day.IsZero() {
+		c.Day = d.today()
+	}
+	if c.Day.After(d.today()) {
+		return HoursAccount{}, bad("ahead", Text{"Der Tag kommt erst noch.", "That day is yet to come."}, Text{"Richtigstellen lässt sich nur, was war.", "Only what was can be put right."}, Text{"Nimm heute oder einen Tag davor.", "Use today or a day before."})
+	}
+	id := newID("h")
+	if err := d.exec(`INSERT INTO corrections (id, person, day, minutes, why, by, at) VALUES (?, ?, ?, ?, ?, ?, ?)`, id, p.ID, c.Day, c.Minutes, c.Why, d.By.ID, d.stamp()); err != nil {
+		return HoursAccount{}, err
+	}
+	if p.ID != d.By.ID {
+		more, less := Text{"dazugebucht", "added"}, Text{"abgezogen", "taken off"}
+		word, n := more, c.Minutes
+		if n < 0 {
+			word, n = less, -n
+		}
+		if err := d.note(Note{Key: "hours-" + id, Person: p.ID, About: p.ID, Kind: "hours",
+			Words: Text{fmt.Sprintf("%s hat auf deinem Zeitkonto %s %s: %s", first(d.By.Name), clock(n), word.DE, c.Why), fmt.Sprintf("%s has %s %s on your time account: %s", first(d.By.Name), word.EN, clock(n), c.Why)}}); err != nil {
+			return HoursAccount{}, err
+		}
+	}
+	return d.HoursAccount(p.ID)
+}
+
+// forgetCorrections lets corrections go with the days they are about; what
+// they did stays in what someone brought along.
+func (d *Do) forgetCorrections(g *Gone, keep civil.Date) error {
+	if err := d.exec(`UPDATE people SET time_before = time_before + (SELECT sum(minutes) FROM corrections WHERE person = people.id AND day < ?1)
+		WHERE id IN (SELECT person FROM corrections WHERE day < ?1 AND minutes <> 0)`, keep); err != nil {
+		return err
+	}
+	if err := d.exec(`UPDATE corrections SET minutes = 0 WHERE day < ? AND minutes <> 0`, keep); err != nil {
+		return err
+	}
+	_, err := d.gone(g, "corrections", `day < ?`, keep)
+	return err
+}
+
+// Was is a day as the person had it before someone else changed it.
+type Was struct {
+	Work    []law.Stretch `json:"work"`
+	Break   int           `json:"break"`
+	Minutes int           `json:"minutes"`
+}
+
+// Changed says that a day came from someone else.
+type Changed struct {
+	ByName string `json:"byName,omitempty"`
+	Was    *Was   `json:"was,omitempty"`  // how the person had it
+	Look   bool   `json:"look,omitempty"` // the person has not seen it yet
+	seen   string
+}
+
+// changed says who else is telling someone's day, and how the person had it.
+func (d *Do) changed(p Person, day civil.Date, w law.Worked) (by, was string, err error) {
+	if p.ID == d.By.ID {
+		return "", "", nil
+	}
+	x, ok, err := one(d, scanDay, `SELECT `+dayCols+` FROM days WHERE person = ? AND day = ?`, p.ID, day)
+	switch {
+	case err != nil || !ok:
+		return d.By.ID, "", err
+	case x.By != "" && x.Was != nil: // changed twice: the person's own word stays
+		return d.By.ID, asJSON(x.Was), nil
+	case x.By != "" || len(x.Work) == 0 && x.Confirmed == "":
+		return d.By.ID, "", nil
+	}
+	return d.By.ID, asJSON(Was{x.Work, x.Break, law.Worked{Work: x.Work, Breaks: x.Break}.Minutes()}), nil
+}
+
+// AgreeDays says that days someone else entered are right. No days: all.
+func (d *Do) AgreeDays(days []civil.Date) (int, error) {
+	p, err := d.may("me")
+	if err != nil {
+		return 0, err
+	}
+	l, err := d.unseen(p.ID)
+	n := 0
+	for _, x := range l {
+		if err != nil || len(days) > 0 && !slices.Contains(days, x.Day) {
+			continue
+		}
+		n++
+		err = d.exec(`UPDATE days SET seen = ? WHERE person = ? AND day = ?`, d.stamp(), p.ID, x.Day)
+	}
+	return n, err
+}
+
+func (d *Do) unseen(person string) ([]Day, error) {
+	return list(d, scanDay, `SELECT `+dayCols+` FROM days WHERE person = ? AND confirmed_by <> '' AND seen = '' ORDER BY day`, person)
+}
+
+// forgot says that nobody stopped the clock: eleven hours of rest (section 5
+// ArbZG) leave a day at most thirteen long, so after fourteen it is over.
+func (d *Do) forgot(x Day) bool {
+	return x.Running && x.Day.Before(d.today()) && len(x.Work) > 0 && d.today().Sub(x.Day)*1440+d.minute()-x.Work[0].From > 14*60
+}
+
+// asPressed proposes a day of the clock nobody has said yes to: as it was
+// pressed, and where the stop was forgotten, with the end the person usually
+// has.
+func asPressed(x Day, past []dayplan.Past, minor bool) *dayplan.Plan {
+	p := dayplan.Plan{Work: slices.Clone(x.Work), Break: x.Break}
+	for _, l := range x.Lines {
+		p.Lines = append(p.Lines, dayplan.Line{Project: l.Project, Minutes: l.Minutes, Note: l.Note})
+	}
+	if !x.Running {
+		return &p
+	}
+	last := &p.Work[len(p.Work)-1]
+	if last.To, p.Usual = dayplan.End(x.Day, last.From, past), true; last.To == 0 {
+		last.To, p.Usual = last.From+max(60, x.Due-x.Minutes), false
+	}
+	w := law.Worked{Work: p.Work, Breaks: p.Break}
+	p.Break += max(0, law.NeedBreak(w.Minutes(), minor)-w.Rested())
+	return &p
+}
