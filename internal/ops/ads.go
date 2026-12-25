@@ -22,7 +22,7 @@ func (h *HR) ads() {
 		*hr.PayRange
 		Words hr.Text `json:"words,omitzero"`
 	}
-	add(h, op.Op{Name: "recommendPay", Kind: op.Read, Title: t("Spanne für eine Stelle", "Range for a job"),
+	add(h, op.Op{Name: "recommendPay", Kind: op.Read, Rare: true, Title: t("Spanne für eine Stelle", "Range for a job"),
 		About: "The pay to offer for a job, as a range: around what those with the same work earn here today, rounded so it gives nobody's pay away, and never below the minimum wage. Empty if nobody does such work here. Only for who looks after people. Applicants have to learn the pay before the first talk, so put the range in the ad."},
 		func(d *hr.Do, in like) (offer, error) {
 			p, err := d.OfferPay(hr.Job{Title: in.Title, Team: in.Team, Hours: in.Hours})
@@ -31,7 +31,7 @@ func (h *HR) ads() {
 			}
 			return offer{p, p.Words()}, nil
 		})
-	add(h, op.Op{Name: "getJobText", Kind: op.Read, Title: t("Anzeige zum Kopieren", "Ad to copy"),
+	add(h, op.Op{Name: "getJobText", Kind: op.Read, Rare: true, Title: t("Anzeige zum Kopieren", "Ad to copy"),
 		About: "A job's ad as plain text with the address, hours, pay and the link to apply, ready to paste into the employment agency's form and other job boards."},
 		func(d *hr.Do, in byID) (out struct {
 			Text string `json:"text"`

@@ -19,10 +19,10 @@ import (
 
 // confirmations are the papers people need for others: a landlord, a bank, a visa.
 func (h *HR) confirmations() {
-	add(h, op.Op{Name: "lookAtConfirmation", Kind: op.Read, Title: t("Bescheinigung ansehen", "Look at a confirmation"),
+	add(h, op.Op{Name: "lookAtConfirmation", Kind: op.Read, Rare: true, Title: t("Bescheinigung ansehen", "Look at a confirmation"),
 		About: "Writes a confirmation of employment, of pay or of leave from someone's file and shows it, without asking for it: for a landlord, a bank, a visa, a nursery, the next employer. facts lists what it can say and what is switched on. Show the person the words before you ask for it."},
 		func(d *hr.Do, in hr.WantConfirmation) (hr.Confirmation, error) { return d.LookAtConfirmation(in) })
-	add(h, op.Op{Name: "askForConfirmation", Kind: op.Write, Title: t("Um eine Bescheinigung gebeten", "Asked for a confirmation"), Does: t("Um eine Bescheinigung bitten", "Ask for a confirmation"),
+	add(h, op.Op{Name: "askForConfirmation", Kind: op.Write, Rare: true, Title: t("Um eine Bescheinigung gebeten", "Asked for a confirmation"), Does: t("Um eine Bescheinigung bitten", "Ask for a confirmation"),
 		About: "Asks who looks after people for a confirmation (or an interim reference) as lookAtConfirmation shows it. They confirm it with one press and it lies in the person's file, as a page and a PDF."},
 		func(d *hr.Do, in hr.WantConfirmation) (hr.Confirmation, error) {
 			c, err := d.AskForConfirmation(in)
@@ -36,9 +36,9 @@ func (h *HR) confirmations() {
 			return c, h.tellAskedHR(d, "confirmation-"+c.ID, Text{DE: c.Name + " braucht eine Bescheinigung", EN: c.Name + " needs a confirmation"},
 				Text{DE: c.Name + " hat um eine Bescheinigung gebeten. Sie ist geschrieben, ein Blick und ein Klick genügen.", EN: c.Name + " has asked for a confirmation. It is written, one look and one click will do."}, "/confirmations/"+c.ID)
 		})
-	add(h, op.Op{Name: "getConfirmation", Kind: op.Read, Title: t("Bescheinigung lesen", "Read a confirmation"), About: "One confirmation someone asked for, as it would read today, for them and for who looks after people."},
+	add(h, op.Op{Name: "getConfirmation", Kind: op.Read, Rare: true, Title: t("Bescheinigung lesen", "Read a confirmation"), About: "One confirmation someone asked for, as it would read today, for them and for who looks after people."},
 		func(d *hr.Do, in byID) (hr.Confirmation, error) { return d.Confirmation(in.ID) })
-	add(h, op.Op{Name: "listConfirmations", Kind: op.Read, Title: t("Offene Bescheinigungen", "Open confirmations"), About: "The confirmations someone has asked for and not got yet. Without a person: the asker's own. The finished ones are papers in the file."},
+	add(h, op.Op{Name: "listConfirmations", Kind: op.Read, Rare: true, Title: t("Offene Bescheinigungen", "Open confirmations"), About: "The confirmations someone has asked for and not got yet. Without a person: the asker's own. The finished ones are papers in the file."},
 		func(d *hr.Do, in byPerson) (out struct {
 			Confirmations []hr.Confirmation `json:"confirmations"`
 		}, err error) {
@@ -49,7 +49,7 @@ func (h *HR) confirmations() {
 		ID    string `json:"id"`
 		Words string `json:"words,omitempty" jsonschema:"other words than getConfirmation shows, Markdown; place, day and name come by themselves"`
 	}
-	add(h, op.Op{Name: "handOutConfirmation", Kind: op.Reach, Title: t("Bescheinigung ausgehändigt", "Handed out a confirmation"), Does: t("Bescheinigung aushändigen", "Hand out a confirmation"), Lasting: t("Der Mensch hat sie schon bekommen.", "They have it already.").Both(),
+	add(h, op.Op{Name: "handOutConfirmation", Kind: op.Reach, Rare: true, Title: t("Bescheinigung ausgehändigt", "Handed out a confirmation"), Does: t("Bescheinigung aushändigen", "Hand out a confirmation"), Lasting: t("Der Mensch hat sie schon bekommen.", "They have it already.").Both(),
 		About: "The yes of who looks after people to a confirmation: it lies in the person's file at once, with the name of who confirmed it, and they get a mail."},
 		func(d *hr.Do, in yes) (hr.Paper, error) {
 			p, err := d.HandOutConfirmation(in.ID, in.Words)
@@ -72,7 +72,7 @@ func (h *HR) confirmations() {
 		ID  string `json:"id"`
 		Why string `json:"why,omitempty" jsonschema:"for who asked, in a sentence; needed unless they take it back themselves"`
 	}
-	add(h, op.Op{Name: "closeConfirmation", Kind: op.Write, Title: t("Bescheinigung geschlossen", "Closed a confirmation"), Does: t("Bescheinigung schließen", "Close a confirmation"),
+	add(h, op.Op{Name: "closeConfirmation", Kind: op.Write, Rare: true, Title: t("Bescheinigung geschlossen", "Closed a confirmation"), Does: t("Bescheinigung schließen", "Close a confirmation"),
 		About: "Ends a request for a confirmation without one: the person takes it back, or who looks after people says why not. Also ticks off an interim reference that was handed over on paper."},
 		func(d *hr.Do, in no) (hr.Confirmation, error) {
 			c, err := d.CloseConfirmation(in.ID, in.Why)
@@ -156,14 +156,14 @@ func (h *HR) confirmations() {
 		Question string `json:"question" jsonschema:"what it answers, in general words"`
 		Answer   string `json:"answer"`
 	}
-	add(h, op.Op{Name: "keepHouseRule", Kind: op.Write, Title: t("Hausregel geschrieben", "Wrote a house rule"), Does: t("Hausregel schreiben", "Write a house rule"), About: "Writes a house rule for everyone, or changes one. Only for who looks after people."},
+	add(h, op.Op{Name: "keepHouseRule", Kind: op.Write, Rare: true, Title: t("Hausregel geschrieben", "Wrote a house rule"), Does: t("Hausregel schreiben", "Write a house rule"), About: "Writes a house rule for everyone, or changes one. Only for who looks after people."},
 		func(d *hr.Do, in rule) (hr.HouseRule, error) {
 			if err := h.byPerson(d); err != nil {
 				return hr.HouseRule{}, err
 			}
 			return d.KeepHouseRule(hr.HouseRule{ID: in.ID, Question: in.Question, Answer: in.Answer})
 		})
-	add(h, op.Op{Name: "dropHouseRule", Kind: op.Write, Title: t("Hausregel gelöscht", "Dropped a house rule"), Does: t("Hausregel löschen", "Drop a house rule"), About: "Takes a house rule away that no longer holds."},
+	add(h, op.Op{Name: "dropHouseRule", Kind: op.Write, Rare: true, Title: t("Hausregel gelöscht", "Dropped a house rule"), Does: t("Hausregel löschen", "Drop a house rule"), About: "Takes a house rule away that no longer holds."},
 		func(d *hr.Do, in byID) (none, error) { return none{}, d.DropHouseRule(in.ID) })
 }
 

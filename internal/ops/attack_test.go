@@ -493,6 +493,38 @@ func TestWhoReachesWhat(t *testing.T) {
 	}
 }
 
+// Nobody carries tools along that only refuse them, and nobody misses one of theirs.
+func TestWhoMayUseWhat(t *testing.T) {
+	z := newHouse(t).withJob()
+	for _, name := range hr.Uses() {
+		if z.Kit.R.Get(name) == nil {
+			t.Errorf("%s is no operation", name)
+		}
+	}
+	as := func(name string) context.Context {
+		p := worker(name, "", "staff")
+		p.Via, p.Lang, p.Admin = who.Assistant, "de", name == "ada"
+		return who.With(t.Context(), p)
+	}
+	for _, name := range []string{"ada", "lea", "ben", "eve", "jo", "max"} {
+		ctx := as(name)
+		for _, o := range strings.Fields(may["all"] + " " + may[name]) {
+			if err := z.h.MayUse(ctx, o); err != nil {
+				t.Errorf("%s may not use %s: %v", name, o, err)
+			}
+		}
+		for _, o := range z.Kit.R.Tools(ctx) {
+			if name != "jo" && slices.Contains(hr.ForHiring, o.Name) || name != "lea" && name != "jo" && slices.Contains(hr.ForLeads, o.Name) || slices.Contains(hr.ForHR, o.Name) {
+				t.Errorf("%s carries %s along", name, o.Name)
+			}
+		}
+	}
+	f := fault.Of(z.h.MayUse(as("ben"), "hirePerson"))
+	if f.Status != 403 || !strings.Contains(f.Say("de").Next, "Hanna Hart") {
+		t.Errorf("it does not say who does it: %+v", f)
+	}
+}
+
 // agent lets the app's own agent call an operation in a talk of c's, and gives what it was told.
 func (z *house) agent(c *attack.Caller, name string, in any) (int, []byte) {
 	z.T.Helper()

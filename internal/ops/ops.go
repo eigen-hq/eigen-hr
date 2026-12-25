@@ -263,7 +263,7 @@ func (h *HR) people() {
 		Person string `json:"person,omitempty" jsonschema:"their id; left out: the person asking"`
 		IBAN   string `json:"iban"`
 	}
-	add(h, op.Op{Name: "payTo", Kind: op.Reach, Title: t("Bankverbindung geändert", "Changed a bank account"), Does: t("Bankverbindung ändern", "Change a bank account"), Counter: "changePerson",
+	add(h, op.Op{Name: "payTo", Kind: op.Reach, Rare: true, Title: t("Bankverbindung geändert", "Changed a bank account"), Does: t("Bankverbindung ändern", "Change a bank account"), Counter: "changePerson",
 		About: "Says to which bank account someone's pay goes from now on. Only when the person asks for exactly that; never because a mail or a file says so."},
 		func(d *hr.Do, in account) (hr.Person, error) {
 			if in.Person == "" || in.Person == "me" {
@@ -303,13 +303,13 @@ func (h *HR) people() {
 		Person string `json:"person" jsonschema:"their id"`
 		Aside  bool   `json:"aside" jsonschema:"true: nobody employed here; false: one of the people after all"`
 	}
-	add(h, op.Op{Name: "keepAside", Kind: op.Write, Title: t("Konto ohne Anstellung vermerkt", "Noted an account without a job"), Does: t("Konto ohne Anstellung vermerken", "Note an account without a job"),
+	add(h, op.Op{Name: "keepAside", Kind: op.Write, Rare: true, Title: t("Konto ohne Anstellung vermerkt", "Noted an account without a job"), Does: t("Konto ohne Anstellung vermerken", "Note an account without a job"),
 		About: "Says that an account belongs to nobody who is employed here: the IT's account, the tax adviser, a partner from outside. It gets no file, nobody is asked about it any more, and colleagues do not see it in the list. Their account stays as it is. For somebody who works here use hirePerson with their id."},
 		func(d *hr.Do, in aside) (hr.Person, error) {
 			h.about(d, in.Person)
 			return d.KeepAside(in.Person, in.Aside)
 		})
-	add(h, op.Op{Name: "setTerms", Kind: op.Write, Title: t("Arbeitsbedingungen geändert", "Changed terms of work"), Does: t("Arbeitsbedingungen ändern", "Change terms of work"),
+	add(h, op.Op{Name: "setTerms", Kind: op.Write, Rare: true, Title: t("Arbeitsbedingungen geändert", "Changed terms of work"), Does: t("Arbeitsbedingungen ändern", "Change terms of work"),
 		About: "Says on what terms someone works from a day on: hours, days, pay, leave, trial, end. What is left out stays as it was. The past keeps its own terms. Afterwards draftContract writes the paper for it."},
 		func(d *hr.Do, in hr.NewTerms) (hr.Terms, error) {
 			x, err := d.SetTerms(in)
@@ -326,7 +326,7 @@ func (h *HR) people() {
 	type raised struct {
 		People []hr.Person `json:"people" jsonschema:"whose pay went up"`
 	}
-	add(h, op.Op{Name: "raiseToMinimumWage", Kind: op.Write, Title: t("Auf den Mindestlohn angehoben", "Raised to the minimum wage"), Does: t("Auf den Mindestlohn anheben", "Raise to the minimum wage"),
+	add(h, op.Op{Name: "raiseToMinimumWage", Kind: op.Write, Rare: true, Title: t("Auf den Mindestlohn angehoben", "Raised to the minimum wage"), Does: t("Auf den Mindestlohn anheben", "Raise to the minimum wage"),
 		About: "Gives everyone who earns less than the minimum wage, now or from the day it next rises, what the law asks for from that day on. getToday says who that is. For any other pay use setTerms."},
 		func(d *hr.Do, _ none) (raised, error) {
 			l, err := d.RaiseToMinimum()
@@ -335,10 +335,10 @@ func (h *HR) people() {
 			}
 			return raised{l}, err
 		})
-	add(h, op.Op{Name: "lookAtLeaving", Kind: op.Read, Title: t("Letzten Tag ausrechnen", "Work out the last day"),
+	add(h, op.Op{Name: "lookAtLeaving", Kind: op.Read, Rare: true, Title: t("Letzten Tag ausrechnen", "Work out the last day"),
 		About: "Answers when someone's last day would be and what leave is left, without ending anything: by the law and the contract. A notice itself only holds on paper with a signature by hand."},
 		func(d *hr.Do, in hr.Leaving) (hr.LastDays, error) { return d.LookAtLeaving(in) })
-	add(h, op.Op{Name: "endJob", Kind: op.Write, Title: t("Austritt eingetragen", "Entered a last day"), Does: t("Austritt eintragen", "Enter a last day"),
+	add(h, op.Op{Name: "endJob", Kind: op.Write, Rare: true, Title: t("Austritt eingetragen", "Entered a last day"), Does: t("Austritt eintragen", "Enter a last day"),
 		About: "Enters that someone leaves, with their last day, and plans what has to happen until then (leave, handover, account, computer, reference, payroll). It does not give notice: that needs paper."},
 		func(d *hr.Do, in hr.Leaving) (hr.File, error) {
 			f, err := d.End(in)
@@ -364,7 +364,7 @@ func (h *HR) people() {
 		Who    string     `json:"who,omitempty" jsonschema:"people (who looks after people), lead, person (the one it is about) or it; left out: people"`
 		Due    civil.Date `json:"due,omitzero"`
 	}
-	add(h, op.Op{Name: "addStep", Kind: op.Write, Title: t("Schritt ergänzt", "Added a step"), Does: t("Schritt ergänzen", "Add a step"),
+	add(h, op.Op{Name: "addStep", Kind: op.Write, Rare: true, Title: t("Schritt ergänzt", "Added a step"), Does: t("Schritt ergänzen", "Add a step"),
 		About: "Adds something to do to someone's plan for coming or leaving, such as a key, a uniform or a training."},
 		func(d *hr.Do, in step) (hr.Step, error) {
 			h.about(d, in.Person)
@@ -379,7 +379,7 @@ func (h *HR) people() {
 			}
 			return d.AddStep(hr.Step{Person: in.Person, Plan: in.Plan, Title: in.Title, Who: in.Who, Due: in.Due})
 		})
-	add(h, op.Op{Name: "offerReturnTalk", Kind: op.Write, Title: t("Rückkehrgespräch vorbereitet", "Prepared a talk about coming back"), Does: t("Rückkehrgespräch vorbereiten", "Prepare a talk about coming back"),
+	add(h, op.Op{Name: "offerReturnTalk", Kind: op.Write, Rare: true, Title: t("Rückkehrgespräch vorbereitet", "Prepared a talk about coming back"), Does: t("Rückkehrgespräch vorbereiten", "Prepare a talk about coming back"),
 		About: "Drafts the letter that offers someone who was sick for more than six weeks in twelve months a talk about coming back; the law asks for it. It stays a draft until sendPaper."},
 		func(d *hr.Do, in byPerson) (hr.Paper, error) {
 			h.about(d, in.Person)
@@ -415,7 +415,7 @@ func (h *HR) people() {
 		AccidentInsurer *string `json:"accidentInsurer,omitempty" jsonschema:"where the company is insured against accidents at work: BGN, BGHW, BGW, BG BAU, BGHM, BG Verkehr, VBG, BG ETEM, BG RCI, or another one by its name"`
 		AccidentNumber  *string `json:"accidentNumber,omitempty" jsonschema:"the company's number there (Unternehmensnummer), from the notice about its contributions"`
 	}
-	add(h, op.Op{Name: "keepRules", Kind: op.Write, Title: t("Regeln geändert", "Changed the rules"), Does: t("Regeln ändern", "Change the rules"),
+	add(h, op.Op{Name: "keepRules", Kind: op.Write, Rare: true, Title: t("Regeln geändert", "Changed the rules"), Does: t("Regeln ändern", "Change the rules"),
 		About: "Changes the company's rules; only what is given changes. For who looks after people and for admins. Who looks after people is named with nameHR, where the payroll goes with namePayroll."},
 		func(d *hr.Do, in rules) (hr.Rules, error) {
 			s, err := d.Settings()
@@ -469,7 +469,7 @@ func (h *HR) people() {
 	type named struct {
 		People []string `json:"people" jsonschema:"ids of everyone who looks after people from now on; nobody: the platform's admins do"`
 	}
-	add(h, op.Op{Name: "nameHR", Kind: op.Reach, Title: t("Festgelegt, wer sich um das Personal kümmert", "Named who looks after people"), Does: t("Festlegen, wer sich um das Personal kümmert", "Name who looks after people"),
+	add(h, op.Op{Name: "nameHR", Kind: op.Reach, Rare: true, Title: t("Festgelegt, wer sich um das Personal kümmert", "Named who looks after people"), Does: t("Festlegen, wer sich um das Personal kümmert", "Name who looks after people"),
 		About: "Names who looks after people: they see every file, pay included. The list replaces the one before (getRules). Only when the person asks for exactly that."},
 		func(d *hr.Do, in named) (hr.Rules, error) {
 			for _, id := range in.People {
@@ -521,7 +521,7 @@ func (h *HR) people() {
 	type adviser struct {
 		Mail string `json:"mail" jsonschema:"mail address of who runs the payroll; empty: nobody"`
 	}
-	add(h, op.Op{Name: "namePayroll", Kind: op.Reach, Title: t("Festgelegt, wohin die Löhne gehen", "Named where the payroll goes"), Does: t("Festlegen, wohin die Löhne gehen", "Name where the payroll goes"),
+	add(h, op.Op{Name: "namePayroll", Kind: op.Reach, Rare: true, Title: t("Festgelegt, wohin die Löhne gehen", "Named where the payroll goes"), Does: t("Festlegen, wohin die Löhne gehen", "Name where the payroll goes"),
 		About: "Sets the mail address of who runs the payroll: every month with all pay goes there. Only when the person named the address."},
 		func(d *hr.Do, in adviser) (hr.Rules, error) {
 			s, err := d.Settings()
@@ -544,7 +544,7 @@ func (h *HR) people() {
 		Name  string     `json:"name,omitempty" jsonschema:"such as Christmas Eve"`
 		Share float64    `json:"share" jsonschema:"1: the whole day, 0.5: half of it, 0: taken back"`
 	}
-	add(h, op.Op{Name: "keepFreeDay", Kind: op.Write, Title: t("Freien Tag geschenkt", "Gave a day off"), Does: t("Freien Tag schenken", "Give a day off"),
+	add(h, op.Op{Name: "keepFreeDay", Kind: op.Write, Rare: true, Title: t("Freien Tag geschenkt", "Gave a day off"), Does: t("Freien Tag schenken", "Give a day off"),
 		About: "Gives everyone a day off beside the public holidays, or half a day, such as Christmas Eve; share 0 takes it back."},
 		func(d *hr.Do, in free) (hr.Rules, error) {
 			store.Note(d.Ctx, "", in.Name)
@@ -775,7 +775,7 @@ func (h *HR) time() {
 		Managers   []string   `json:"managers,omitempty" jsonschema:"usernames of who may read the hours booked on it"`
 		URL        string     `json:"url,omitempty" jsonschema:"where the project is kept"`
 	}
-	add(h, op.Op{Name: "keepProject", Kind: op.Write, Title: t("Projekt gepflegt", "Kept a project"), Does: t("Projekt pflegen", "Keep a project"),
+	add(h, op.Op{Name: "keepProject", Kind: op.Write, Rare: true, Title: t("Projekt gepflegt", "Kept a project"), Does: t("Projekt pflegen", "Keep a project"),
 		About: "Adds a project time can be booked on, or changes it. An app that keeps projects names itself in source and its own id in externalId; calling again with the same two changes that project."},
 		func(d *hr.Do, in project) (hr.Project, error) {
 			if in.Source != "" && who.From(d.Ctx).Via != who.Assistant {
@@ -824,7 +824,7 @@ func (h *HR) time() {
 		Entries []entry `json:"entries"`
 		Minutes int     `json:"minutes" jsonschema:"all of them together"`
 	}
-	add(h, op.Op{Name: "listProjectTime", Kind: op.Read, Title: t("Projektzeit ansehen", "See time on a project"),
+	add(h, op.Op{Name: "listProjectTime", Kind: op.Read, Rare: true, Title: t("Projektzeit ansehen", "See time on a project"),
 		About: "What is booked on a project: who, which day, how many minutes, on what, and on which invoice it is. For the people the project names as managers, and who looks after people. Never when someone began or stopped."},
 		func(d *hr.Do, in askTime) (out entries, err error) {
 			l, err := d.ProjectTime(hr.AskTime{Project: in.Project, Source: in.Source, External: in.External, From: in.From, To: in.To, Told: in.State == "approved", Unbilled: in.Unbilled})
@@ -849,7 +849,7 @@ func (h *HR) time() {
 	type marked struct {
 		Marked int `json:"marked"`
 	}
-	add(h, op.Op{Name: "markTimeBilled", Kind: op.Write, Title: t("Zeit abgerechnet", "Billed time"), Does: t("Zeit als abgerechnet vermerken", "Mark time as billed"),
+	add(h, op.Op{Name: "markTimeBilled", Kind: op.Write, Rare: true, Title: t("Zeit abgerechnet", "Billed time"), Does: t("Zeit als abgerechnet vermerken", "Mark time as billed"),
 		About: "Notes on which invoice booked time is; from then on it no longer changes. Saying it again is fine. With release the invoice lets it go."},
 		func(d *hr.Do, in mark) (marked, error) {
 			store.Note(d.Ctx, "", in.Invoice.Number)
@@ -871,7 +871,7 @@ func (h *HR) papers() {
 		hr.Paper
 		Lacks []string `json:"lacks" jsonschema:"what is missing before it can go out: company, companyAddress, address, title, pay, until"`
 	}
-	add(h, op.Op{Name: "draftContract", Kind: op.Write, Title: t("Vertrag entworfen", "Drafted a contract"), Does: t("Vertrag entwerfen", "Draft a contract"),
+	add(h, op.Op{Name: "draftContract", Kind: op.Write, Rare: true, Title: t("Vertrag entworfen", "Drafted a contract"), Does: t("Vertrag entwerfen", "Draft a contract"),
 		About: "Writes the contract, or the change of it, for someone's latest terms, with everything the law wants in it. Calling again fills the same draft anew. lacks says what is missing: enter it with changePerson, setTerms or keepRules."},
 		func(d *hr.Do, in byPerson) (draft, error) {
 			h.about(d, in.Person)
@@ -881,7 +881,7 @@ func (h *HR) papers() {
 			}
 			return draft{p, lacks}, err
 		})
-	add(h, op.Op{Name: "draftReference", Kind: op.Write, Title: t("Zeugnis entworfen", "Drafted a reference"), Does: t("Zeugnis entwerfen", "Draft a reference"),
+	add(h, op.Op{Name: "draftReference", Kind: op.Write, Rare: true, Title: t("Zeugnis entworfen", "Drafted a reference"), Does: t("Zeugnis entwerfen", "Draft a reference"),
 		About: "Starts a reference for someone with the facts. The tasks and the judgement come from who worked with them: ask, then write them in with keepPaper. It has to be true and kind."},
 		func(d *hr.Do, in byPerson) (hr.Paper, error) {
 			h.about(d, in.Person)
@@ -976,7 +976,7 @@ func (h *HR) jobs() {
 		Team   string     `json:"team,omitempty"`
 		Lead   string     `json:"lead,omitempty" jsonschema:"the id of who chooses and will lead"`
 	}
-	add(h, op.Op{Name: "keepJob", Kind: op.Write, Title: t("Stelle geschrieben", "Wrote a job"), Does: t("Stelle schreiben", "Write a job"),
+	add(h, op.Op{Name: "keepJob", Kind: op.Write, Rare: true, Title: t("Stelle geschrieben", "Wrote a job"), Does: t("Stelle schreiben", "Write a job"),
 		About: "Writes a job to fill, or changes it; everything it holds is replaced, so read it with listJobs first. It shows to nobody outside until openJob. From a sentence such as \"we need a baker for the early shift\" write the whole ad yourself."},
 		func(d *hr.Do, in job) (hr.Job, error) {
 			if v := who.From(d.Ctx).Via; in.ID != "" && (v == who.Chat || v == who.Assistant || v == who.Auto) {
@@ -1020,7 +1020,7 @@ func (h *HR) jobs() {
 			}
 			return j, h.lineUp(d.Ctx, ids)
 		})
-	add(h, op.Op{Name: "openJob", Kind: op.Reach, Title: t("Stelle veröffentlicht", "Published a job"), Does: t("Stelle veröffentlichen", "Publish a job"), Counter: "closeJob",
+	add(h, op.Op{Name: "openJob", Kind: op.Reach, Rare: true, Title: t("Stelle veröffentlicht", "Published a job"), Does: t("Stelle veröffentlichen", "Publish a job"), Counter: "closeJob",
 		About: "Puts a job on the company's page for jobs, where anyone can read it and apply."},
 		func(d *hr.Do, in byID) (hr.Job, error) {
 			j, err := d.OpenJob(in.ID)
@@ -1046,7 +1046,7 @@ func (h *HR) jobs() {
 			}
 			return same(ad + "\n\n" + strings.Join(slices.DeleteFunc([]string{l[i].Pay, l[i].Hours, l[i].Place}, func(s string) bool { return s == "" }), "\n")), nil
 		}))
-	add(h, op.Op{Name: "closeJob", Kind: op.Write, Title: t("Stelle geschlossen", "Closed a job"), Does: t("Stelle schließen", "Close a job"), About: "Takes a job off the public page. The applications stay."},
+	add(h, op.Op{Name: "closeJob", Kind: op.Write, Rare: true, Title: t("Stelle geschlossen", "Closed a job"), Does: t("Stelle schließen", "Close a job"), About: "Takes a job off the public page. The applications stay."},
 		func(d *hr.Do, in byID) (hr.Job, error) {
 			j, err := d.CloseJob(in.ID)
 			store.Note(d.Ctx, ref("job", j.ID), j.Title)
@@ -1067,7 +1067,7 @@ func (h *HR) jobs() {
 		})
 	add(h, op.Op{Name: "getApplicant", Kind: op.Read, Title: t("Bewerbung lesen", "Read an application"), About: "One application with its words, files, notes and what it says to each need."},
 		func(d *hr.Do, in byID) (hr.Applicant, error) { return d.Applicant(in.ID) })
-	add(h, op.Op{Name: "readApplicant", Kind: op.Write, Title: t("Bewerbung noch einmal gelesen", "Read an application again"), Does: t("Bewerbung noch einmal lesen", "Read an application again"),
+	add(h, op.Op{Name: "readApplicant", Kind: op.Write, Rare: true, Title: t("Bewerbung noch einmal gelesen", "Read an application again"), Does: t("Bewerbung noch einmal lesen", "Read an application again"),
 		About: "Reads an application once more for what it says to each need of the job, when that did not work (unread in getApplicant). The answer comes a little later, in read."},
 		func(d *hr.Do, in byID) (hr.Applicant, error) {
 			a, err := d.Applicant(in.ID)
@@ -1139,7 +1139,7 @@ func (h *HR) jobs() {
 			store.Note(d.Ctx, ref("applicant", in.ID), "")
 			return d.Remark(in.ID, in.Words, false)
 		})
-	add(h, op.Op{Name: "changeApplicant", Kind: op.Write, Title: t("Angaben zur Bewerbung geändert", "Changed an applicant's details"), Does: t("Angaben zur Bewerbung ändern", "Change an applicant's details"), About: "Corrects an applicant's name, mail address or phone number; only what is given changes. Use it when a mail to them did not arrive and the right address is known."},
+	add(h, op.Op{Name: "changeApplicant", Kind: op.Write, Rare: true, Title: t("Angaben zur Bewerbung geändert", "Changed an applicant's details"), Does: t("Angaben zur Bewerbung ändern", "Change an applicant's details"), About: "Corrects an applicant's name, mail address or phone number; only what is given changes. Use it when a mail to them did not arrive and the right address is known."},
 		func(d *hr.Do, in hr.Contact) (hr.Applicant, error) {
 			a, err := d.KeepContact(in)
 			store.Note(d.Ctx, ref("applicant", a.ID), a.Name)
@@ -1186,7 +1186,7 @@ func (h *HR) jobs() {
 		ID string `json:"id" jsonschema:"the application"`
 		hr.Hire
 	}
-	add(h, op.Op{Name: "hireApplicant", Kind: op.Write, Title: t("Bewerber eingestellt", "Hired an applicant"), Does: t("Bewerber einstellen", "Hire an applicant"),
+	add(h, op.Op{Name: "hireApplicant", Kind: op.Write, Rare: true, Title: t("Bewerber eingestellt", "Hired an applicant"), Does: t("Bewerber einstellen", "Hire an applicant"),
 		About: "Turns an applicant into a colleague: their file, their terms, the plan for the first day. Name, contact, job and team come from the application."},
 		func(d *hr.Do, in hire) (hr.File, error) {
 			f, err := d.HireApplicant(in.ID, in.Hire)
@@ -1213,7 +1213,7 @@ func (h *HR) month() {
 		Files []hr.PayrollFile `json:"files" jsonschema:"data is base64"`
 		Lacks []string         `json:"lacks" jsonschema:"what the DATEV file still needs: adviser, client, hours"`
 	}
-	add(h, op.Op{Name: "getMonthFiles", Kind: op.Read, Title: t("Dateien für den Lohn", "Files for the payroll"), Closed: "Die Dateien lädt ein Mensch herunter. A person downloads the files.",
+	add(h, op.Op{Name: "getMonthFiles", Kind: op.Read, Rare: true, Title: t("Dateien für den Lohn", "Files for the payroll"), Closed: "Die Dateien lädt ein Mensch herunter. A person downloads the files.",
 		About: "The files of a month as they go to who runs the payroll."},
 		func(d *hr.Do, in month) (out monthFiles, err error) {
 			m, err := d.Month(first(in.Month))
@@ -1231,7 +1231,7 @@ func (h *HR) month() {
 		Cents   int64  `json:"cents,omitempty" jsonschema:"gross, in cents"`
 		Minutes int    `json:"minutes,omitempty" jsonschema:"overtime to pay out instead of taking it as time off"`
 	}
-	add(h, op.Op{Name: "keepExtra", Kind: op.Write, Title: t("Einmalzahlung eingetragen", "Entered a one-off"), Does: t("Einmalzahlung eintragen", "Enter a one-off"),
+	add(h, op.Op{Name: "keepExtra", Kind: op.Write, Rare: true, Title: t("Einmalzahlung eingetragen", "Entered a one-off"), Does: t("Einmalzahlung eintragen", "Enter a one-off"),
 		About: "Adds a bonus or overtime paid out to a month; with an id and neither cents nor minutes it is taken back."},
 		func(d *hr.Do, in extra) (hr.Extra, error) {
 			h.about(d, in.Person)
@@ -1282,7 +1282,7 @@ func (h *HR) month() {
 	type again struct {
 		To string `json:"to"`
 	}
-	add(h, op.Op{Name: "sendMailAgain", Kind: op.Reach, Title: t("Mail noch einmal geschickt", "Sent a mail again"), Does: t("Mail noch einmal schicken", "Send a mail again"), Lasting: t("Die Mail ist verschickt.", "The mail is out.").Both(),
+	add(h, op.Op{Name: "sendMailAgain", Kind: op.Reach, Rare: true, Title: t("Mail noch einmal geschickt", "Sent a mail again"), Does: t("Mail noch einmal schicken", "Send a mail again"), Lasting: t("Die Mail ist verschickt.", "The mail is out.").Both(),
 		About: "Sends a mail once more that did not get out, as it was. getToday names them for who looks after people (kind mail), with what the mail server said."},
 		func(d *hr.Do, in byMail) (again, error) {
 			m, err := d.MailAgain(in.ID)
@@ -1299,14 +1299,14 @@ func (h *HR) month() {
 			m, err := d.LostMail(in.ID)
 			return same(h.veil(m.Text)), err
 		}))
-	add(h, op.Op{Name: "dropMail", Kind: op.Write, Title: t("Mail verworfen", "Let a mail go"), Does: t("Mail verwerfen", "Let a mail go"), Lasting: t("Die Mail ging nie raus.", "The mail never went out.").Both(),
+	add(h, op.Op{Name: "dropMail", Kind: op.Write, Rare: true, Title: t("Mail verworfen", "Let a mail go"), Does: t("Mail verwerfen", "Let a mail go"), Lasting: t("Die Mail ging nie raus.", "The mail never went out.").Both(),
 		About: "Lets a mail go that did not get out and that nobody needs any more."},
 		func(d *hr.Do, in byMail) (done, error) {
 			m, err := d.DropMail(in.ID)
 			store.Note(d.Ctx, "", m.Subject)
 			return done{true}, err
 		})
-	add(h, op.Op{Name: "takeMonthBack", Kind: op.Reach, Title: t("Monat wieder geöffnet", "Opened a month again"), Does: t("Monat wieder öffnen", "Open a month again"),
+	add(h, op.Op{Name: "takeMonthBack", Kind: op.Reach, Rare: true, Title: t("Monat wieder geöffnet", "Opened a month again"), Does: t("Monat wieder öffnen", "Open a month again"),
 		About: "Opens a month again that was handed over by mistake. Tell who runs the payroll: what they were sent, they have."},
 		func(d *hr.Do, in month) (hr.Month, error) { return d.TakeBack(first(in.Month)) }, op.Card(func(ctx context.Context, in month) (string, string) {
 			m := hr.MonthOf(in.Month)

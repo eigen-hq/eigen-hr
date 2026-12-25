@@ -42,7 +42,7 @@ func (h *HR) shifts() {
 	add(h, op.Op{Name: "getShifts", Kind: op.Read, Title: t("Eigene Schichten ansehen", "Look at one's shifts"),
 		About: "Somebody's own shifts from today on with who else is there, open shifts they could take (free), and the times of the week they said they cannot work (cannot)."},
 		func(d *hr.Do, in byPerson) (hr.MyShifts, error) { return d.Shifts(in.Person) })
-	add(h, op.Op{Name: "getNeed", Kind: op.Read, Title: t("Ansehen, wie viele es braucht", "See how many it takes"),
+	add(h, op.Op{Name: "getNeed", Kind: op.Read, Rare: true, Title: t("Ansehen, wie viele es braucht", "See how many it takes"),
 		About: "What a team needs: its kinds of shifts and how many people on each weekday. With guess set nobody has said it yet: it was read from the days the team worked lately (days) or from the contracts (contracts). Show it and ask whether it is right, then call keepNeed with it."},
 		func(d *hr.Do, in struct {
 			Team string `json:"team,omitempty"`
@@ -53,7 +53,7 @@ func (h *HR) shifts() {
 		Team  string    `json:"team,omitempty" jsonschema:"left out: the asker's"`
 		Needs []hr.Need `json:"needs" jsonschema:"all kinds of shifts of the team; replaces the list, so read it with getNeed first"`
 	}
-	add(h, op.Op{Name: "keepNeed", Kind: op.Write, Title: t("Gesagt, wie viele es braucht", "Said how many it takes"), Does: t("Sagen, wie viele es braucht", "Say how many it takes"),
+	add(h, op.Op{Name: "keepNeed", Kind: op.Write, Rare: true, Title: t("Gesagt, wie viele es braucht", "Said how many it takes"), Does: t("Sagen, wie viele es braucht", "Say how many it takes"),
 		About: "Says what a team needs from now on, also other numbers for single days such as Christmas Eve. Every week that is not out writes itself anew from it. For who leads the team."},
 		func(d *hr.Do, in keepNeed) (hr.Needs, error) {
 			out, err := d.KeepNeed(in.Team, in.Needs)

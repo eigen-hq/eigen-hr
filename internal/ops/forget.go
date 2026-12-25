@@ -28,7 +28,7 @@ func (h *HR) forgets() {
 		}
 		return d.Forget(in.Person, in.Keep, do)
 	}
-	add(h, op.Op{Name: "lookAtForgetting", Kind: op.Read, Title: t("Nachgesehen, was gelöscht werden kann", "See what can be deleted"),
+	add(h, op.Op{Name: "lookAtForgetting", Kind: op.Read, Rare: true, Title: t("Nachgesehen, was gelöscht werden kann", "See what can be deleted"),
 		About: "What forgetPerson would do for somebody who left or applied: what goes for good, what has to stay by which law and until when, which loose papers go with it, and what is better done before (first). It changes nothing. Read it out before you ask for the yes. Somebody who still works here cannot be deleted; the answer says so and why."},
 		func(d *hr.Do, in in) (hr.Forgetting, error) {
 			f, _, err := look(d, in, false)
@@ -38,7 +38,7 @@ func (h *HR) forgets() {
 		f, _, err := look(d, in, false)
 		return f, err
 	})
-	op.Add(h.k.R, op.Op{Name: "forgetPerson", Kind: op.Final, Title: t("Daten eines Menschen gelöscht", "Deleted somebody's data"), Does: t("Daten eines Menschen löschen", "Delete somebody's data"), Lasting: t("Gelöscht ist gelöscht, so will es der Datenschutz.", "Deleted for good, as data protection wants it.").Both(),
+	op.Add(h.k.R, op.Op{Name: "forgetPerson", Kind: op.Final, Rare: true, Title: t("Daten eines Menschen gelöscht", "Deleted somebody's data"), Does: t("Daten eines Menschen löschen", "Delete somebody's data"), Lasting: t("Gelöscht ist gelöscht, so will es der Datenschutz.", "Deleted for good, as data protection wants it.").Both(),
 		About: "Deletes for good what nobody needs any more about somebody who left, who applied, or who was entered by mistake, when they ask for it (article 17 GDPR), from the history, the cards and the talks too. What a law asks for stays, and goes by itself on the day the answer names. Old applications go by themselves eight months after a no, files three years after the year somebody left. Call lookAtForgetting first."},
 		func(ctx context.Context, in in) (out hr.Forgetting, err error) {
 			if err = h.meet(ctx); err != nil {
@@ -100,7 +100,7 @@ func (h *HR) forgets() {
 		p, _, err := d.ForgetPaper(in.ID)
 		return p, err
 	})
-	op.Add(h.k.R, op.Op{Name: "forgetPaper", Kind: op.Final, Title: t("Dokument gelöscht", "Deleted a paper"), Does: t("Dokument löschen", "Delete a paper"), Lasting: t("Gelöscht ist gelöscht, so will es der Datenschutz.", "Deleted for good, as data protection wants it.").Both(),
+	op.Add(h.k.R, op.Op{Name: "forgetPaper", Kind: op.Final, Rare: true, Title: t("Dokument gelöscht", "Deleted a paper"), Does: t("Dokument löschen", "Delete a paper"), Lasting: t("Gelöscht ist gelöscht, so will es der Datenschutz.", "Deleted for good, as data protection wants it.").Both(),
 		About: "Deletes one paper of a file for good, with its file and what the history says about it: a warning that has had its time, a draft nobody needs, one that got into the wrong file. The contract somebody works by stays."},
 		func(ctx context.Context, in byID) (done, error) {
 			if err := h.meet(ctx); err != nil {
@@ -133,7 +133,7 @@ func (h *HR) forgets() {
 	type looks struct {
 		Looks []hr.Glance `json:"looks"`
 	}
-	add(h, op.Op{Name: "listLooks", Kind: op.Read, Title: t("Wer in eine Akte gesehen hat", "Who looked into a file"),
+	add(h, op.Op{Name: "listLooks", Kind: op.Read, Rare: true, Title: t("Wer in eine Akte gesehen hat", "Who looked into a file"),
 		About: "The days on which who looks after people opened somebody's file, a paper, a payslip or an accident of theirs, for the last year. Without a person: the asker's own. The person reads the day and what was opened; the names of colleagues only who looks after people reads."},
 		func(d *hr.Do, in byPerson) (looks, error) {
 			l, err := d.Looks(in.Person)

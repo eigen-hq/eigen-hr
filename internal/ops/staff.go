@@ -33,7 +33,7 @@ type listIn struct {
 
 // lists are how a company brings its people along on the first day.
 func (h *HR) lists() {
-	op.Add(h.k.R, op.Op{Name: "readStaffList", Kind: op.Read, Title: t("Liste der Mitarbeitenden gelesen", "Read a list of staff"),
+	op.Add(h.k.R, op.Op{Name: "readStaffList", Kind: op.Read, Rare: true, Title: t("Liste der Mitarbeitenden gelesen", "Read a list of staff"),
 		About: "Reads a list of the people who work here, such as an export of the payroll office, and answers who stands in it: first day, hours, leave, pay, who has an account or a file already, and what is missing. It changes nothing. Then enterStaff with the people as they came, corrected where the person said so."},
 		func(ctx context.Context, in listIn) (out staffList, err error) {
 			if err := h.meet(ctx); err != nil {
@@ -91,7 +91,7 @@ func (h *HR) lists() {
 	type entered struct {
 		People []hr.Person `json:"people" jsonschema:"whose files were opened; who had one already is left as they were"`
 	}
-	add(h, op.Op{Name: "enterStaff", Kind: op.Write, Title: t("Akten aus einer Liste angelegt", "Opened files from a list"), Does: t("Akten aus einer Liste anlegen", "Open files from a list"),
+	add(h, op.Op{Name: "enterStaff", Kind: op.Write, Rare: true, Title: t("Akten aus einer Liste angelegt", "Opened files from a list"), Does: t("Akten aus einer Liste anlegen", "Open files from a list"),
 		About: "Opens the files of everyone in a list at once, all or nobody. Someone with an account is found by address or name; who has a file already stays as they are. For a single new person use hirePerson."},
 		func(d *hr.Do, in enter) (entered, error) {
 			l, err := d.Enter(in.People)
@@ -111,7 +111,7 @@ func (h *HR) lists() {
 	type balances struct {
 		People []balance `json:"people"`
 	}
-	add(h, op.Op{Name: "listOpenBalances", Kind: op.Read, Title: t("Offene Urlaubskonten ansehen", "See open leave accounts"),
+	add(h, op.Op{Name: "listOpenBalances", Kind: op.Read, Rare: true, Title: t("Offene Urlaubskonten ansehen", "See open leave accounts"),
 		About: "Who was here before this app and about whom nobody has said yet how much leave they have left this year. keepBalances enters it."},
 		func(d *hr.Do, _ none) (balances, error) {
 			l, err := d.Unsure()
@@ -128,7 +128,7 @@ func (h *HR) lists() {
 	type keep struct {
 		People []hr.Balance `json:"people"`
 	}
-	add(h, op.Op{Name: "keepBalances", Kind: op.Write, Title: t("Resturlaub und Zeitkonto eingetragen", "Entered leave left and time accounts"), Does: t("Resturlaub und Zeitkonto eintragen", "Enter leave left and time accounts"),
+	add(h, op.Op{Name: "keepBalances", Kind: op.Write, Rare: true, Title: t("Resturlaub und Zeitkonto eingetragen", "Entered leave left and time accounts"), Does: t("Resturlaub und Zeitkonto eintragen", "Enter leave left and time accounts"),
 		About: "Enters what people bring along from the time before this app, or corrects it: the days of leave they still have this year and the hours on their time account, both as of today."},
 		func(d *hr.Do, in keep) (none, error) {
 			for _, b := range in.People {

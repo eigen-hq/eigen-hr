@@ -76,7 +76,7 @@ func (h *HR) payslips() {
 		ID     string `json:"id"`
 		Person string `json:"person" jsonschema:"whose it is: their id"`
 	}
-	add(h, op.Op{Name: "placePayslip", Kind: op.Write, Title: t("Abrechnung zugeordnet", "Said whose a payslip is"), Does: t("Abrechnung zuordnen", "Say whose a payslip is"),
+	add(h, op.Op{Name: "placePayslip", Kind: op.Write, Rare: true, Title: t("Abrechnung zugeordnet", "Said whose a payslip is"), Does: t("Abrechnung zuordnen", "Say whose a payslip is"),
 		About: "Says whose a payslip is when the rule could not tell. Only after a person looked at it: a payslip in the wrong hands cannot be taken back."},
 		func(d *hr.Do, in place) (hr.Payslip, error) {
 			if err := h.byPerson(d); err != nil {
@@ -85,7 +85,7 @@ func (h *HR) payslips() {
 			h.about(d, in.Person)
 			return d.PlacePayslip(in.ID, in.Person)
 		})
-	add(h, op.Op{Name: "dropPayslip", Kind: op.Write, Title: t("Seite herausgenommen", "Took a page out"), Does: t("Seite herausnehmen", "Take a page out"),
+	add(h, op.Op{Name: "dropPayslip", Kind: op.Write, Rare: true, Title: t("Seite herausgenommen", "Took a page out"), Does: t("Seite herausnehmen", "Take a page out"),
 		About: "Takes out something that came with the payslips and is none, such as a cover letter, or one that is there twice. One that was handed out stays."},
 		func(d *hr.Do, in byID) (hr.Payslip, error) {
 			s, err := d.DropPayslip(in.ID)
@@ -168,7 +168,7 @@ func (h *HR) payslips() {
 		To    string `json:"to"`
 		Words string `json:"words"`
 	}
-	add(h, op.Op{Name: "askPayrollOffice", Kind: op.Reach, Title: t("Beim Lohnbüro nachgefragt", "Asked the payroll office"), Does: t("Beim Lohnbüro nachfragen", "Ask the payroll office"), Lasting: t("Das Lohnbüro hat die Mail schon.", "The payroll office has the mail already.").Both(),
+	add(h, op.Op{Name: "askPayrollOffice", Kind: op.Reach, Rare: true, Title: t("Beim Lohnbüro nachgefragt", "Asked the payroll office"), Does: t("Beim Lohnbüro nachfragen", "Ask the payroll office"), Lasting: t("Das Lohnbüro hat die Mail schon.", "The payroll office has the mail already.").Both(),
 		About: "Mails who runs the payroll a question about someone's payslip, or that all are missing, with a private link to send new ones in by."},
 		func(d *hr.Do, in ask) (asked, error) {
 			run := monthOf(in.Month)

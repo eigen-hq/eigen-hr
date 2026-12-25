@@ -19,7 +19,7 @@ func (h *HR) app(ui fs.FS, version string) app.App {
 	}
 	return app.App{
 		Name: "hr", Title: "HR", Version: version, Migrations: tables, UI: ui,
-		Setup: h.Setup, Prompt: h.prompt, Features: h.features, Public: h.Public, MayFile: h.MayFile, MayAct: h.MayAct, Calendar: h.days,
+		Setup: h.Setup, Prompt: h.prompt, Guide: guide, Features: h.features, Public: h.Public, MayFile: h.MayFile, MayUse: h.MayUse, MayAct: h.MayAct, Calendar: h.days,
 		Waiting: h.waiting, Short: short, Answers: h.answers, WorksWith: []string{"office"},
 		Shortcuts: []app.Shortcut{
 			{Name: t("Sag mir etwas", "Tell me something"), URL: "/?say"},

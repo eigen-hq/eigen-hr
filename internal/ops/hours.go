@@ -17,7 +17,7 @@ func (h *HR) hours() {
 	type team struct {
 		People []hr.TeamHours `json:"people"`
 	}
-	add(h, op.Op{Name: "listHoursAccounts", Kind: op.Read, Title: t("Zeitkonten im Team ansehen", "See the team's time accounts"),
+	add(h, op.Op{Name: "listHoursAccounts", Kind: op.Read, Rare: true, Title: t("Zeitkonten im Team ansehen", "See the team's time accounts"),
 		About: "The hours accounts of the people the person leads, or of everyone for who looks after people, by name, each with the limit the company set for it. Never rank people by it or compare them."},
 		func(d *hr.Do, _ none) (team, error) {
 			l, err := d.TeamHours()
@@ -51,7 +51,7 @@ func (h *HR) hours() {
 	type off struct {
 		Wait string `json:"wait" jsonschema:"the id of what waits, from getToday"`
 	}
-	add(h, op.Op{Name: "putOff", Kind: op.Write, Title: t("Später", "Later"), Does: t("Auf später legen", "Put off"),
+	add(h, op.Op{Name: "putOff", Kind: op.Write, Rare: true, Title: t("Später", "Later"), Does: t("Auf später legen", "Put off"),
 		About: "Lets a suggestion on the start page rest for four weeks: about a time account or a talk (waits of kind hours and talk in getToday)."},
 		func(d *hr.Do, in off) (none, error) { return none{}, d.PutOff(in.Wait) })
 }

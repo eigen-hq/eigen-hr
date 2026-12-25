@@ -49,7 +49,7 @@ func (h *HR) archives() {
 		Items []item `json:"items"`
 		Files int    `json:"files"`
 	}
-	add(h, op.Op{Name: "exportPerson", Kind: op.Read, Title: t("Daten zum Mitnehmen", "Data to take along"),
+	add(h, op.Op{Name: "exportPerson", Kind: op.Read, Rare: true, Title: t("Daten zum Mitnehmen", "Data to take along"),
 		About: "What someone can take along: everything the app knows about them as one file, with a page to read, the papers, and all of it again for programs. It answers a request for access under Art. 15 GDPR, also for who has left and, with applicant, for who applied. With company: everything about everyone as tables and files, so a company can leave with its data. Says what is in it and gives the address; the person downloads it themselves."},
 		func(d *hr.Do, in in) (out out, err error) {
 			lang := who.From(d.Ctx).Lang

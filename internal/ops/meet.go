@@ -134,7 +134,7 @@ func (h *HR) interviews() {
 	type link struct {
 		URL string `json:"url"`
 	}
-	add(h, op.Op{Name: "getInterviewLink", Kind: op.Read, Title: t("Link zum Aussuchen geholt", "Got the link to pick a time"), Closed: "Der Link öffnet die Seite eines Bewerbers ohne Anmeldung. The link opens an applicant's page without a sign-in.",
+	add(h, op.Op{Name: "getInterviewLink", Kind: op.Read, Rare: true, Title: t("Link zum Aussuchen geholt", "Got the link to pick a time"), Closed: "Der Link öffnet die Seite eines Bewerbers ohne Anmeldung. The link opens an applicant's page without a sign-in.",
 		About: "The private page an applicant picks a time on, to hand it to them another way than by mail."},
 		func(d *hr.Do, in byID) (out link, err error) {
 			a, err := d.Applicant(in.ID)
@@ -150,7 +150,7 @@ func (h *HR) interviews() {
 		ID    string `json:"id" jsonschema:"the application"`
 		Words string `json:"words,omitempty" jsonschema:"how the mail begins; left out: one friendly sentence"`
 	}
-	add(h, op.Op{Name: "remindInterview", Kind: op.Reach, Title: t("An die Zeiten erinnert", "Reminded of the times"), Does: t("An die Zeiten erinnern", "Remind of the times"), Lasting: lasting,
+	add(h, op.Op{Name: "remindInterview", Kind: op.Reach, Rare: true, Title: t("An die Zeiten erinnert", "Reminded of the times"), Does: t("An die Zeiten erinnern", "Remind of the times"), Lasting: lasting,
 		About: "Asks an applicant once more, kindly, to pick one of the times that are still free. Once for each offer: after that a call or new times are better."},
 		func(d *hr.Do, in remind) (hr.Applicant, error) {
 			if err := h.canMail(d.Ctx); err != nil {

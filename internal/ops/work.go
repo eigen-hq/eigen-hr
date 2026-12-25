@@ -619,6 +619,12 @@ func (h *HR) theirs(d *hr.Do, file int64) error {
 	return h.looked(d, person, what)
 }
 
+// MayUse keeps an operation to those it can be for at all, so nobody's assistant carries it along in vain.
+func (h *HR) MayUse(ctx context.Context, name string) error {
+	_, err := Look(ctx, h, func(d *hr.Do) (none, error) { return none{}, d.MayUse(name) })
+	return err
+}
+
 // MayFile and MayAct keep files and the log with those they concern.
 func (h *HR) MayFile(ctx context.Context, f files.File) error {
 	_, err := Look(ctx, h, func(d *hr.Do) (none, error) { return none{}, h.theirs(d, f.ID) })
@@ -690,7 +696,7 @@ type opened struct {
 func (h *HR) accounts() {
 	k := h.k
 	try := checks(h, func(d *hr.Do, in account) (hr.Person, error) { return d.ForAccount(in.Person) })
-	op.Add(k.R, op.Op{Name: "openAccount", Kind: op.Reach, Title: t("Konto angelegt", "Created an account"), Does: t("Konto anlegen", "Create an account"), Lasting: t("Das Konto lebt auf der Plattform weiter.", "The account lives on the platform.").Both(),
+	op.Add(k.R, op.Op{Name: "openAccount", Kind: op.Reach, Rare: true, Title: t("Konto angelegt", "Created an account"), Does: t("Konto anlegen", "Create an account"), Lasting: t("Das Konto lebt auf der Plattform weiter.", "The account lives on the platform.").Both(),
 		About: "Creates the account of someone who starts here on the platform and invites them at their private address, so every app is there on the first day. Calling it again sends a new invitation to someone who has not signed in yet."},
 		func(ctx context.Context, in account) (opened, error) {
 			p, err := Look(ctx, h, func(d *hr.Do) (hr.Person, error) { return d.ForAccount(in.Person) })
@@ -756,7 +762,7 @@ func (h *HR) accounts() {
 		}
 		return none{}, err
 	})
-	op.Add(k.R, op.Op{Name: "closeAccount", Kind: op.Reach, Title: t("Konto wird geschlossen", "Set the end of an account"), Does: t("Konto zum letzten Tag schließen", "Close an account on the last day"), Lasting: t("Der Termin steht auf der Plattform, dort lässt er sich verschieben.", "The date is on the platform, where it can be moved.").Both(),
+	op.Add(k.R, op.Op{Name: "closeAccount", Kind: op.Reach, Rare: true, Title: t("Konto wird geschlossen", "Set the end of an account"), Does: t("Konto zum letzten Tag schließen", "Close an account on the last day"), Lasting: t("Der Termin steht auf der Plattform, dort lässt er sich verschieben.", "The date is on the platform, where it can be moved.").Both(),
 		About: "Tells the platform to close someone's account at the end of their last day: it locks access and their computer by itself then. Their mail is kept; who reads it on is said on the platform."},
 		func(ctx context.Context, in shut) (opened, error) {
 			p, err := Look(ctx, h, func(d *hr.Do) (hr.Person, error) { return d.ForAccount(in.Person) })

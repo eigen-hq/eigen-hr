@@ -24,7 +24,7 @@ func (h *HR) growth() {
 		File   int64  `json:"file" jsonschema:"the uploaded paper, a photo is enough"`
 		Course string `json:"course,omitempty" jsonschema:"what the course is called; only counts where nobody said it yet"`
 	}
-	add(h, op.Op{Name: "showCourse", Kind: op.Write, Title: t("Anerkennung für einen Kurs gezeigt", "Showed the recognition of a course"), Does: t("Anerkennung für einen Kurs zeigen", "Show the recognition of a course"),
+	add(h, op.Op{Name: "showCourse", Kind: op.Write, Rare: true, Title: t("Anerkennung für einen Kurs gezeigt", "Showed the recognition of a course"), Does: t("Anerkennung für einen Kurs zeigen", "Show the recognition of a course"),
 		About: "Adds the paper that says the state recognizes a course to an education leave that was asked for without it. From then on the law counts the time for an answer; say until when it is due and whether silence is a yes (course)."},
 		func(d *hr.Do, in shown) (hr.Absence, error) {
 			if err := h.theirs(d, in.File); err != nil {
@@ -96,7 +96,7 @@ func (h *HR) oneOnOnes() {
 		ID  string     `json:"id"`
 		Day civil.Date `json:"day"`
 	}
-	quiet(h, op.Op{Name: "moveOneOnOne", Kind: op.Write, Title: t("Tag für ein Gespräch gewählt", "Picked a day for a talk"), Does: t("Tag für ein Gespräch wählen", "Pick a day for a talk"), Counter: "moveOneOnOne",
+	quiet(h, op.Op{Name: "moveOneOnOne", Kind: op.Write, Rare: true, Title: t("Tag für ein Gespräch gewählt", "Picked a day for a talk"), Does: t("Tag für ein Gespräch wählen", "Pick a day for a talk"), Counter: "moveOneOnOne",
 		About: "Sets the day of a talk somebody asked for, or moves one to another day. Either of the two may; the other one gets a mail."},
 		func(d *hr.Do, in move) (hr.Talk, error) {
 			was, err := d.OneTalk(in.ID)
@@ -114,7 +114,7 @@ func (h *HR) oneOnOnes() {
 			}
 			return x, h.toOther(d, x, s, b)
 		})
-	quiet(h, op.Op{Name: "dropOneOnOne", Kind: op.Write, Title: t("Gespräch abgesagt", "Called a talk off"), Does: t("Gespräch absagen", "Call a talk off"), Lasting: t("Die Absage ist verschickt.", "The other one has been told.").Both(),
+	quiet(h, op.Op{Name: "dropOneOnOne", Kind: op.Write, Rare: true, Title: t("Gespräch abgesagt", "Called a talk off"), Does: t("Gespräch absagen", "Call a talk off"), Lasting: t("Die Absage ist verschickt.", "The other one has been told.").Both(),
 		About: "Calls off a talk that has not been yet, and tells the other one. What was written for it is deleted. Somebody who asked for a talk gets one: who was asked can only pick a day, not call it off before."},
 		func(d *hr.Do, in byID) (hr.Talk, error) {
 			x, err := d.DropTalk(in.ID)
@@ -129,7 +129,7 @@ func (h *HR) oneOnOnes() {
 		ID string `json:"id"`
 		hr.Thoughts
 	}
-	quiet(h, op.Op{Name: "keepThoughts", Kind: op.Write, Title: t("Gedanken aufgeschrieben", "Wrote thoughts down"), Does: t("Gedanken aufschreiben", "Write thoughts down"), Counter: "keepThoughts",
+	quiet(h, op.Op{Name: "keepThoughts", Kind: op.Write, Rare: true, Title: t("Gedanken aufgeschrieben", "Wrote thoughts down"), Does: t("Gedanken aufschreiben", "Write thoughts down"), Counter: "keepThoughts",
 		About: "Keeps what the asker thinks about before a talk, as answers to three questions, all free. It replaces what they wrote before. shared is their decision alone: ask them before you set it, and leave it false if they did not say." + private},
 		func(d *hr.Do, in think) (hr.Talk, error) { return d.KeepThoughts(in.ID, in.Thoughts) })
 	type words struct {
@@ -196,7 +196,7 @@ func (h *HR) oneOnOnes() {
 		ID   string `json:"id" jsonschema:"the point's id"`
 		Done bool   `json:"done" jsonschema:"false: it is not done after all"`
 	}
-	quiet(h, op.Op{Name: "tickAgreement", Kind: op.Write, Title: t("Vereinbartes erledigt", "Ticked something agreed on"), Does: t("Vereinbartes abhaken", "Tick something agreed on"), Counter: "tickAgreement",
+	quiet(h, op.Op{Name: "tickAgreement", Kind: op.Write, Rare: true, Title: t("Vereinbartes erledigt", "Ticked something agreed on"), Does: t("Vereinbartes abhaken", "Tick something agreed on"), Counter: "tickAgreement",
 		About: "Says that something agreed on in a talk is done, or not after all. Next year it is the start of the next talk."},
 		func(d *hr.Do, in tick) (hr.Point, error) { return d.TickAgreement(in.ID, in.Done) })
 }

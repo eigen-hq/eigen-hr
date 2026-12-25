@@ -23,13 +23,13 @@ func (h *HR) accidents() {
 	type accidents struct {
 		Accidents []hr.Accident `json:"accidents"`
 	}
-	add(h, op.Op{Name: "listAccidents", Kind: op.Read, Title: t("Unfälle ansehen", "See accidents"),
+	add(h, op.Op{Name: "listAccidents", Kind: op.Read, Rare: true, Title: t("Unfälle ansehen", "See accidents"),
 		About: "The accidents at work written down for someone, small ones too, newest first: the first-aid record that the law wants kept for five years (Verbandbuch). A lead reads that something happened, when and where, and not what was hurt (closed)."},
 		func(d *hr.Do, in who) (accidents, error) {
 			l, err := d.Accidents(in.Person, in.All)
 			return accidents{l}, err
 		})
-	add(h, op.Op{Name: "getAccident", Kind: op.Read, Title: t("Unfall ansehen", "See an accident"),
+	add(h, op.Op{Name: "getAccident", Kind: op.Read, Rare: true, Title: t("Unfall ansehen", "See an accident"),
 		About: "One accident with what nobody said yet (asks) and, once somebody cannot work for more than three days because of it, the finished report to the accident insurer (lines) with the last day for it (due). Read the lines out or lay them out to copy; a person enters them on the insurer's page, https://serviceportal-uv.dguv.de, the app sends nothing there. The person it is about may read and keep the report too."},
 		func(d *hr.Do, in byID) (hr.AccidentPaper, error) {
 			a, err := d.AccidentPaper(in.ID)
@@ -38,7 +38,7 @@ func (h *HR) accidents() {
 			}
 			return a, err
 		})
-	add(h, op.Op{Name: "noteAccident", Kind: op.Write, Title: t("Unfall aufgeschrieben", "Wrote down an accident"), Does: t("Unfall aufschreiben", "Write down an accident"),
+	add(h, op.Op{Name: "noteAccident", Kind: op.Write, Rare: true, Title: t("Unfall aufgeschrieben", "Wrote down an accident"), Does: t("Unfall aufschreiben", "Write down an accident"),
 		About: "Writes down that somebody got hurt at work or on the way there, a burn or a small cut too. One sentence is enough: call it at once with what they said, and fill in only what is in their words, never a guess. People do it for themselves, a lead for their team, who looks after people for everyone. " +
 			"Then ask what is still open (asks), one question at a time, and call it again with the id and the answer; stop when they do not know or do not want to. Say which doctor to see (says) if they were not at one. Never ask whose fault it was. " +
 			"If it is bad, say first: call 112. If somebody died, is badly hurt, or several people are hurt, tell them to call the accident insurer and the state's safety authority now, by phone: that does not wait for a report, and this app does not do it."},
@@ -53,7 +53,7 @@ func (h *HR) accidents() {
 	type words struct {
 		Words string `json:"words"`
 	}
-	op.Add(h.k.R, op.Op{Name: "readAccident", Kind: op.Read, Title: t("Einen Satz zu einem Unfall gelesen", "Read a sentence about an accident"),
+	op.Add(h.k.R, op.Op{Name: "readAccident", Kind: op.Read, Rare: true, Title: t("Einen Satz zu einem Unfall gelesen", "Read a sentence about an accident"),
 		About: "For the page: finds day, time, place, injury, who helped and who saw it in a sentence about an accident, each only where it stands there word for word. It keeps nothing. An assistant reads the sentence itself and calls noteAccident."},
 		func(ctx context.Context, in words) (hr.AccidentIn, error) {
 			if err := h.meet(ctx); err != nil {
@@ -68,7 +68,7 @@ func (h *HR) accidents() {
 			}
 			return h.readAccident(ctx, cut(in.Words, 4000), today), nil
 		})
-	add(h, op.Op{Name: "linkAccident", Kind: op.Write, Title: t("Gesagt, ob es von dem Unfall kommt", "Said whether it comes from the accident"), Does: t("Sagen, ob es von dem Unfall kommt", "Say whether it comes from the accident"),
+	add(h, op.Op{Name: "linkAccident", Kind: op.Write, Rare: true, Title: t("Gesagt, ob es von dem Unfall kommt", "Said whether it comes from the accident"), Does: t("Sagen, ob es von dem Unfall kommt", "Say whether it comes from the accident"),
 		About: "Enters whether a sickness comes from an accident before it. saySick answers with that question (accident) when there was one: ask it in one sentence and enter the yes or no, never your own guess. With a yes the app counts the days, prepares the report to the accident insurer in time, and the payroll office reads that it was an accident at work."},
 		func(d *hr.Do, in hr.Link) (hr.Accident, error) {
 			a, err := d.LinkAccident(in)
@@ -81,7 +81,7 @@ func (h *HR) accidents() {
 		ID string     `json:"id"`
 		On civil.Date `json:"on,omitzero" jsonschema:"the day it went out; left out: today"`
 	}
-	add(h, op.Op{Name: "accidentReported", Kind: op.Write, Title: t("Unfall ist gemeldet", "The accident is reported"), Does: t("Unfall als gemeldet eintragen", "Mark the accident as reported"),
+	add(h, op.Op{Name: "accidentReported", Kind: op.Write, Rare: true, Title: t("Unfall ist gemeldet", "The accident is reported"), Does: t("Unfall als gemeldet eintragen", "Mark the accident as reported"),
 		About: "Notes that a person told the accident insurer about an accident, and keeps what the report said on that day. Only when they say they did it: the app cannot report it and does not. The person it is about gets a mail that they may read it."},
 		func(d *hr.Do, in reported) (hr.Accident, error) {
 			a, err := d.ReportedAccident(in.ID, in.On)
@@ -91,7 +91,7 @@ func (h *HR) accidents() {
 			quietly(d, a.Person)
 			return a, h.tellReported(d, a)
 		})
-	add(h, op.Op{Name: "learnFromAccident", Kind: op.Write, Title: t("Gesagt, was nach einem Unfall hilft", "Said what helps after an accident"), Does: t("Sagen, was nach einem Unfall hilft", "Say what helps after an accident"),
+	add(h, op.Op{Name: "learnFromAccident", Kind: op.Write, Rare: true, Title: t("Gesagt, was nach einem Unfall hilft", "Said what helps after an accident"), Does: t("Sagen, was nach einem Unfall hilft", "Say what helps after an accident"),
 		About: "Keeps one sentence on what helps so that an accident does not happen again, and adds it to the points of the safety briefing, without a name. For who leads the person and who looks after people. Offer it once, never as blame; without words it means that there is nothing to change."},
 		func(d *hr.Do, in hr.Lesson) (hr.Accident, error) {
 			a, err := d.LearnFrom(in)

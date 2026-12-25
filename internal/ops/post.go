@@ -513,7 +513,7 @@ func (h *HR) mailboxes() {
 		Left      []hr.Post   `json:"left" jsonschema:"mails of the last month that were taken for no application"`
 		Domain    string      `json:"domain,omitempty" jsonschema:"what a new mailbox's address ends in; empty: there is no mail here"`
 	}
-	add(h, op.Op{Name: "getJobMail", Kind: op.Read, Title: t("Postfächer für Bewerbungen ansehen", "See the mailboxes for applications"),
+	add(h, op.Op{Name: "getJobMail", Kind: op.Read, Rare: true, Title: t("Postfächer für Bewerbungen ansehen", "See the mailboxes for applications"),
 		About: "The mailboxes the app takes applications from by itself, when it last looked, and the mails there it took for something else. Use it for: did an application by mail arrive, why is it not here. If one of them is an application after all, call takeMail. Without a mailbox, call connectJobMail."},
 		func(d *hr.Do, _ none) (jobMail, error) {
 			l, err := d.Posts()
@@ -531,7 +531,7 @@ func (h *HR) mailboxes() {
 		Asked   bool   `json:"asked,omitempty" jsonschema:"the asker may not open mailboxes, so who runs the IT was asked by mail"`
 	}
 	try := checks(h, func(d *hr.Do, _ connect) ([]hr.Post, error) { return d.Posts() })
-	op.Add(h.k.R, op.Op{Name: "connectJobMail", Kind: op.Reach, Title: t("Postfach für Bewerbungen verbunden", "Connected a mailbox for applications"), Does: t("Postfach für Bewerbungen verbinden", "Connect a mailbox for applications"), Lasting: t("Das Postfach gehört der Plattform, dort lässt es sich der App wieder nehmen.", "The mailbox is the platform's, where it can be taken from the app.").Both(),
+	op.Add(h.k.R, op.Op{Name: "connectJobMail", Kind: op.Reach, Rare: true, Title: t("Postfach für Bewerbungen verbunden", "Connected a mailbox for applications"), Does: t("Postfach für Bewerbungen verbinden", "Connect a mailbox for applications"), Lasting: t("Das Postfach gehört der Plattform, dort lässt es sich der App wieder nehmen.", "The mailbox is the platform's, where it can be taken from the app.").Both(),
 		About: "Connects a shared mailbox of the company, such as jobs@, and makes it when there is none: applications sent there are taken in by themselves, and answers go out from it. Everyone who may read the mailbox goes on reading it."},
 		func(ctx context.Context, in connect) (connected, error) {
 			_, err := Look(ctx, h, func(d *hr.Do) ([]hr.Post, error) { return d.Posts() }) // only who looks after people
@@ -589,7 +589,7 @@ func (h *HR) mailboxes() {
 		ID  string `json:"id" jsonschema:"the mail's id from getJobMail"`
 		Job string `json:"job,omitempty" jsonschema:"the id of the job it is for; left out: found out from the mail"`
 	}
-	op.Add(h.k.R, op.Op{Name: "takeMail", Kind: op.Write, Title: t("Mail als Bewerbung aufgenommen", "Took a mail in as an application"), Does: t("Mail als Bewerbung aufnehmen", "Take a mail in as an application"),
+	op.Add(h.k.R, op.Op{Name: "takeMail", Kind: op.Write, Rare: true, Title: t("Mail als Bewerbung aufgenommen", "Took a mail in as an application"), Does: t("Mail als Bewerbung aufnehmen", "Take a mail in as an application"),
 		About: "Takes a mail in as an application that was taken for something else."},
 		func(ctx context.Context, in takeMail) (hr.Applicant, error) {
 			p, err := Look(ctx, h, func(d *hr.Do) (hr.Post, error) {
