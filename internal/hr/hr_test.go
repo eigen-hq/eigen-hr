@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"io/fs"
 	"strings"
 	"testing"
@@ -14,6 +15,7 @@ import (
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/law"
 	kf "github.com/eigen-hq/eigen-kit/fault"
+	"github.com/eigen-hq/eigen-kit/table"
 )
 
 // office is a small company on a Wednesday in January: Rita looks after
@@ -260,6 +262,13 @@ func TestTime(t *testing.T) {
 	if len(s.Days) != 7 || s.Days[0].Proposed != nil || s.Days[2].State != "open" || s.Days[2].Proposed == nil || s.Days[3].State != "ahead" || s.Days[5].State != "free" {
 		t.Errorf("the week: %+v", s.Days)
 	}
+	// Monday and Tuesday were before the app: no hours are missing there, and it says why.
+	if want := s.Days[2].Due * 3; s.Days[0].State != "before" || s.Due != want || !strings.Contains(s.Says.DE, "erst ab dem 13. Januar 2027") {
+		t.Errorf("a week the app came in: due %d, want %d, %q", s.Due, want, s.Says.DE)
+	}
+	if s := must(tom.Days("me", civil.Span{From: day("2027-01-13"), To: day("2027-01-17")}, nil))(t); !s.Says.IsZero() {
+		t.Errorf("nothing to say from then on: %q", s.Says.DE)
+	}
 	work := []law.Stretch{{From: 360, To: 600}, {From: 630, To: 900}}
 	x := must(tom.TellDay(Tell{Day: day("2027-01-13"), Work: work, Lines: []TellLine{{Project: p.ID, Activity: p.Activities[0].ID, Minutes: 300}}}))(t)
 	if x.State != "done" || x.Minutes != 510 || len(x.Findings) != 0 || len(x.Lines) != 1 {
@@ -326,6 +335,34 @@ func TestTime(t *testing.T) {
 	s = must(o.as("tom").Days("", civil.Span{From: day("2027-01-14"), To: day("2027-01-14")}, nil))(t)
 	if s.Balance != 30 {
 		t.Errorf("balance %d, want 30", s.Balance)
+	}
+
+	// The same as a table to hand over: what was worked, what is open, never why somebody was away.
+	o.at = time.Date(2027, 1, 19, 9, 0, 0, 0, time.UTC)
+	must(o.as("tom").SaySick(Sick{First: day("2027-01-18"), Last: day("2027-01-19")}))(t)
+	must(o.as("rita").SetTerms(NewTerms{Person: o.id["ali"], Kind: "mini", Since: day("2027-01-18"), Hours: 8, Days: 1}))(t)
+	must(o.as("ali").TellDay(Tell{Day: day("2027-01-18"), Work: []law.Stretch{{From: 1320, To: 1560}}, Break: 20}))(t)
+	rows := func(s table.Sheet, err error) string {
+		t.Helper()
+		return strings.ReplaceAll(fmt.Sprint(must(s, err)(t).Rows), "<nil>", "-")
+	}
+	if got, want := rows(o.as("tom").HoursTable(AskHours{}, "de")), "[[tom - - - - - unbefristet Zeiten vor dem 13. Januar 2027 stehen nicht in dieser App] [tom 2027-01-13 6:00 15:00 30 8.5 unbefristet -] "+
+		"[tom 2027-01-14 7:00 11:00 0 4 unbefristet noch nicht bestätigt] [tom 2027-01-15 - - - - unbefristet noch nicht eingetragen]]"; got != want {
+		t.Errorf("Tom's hours:\n%s\nwant\n%s", got, want)
+	}
+	if got, want := rows(o.as("rita").HoursTable(AskHours{Kind: "mini"}, "en")), "[[ali 2027-01-18 22:00 2:00 20 3.67 Minijob -]]"; got != want {
+		t.Errorf("the Minijobs: %s, want %s", got, want)
+	}
+	if all := must(o.as("rita").HoursTable(AskHours{All: true, From: day("2027-01-13"), To: day("2027-01-14")}, "de"))(t); all.Name != "Arbeitszeiten aller, 13. Januar 2027 bis 14. Januar 2027" || len(all.Rows) < 4 {
+		t.Errorf("everyone: %s %v", all.Name, all.Rows)
+	}
+	for who, in := range map[string]AskHours{"lena": {Person: o.id["tom"]}, "ali": {Person: o.id["tom"]}, "tom": {All: true}, "mia": {Kind: "mini"}} {
+		if _, err := o.as(who).HoursTable(in, "de"); code(err) != "not-yours" {
+			t.Errorf("%s takes along %+v: %v", who, in, err)
+		}
+	}
+	if _, err := o.as("rita").HoursTable(AskHours{Kind: "student"}, "de"); code(err) != "no-hours" {
+		t.Errorf("nobody of that kind: %v", err)
 	}
 }
 

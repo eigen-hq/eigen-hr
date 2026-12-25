@@ -79,6 +79,7 @@ type Sheet struct {
 	Balance  int       `json:"balance"`
 	Open     int       `json:"open"` // days nobody has told yet
 	Projects []Project `json:"projects"`
+	Says     Text      `json:"says,omitzero" jsonschema:"what to know about these days: from when on working time is kept here"`
 }
 
 // Days shows someone's days. Days that lie behind and were not told yet come
@@ -244,7 +245,8 @@ func (d *Do) sheet(p Person, span civil.Span, events map[civil.Date][]dayplan.Ev
 		case day.After(today):
 			x.State = "ahead"
 		case record.IsZero() || day.Before(record):
-			x.State = "before"
+			// Nobody kept these hours here, so none are missing.
+			x.State, x.Due = "before", 0
 		default:
 			x.State = "open"
 		}
@@ -293,6 +295,10 @@ func (d *Do) sheet(p Person, span civil.Span, events map[civil.Date][]dayplan.Ev
 			x.Proposed = &likely
 		} else if x.State == "open" && day.Before(today) {
 			x.Proposed = asPressed(x, past, c.job.MinorOn(day))
+		}
+		if x.State == "before" && !record.IsZero() {
+			from := long(record)
+			out.Says = Text{"Arbeitszeiten gibt es hier erst ab dem " + from.DE + ". Davor fehlt also nichts.", "Working time is kept here from " + from.EN + " on. So nothing is missing before that."}
 		}
 		out.Due += x.Due
 		out.Worked += x.Minutes

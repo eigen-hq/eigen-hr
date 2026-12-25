@@ -10,6 +10,7 @@
   import DayBar, { axis } from "../parts/DayBar.svelte";
   import DaySheet from "../parts/DaySheet.svelte";
   import HoursSheet from "../parts/HoursSheet.svelte";
+  import HoursTable from "../parts/HoursTable.svelte";
   import ProjectSheet from "../parts/ProjectSheet.svelte";
   import TeamHours from "../parts/TeamHours.svelte";
   import { account, add, clock, dayName, holiday, hours, iso, kind, longDay, monday } from "../words.ts";
@@ -31,7 +32,7 @@
   const left = $derived((v?.days ?? []).filter((d) => d.state === "open" && d.day < today));
   const old = $derived((open.value?.days ?? []).filter((d) => d.state === "open" && d.day < from));
   let project = $state<Project | "new">();
-  let tapped = $state.raw<Day>();
+  let tapped = $state.raw<Day>(), table = $state(false);
   // A card can lead right into a day, or to how the account came about.
   const picked = $derived(tapped ?? v?.days.find((d) => d.day === at.query.get("day")));
   const story = $derived(link(from) + (link(from).includes("?") ? "&" : "?") + "account=1");
@@ -93,6 +94,7 @@
           <button class="b p l" disabled={doing.now} onclick={() => confirm(left[0]!.day, left.at(-1)!.day)}><Icon name="check" size={14} />{t("Stimmt so", "That is right")}</button>
         </div>
       {/if}
+      {#if v.says}<p class="says small since">{v.says}</p>{/if}
       <ol class="week">
         {#each v.days as d (d.day)}
           {@const w = workOf(d)}
@@ -102,7 +104,7 @@
             <button class="day" onclick={() => (tapped = d)} title={`${dayName(d.day)}, ${longDay(d.day)}`}>
               <span class="n"><b>{dayName(d.day, "short")}</b> <small>{+d.day.slice(8)}.</small></span>
               <span class="pic">
-                {#if off}<span class="off">{holiday(d.holiday) || (d.away ? kind(d.away) : d.day > today ? "" : t("frei", "off"))}</span>
+                {#if off}<span class="off">{holiday(d.holiday) || (d.away ? kind(d.away) : d.day > today || d.state === "before" ? "" : t("frei", "off"))}</span>
                 {:else}<DayBar work={w} idea={!!d.proposed} running={d.state === "running"} now={d.day === today ? now : undefined} {range} ticks={d.day === v.days.findLast((x) => workOf(x).length)?.day} />{/if}
               </span>
               <span class="h">
@@ -117,7 +119,7 @@
           </li>
         {/each}
       </ol>
-      {#if mine}<div class="cal"><Calendar /></div>{/if}
+      {#if mine || me.more.hr}<div class="cal"><button class="lk" onclick={() => (table = true)}><Icon name="files" size={14} />{t("Als Tabelle", "As a table")}</button>{#if mine}<Calendar />{/if}</div>{/if}
     </section>
 
     {#if mine && others.length > 1}<TeamHours {me} />{/if}
@@ -142,6 +144,7 @@
 
 {#if picked}<DaySheet day={picked} {person} hr={!!me.more.hr} onclose={() => ((tapped = undefined), at.query.get("day") && go(link(from), true))} ondone={() => (sheet.again(), open.again())} />
 {:else if at.query.get("account")}<HoursSheet {me} {person} onclose={() => go(link(from), true)} ondone={() => (sheet.again(), open.again())} />{/if}
+{#if table}<HoursTable {person} name={mine ? undefined : who?.name} all={!!me.more.hr} onclose={() => (table = false)} />{/if}
 {#if project}<ProjectSheet project={project === "new" ? undefined : project} may={me.more.hr || me.more.lead} onclose={() => (project = undefined)} ondone={all.again} />{/if}
 
 <style>
@@ -162,7 +165,19 @@
     color: var(--bg-page);
   }
   .cal {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 16px;
     margin-top: 16px;
+  }
+  .cal .lk {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .since {
+    margin-bottom: 8px;
   }
   .bals {
     display: flex;

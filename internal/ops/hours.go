@@ -4,6 +4,8 @@ import (
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/hr"
 	"github.com/eigen-hq/eigen-kit/op"
+	"github.com/eigen-hq/eigen-kit/table"
+	"github.com/eigen-hq/eigen-kit/who"
 )
 
 // hours is the time account: how it came about, and putting it right.
@@ -17,6 +19,9 @@ func (h *HR) hours() {
 	add(h, op.Op{Name: "listHoursAccounts", Kind: op.Read, Rare: true, Title: t("Zeitkonten im Team ansehen", "See the team's time accounts"),
 		About: "The hours accounts of the people the person leads, or of everyone for who looks after people, by name, each with the limit the company set for it; what they are together and who is over the limit (says), and the asker's own (me). Never rank people by it or compare them."},
 		func(d *hr.Do, _ none) (hr.TeamAccounts, error) { return d.TeamHours() })
+	add(h, op.Op{Name: "exportHours", Kind: op.Read, Rare: true, Title: t("Arbeitszeiten als Tabelle", "Working time as a table"),
+		About: "Working time as a table to hand over: per person and day the begin, end, break, length and kind of contract, and which days are still open. Someone's own; who looks after people gets anyone's or everyone's. It is what customs (Zoll, minimum wage) or the pension insurance ask for: for Minijobs give kind mini. Never why somebody was away."},
+		func(d *hr.Do, in hr.AskHours) (table.Sheet, error) { return d.HoursTable(in, who.From(d.Ctx).Lang) })
 	add(h, op.Op{Name: "correctHours", Kind: op.Write, Title: t("Zeitkonto richtiggestellt", "Put a time account right"), Does: t("Zeitkonto richtigstellen", "Put a time account right"),
 		About: "Adds hours to someone's time account or takes them off, with a reason the person reads. Only for who looks after people. If a day itself is wrong, change the day with tellDay; for overtime paid out use keepExtra."},
 		func(d *hr.Do, in hr.Correct) (hr.HoursAccount, error) {

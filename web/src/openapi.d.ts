@@ -1164,6 +1164,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exportHours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Working time as a table
+         * @description Working time as a table to hand over: per person and day the begin, end, break, length and kind of contract, and which days are still open. Someone's own; who looks after people gets anyone's or everyone's. It is what customs (Zoll, minimum wage) or the pension insurance ask for: for Minijobs give kind mini. Never why somebody was away.
+         */
+        post: operations["exportHours"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exportMe": {
         parameters: {
             query?: never;
@@ -7793,6 +7813,8 @@ export interface operations {
                             managers: string[];
                             url?: string;
                         }[];
+                        /** @description what to know about these days: from when on working time is kept here */
+                        says?: string;
                     };
                 };
             };
@@ -9549,6 +9571,57 @@ export interface operations {
             };
         };
     };
+    exportHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description left out: the person asking, unless all or kind is given */
+                    person?: string;
+                    /** @description of everyone, also of who has left; only for who looks after people */
+                    all?: boolean;
+                    /** @description only days under this kind of contract, of everyone unless person is given: open, fixed, mini (Minijob), student, trainee or intern */
+                    kind?: string;
+                    /** @description left out: two years before to */
+                    from?: string;
+                    /** @description left out: today */
+                    to?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description what the table holds */
+                        name: string;
+                        /** @description the names of the columns */
+                        head: string[];
+                        /** @description the rows, each with its cells in the order of the columns. A day is 2026-03-31, an amount is in whole units such as 1234.50, null is an empty cell */
+                        rows: unknown[][];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     exportMe: {
         parameters: {
             query?: never;
@@ -10550,6 +10623,8 @@ export interface operations {
                             managers: string[];
                             url?: string;
                         }[];
+                        /** @description what to know about these days: from when on working time is kept here */
+                        says?: string;
                     };
                 };
             };

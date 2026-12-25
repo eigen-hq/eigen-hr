@@ -170,6 +170,9 @@ func TestWhoSeesWhat(t *testing.T) {
 		{"lena.vogt", "getHoursAccount", m{"person": mia}, 200},
 		{"lena.vogt", "getHoursAccount", m{"person": s.id("Paul Winter")}, 403},
 		{"lena.vogt", "correctHours", m{"person": mia, "minutes": 60, "why": "x"}, 403},
+		{"lena.vogt", "exportHours", m{"person": mia}, 403},
+		{"lena.vogt", "exportHours", m{"kind": "mini"}, 403},
+		{"mia.novak", "exportHours", m{}, 200},
 		{"rita.sommer", "getPerson", m{"person": mia}, 200},
 		// A child, parental leave and care are between the person and who looks after people.
 		{"tom.brandt", "getFamily", m{"person": mia}, 403},
