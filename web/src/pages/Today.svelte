@@ -39,7 +39,7 @@
     v?.sick ? t("Gute Besserung.", "Get well soon.") : !n ? t("Hier wartet nichts auf dich.", "Nothing is waiting for you.") : `${words[n] ?? t(`${n}\u00a0Dinge`, `${n}\u00a0things`)} ${n === 1 ? t("wartet auf dich.", "is waiting for you.") : t("warten auf dich.", "are waiting for you.")}`,
   );
 
-  const d = $derived(v?.new ? undefined : v?.day);
+  const d = $derived(v?.new || v?.aside ? undefined : v?.day);
   // What was pressed without a connection shows at once, with the time it was pressed.
   const kept = $derived(later.inputs.filter((x) => !x.wrong && (x.op === "startWork" || x.op === "stopWork") && iso(new Date(x.at)) === d?.day));
   const told = $derived(
@@ -143,6 +143,8 @@
               <button class="b q l" onclick={() => (sheet = "hurt")}>{me.more.hr || me.more.lead ? t("Jemand hat sich verletzt", "Somebody got hurt") : t("Ich habe mich verletzt", "I got hurt")}</button>
             </div>
           </section>
+        {:else if v.aside && !me.more.hr}
+          <section class="card"><p class="t-title">{t("Du bist hier als jemand von außen eingetragen", "You are entered here as somebody from outside")}</p><p class="says">{t("Urlaub und Arbeitszeit gibt es deshalb für dich hier nicht. Bist du doch angestellt, sag es dem Menschen, der sich um Personal kümmert.", "So there is no leave and no working time for you here. If you are employed after all, tell whoever looks after people.")}</p></section>
         {:else if v.new}
           <section class="card"><p class="t-title">{t("Willkommen!", "Welcome!")}</p><p class="says">{t("Dein erster Tag und deine Stunden sind noch nicht eingetragen. Sobald das jemand erledigt hat, siehst du hier deinen Urlaub und deine Zeiten.", "Your first day and hours are not entered yet. Once someone has done that, you see your leave and your times here.")}</p></section>
         {/if}

@@ -269,7 +269,7 @@ func fullHouse(t *testing.T) *full {
 	z.post(t)
 	card := z.card()
 	return &full{z, map[string]m{
-		"getPerson": {"person": ben}, "changePerson": {"id": ben, "phone": "1"}, "payTo": {"person": ben, "iban": "GB82WEST12345698765432"}, "hirePerson": {"name": "X", "start": "2026-04-01"}, "setTerms": {"person": ben, "pay": 1, "since": "2026-05-01"},
+		"getPerson": {"person": ben}, "changePerson": {"id": ben, "phone": "1"}, "payTo": {"person": ben, "iban": "GB82WEST12345698765432"}, "hirePerson": {"name": "X", "start": "2026-04-01"}, "keepAside": {"person": z.id["ada"], "aside": true}, "setTerms": {"person": ben, "pay": 1, "since": "2026-05-01"},
 		"lookAtLeaving": {"person": ben, "by": "person"}, "endJob": {"person": ben, "last": "2026-12-31"}, "tickStep": {"id": step}, "addStep": {"person": ben, "title": "x"},
 		"offerReturnTalk": {"person": ben}, "keepRules": {"away": 40}, "nameHR": {"people": []string{z.id["hanna"], z.id["eve"]}}, "namePayroll": {"mail": "x@evil.test"}, "keepFreeDay": {"day": "2026-12-24", "name": "Eve", "share": 1},
 		"lookAtLeave": {"person": ben, "kind": "leave", "first": "2026-07-01"}, "askLeave": {"person": ben, "kind": "leave", "first": "2026-07-01"}, "decideLeave": {"id": asked.ID, "yes": true}, "cancelAbsence": {"id": leave.ID},

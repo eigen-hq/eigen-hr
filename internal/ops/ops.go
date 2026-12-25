@@ -223,7 +223,7 @@ func (h *HR) people() {
 		People []hr.Card `json:"people"`
 	}
 	add(h, op.Op{Name: "listStaff", Kind: op.Read, Title: t("Menschen ansehen", "See people"),
-		About: "Everyone who works here or starts soon, with id, job, team, who leads them (lead: an id), and to when they are away. Use it to find someone's id by name, and for who is who and who leads whom."},
+		About: "Everyone who works here or starts soon, with id, job, team, who leads them (lead: an id), and to when they are away. Stage new: an account without a file yet; aside: an account of nobody employed here. Use it to find someone's id by name, and for who is who and who leads whom."},
 		func(d *hr.Do, _ none) (staff, error) {
 			l, err := d.People()
 			return staff{l}, err
@@ -295,6 +295,16 @@ func (h *HR) people() {
 				return f, err
 			}
 			return d.File(f.Person.ID)
+		})
+	type aside struct {
+		Person string `json:"person" jsonschema:"their id"`
+		Aside  bool   `json:"aside" jsonschema:"true: nobody employed here; false: one of the people after all"`
+	}
+	add(h, op.Op{Name: "keepAside", Kind: op.Write, Title: t("Konto ohne Anstellung vermerkt", "Noted an account without a job"),
+		About: "Says that an account belongs to nobody who is employed here: the IT's account, the tax adviser, a partner from outside. It gets no file, nobody is asked about it any more, and colleagues do not see it in the list. Their account stays as it is. For somebody who works here use hirePerson with their id."},
+		func(d *hr.Do, in aside) (hr.Person, error) {
+			h.about(d, in.Person)
+			return d.KeepAside(in.Person, in.Aside)
 		})
 	add(h, op.Op{Name: "setTerms", Kind: op.Write, Title: t("Arbeitsbedingungen geändert", "Changed terms of work"),
 		About: "Says on what terms someone works from a day on: hours, days, pay, leave, trial, end. What is left out stays as it was. The past keeps its own terms. Afterwards draftContract writes the paper for it."},

@@ -362,8 +362,8 @@ func (d *Do) check(k Ask) (p Person, c calendar, err error) {
 	if k.Last.Sub(k.First) > 3*366 {
 		return p, c, bad("long", Text{"Das ist sehr lange.", "That is very long."}, Text{"Mehr als drei Jahre am Stück gehen hier nicht.", "More than three years at a stretch do not work here."}, Text{"Prüfe das Jahr.", "Check the year."})
 	}
-	if p.Stage(d.today()) == "new" {
-		return p, c, fault(409, "no-terms", Text{"Dein Vertrag steht hier noch nicht.", "Your contract is not in here yet."}, Text{"Ohne Arbeitstage und Urlaubstage lässt sich nichts ausrechnen.", "Without working days and days of leave there is nothing to work out."}, Text{"Wer sich um Personal kümmert, trägt ihn ein.", "Who looks after people enters it."}, "setTerms")
+	if p.Start.IsZero() {
+		return p, c, noTerms(p, Text{"Ohne Arbeitstage und Urlaubstage lässt sich nichts ausrechnen.", "Without working days and days of leave there is nothing to work out."})
 	}
 	if c, err = d.calendar(p); err != nil {
 		return

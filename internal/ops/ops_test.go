@@ -160,6 +160,7 @@ func TestWhoSeesWhat(t *testing.T) {
 		{"tom.brandt", "keepRules", m{"leave": 40}, 403},
 		{"tom.brandt", "setTerms", m{"person": tom, "pay": 900000}, 403},
 		{"tom.brandt", "openAccount", m{"person": mia}, 403},
+		{"lena.vogt", "keepAside", m{"person": mia, "aside": true}, 403},
 		{"lena.vogt", "getPerson", m{"person": mia}, 200},
 		{"lena.vogt", "getPerson", m{"person": s.id("Paul Winter")}, 403},
 		{"lena.vogt", "handOverMonth", m{"month": "2026-11"}, 403},

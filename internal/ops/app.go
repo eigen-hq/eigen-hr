@@ -3,6 +3,7 @@ package ops
 import (
 	"context"
 	"io/fs"
+	"slices"
 
 	"github.com/eigen-hq/eigen-hr/internal/hr"
 	"github.com/eigen-hq/eigen-kit/app"
@@ -25,7 +26,7 @@ func (h *HR) app(ui fs.FS, version string) app.App {
 			{Name: t("Meine Zeit", "My time"), URL: "/time"},
 			{Name: t("Urlaub", "Time off"), URL: "/leave"},
 		},
-		Demo: h.demo, DemoPeople: bakery, DemoModel: h.demoModel,
+		Demo: h.demo, DemoPeople: slices.Concat(bakery, guests), DemoModel: h.demoModel,
 	}
 }
 

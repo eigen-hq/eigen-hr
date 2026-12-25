@@ -24,6 +24,7 @@ type Today struct {
 	Coming []Mate     `json:"coming"`
 	Years  []Mate     `json:"years"` // whole years here, today
 	New    bool       `json:"new,omitempty"`
+	Aside  bool       `json:"aside,omitempty"` // an account of nobody employed here
 	Shift  *MyShift   `json:"shift,omitempty"` // the one that runs or comes next
 	Home   *HomeToday `json:"home,omitempty"`  // who works from home, where people do
 }
@@ -111,7 +112,7 @@ func (d *Do) Today() (Today, error) {
 			return out, err
 		}
 		if p.Start.IsZero() {
-			out.New = true
+			out.New, out.Aside = !p.Aside, p.Aside
 		} else {
 			s, err := d.Days(p.ID, civil.Span{From: today, To: today}, nil)
 			if err != nil {
@@ -737,7 +738,7 @@ func (d *Do) waitSetup() ([]Wait, error) {
 			Why: Text{"Name und Anschrift stehen in jedem Vertrag, und das Bundesland entscheidet über die Feiertage.", "Name and address stand in every contract, and the state decides on the public holidays."},
 			Do:  &Act{Label: Text{"Eintragen", "Enter it"}, Page: "/settings#company"}})
 	}
-	l, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE start = '' AND active = 1 ORDER BY name`)
+	l, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE start = '' AND active = 1 AND aside = 0 ORDER BY name`)
 	if err != nil {
 		return out, err
 	}
@@ -769,7 +770,7 @@ func (d *Do) waitSetup() ([]Wait, error) {
 		Why: Text{some(l) + ". Sie haben ein Konto, aber noch keine Akte. Gib mir eine Liste, etwa die vom Lohnbüro, dann lege ich alle auf einmal an.", some(l) + ". They have an account but no file yet. Give me a list, such as the one from your payroll office, and I open all the files at once."},
 		Do:  &Act{Label: Text{"Liste hochladen", "Upload a list"}, Page: "/people?list=1"}, Other: []Act{{Label: Text{"Der Reihe nach eintragen", "Enter one by one"}, Page: "/people?new=1"}}}
 	if len(l) == 1 {
-		w.Do, w.Other = &w.Other[0], nil
+		w.Do, w.Other = &w.Other[0], []Act{{Op: "keepAside", Label: Text{"Arbeitet nicht hier", "Does not work here"}, In: map[string]any{"person": l[0].ID, "aside": true}}}
 		w.Do.Label = Text{"Eintragen", "Enter it"}
 		w.Title = Text{"Seit wann arbeitet " + l[0].Name + " hier?", "Since when does " + l[0].Name + " work here?"}
 		w.Why = Text{"Es gibt ein Konto, aber noch keine Akte. Mit erstem Tag und Stunden rechne ich Urlaub und Arbeitszeit von selbst.", "There is an account but no file yet. With a first day and hours I work out leave and working time by myself."}

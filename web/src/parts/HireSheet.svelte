@@ -8,7 +8,7 @@
   import { api, type Applicant, type Mate } from "../api.ts";
   import { add, contracts, iso, week, weekLetters } from "../words.ts";
   import { cents, decimal } from "./number.ts";
-  let { whom, applicant, title: role = "", team: of = "", lead: by = "", people, onclose }: { /** Has an account but no file yet. */ whom?: Mate; applicant?: Applicant; title?: string; team?: string; lead?: string; people: Mate[]; onclose: () => void } = $props();
+  let { whom, applicant, title: role = "", team: of = "", lead: by = "", people, more = 0, said = "", onnext, onclose }: { /** Has an account but no file yet. */ whom?: Mate; applicant?: Applicant; title?: string; team?: string; lead?: string; people: Mate[]; /** How many come after this one, when it goes one after the other. */ more?: number; /** What happened with the one before. */ said?: string; onnext?: (id: string, said: string) => void; onclose: () => void } = $props();
   const rules = data(() => api.getRules({}), ["settings"]);
   const next = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1);
   // svelte-ignore state_referenced_locally
@@ -19,14 +19,25 @@
   const doing = new Doing();
   const save = () =>
     doing.do(async () => {
+      const who = whom; // by the time it is saved the next one may stand here
       const h = Number((hours || "").replace(",", ".")) || undefined, w = h ?? (rules.value?.settings.weekly ?? 2400) / 60;
       const each = Math.round((w * 60) / days.length);
       const body = { name: name.trim(), start, title: title.trim(), team: team.trim(), lead, kind, until: kind === "fixed" ? until || undefined : undefined, week: [0, 1, 2, 3, 4, 5, 6].map((d) => (days.includes(d) ? each : 0)), pay: cents(pay), payPer: per, leave: Number(leave.replace(",", ".")) || undefined, ownMail: mail.trim() || undefined };
-      const f = whom ? await api.hirePerson({ ...body, person: whom.id, left: before ? decimal(left) : undefined }) : applicant ? await api.hireApplicant({ ...body, id: applicant.id }) : await api.hirePerson({ ...body, left: before ? decimal(left) : undefined });
-      tell(whom ? t(`Die Akte von ${first(f.person.name)} steht.`, `${first(f.person.name)}'s file is set.`) : t(`${first(f.person.name)} ist dabei. Was bis zum ersten Tag zu tun ist, steht in der Akte.`, `${first(f.person.name)} is in. What to do until the first day stands in the file.`), { undo: true });
+      const f = who ? await api.hirePerson({ ...body, person: who.id, left: before ? decimal(left) : undefined }) : applicant ? await api.hireApplicant({ ...body, id: applicant.id }) : await api.hirePerson({ ...body, left: before ? decimal(left) : undefined });
+      if (onnext) return onnext(f.person.id, t(`Die Akte von ${first(f.person.name)} steht.`, `${first(f.person.name)}'s file is set.`));
+      tell(who ? t(`Die Akte von ${first(f.person.name)} steht.`, `${first(f.person.name)}'s file is set.`) : t(`${first(f.person.name)} ist dabei. Was bis zum ersten Tag zu tun ist, steht in der Akte.`, `${first(f.person.name)} is in. What to do until the first day stands in the file.`), { undo: true });
       onclose();
       void go("/people/" + f.person.id);
     }, true);
+  /** The IT's account, the tax adviser's: nobody asks about it again. */
+  const aside = () =>
+    doing.do(async () => {
+      const who = whom!, words = t(`${who.name} arbeitet nicht hier. Ich frage nicht mehr danach.`, `${who.name} does not work here. I will not ask again.`);
+      await api.keepAside({ person: who.id, aside: true });
+      if (onnext) return onnext(who.id, words);
+      tell(words, { undo: true });
+      onclose();
+    });
   const say = () => {
     onclose();
     talk.begin(whom ? { ref: `person/${whom.id}`, label: whom.name } : undefined, whom ? t(`${whom.name} arbeitet seit `, `${whom.name} has worked here since `) : t("Stell ein: ", "Hire "));
@@ -35,6 +46,7 @@
 
 <Sheet title={whom ? t(`Seit wann ist ${first(whom.name)} dabei?`, `Since when is ${first(whom.name)} here?`) : applicant ? t(`${first(applicant.name)} einstellen`, `Hire ${first(applicant.name)}`) : t("Wer fängt an?", "Who is starting?")} {onclose}>
   <form class="stack" id="hire" onsubmit={(e) => (e.preventDefault(), save())}>
+    {#if more > 0 || said}<p class="t2" role="status">{said} {more < 1 ? "" : more === 1 ? t("Danach kommt noch eine Person.", "One more person comes after this.") : t(`Danach kommen noch ${more}.`, `${more} more come after this.`)}</p>{/if}
     {#if !applicant}<button type="button" class="chip fit" onclick={say}><Icon name="ai" size={14} />{t("Oder sag es mir in einem Satz", "Or tell me in one sentence")}</button>{/if}
     {#if !whom}<label class="field"><span>{t("Name", "Name")}</span><input bind:value={name} required data-first /></label>{/if}
     <div class="pair">
@@ -61,6 +73,7 @@
   </form>
   {#snippet foot()}
     <button class="b p l" form="hire" disabled={doing.now || !start || !days.length}>{whom ? t("Eintragen", "Enter it") : t("Einstellen", "Hire")}</button>
+    {#if whom?.stage === "new"}<button class="b l" type="button" disabled={doing.now} onclick={aside}>{t("Arbeitet nicht hier", "Does not work here")}</button>{/if}
     <button class="b q l" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>
   {/snippet}
 </Sheet>

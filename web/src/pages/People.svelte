@@ -1,7 +1,7 @@
 <script lang="ts">
   // Everyone who works here: by team, or as the picture of who leads whom.
   import Icon from "@cell/ui/Icon.svelte";
-  import { at, data, daysTo, go, t, type Me } from "@cell/app";
+  import { at, data, daysTo, go, t, tell, type Me } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
@@ -17,14 +17,22 @@
   const here = $derived(all.filter((p) => p.stage === "here"));
   const coming = $derived(all.filter((p) => p.stage === "coming"));
   const bare = $derived(all.filter((p) => p.stage === "new"));
+  const aside = $derived(all.filter((p) => p.stage === "aside"));
   const gone = $derived(all.filter((p) => p.stage === "left"));
   const teams = $derived([...Map.groupBy(here, (p) => p.team || t("Ohne Team", "No team"))].sort(([, a], [, b]) => b.length - a.length));
+  const named = $derived(new Set(here.map((p) => p.team).filter(Boolean)).size);
   const view = $derived(at.query.get("view") === "tree" ? "tree" : "teams");
   const ids = $derived(new Set(here.map((p) => p.id)));
   const under = (id: string) => here.filter((p) => (ids.has(p.lead) && p.lead !== p.id ? p.lead : "") === id);
-  let picked = $state<Mate>(), hiring = $state(at.query.has("new")), whom = $state<Mate>();
-  // svelte-ignore state_referenced_locally
-  if (hiring) $effect(() => void (!whom && bare.length && (whom = bare[0])));
+  let picked = $state<Mate>(), hiring = $state(false), whom = $state<Mate>();
+  /** One after the other, as the start page asks for it: everyone with an account and no file. */
+  const row = $derived(at.query.has("new"));
+  let done = $state<string[]>([]), said = $state("");
+  const left = $derived(row ? bare.filter((p) => !done.includes(p.id)) : []);
+  const turn = $derived(whom ?? left[0]);
+  const shut = () => ((hiring = false), (whom = undefined), (done = []), (said = ""), row && go("/people", true));
+  /** The next one stands where a word about the last one would pop up, so that word goes into the sheet. */
+  const next = (id: string, words: string) => (left.some((p) => p.id !== id) ? ((done = [...done, id]), (said = words)) : (tell(words, { undo: true }), shut()));
   const listing = $derived(at.query.has("list")), balances = $derived(at.query.has("left"));
   const open = (p: Mate) => (p.mine ? go("/people/" + p.id) : (picked = p));
   const words = [t("Niemand", "Nobody"), t("Ein Mensch", "One person"), t("Zwei Menschen", "Two people")];
@@ -53,7 +61,7 @@
   <header class="head headrow">
     <div>
       <p class="eyebrow">{t("Menschen", "People")}</p>
-      <h1 class="headline">{!staff.value ? " " : !here.length ? t("Wer arbeitet hier?", "Who works here?") : `${words[here.length] ?? t(`${here.length} Menschen`, `${here.length} people`)}, ${teams.length === 1 ? t("ein Team", "one team") : t(`${teams.length} Teams`, `${teams.length} teams`)}.`}</h1>
+      <h1 class="headline">{!staff.value ? " " : !here.length ? t("Wer arbeitet hier?", "Who works here?") : `${words[here.length] ?? t(`${here.length} Menschen`, `${here.length} people`)}${!named ? "" : named === 1 ? t(", ein Team", ", one team") : t(`, ${named} Teams`, `, ${named} teams`)}.`}</h1>
       {#if coming.length}<p class="lead">{coming.length === 1 ? t(`${coming[0]!.name} fängt am ${longDay(coming[0]!.start!)} an.`, `${coming[0]!.name} starts on ${longDay(coming[0]!.start!)}.`) : t(`${coming.length} fangen bald an.`, `${coming.length} start soon.`)}</p>{/if}
     </div>
     <div class="acts">
@@ -88,6 +96,9 @@
         {/each}
       </div>
     {/if}
+    {#if aside.length}
+      <details class="card gone"><summary>{aside.length === 1 ? t("Ein Konto gehört zu niemandem, der hier arbeitet", "One account belongs to nobody who works here") : t(`${aside.length} Konten gehören zu niemandem, der hier arbeitet`, `${aside.length} accounts belong to nobody who works here`)}</summary><div class="rows">{#each aside as p (p.id)}<button class="row" onclick={() => ((whom = p), (hiring = true))}><Avatar name={p.name} size={36} /><span class="mid"><b class="cut">{p.name}</b><small class="cut">{t("Arbeitet doch hier? Dann hier eintragen.", "Works here after all? Enter it here.")}</small></span></button>{/each}</div></details>
+    {/if}
     {#if gone.length}
       <details class="card gone"><summary>{gone.length === 1 ? t("Eine Person war früher hier", "One person was here before") : t(`${gone.length} waren früher hier`, `${gone.length} were here before`)}</summary><div class="rows">{#each gone as p (p.id)}{@render card(p, p.title)}{/each}</div></details>
     {/if}
@@ -105,7 +116,7 @@
     </div>
   </Sheet>
 {/if}
-{#if hiring && me.more.hr}<HireSheet {whom} people={here} onclose={() => ((hiring = false), (whom = undefined), at.query.has("new") && go("/people", true))} />{/if}
+{#if me.more.hr && (hiring || (row && staff.value))}{#key turn?.id}<HireSheet whom={turn} people={here} more={left.length - 1} {said} onnext={left.length ? next : undefined} onclose={shut} />{/key}{/if}
 
 {#if listing && me.more.hr}<ListSheet {me} onclose={() => go("/people", true)} />{/if}
 {#if balances && me.more.hr}<LeftSheet onclose={() => go("/people", true)} />{/if}

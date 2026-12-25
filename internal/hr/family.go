@@ -291,8 +291,8 @@ func (d *Do) TellChild(t TellChild) (out Told, err error) {
 	if err != nil {
 		return out, err
 	}
-	if p.Stage(d.today()) == "new" {
-		return out, fault(409, "no-terms", Text{"Dein Vertrag steht hier noch nicht.", "Your contract is not in here yet."}, Text{"Ohne ihn weiß ich nicht, was für dich gilt.", "Without it I do not know what holds for you."}, Text{"Wer sich um Personal kümmert, trägt ihn ein.", "Who looks after people enters it."}, "setTerms")
+	if p.Start.IsZero() {
+		return out, noTerms(p, Text{"Ohne ihn weiß ich nicht, was für dich gilt.", "Without it I do not know what holds for you."})
 	}
 	c, ok, err := d.child(p.ID)
 	if err != nil {

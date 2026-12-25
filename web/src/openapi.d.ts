@@ -2144,6 +2144,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/keepAside": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Noted an account without a job
+         * @description Says that an account belongs to nobody who is employed here: the IT's account, the tax adviser, a partner from outside. It gets no file, nobody is asked about it any more, and colleagues do not see it in the list. Their account stays as it is. For somebody who works here use hirePerson with their id.
+         */
+        post: operations["keepAside"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/keepBalances": {
         parameters: {
             query?: never;
@@ -2935,7 +2955,7 @@ export interface paths {
         put?: never;
         /**
          * See people
-         * @description Everyone who works here or starts soon, with id, job, team, who leads them (lead: an id), and to when they are away. Use it to find someone's id by name, and for who is who and who leads whom.
+         * @description Everyone who works here or starts soon, with id, job, team, who leads them (lead: an id), and to when they are away. Stage new: an account without a file yet; aside: an account of nobody employed here. Use it to find someone's id by name, and for who is who and who leads whom.
          */
         post: operations["listStaff"];
         delete?: never;
@@ -6540,6 +6560,7 @@ export interface operations {
                         timeFrom?: string;
                         timeBefore?: number;
                         active: boolean;
+                        aside?: boolean;
                     };
                 };
             };
@@ -8569,6 +8590,7 @@ export interface operations {
                             timeFrom?: string;
                             timeBefore?: number;
                             active: boolean;
+                            aside?: boolean;
                         };
                         stage: string;
                         terms: {
@@ -8831,6 +8853,7 @@ export interface operations {
                             timeFrom?: string;
                             timeBefore?: number;
                             active: boolean;
+                            aside?: boolean;
                         }[];
                     };
                 };
@@ -11108,6 +11131,7 @@ export interface operations {
                             timeFrom?: string;
                             timeBefore?: number;
                             active: boolean;
+                            aside?: boolean;
                         };
                         stage: string;
                         terms: {
@@ -12309,6 +12333,7 @@ export interface operations {
                             years?: number;
                         }[];
                         new?: boolean;
+                        aside?: boolean;
                         shift?: {
                             id: string;
                             team: string;
@@ -12832,6 +12857,7 @@ export interface operations {
                             timeFrom?: string;
                             timeBefore?: number;
                             active: boolean;
+                            aside?: boolean;
                         };
                         stage: string;
                         terms: {
@@ -13077,6 +13103,7 @@ export interface operations {
                             timeFrom?: string;
                             timeBefore?: number;
                             active: boolean;
+                            aside?: boolean;
                         };
                         stage: string;
                         terms: {
@@ -13390,6 +13417,70 @@ export interface operations {
                         suggest?: string;
                         /** @description who reads what of it */
                         says?: null | string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    keepAside: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description their id */
+                    person: string;
+                    /** @description true: nobody employed here; false: one of the people after all */
+                    aside: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        username: string;
+                        name: string;
+                        mail: string;
+                        ownMail?: string;
+                        phone?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        born?: string;
+                        street?: string;
+                        town?: string;
+                        title: string;
+                        team: string;
+                        lead: string;
+                        /** @enum {string} */
+                        region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        start?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        end?: string;
+                        number?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        timeFrom?: string;
+                        timeBefore?: number;
+                        active: boolean;
+                        aside?: boolean;
                     };
                 };
             };
@@ -18253,6 +18344,7 @@ export interface operations {
                         timeFrom?: string;
                         timeBefore?: number;
                         active: boolean;
+                        aside?: boolean;
                     };
                 };
             };
@@ -18765,6 +18857,7 @@ export interface operations {
                             timeFrom?: string;
                             timeBefore?: number;
                             active: boolean;
+                            aside?: boolean;
                         }[];
                     };
                 };

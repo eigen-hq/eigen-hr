@@ -5,7 +5,7 @@ import { first, t, type Me } from "@cell/app";
 import type { Today } from "./api.ts";
 import { addMonths, between, iso, longDay, monthName } from "./words.ts";
 
-export function ideas(me: Me, page: string, today?: Pick<Today, "coming">): string[] {
+export function ideas(me: Me, page: string, today?: Pick<Today, "coming" | "waits">): string[] {
   const now = iso(new Date());
   const month = monthName(addMonths(now, 2));
   const next = today?.coming?.find((p) => p.day && between(now, p.day) >= 0 && between(now, p.day) < 40);
@@ -21,8 +21,10 @@ export function ideas(me: Me, page: string, today?: Pick<Today, "coming">): stri
     payroll: [t("Was fehlt noch für den Lohn?", "What is still missing for the payroll?")],
     proofs: [t("Welche Nachweise laufen bald ab?", "Which proofs run out soon?")],
   };
+  const bare = today?.waits?.some((w) => w.id === "setup-people" && w.do?.page?.includes("list"));
   const always = me.more.hr
     ? [
+        ...(bare ? [t("Leg die Akten aus der Liste vom Lohnbüro an", "Open the files from the payroll office's list")] : []),
         t("Wer hat nächste Woche Urlaub?", "Who is off next week?"),
         ...(next ? [t(`${first(next.name)} fängt am ${longDay(next.day!)} an, ist alles bereit?`, `${first(next.name)} starts on ${longDay(next.day!)}, is everything ready?`)] : []),
         t("Was fehlt noch für den Lohn?", "What is still missing for the payroll?"),

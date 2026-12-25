@@ -74,3 +74,62 @@ func TestAWholeList(t *testing.T) {
 		t.Error("Tom entered people")
 	}
 }
+
+// The IT's account and the tax adviser's have no file, and nobody is asked for one twice.
+func TestAnAccountFromOutside(t *testing.T) {
+	o := newOffice(t)
+	hr := o.as("rita")
+	it := must(hr.KeepAccount(Account{Sub: "s-it", Username: "admin", Name: "Admin", Active: true}))(t)
+	o.id["admin"] = it.ID
+	asked := func() *Act {
+		for _, w := range must(hr.Today())(t).Waits {
+			if w.ID == "setup-people" {
+				return &w.Other[0]
+			}
+		}
+		return nil
+	}
+	if a := asked(); a == nil || a.Op != "keepAside" || a.In["person"] != it.ID {
+		t.Fatalf("not asked about: %+v", a)
+	}
+	seen := func(who string) string {
+		for _, c := range must(o.as(who).People())(t) {
+			if c.ID == it.ID {
+				return c.Stage
+			}
+		}
+		return ""
+	}
+	if seen("mia") != "new" {
+		t.Error("nobody sees who is new")
+	}
+	must(hr.KeepAside(it.ID, true))(t)
+	if a := asked(); a != nil {
+		t.Errorf("asked again: %+v", a)
+	}
+	if a, b := seen("rita"), seen("mia"); a != "aside" || b != "" {
+		t.Errorf("HR sees %q, a colleague %q", a, b)
+	}
+	// The account's news from the platform change nothing about it.
+	must(hr.KeepAccount(Account{Sub: "s-it", Username: "admin", Name: "Admin", Mail: "it@krume.test", Active: true}))(t)
+	if a := asked(); a != nil {
+		t.Error("asked again after news from the platform")
+	}
+	if v := must(o.as("admin").Today())(t); v.New || !v.Aside || len(v.Waits) != 0 {
+		t.Errorf("%+v", v)
+	}
+	if _, err := o.as("admin").AskLeave(Ask{Kind: "leave", First: day("2027-03-01")}); err == nil || !strings.Contains(err.Error(), "There is no file for you here.") {
+		t.Errorf("leave without a job: %v", err)
+	}
+	if _, err := o.as("mia").KeepAside(it.ID, false); err == nil {
+		t.Error("anybody decides who works here")
+	}
+	if _, err := hr.KeepAside(o.id["mia"], true); err == nil {
+		t.Error("somebody with a file set aside")
+	}
+	// They work here after all.
+	must(hr.Hire(Hire{Name: "Ada Admin", Start: day("2026-01-01"), NewTerms: NewTerms{Person: it.ID, Hours: 40, Days: 5}}))(t)
+	if seen("mia") != "here" {
+		t.Error("one of the people is not seen")
+	}
+}

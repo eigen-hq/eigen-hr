@@ -32,6 +32,12 @@ var bakery = []who.Person{
 	{Sub: "carla", Username: "carla.weiss", Name: "Carla Weiß", Email: "carla@krume.example"},
 }
 
+// guests have an account with the bakery and do not work there.
+var guests = []who.Person{
+	{Sub: "pia", Username: "pia.roth", Name: "Pia Roth", Email: "pia@it.example"},
+	{Sub: "sabine", Username: "sabine.kern", Name: "Sabine Kern", Email: "kern@steuerbuero.example"},
+}
+
 type staff struct {
 	sub, title, team, lead, start string
 	kind                          string
@@ -136,6 +142,10 @@ func (x *example) fill() error {
 	for _, p := range bakery {
 		a := did[hr.Person](x)(x.as("", back).KeepAccount(hr.Account{Sub: p.Sub, Username: p.Username, Name: p.Name, Mail: p.Email, Active: true}))
 		x.id[p.Sub] = a.ID
+	}
+	for _, p := range guests {
+		a := did[hr.Person](x)(x.as("", back).KeepAccount(hr.Account{Sub: p.Sub, Username: p.Username, Name: p.Name, Mail: p.Email, Active: true}))
+		did[hr.Person](x)(x.as("", back).KeepAside(a.ID, true))
 	}
 	born := []string{"1979-04-12", "1985-11-02", "1991-07-23", "1983-01-30", "1990-05-17", "1994-09-08", "1997-02-26", "1976-12-05", "1982-08-19", "1999-03-14", "2001-10-27", "1980-06-06", "1996-04-21", "2003-07-11"}
 	for i, c := range crew {

@@ -32,19 +32,23 @@ type Person struct {
 	Carried     float64     `json:"-"`
 	CarriedYear int         `json:"-"`
 	Active      bool        `json:"active"`
+	// Aside is an account of nobody who is employed here (KeepAside).
+	Aside bool `json:"aside,omitempty"`
 }
 
-const personCols = `id, sub, username, name, mail, own_mail, phone, born, street, town, title, team, lead, region, start, end, number, time_from, time_before, carried, carried_year, active`
+const personCols = `id, sub, username, name, mail, own_mail, phone, born, street, town, title, team, lead, region, start, end, number, time_from, time_before, carried, carried_year, active, aside`
 
 func scanPerson(r scanner) (p Person, err error) {
-	return p, r.Scan(&p.ID, &p.Sub, &p.Username, &p.Name, &p.Mail, &p.OwnMail, &p.Phone, &p.Born, &p.Street, &p.Town, &p.Title, &p.Team, &p.Lead, &p.Region, &p.Start, &p.End, &p.Number, &p.TimeFrom, &p.TimeBefore, &p.Carried, &p.CarriedYear, &p.Active)
+	return p, r.Scan(&p.ID, &p.Sub, &p.Username, &p.Name, &p.Mail, &p.OwnMail, &p.Phone, &p.Born, &p.Street, &p.Town, &p.Title, &p.Team, &p.Lead, &p.Region, &p.Start, &p.End, &p.Number, &p.TimeFrom, &p.TimeBefore, &p.Carried, &p.CarriedYear, &p.Active, &p.Aside)
 }
 
 // Stage says where someone is on their way: coming, here, or left. Someone
 // with an account and nothing else is new: nobody has said yet since when and
-// on what terms they work here.
+// on what terms they work here. Aside is an account of nobody employed here.
 func (p Person) Stage(today civil.Date) string {
 	switch {
+	case p.Start.IsZero() && p.Aside:
+		return "aside"
 	case p.Start.IsZero():
 		return "new"
 	case p.Start.After(today):
@@ -148,7 +152,7 @@ func (d *Do) People() ([]Card, error) {
 				return nil, err
 			}
 		}
-		if stage == "left" && !d.By.HR || !p.Active && stage == "new" || stage == "coming" && !mine && p.Start.Sub(today) > 14 {
+		if stage == "left" && !d.By.HR || !p.Active && (stage == "new" || stage == "aside") || stage == "aside" && !d.By.HR || stage == "coming" && !mine && p.Start.Sub(today) > 14 {
 			continue
 		}
 		c := Card{ID: p.ID, Name: p.Name, Title: p.Title, Team: p.Team, Lead: p.Lead, Mail: p.Mail, Stage: stage, Mine: mine}
@@ -518,12 +522,37 @@ func (d *Do) checkLead(id, lead string) error {
 }
 
 func (d *Do) savePerson(p Person) error {
-	return d.exec(`INSERT INTO people (id, sub, username, name, mail, own_mail, phone, born, street, town, title, team, lead, region, start, end, number, time_from, time_before, carried, carried_year, active, changed)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	return d.exec(`INSERT INTO people (id, sub, username, name, mail, own_mail, phone, born, street, town, title, team, lead, region, start, end, number, time_from, time_before, carried, carried_year, active, aside, changed)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (id) DO UPDATE SET sub = excluded.sub, username = excluded.username, name = excluded.name, mail = excluded.mail, own_mail = excluded.own_mail, phone = excluded.phone, born = excluded.born,
 		street = excluded.street, town = excluded.town, title = excluded.title, team = excluded.team, lead = excluded.lead, region = excluded.region, start = excluded.start, end = excluded.end, number = excluded.number,
-		time_from = excluded.time_from, time_before = excluded.time_before, carried = excluded.carried, carried_year = excluded.carried_year, active = excluded.active, changed = excluded.changed`,
-		p.ID, p.Sub, p.Username, p.Name, p.Mail, p.OwnMail, p.Phone, p.Born, p.Street, p.Town, p.Title, p.Team, p.Lead, string(p.Region), p.Start, p.End, p.Number, p.TimeFrom, p.TimeBefore, p.Carried, p.CarriedYear, p.Active, d.stamp())
+		time_from = excluded.time_from, time_before = excluded.time_before, carried = excluded.carried, carried_year = excluded.carried_year, active = excluded.active, aside = excluded.aside, changed = excluded.changed`,
+		p.ID, p.Sub, p.Username, p.Name, p.Mail, p.OwnMail, p.Phone, p.Born, p.Street, p.Town, p.Title, p.Team, p.Lead, string(p.Region), p.Start, p.End, p.Number, p.TimeFrom, p.TimeBefore, p.Carried, p.CarriedYear, p.Active, p.Aside && p.Start.IsZero(), d.stamp())
+}
+
+// KeepAside says that an account belongs to nobody who is employed here, or
+// that it does after all. Whoever gets a first day is one of the people again.
+func (d *Do) KeepAside(person string, aside bool) (Person, error) {
+	if !d.By.HR {
+		return Person{}, errNotYours
+	}
+	p, err := d.person(person)
+	if err != nil {
+		return p, err
+	}
+	if !p.Start.IsZero() {
+		return p, fault(409, "here", Text{p.Name + " hat hier eine Akte.", p.Name + " has a file here."}, Text{"Ein erster Tag und Bedingungen sind eingetragen, also ist es kein Konto von außen.", "A first day and terms are entered, so this is no account from outside."}, Text{"Geht jemand, trag den letzten Tag ein.", "When somebody leaves, enter the last day."}, "endJob")
+	}
+	p.Aside = aside
+	return p, d.savePerson(p)
+}
+
+// noTerms answers whoever wants something that takes a contract without one.
+func noTerms(p Person, why Text) error {
+	if p.Aside {
+		return fault(409, "no-terms", Text{"Für dich gibt es hier keine Akte.", "There is no file for you here."}, Text{"Dieses Konto ist als eines von außen eingetragen, nicht als jemand, der hier angestellt ist.", "This account is entered as one from outside, not as somebody employed here."}, Text{"Stimmt das nicht, sag es dem Menschen, der sich hier um Personal kümmert.", "If that is wrong, tell whoever looks after people here."}, "")
+	}
+	return fault(409, "no-terms", Text{"Dein Vertrag steht hier noch nicht.", "Your contract is not in here yet."}, why, Text{"Wer sich um Personal kümmert, trägt ihn ein.", "Who looks after people enters it."}, "setTerms")
 }
 
 // Account is someone as the platform keeps them.

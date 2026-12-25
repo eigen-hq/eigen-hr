@@ -137,3 +137,32 @@ test("nobody opens what is not theirs", async ({ as }) => {
   await p.goto("/people");
   await expect(p.getByRole("link", { name: "Lohn" })).toHaveCount(0);
 });
+
+test("accounts of nobody who works here are asked about once, one after the other", async ({ as }) => {
+  const p = await as("rita.sommer", 390);
+  await p.goto("/");
+  // As on the day their accounts came.
+  const { people } = await (await p.request.post("/api/listStaff", { data: {} })).json();
+  const guests = people.filter((x: { stage: string }) => x.stage === "aside");
+  expect(guests.map((x: { name: string }) => x.name)).toEqual(["Pia Roth", "Sabine Kern"]);
+  for (const x of guests) expect((await p.request.post("/api/keepAside", { data: { person: x.id, aside: false } })).status()).toBe(200);
+  await p.goto("/");
+  await expect(p.getByText("Seit wann arbeiten diese 2 hier?")).toBeVisible();
+  await p.goto("/people?new=1");
+  const sheet = p.getByRole("dialog");
+  await expect(sheet.getByText("Seit wann ist Pia dabei?")).toBeVisible();
+  await sheet.getByRole("button", { name: "Arbeitet nicht hier" }).click();
+  await expect(sheet.getByText("Seit wann ist Sabine dabei?")).toBeVisible();
+  await expect(sheet.getByText("Pia Roth arbeitet nicht hier. Ich frage nicht mehr danach.")).toBeVisible();
+  await sheet.getByRole("button", { name: "Arbeitet nicht hier" }).click();
+  await expect(sheet).toHaveCount(0);
+  // Pia starts here after all.
+  await p.getByText("2 Konten gehören zu niemandem, der hier arbeitet").click();
+  await p.getByRole("button", { name: /Pia Roth/ }).click();
+  await sheet.getByLabel("Erster Tag").fill("2024-03-01");
+  await sheet.getByRole("button", { name: "Eintragen" }).click();
+  await expect(p.getByRole("heading", { name: "Pia Roth" })).toBeVisible();
+  const s = await as("sabine.kern");
+  await s.goto("/");
+  await expect(s.getByText("Du bist hier als jemand von außen eingetragen")).toBeVisible();
+});
