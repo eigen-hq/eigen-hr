@@ -174,6 +174,9 @@ func (h *HR) rows(ctx context.Context, in listIn) (rows []map[string]string, str
 	var name, mime, words = "", "", strings.TrimSpace(in.Words)
 	var data []byte
 	if in.File != 0 {
+		if _, err := h.k.File(ctx, in.File); err != nil {
+			return nil, nil, false, err
+		}
 		f, raw, err := h.k.Files.Read(ctx, in.File)
 		if err != nil {
 			return nil, nil, false, err

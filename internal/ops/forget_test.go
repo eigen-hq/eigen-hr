@@ -132,8 +132,9 @@ func TestFirstPasswordStaysOnThePage(t *testing.T) {
 	}
 	ai := z.Assistant("hanna")
 	ai.Must("openAccount", m{"person": f.Person.ID}, nil)
-	if _, b := ai.Call("acceptProposal", m{"id": z.cards()[0].ID}); strings.Contains(string(b), "ONE-TIME-PW") {
-		t.Error("an assistant reads the first password")
+	card := z.cards()[0]
+	if n, b := ai.Call("acceptProposal", m{"id": card.ID, "title": card.Title}); n != 200 || strings.Contains(string(b), "ONE-TIME-PW") {
+		t.Errorf("an assistant reads the first password, or cannot pass on the yes: %d %s", n, b)
 	}
 	if l := z.found("ONE-TIME-PW"); len(l) > 0 {
 		t.Errorf("it is kept in %v", l)

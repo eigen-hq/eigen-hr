@@ -140,10 +140,7 @@ func (h *HR) work() {
 		if err != nil {
 			return err
 		}
-		if err := h.drop(ctx, g); err != nil {
-			return err
-		}
-		return h.k.DB.Age(ctx, store.Keep{})
+		return h.drop(ctx, g)
 	})
 	h.accounts()
 }

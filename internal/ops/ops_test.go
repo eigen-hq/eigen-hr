@@ -629,7 +629,7 @@ func TestAnAssistantOpensNoFileToAnyone(t *testing.T) {
 			continue
 		}
 		// The yes is to what the card says, not to what the AI makes of it.
-		if _, code := run("acceptProposal", m{"id": w.Proposal, "changes": m{"mail": "x@fremd.example"}}); code != "not-seen-yet" {
+		if _, code := run("acceptProposal", m{"id": w.Proposal, "title": c.says, "changes": m{"mail": "x@fremd.example"}}); code != "not-seen-yet" {
 			t.Errorf("%s changed after the yes: %q", c.op, code)
 		}
 	}

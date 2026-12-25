@@ -55,6 +55,9 @@ func (h *HR) payslips() {
 			var files [][]byte
 			var ids []string
 			for _, id := range in.Files {
+				if _, err := h.k.File(ctx, id); err != nil {
+					return none, err
+				}
 				_, b, err := h.k.Files.Read(ctx, id)
 				if err != nil {
 					return none, err

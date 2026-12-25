@@ -204,26 +204,6 @@ func (h *HR) Setup(k *app.Kit) error {
 	h.accidents()
 	h.growth()
 	h.work()
-	// The agent reads out what it is handed, so it is handed only what whoever talks to it may open.
-	type handed struct {
-		Files []int64 `json:"files"`
-	}
-	for _, name := range []string{"say", "sayLater"} {
-		op.May(func(ctx context.Context, in handed) error {
-			if len(in.Files) == 0 {
-				return nil
-			}
-			_, err := Look(ctx, h, func(d *hr.Do) (none, error) {
-				for _, id := range in.Files {
-					if err := h.theirs(d, id); err != nil {
-						return none{}, err
-					}
-				}
-				return none{}, nil
-			})
-			return err
-		})(r.Get(name))
-	}
 	return nil
 }
 
