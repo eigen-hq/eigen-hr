@@ -68,9 +68,22 @@ test("a move is agreed on at once, and a leave can be given back in part", async
 test("a lead names who answers while they are away", async ({ as }) => {
   const p = await as("yusuf.arslan");
   await p.goto("/leave");
-  await expect(p.getByText("Fragen aus deinem Team gehen dann an Jonas Reuter.")).toBeVisible();
+  await expect(p.getByText(/gehen Fragen aus deinem Team an Jonas Reuter\. Eine Vertretung ist nicht festgelegt/)).toBeVisible();
   await p.getByLabel("Jemand anderes übernimmt").selectOption({ label: "Tom Brandt" });
-  await expect(p.getByText("Fragen aus deinem Team gehen dann an Tom Brandt.")).toBeVisible();
+  await expect(p.getByText(/gehen Fragen aus deinem Team an Tom Brandt\./)).toBeVisible();
+
+  // He leaves: who leads his team afterwards is asked at once, with a name.
+  const rita = await as("rita.sommer", 390);
+  const { people } = await (await rita.request.post("/api/listStaff", { data: {} })).json();
+  const yusuf = people.find((x: { name: string }) => x.name === "Yusuf Arslan").id;
+  await rita.request.post("/api/endJob", { data: { person: yusuf, last: new Date(Date.now() + 40 * 864e5).toISOString().slice(0, 10) } });
+  await rita.goto(`/people/${yusuf}`);
+  await rita.getByRole("button", { name: "Festlegen", exact: true }).click();
+  await expect(rita.getByLabel("Neue Leitung").locator("option:checked")).toHaveText("Jonas Reuter");
+  await rita.getByLabel("Neue Leitung").selectOption({ label: "Sofia Marino" });
+  await rita.getByRole("button", { name: "So machen wir es" }).click();
+  await expect(rita.getByText(/leitet Sofia Marino das Team\./)).toBeVisible();
+  await expect(rita.getByRole("button", { name: "Festlegen, wer das Team danach leitet: doch nicht erledigt" })).toBeVisible();
 });
 
 test("a fixed term that would not hold is mended with one press before it is entered", async ({ as }) => {
