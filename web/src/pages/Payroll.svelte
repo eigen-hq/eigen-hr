@@ -134,6 +134,7 @@
       </section>
     </div>
     {#if slips.value && !m.sent && !slips.value.slips.length}{@render returned()}{/if}
+    <a class="card go" href="/payroll/raise"><span><b class="t-title">{t("Gehaltsrunde", "Pay round")}</b><small>{t("Sehen, was alle bekommen und seit wann, und in einem Schritt anheben.", "See what everyone gets and since when, and raise it in one step.")}</small></span><Icon name="arrow" size={14} /></a>
   {/if}
 </div>
 
@@ -259,6 +260,16 @@
     align-items: center;
     gap: 12px;
     min-height: 40px;
+  }
+  .go {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .go span {
+    display: grid;
+    gap: 4px;
   }
   .ct button {
     padding: 0;

@@ -84,6 +84,12 @@
             <p class="says">{t("Lies in Ruhe. Mit deinem Ja gilt der Vertrag, für beide Seiten. Wenn etwas nicht stimmt, sag vorher Bescheid.", "Take your time to read. With your yes the contract holds, for both sides. If something is wrong, say so first.")}</p>
             <div class="acts"><button class="b p l" disabled={doing.now} onclick={() => run(() => api.agreePaper({ id }), t("Danke. Schön, dass du dabei bist!", "Thank you. Good to have you with us!"))}>{t("Ich stimme zu", "I agree")}</button></div>
           </section>
+        {:else if p.state === "sent" && mine && !contract}
+          <section class="card need">
+            <p class="t-title">{t("Hast du ihn gelesen?", "Have you read it?")}</p>
+            <p class="says">{t("Mit einem Klick bestätigst du, dass du ihn bekommen hast. Er bleibt in deiner Akte.", "One click says that you have got it. It stays in your file.")}</p>
+            <div class="acts"><button class="b p l" disabled={doing.now} onclick={() => run(() => api.agreePaper({ id }), t("Danke.", "Thank you."))}>{t("Ja, habe ich", "Yes, I have")}</button></div>
+          </section>
         {:else if p.state === "sent" && hr && contract}
           <section class="card" class:need={p.onPaper}>
             <p class="t-title">{p.onPaper ? t("Haben beide unterschrieben?", "Have both signed?") : t(`Wartet auf ${first(name)}`, `Waiting for ${first(name)}`)}</p>

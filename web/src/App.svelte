@@ -13,6 +13,7 @@
   import Leave from "./pages/Leave.svelte";
   import Paper from "./pages/Paper.svelte";
   import Payroll from "./pages/Payroll.svelte";
+  import Raise from "./pages/Raise.svelte";
   import Payslip from "./pages/Payslip.svelte";
   import People from "./pages/People.svelte";
   import Person from "./pages/Person.svelte";
@@ -52,6 +53,8 @@
     handOutPayslips: { ...plain, yes: { de: "Austeilen", en: "Hand out" }, did: { de: "Verteilt.", en: "Handed out." } },
     askForConfirmation: { ...plain, yes: { de: "Ja, anfragen", en: "Yes, ask for it" } },
     handOutConfirmation: { ...plain, yes: { de: "Bestätigen und aushändigen", en: "Confirm and hand out" }, did: { de: "Ausgehändigt.", en: "Handed out." } },
+    raisePay: { ...plain, yes: { de: "Anheben", en: "Raise it" }, did: { de: "Angehoben. Die Briefe liegen bereit.", en: "Raised. The letters are ready." } },
+    handOutRaises: { ...plain, yes: { de: "Austeilen", en: "Hand out" }, did: { de: "Verteilt.", en: "Handed out." } },
     askPayrollOffice: { ...plain, yes: { de: "Fragen", en: "Ask" }, did: { de: "Ist unterwegs.", en: "On its way." } },
     deleteApplicant: { ...plain, yes: { de: "Für immer löschen", en: "Delete for good" } },
   });
@@ -69,7 +72,7 @@
   // What "this" is when someone asks the agent from a page.
   $effect(() => {
     const [a, b] = parts;
-    talk.ref = !b || b === "me" ? "" : a === "people" ? `person/${b}` : a === "papers" ? `paper/${b}` : a === "jobs" ? `job/${b}` : a === "applicants" ? `applicant/${b}` : a === "payroll" ? `month/${b}` : "";
+    talk.ref = !b || b === "me" ? "" : a === "people" ? `person/${b}` : a === "papers" ? `paper/${b}` : a === "jobs" ? `job/${b}` : a === "applicants" ? `applicant/${b}` : a === "payroll" && b !== "raise" ? `month/${b}` : "";
   });
 
   const areas = (me: Me, waits: number): Area[] => [
@@ -117,6 +120,7 @@
         {:else if parts[0] === "jobs" && parts[1]}<Job {me} id={parts[1]} />
         {:else if parts[0] === "jobs"}<Jobs {me} />
         {:else if parts[0] === "applicants" && parts[1]}<ApplicantPage {me} id={parts[1]} />
+        {:else if parts[0] === "payroll" && parts[1] === "raise" && me.more.hr}<Raise />
         {:else if parts[0] === "payroll"}<Payroll {me} month={parts[1]} />
         {:else if parts[0] === "settings"}<Settings {me} />
         {:else}

@@ -142,3 +142,32 @@ test("everything about oneself in one file, and nobody else's", async ({ browser
   expect((await lead.request.get(mine)).status()).toBe(403);
   expect((await lead.request.get("/api/archive/company.zip")).status()).toBe(403);
 });
+
+test("a pay round: counted, one set apart, written with one press, and told when HR says so", async ({ browser }) => {
+  const p = await as(browser, "rita.sommer");
+  await p.goto("/payroll");
+  await p.getByRole("link", { name: /Gehaltsrunde/ }).click();
+  // It starts from the last round, and one person gets more.
+  await expect(p.getByLabel("Prozent mehr für alle")).toHaveValue("3");
+  await expect(p.getByLabel("Neues Gehalt für Tom Brandt")).toHaveValue("3.245");
+  await p.getByLabel("Neues Gehalt für Klara Busch").fill("2.800");
+  await p.getByLabel("Neues Gehalt für Klara Busch").press("Tab");
+  await expect(p.getByText("+180 €, 6,9 %")).toBeVisible();
+  await p.getByRole("button", { name: "14 Gehälter anheben" }).click();
+  await expect(p.getByText("Die Briefe liegen bereit.")).toBeVisible();
+
+  // Nobody reads it in their file before the letter is out.
+  const k = await as(browser, "klara.busch", 390);
+  const file = () => k.request.post("/api/getPerson", { data: {} }).then((r) => r.text());
+  expect(await file()).not.toContain("280000");
+  await p.getByRole("button", { name: "Alle 14 austeilen" }).click();
+  await expect(p.getByRole("heading", { name: "Alle haben ihren Brief." })).toBeVisible();
+  expect(await file()).toContain("280000");
+  await k.goto("/");
+  const card = k.locator("article", { hasText: "Du bekommst mehr Gehalt" });
+  if (!(await card.getByRole("button", { name: "Lesen" }).isVisible())) await card.getByRole("button").first().click();
+  await card.getByRole("button", { name: "Lesen" }).click();
+  await expect(k.getByText("2.800 Euro", { exact: true })).toBeVisible();
+  await k.getByRole("button", { name: "Ja, habe ich" }).click();
+  await expect(k.getByText("Hast du ihn gelesen?")).toHaveCount(0);
+});

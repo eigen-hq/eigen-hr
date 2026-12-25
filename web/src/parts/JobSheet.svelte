@@ -4,13 +4,12 @@
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type Job } from "../api.ts";
+  import { cents, typed } from "./number.ts";
   let { me, job, onclose, ondone }: { me: Me; job?: Job; onclose: () => void; ondone: (j: Job) => void } = $props();
   // svelte-ignore state_referenced_locally
   let v = $state({ title: job?.title ?? "", words: job?.words ?? "", needs: (job?.needs ?? []).join("\n"), place: job?.place ?? "", hours: job?.hours ?? "", pay: job?.payMore ?? "", street: job?.street ?? "", town: job?.town ?? "", until: job?.until ?? "", team: job?.team ?? "", lead: job?.lead ?? "" });
-  const euros = (c?: number) => (c ? (c / 100).toLocaleString(t("de-DE", "en-GB"), { maximumFractionDigits: 2 }) : "");
-  const cents = (s: string) => Math.round(parseFloat(s.replace(/[., ](?=\d{3}(?:\D|$))/g, "").replace(",", ".")) * 100) || 0;
   // svelte-ignore state_referenced_locally
-  let from = $state(euros(job?.payFrom)), to = $state(euros(job?.payTo)), per = $state(job?.payFrom ? (job.payPer ?? "month") : "month");
+  let from = $state(typed(job?.payFrom)), to = $state(typed(job?.payTo)), per = $state(job?.payFrom ? (job.payPer ?? "month") : "month");
   // svelte-ignore state_referenced_locally
   let elsewhere = $state(!!(job?.street || job?.town));
   const rules = data(() => api.getRules({}));
@@ -20,12 +19,12 @@
   let work = $state.raw(known()); // as far as it is typed to the end
   const hint = data(async () => (me.more.hr && work.title.trim() ? api.recommendPay(work) : undefined));
   const offer = $derived(hint.value?.payFrom && (cents(from) !== hint.value.payFrom || cents(to) !== hint.value.payTo) ? hint.value : undefined);
-  const take = (o: { payFrom?: number; payTo?: number; payPer?: string }) => ((from = euros(o.payFrom)), (to = euros(o.payTo)), (per = o.payPer ?? "month"));
+  const take = (o: { payFrom?: number; payTo?: number; payPer?: string }) => ((from = typed(o.payFrom)), (to = typed(o.payTo)), (per = o.payPer ?? "month"));
   const staff = data(() => api.listStaff({}), ["people"]);
   const doing = new Doing();
   const save = () =>
     doing.do(async () => {
-      const j = await api.keepJob({ ...v, payFrom: cents(from), payTo: cents(to), payPer: per, until: v.until || undefined, street: elsewhere ? v.street : "", town: elsewhere ? v.town : "", id: job?.id, needs: v.needs.split("\n").map((x) => x.replace(/^[-•]\s*/, "").trim()).filter(Boolean), lead: v.lead || undefined });
+      const j = await api.keepJob({ ...v, payFrom: cents(from) ?? 0, payTo: cents(to) ?? 0, payPer: per, until: v.until || undefined, street: elsewhere ? v.street : "", town: elsewhere ? v.town : "", id: job?.id, needs: v.needs.split("\n").map((x) => x.replace(/^[-•]\s*/, "").trim()).filter(Boolean), lead: v.lead || undefined });
       tell(t("Gespeichert.", "Saved."), { undo: true });
       onclose();
       ondone(j);

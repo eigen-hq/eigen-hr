@@ -61,6 +61,7 @@ export const contracts: Record<string, T> = {
 export const papers: Record<string, T> = {
   contract: { de: "Vertrag", en: "Contract" },
   change: { de: "Änderung", en: "Change" },
+  raise: { de: "Brief", en: "Letter" },
   certificate: { de: "Nachweis", en: "Certificate" },
   reference: { de: "Zeugnis", en: "Reference" },
   notice: { de: "Kündigung", en: "Notice" },
