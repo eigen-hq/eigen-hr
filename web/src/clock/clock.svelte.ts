@@ -105,7 +105,9 @@ class Clock {
     const k = await this.#seal(person, pin, press, more);
     if (press === "look" || press === "pick" || press === "hours") {
       await this.send(); // what waits happened before
-      return this.#know(person, await this.#call<Day>("press", { sealed: k.sealed }));
+      const day = this.#know(person, await this.#call<Day>("press", { sealed: k.sealed }));
+      if (press === "pick") await this.refresh(); // from now on their face asks for the PIN, also without a network
+      return day;
     }
     this.#keep([...this.kept, k]);
     const day = await this.send(k.id);
