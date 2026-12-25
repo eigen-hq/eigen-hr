@@ -51,7 +51,7 @@ func TestTrade(t *testing.T) {
 	if !slices.ContainsFunc(f.Steps, func(s Step) bool { return s.Key == "atonce" && s.Due == day("2027-01-22") }) { // the Friday before
 		t.Errorf("%+v", f.Steps)
 	}
-	if c, _, err := o.as("rita").Contract(f.Person.ID); err != nil || !c.OnPaper || !strings.Contains(c.Words, "§ 2a des Schwarzarbeitsbekämpfungsgesetzes") || strings.Contains(c.Words, "befristet ist, müssen") {
+	if c, _, err := o.as("rita").Contract(f.Person.ID, ""); err != nil || !c.OnPaper || !strings.Contains(c.Words, "§ 2a des Schwarzarbeitsbekämpfungsgesetzes") || strings.Contains(c.Words, "befristet ist, müssen") {
 		t.Errorf("%v %+v", err, c)
 	}
 	// Another answer takes the old one's place; what was switched off ends.

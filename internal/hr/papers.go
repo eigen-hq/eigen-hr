@@ -51,6 +51,9 @@ type SentTo struct {
 	Sum string `json:"sum"`
 }
 
+// on is the day a paper was written.
+func (p Paper) on() civil.Date { x, _ := civil.Parse(p.Made[:min(10, len(p.Made))]); return x }
+
 // sum is the fingerprint of a paper's words.
 func (p Paper) sum() string {
 	x := sha256.Sum256([]byte(p.Title + "\n" + p.Words + "\n" + p.File))
@@ -147,9 +150,10 @@ func (d *Do) KeepPaper(p Paper) (Paper, error) {
 	return p, d.savePaper(p)
 }
 
-// Contract drafts the contract for someone's latest terms: the law's list of
-// what has to be in it (section 2 NachwG), filled in from their file.
-func (d *Do) Contract(person string) (Paper, []string, error) {
+// Contract drafts what somebody works on: the whole contract with the law's list of what has to be in it (section 2
+// NachwG), or the change to their latest terms. Without a kind it is the whole one as long as the file holds none.
+// Somebody may have been here before the app was, with a paper it knows nothing of or with none at all.
+func (d *Do) Contract(person, kind string) (Paper, []string, error) {
 	if !d.By.HR {
 		return Paper{}, nil, errNotYours
 	}
@@ -167,7 +171,17 @@ func (d *Do) Contract(person string) (Paper, []string, error) {
 	if len(t) == 0 {
 		return Paper{}, nil, fault(409, "no-terms", Text{"Worauf habt ihr euch geeinigt?", "What did you agree on?"}, Text{"Ohne Stunden, Gehalt und Urlaub gibt es keinen Vertrag.", "There is no contract without hours, pay and leave."}, Text{"Trag die Bedingungen ein.", "Enter the terms."}, "setTerms")
 	}
-	c, lacks, err := d.written(p, t, len(t)-1)
+	_, held, err := one(d, text, `SELECT id FROM papers WHERE person = ? AND (kind = 'contract' AND state IN ('sent', 'agreed') OR kind = 'change' AND state = 'draft')`, p.ID)
+	if err != nil {
+		return Paper{}, nil, err
+	}
+	i, whole := len(t)-1, kind == "contract" || kind == "" && !held
+	if whole { // it says what holds, a change to come is a paper of its own
+		for i > 0 && t[i].Since.After(d.today()) {
+			i--
+		}
+	}
+	c, lacks, err := d.written(p, t, i, whole, Paper{Made: d.stamp()}.on())
 	if err != nil {
 		return Paper{}, nil, err
 	}
@@ -175,13 +189,35 @@ func (d *Do) Contract(person string) (Paper, []string, error) {
 	if old, ok, err := one(d, scanPaper, `SELECT `+paperCols+` FROM papers WHERE person = ? AND kind = ? AND state = 'draft'`, p.ID, c.Kind); err != nil {
 		return c, lacks, err
 	} else if ok {
-		c.ID, c.Made = old.ID, old.Made
+		c.ID = old.ID
 	}
-	return c, lacks, d.savePaper(c)
+	if err := d.savePaper(c); err != nil {
+		return c, lacks, err
+	}
+	if name := first(p.Name); c.Kind == "contract" && p.Start.Before(d.today()) {
+		if len(t) > 1 && kind == "" {
+			c.Says = Text{"In der Akte liegt kein Vertrag, darum ist das ein ganzer mit dem, was heute gilt. Gibt es einen auf Papier, reicht die Änderung.", "The file holds no contract, so this is a whole one with what holds today. If there is one on paper, the change is enough."}
+		}
+		// Whoever came before August 2022 gets it on asking (section 5 NachwG), everybody since then unasked, all of it
+		// within a month of the first day (section 2 (1) sentence 4).
+		if p.Start.Before(civil.Must("2022-08-01")) {
+			c.Says = also(c.Says, Text{"Fragt " + name + " danach, muss das Wichtigste innerhalb von sieben Tagen da sein und der Rest in einem Monat.", "If " + name + " asks for it, what matters most has to be there within seven days and the rest in a month."})
+		} else if p.Start.AddMonths(1).Before(d.today()) {
+			c.Says = also(c.Says, Text{name + " hätte das spätestens einen Monat nach dem ersten Tag haben müssen. Schick es bald.", name + " should have had it a month after the first day at the latest. Send it soon."})
+		}
+		if !t[i].Until.IsZero() && !learns(t[i]) {
+			c.Says = also(c.Says, Text{"Das Ende gilt nur, wenn ihr es beide vor dem ersten Tag auf Papier unterschrieben habt.", "The end only holds if you both signed it on paper before the first day."})
+		}
+	}
+	if len(lacks) > 0 {
+		m := Missing(lacks)
+		c.Says = also(c.Says, Text{"Es fehlt noch: " + m.DE + ".", "Still missing: " + m.EN + "."})
+	}
+	return c, lacks, nil
 }
 
-// written is the contract, or the change of it, for the terms at i, and what it lacks.
-func (d *Do) written(p Person, t []Terms, i int) (Paper, []string, error) {
+// written is the contract, or the change to it, for the terms at i as of a day, and what it lacks.
+func (d *Do) written(p Person, t []Terms, i int, whole bool, on civil.Date) (Paper, []string, error) {
 	s, err := d.Settings()
 	if err != nil {
 		return Paper{}, nil, err
@@ -192,8 +228,9 @@ func (d *Do) written(p Person, t []Terms, i int) (Paper, []string, error) {
 			lacks = append(lacks, what)
 		}
 	}
+	whole = whole || i == 0
 	need(s.Company, "company")
-	if i == 0 { // a change names the two and what is new
+	if whole { // a change names the two and what is new
 		need(map[bool]string{true: "there"}[s.Street != "" && s.Town != ""], "companyAddress")
 		need(map[bool]string{true: "there"}[p.Street != "" && p.Town != ""], "address")
 		need(p.Title, "title")
@@ -204,18 +241,26 @@ func (d *Do) written(p Person, t []Terms, i int) (Paper, []string, error) {
 	if now.Kind == "trainee" && now.Until.IsZero() {
 		lacks = append(lacks, "until")
 	}
-	c := Paper{ID: newID("d"), Person: p.ID, Kind: "contract", Title: "Arbeitsvertrag", State: "draft", Terms: now.ID, Made: d.stamp(), Seen: true, OnPaper: onPaper(p, now, s.AtOnce)}
+	begun, signed := civil.Date{}, now
+	if whole && p.Start.Before(on) {
+		if begun, signed.Since = p.Start, on; now.Kind == "trainee" {
+			begun = training(t[:i+1])
+		} else if now.TrialTo.Before(on) {
+			now.TrialTo = civil.Date{}
+		}
+	}
+	c := Paper{ID: newID("d"), Person: p.ID, Kind: "contract", Title: "Arbeitsvertrag", State: "draft", Terms: now.ID, Made: d.stamp(), Seen: true, OnPaper: onPaper(p, signed, s.AtOnce)}
 	switch now.Kind {
 	case "trainee":
 		c.Title = "Ausbildungsvertrag"
 	case "intern":
 		c.Title = "Praktikumsvertrag"
 	}
-	if i > 0 {
+	if !whole {
 		c.Kind, c.Title = "change", "Änderung des Vertrags ab "+german(now.Since)
 		c.Words = amendment(s, p, t[i-1], now)
 	} else {
-		c.Words = contract(s, p, now)
+		c.Words = contract(s, p, now, begun) + signatures(p, signed, s.AtOnce, false, !begun.IsZero())
 	}
 	c.basis = c.sum()
 	return c, lacks, nil
@@ -240,7 +285,7 @@ func (d *Do) drafted(id string) (was, now Paper, err error) {
 	if i < 0 {
 		return was, now, nil
 	}
-	now, _, err = d.written(p, t, i)
+	now, _, err = d.written(p, t, i, was.Kind == "contract", was.on())
 	now.ID, now.Made = was.ID, was.Made
 	return was, now, err
 }
@@ -414,7 +459,7 @@ func amendment(s Settings, p Person, was, now Terms) string {
 			b.sec(x.title, x.words)
 		}
 	}
-	return b.String() + signatures(p, now, s.AtOnce, true)
+	return b.String() + signatures(p, now, s.AtOnce, true, false)
 }
 
 // limit is the end of a fixed term, with its reason.
@@ -433,9 +478,14 @@ func noticeWords(months int) string {
 	return fmt.Sprintf("Nach der Probezeit beträgt die Kündigungsfrist %d %s zum Ende eines Monats.", months, map[bool]string{true: "Monat", false: "Monate"}[months == 1])
 }
 
-func contract(s Settings, p Person, t Terms) string {
+// contract is the whole contract. begun is the first day of a job that goes on already: then it writes down what holds.
+func contract(s Settings, p Person, t Terms, begun civil.Date) string {
 	if t.Kind == "trainee" {
-		return apprenticeship(s, p, t) + signatures(p, t, s.AtOnce, false)
+		return apprenticeship(s, p, t, begun)
+	}
+	begins, by := "beginnt am "+german(p.Start), "Mündliche Absprachen daneben gibt es nicht. "
+	if !begun.IsZero() {
+		begins, by = "besteht seit dem "+german(begun)+". Dieser Vertrag hält fest, was heute gilt", ""
 	}
 	b := &writing{}
 	sec := b.sec
@@ -445,7 +495,7 @@ func contract(s Settings, p Person, t Terms) string {
 		fmt.Fprintf(b, "\nEs handelt sich um %s.\n", k)
 	}
 	sec("Beginn, Tätigkeit und Arbeitsort",
-		fmt.Sprintf("(1) Das Arbeitsverhältnis beginnt am %s.", german(p.Start)),
+		fmt.Sprintf("(1) Das Arbeitsverhältnis %s.", begins),
 		fmt.Sprintf("(2) Du arbeitest als %s.", blank(p.Title)),
 		fmt.Sprintf("(3) Arbeitsort ist %s.", blank(s.Town)))
 	if t.Kind == "intern" {
@@ -488,8 +538,8 @@ func contract(s Settings, p Person, t Terms) string {
 		"(1) Einen Anspruch auf eine vom Arbeitgeber bezahlte Fortbildung gibt es nur, wenn sie eigens vereinbart ist.",
 		"(2) Eine betriebliche Altersversorgung ist nicht vereinbart. Du kannst verlangen, dass ein Teil deines Entgelts dafür verwendet wird.",
 		"(3) Auf das Arbeitsverhältnis sind keine Tarifverträge und keine Betriebsvereinbarungen anzuwenden.")
-	sec("Schluss", "Mündliche Absprachen daneben gibt es nicht. Ist ein Teil dieses Vertrags unwirksam, bleibt der Rest gültig.")
-	return b.String() + signatures(p, t, s.AtOnce, false)
+	sec("Schluss", by+"Ist ein Teil dieses Vertrags unwirksam, bleibt der Rest gültig.")
+	return b.String()
 }
 
 func doctorWords(on int) string {
@@ -503,7 +553,7 @@ func doctorWords(on int) string {
 // an internship (section 2 (1a) NachwG) and what somebody under 18 agrees on,
 // for whom the parents sign too. Some trades want every contract on paper
 // (section 2 (1) sentence 6 NachwG).
-func signatures(p Person, t Terms, trade, change bool) string {
+func signatures(p Person, t Terms, trade, change, late bool) string {
 	if !onPaper(p, t, trade) {
 		return ""
 	}
@@ -515,6 +565,8 @@ func signatures(p Person, t Terms, trade, change bool) string {
 		parents = "\n\nGesetzliche Vertreter mit Name, Anschrift und Unterschrift: ________________\n\n________________"
 	case t.Kind == "intern":
 		why = "Ein Praktikum muss vor dem ersten Tag auf Papier vereinbart und unterschrieben sein."
+	case late:
+		why = "Beide unterschreiben von Hand auf Papier, und jeder bekommt ein Exemplar."
 	case t.Until.IsZero() && change:
 		why = "In dieser Branche will das Gesetz auch Änderungen auf Papier. Beide unterschreiben sie von Hand, spätestens an dem Tag, ab dem sie gelten."
 	case t.Until.IsZero():
@@ -624,7 +676,7 @@ func (d *Do) gaps(p Paper) error {
 		return err
 	}
 	if i := slices.IndexFunc(t, func(t Terms) bool { return t.ID == p.Terms }); i >= 0 && p.Terms != "" {
-		_, lacks, err := d.written(who, t, i)
+		_, lacks, err := d.written(who, t, i, p.Kind == "contract", p.on())
 		if err != nil {
 			return err
 		}

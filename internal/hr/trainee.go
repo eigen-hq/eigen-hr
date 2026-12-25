@@ -18,7 +18,7 @@ func payOfYear(pay int64, from, on, then civil.Date) int64 {
 
 // apprenticeship is the contract of an apprentice: the law's own list of what
 // has to be in it (section 11 (1) BBiG), in its order.
-func apprenticeship(s Settings, p Person, t Terms) string {
+func apprenticeship(s Settings, p Person, t Terms, begun civil.Date) string {
 	w := &writing{}
 	fmt.Fprintf(w, "# Ausbildungsvertrag\n\nzwischen **%s**, %s, %s (Ausbildungsbetrieb) und **%s**, %s, %s (im Folgenden „du“)\n",
 		blank(s.Company), blank(s.Street), blank(s.Town), p.Name, blank(p.Street), blank(p.Town))
@@ -30,8 +30,12 @@ func apprenticeship(s Settings, p Person, t Terms) string {
 	if !t.Until.IsZero() {
 		end = german(t.Until)
 	}
+	begins := "beginnt am " + german(t.Since)
+	if !begun.IsZero() {
+		begins = "hat am " + german(begun) + " begonnen"
+	}
 	w.sec("Beginn und Dauer",
-		fmt.Sprintf("(1) Die Ausbildung beginnt am %s und endet am %s.", german(t.Since), end),
+		fmt.Sprintf("(1) Die Ausbildung %s und endet am %s.", begins, end),
 		"(2) Bestehst du die Abschlussprüfung früher, endet sie, sobald das Ergebnis bekannt ist. Bestehst du sie nicht, kannst du bis zur nächsten Prüfung verlängern, höchstens um ein Jahr.")
 	w.sec("Ausbildungsort",
 		fmt.Sprintf("(1) Du lernst in %s, %s.", blank(s.Street), blank(s.Town)),
@@ -44,7 +48,10 @@ func apprenticeship(s Settings, p Person, t Terms) string {
 		fmt.Sprintf("(1) Die Ausbildungszeit beträgt %s Stunden in der Woche: %s.", decimal(float64(t.Week.Weekly())/60), weekWords(t.Week)), young)
 	w.sec("Probezeit", fmt.Sprintf("Die Probezeit dauert bis zum %s. In dieser Zeit können beide Seiten jederzeit kündigen, ohne eine Frist.", german(t.TrialTo)))
 	pay := []string{"(1) Du bekommst ________________ brutto im Monat."}
-	if t.Pay > 0 {
+	switch {
+	case t.Pay > 0 && !begun.IsZero() && begun != t.Since:
+		pay[0] = "(1) Du bekommst seit dem " + german(t.Since) + " brutto im Monat " + euro(t.Pay) + ". In jedem weiteren Ausbildungsjahr ist es mehr."
+	case t.Pay > 0:
 		pay[0] = "(1) Du bekommst brutto im Monat " + euro(t.Pay) + " im ersten Ausbildungsjahr"
 		for y := 1; y < 4 && !t.Until.IsZero() && t.Until.After(t.Since.AddMonths(12*y).Add(30)); y++ {
 			pay[0] += fmt.Sprintf(", %s im %s", euro(payOfYear(t.Pay, t.Since, t.Since, t.Since.AddMonths(12*y))), [...]string{"", "zweiten", "dritten", "vierten"}[y])

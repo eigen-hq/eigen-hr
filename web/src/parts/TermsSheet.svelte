@@ -46,7 +46,7 @@
       tell(says || t("Eingetragen.", "Entered."), { undo: true });
       ondone();
       onclose();
-      if (paper) void go("/papers/" + (await api.draftContract({ person: file.person.id })).id);
+      if (paper) void go("/papers/" + (await api.draftContract({ person: file.person.id, kind: now ? "change" : undefined })).id);
     }, true);
 </script>
 

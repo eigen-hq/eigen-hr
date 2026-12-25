@@ -19,7 +19,7 @@ func TestContract(t *testing.T) {
 	if f.Person.Lead != o.id["lena"] {
 		t.Error("the team's lead leads the new one:", f.Person.Lead)
 	}
-	c, lacks, err := hr.Contract(f.Person.ID)
+	c, lacks, err := hr.Contract(f.Person.ID, "")
 	if err != nil || strings.Join(lacks, ",") != "companyAddress" {
 		t.Fatal(lacks, err)
 	}
@@ -36,7 +36,7 @@ func TestContract(t *testing.T) {
 	s := must(hr.Settings())(t)
 	s.Street, s.Town = "Ofenweg 3", "10117 Berlin"
 	must(hr.KeepSettings(s))(t)
-	c2, lacks, err := hr.Contract(f.Person.ID)
+	c2, lacks, err := hr.Contract(f.Person.ID, "")
 	if err != nil || len(lacks) != 0 || c2.ID != c.ID {
 		t.Fatal(lacks, err, c2.ID, c.ID)
 	}
@@ -77,7 +77,7 @@ func TestContract(t *testing.T) {
 	}
 	// A fixed term needs ink.
 	f = must(hr.Hire(Hire{NewTerms: NewTerms{Until: day("2027-08-31"), Pay: ptr(int64(1460)), PayPer: "hour", Hours: 20, Days: 5}, Name: "Finn Frist", Title: "Aushilfe", Start: day("2027-03-01"), Street: "Weg 2", Town: "Berlin"}))(t)
-	c, _, err = hr.Contract(f.Person.ID)
+	c, _, err = hr.Contract(f.Person.ID, "")
 	if err != nil || !c.OnPaper || !strings.Contains(c.Words, "endet am 31.08.2027") || !strings.Contains(c.Words, "14,60 Euro brutto je Stunde") {
 		t.Fatal(c, err)
 	}
@@ -101,7 +101,7 @@ func TestContract(t *testing.T) {
 	} {
 		x.in.Hours, x.in.Days = 40, 5
 		f = must(hr.Hire(Hire{NewTerms: x.in, Name: "Kim Klein", Title: "Auszubildender zum Bäcker", Start: day("2027-08-01"), Born: day(x.born), Street: "Weg 2", Town: "Berlin"}))(t)
-		c, lacks, err = hr.Contract(f.Person.ID)
+		c, lacks, err = hr.Contract(f.Person.ID, "")
 		if err != nil || len(lacks) > 0 || c.Title != x.title || c.OnPaper != x.onPaper {
 			t.Errorf("%s born %s: %s, on paper %v, lacks %v, %v", x.in.Kind, x.born, c.Title, c.OnPaper, lacks, err)
 		}
@@ -128,10 +128,21 @@ func TestPapersSayWhatIsNewAndNoMore(t *testing.T) {
 	} {
 		x.in.Person, x.in.Since = tom, day("2027-02-01")
 		must(hr.SetTerms(x.in))(t)
-		c, lacks, err := hr.Contract(tom)
+		c, lacks, err := hr.Contract(tom, "change")
 		if err != nil || len(lacks) > 0 || !strings.Contains(c.Words, x.words) || slices.ContainsFunc(x.not, func(s string) bool { return strings.Contains(c.Words, s) }) {
 			t.Errorf("%v, lacks %v:\n%s", err, lacks, c.Words)
 		}
+		// He has been here for years and the file holds no contract: he can have a whole one, with what holds today.
+		must(0, hr.exec(`DELETE FROM papers`))(t)
+		c, _, err = hr.Contract(tom, "")
+		if err != nil || c.Kind != "contract" || !strings.Contains(c.Words, "besteht seit dem 01.01.2022. Dieser Vertrag hält fest, was heute gilt.") || !strings.Contains(c.Words, "3.200,00 Euro") || strings.Contains(c.Words, "Probezeit") ||
+			strings.Contains(c.Words, "Mündliche") || !strings.Contains(c.Says.DE, "innerhalb von sieben Tagen") || !strings.Contains(c.Says.DE, "liegt kein Vertrag") {
+			t.Errorf("%v, %s:\n%s", err, c.Says.DE, c.Words)
+		}
+		if o.at = o.at.AddDate(0, 0, 30); o.as("rita").Outdated(c).DE != "" {
+			t.Error("the draft is out of date though nothing changed that is in it")
+		}
+		o.at = o.at.AddDate(0, 0, -30)
 		must(0, hr.exec(`DELETE FROM terms WHERE since = '2027-02-01'`))(t)
 	}
 	must(0, hr.exec(`UPDATE people SET title = 'Filialleitung' WHERE id = ?`, tom))(t)

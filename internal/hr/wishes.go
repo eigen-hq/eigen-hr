@@ -473,7 +473,7 @@ func (d *Do) newHours(p Person, w Wish, from civil.Date) (string, error) {
 	if err := d.planReturn(p); err != nil {
 		return "", err
 	}
-	c, _, err := x.Contract(p.ID)
+	c, _, err := x.Contract(p.ID, "change")
 	if err != nil || w.Until.IsZero() {
 		return c.ID, err
 	}

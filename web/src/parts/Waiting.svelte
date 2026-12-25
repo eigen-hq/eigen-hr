@@ -97,7 +97,7 @@
       if (back) told(says, () => back(out));
       else tell(says, { undo: true });
       // Other terms need a paper that both agree to.
-      if (a.op === "setTerms") void go("/papers/" + (await call<Paper>("draftContract", { person: w.person })).id);
+      if (a.op === "setTerms") void go("/papers/" + (await call<Paper>("draftContract", { person: w.person, kind: "change" })).id);
       again();
     }, true);
   }

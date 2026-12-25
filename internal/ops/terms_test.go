@@ -24,7 +24,7 @@ func TestAPaperIsTakenBack(t *testing.T) {
 	raise := z.last("setTerms")
 	var d hr.Paper
 	z.hanna.Must("keepRules", m{"company": "Firm", "street": "Main 1", "town": "10115 Berlin"}, nil)
-	z.hanna.Must("draftContract", m{"person": ben}, &d)
+	z.hanna.Must("draftContract", m{"person": ben, "kind": "change"}, &d)
 	z.hanna.Must("sendPaper", m{"id": d.ID}, nil)
 
 	n, b := ai.Call("undo", m{"act": raise})
@@ -71,7 +71,7 @@ func TestAPaperIsTakenBack(t *testing.T) {
 
 	// What both agreed to is changed by both.
 	z.hanna.Must("setTerms", m{"person": ben, "since": "2026-05-01", "pay": 320000}, nil)
-	z.hanna.Must("draftContract", m{"person": ben}, &d)
+	z.hanna.Must("draftContract", m{"person": ben, "kind": "change"}, &d)
 	z.hanna.Must("sendPaper", m{"id": d.ID}, nil)
 	z.ben.Must("agreePaper", m{"id": d.ID}, nil)
 	for op, in := range map[string]m{"undo": {"act": z.last("setTerms")}, "withdrawPaper": {"id": d.ID}} {
@@ -83,7 +83,7 @@ func TestAPaperIsTakenBack(t *testing.T) {
 	// Terms that are taken back take their draft along, and the card for it. Those that say something else again leave
 	// it, and it does not go out as it was.
 	z.hanna.Must("setTerms", m{"person": ben, "since": "2026-06-01", "pay": 330000}, nil)
-	z.hanna.Must("draftContract", m{"person": ben}, &d)
+	z.hanna.Must("draftContract", m{"person": ben, "kind": "change"}, &d)
 	ai.Must("sendPaper", m{"id": d.ID}, nil)
 	z.hanna.Must("undo", m{"act": z.last("setTerms")}, nil)
 	if n, b := z.hanna.Call("getPaper", m{"id": d.ID}); n != 404 || len(z.cards()) != 0 {
@@ -91,14 +91,14 @@ func TestAPaperIsTakenBack(t *testing.T) {
 	}
 	z.hanna.Must("setTerms", m{"person": ben, "since": "2026-06-01", "pay": 330000}, nil)
 	z.hanna.Must("setTerms", m{"person": ben, "since": "2026-06-01", "pay": 340000}, nil)
-	z.hanna.Must("draftContract", m{"person": ben}, &d)
+	z.hanna.Must("draftContract", m{"person": ben, "kind": "change"}, &d)
 	z.hanna.Must("undo", m{"act": z.last("setTerms")}, nil)
 	n, b = z.hanna.Call("sendPaper", m{"id": d.ID})
 	z.hanna.Must("getPaper", m{"id": d.ID}, &d)
 	if f := no(b); n != 409 || f.Code != "outdated" || f.Op != "draftContract" || !strings.Contains(d.Words, "3.400,00") || !strings.Contains(d.Says.In("en"), "out of date") {
 		t.Errorf("a draft with a pay nobody agreed on: %d %s, read as %q", n, b, d.Says.In("en"))
 	}
-	z.hanna.Must("draftContract", m{"person": ben}, &d)
+	z.hanna.Must("draftContract", m{"person": ben, "kind": "change"}, &d)
 	z.hanna.Must("sendPaper", m{"id": d.ID}, nil)
 	if !strings.Contains(d.Words, "3.300,00") {
 		t.Errorf("written anew it says %s", d.Words)

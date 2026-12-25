@@ -895,7 +895,7 @@ export interface paths {
         put?: never;
         /**
          * Draft a contract
-         * @description Writes the contract for someone's terms, with everything the law wants in it, or once it holds the change to their latest terms, which says only what is new. Calling again fills the same draft anew. lacks says what is missing: enter it with changePerson, setTerms or keepRules.
+         * @description Writes the contract for someone's terms, with everything the law wants in it, also for who has been here for years without one, or the change to their latest terms, which says only what is new. Calling again fills the same draft anew. lacks says what is missing: enter it with changePerson, setTerms or keepRules.
          */
         post: operations["draftContract"];
         delete?: never;
@@ -4235,7 +4235,7 @@ export interface paths {
         put?: never;
         /**
          * Change terms of work
-         * @description Says on what terms someone works from a day on: hours, days, pay, leave, trial, end. What is left out stays as it was. The past keeps its own terms. says is the difference; less pay, less leave and other hours only hold with their yes, so lookAtTerms first. Afterwards draftContract writes the paper for it.
+         * @description Says on what terms someone works from a day on: hours, days, pay, leave, trial, end. What is left out stays as it was. The past keeps its own terms. says is the difference; less pay, less leave and other hours only hold with their yes, so lookAtTerms first. Afterwards draftContract writes the paper for it, with kind change.
          */
         post: operations["setTerms"];
         delete?: never;
@@ -8383,8 +8383,10 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description their id from listStaff; left out: the person asking */
-                    person?: string;
+                    /** @description their id from listStaff */
+                    person: string;
+                    /** @description contract: the whole one with what holds today; change: only what the latest terms change. Left out: the whole one as long as the file holds none. After setTerms take change if there is a contract on paper */
+                    kind?: string;
                 };
             };
         };

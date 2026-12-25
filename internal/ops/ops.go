@@ -338,7 +338,7 @@ func (h *HR) people() {
 		Says hr.Text `json:"says,omitzero" jsonschema:"what came with it, and what it leaves to do"`
 	}
 	add(h, op.Op{Name: "setTerms", Kind: op.Write, Rare: true, Title: t("Arbeitsbedingungen geändert", "Changed terms of work"), Does: t("Arbeitsbedingungen ändern", "Change terms of work"),
-		About: "Says on what terms someone works from a day on: hours, days, pay, leave, trial, end. What is left out stays as it was. The past keeps its own terms. says is the difference; less pay, less leave and other hours only hold with their yes, so lookAtTerms first. Afterwards draftContract writes the paper for it."},
+		About: "Says on what terms someone works from a day on: hours, days, pay, leave, trial, end. What is left out stays as it was. The past keeps its own terms. says is the difference; less pay, less leave and other hours only hold with their yes, so lookAtTerms first. Afterwards draftContract writes the paper for it, with kind change."},
 		func(d *hr.Do, in newTerms) (terms, error) {
 			var x hr.Terms
 			err := h.keeping(d, func() (err error) { x, err = d.SetTerms(in.terms()); return err })
@@ -938,11 +938,15 @@ func (h *HR) papers() {
 		hr.Paper
 		Lacks []string `json:"lacks" jsonschema:"what is missing before it can go out: company, companyAddress, address, title, pay, until"`
 	}
+	type toDraft struct {
+		Person string `json:"person" jsonschema:"their id from listStaff"`
+		Kind   string `json:"kind,omitempty" jsonschema:"contract: the whole one with what holds today; change: only what the latest terms change. Left out: the whole one as long as the file holds none. After setTerms take change if there is a contract on paper"`
+	}
 	add(h, op.Op{Name: "draftContract", Kind: op.Write, Rare: true, Title: t("Vertrag entworfen", "Drafted a contract"), Does: t("Vertrag entwerfen", "Draft a contract"),
-		About: "Writes the contract for someone's terms, with everything the law wants in it, or once it holds the change to their latest terms, which says only what is new. Calling again fills the same draft anew. lacks says what is missing: enter it with changePerson, setTerms or keepRules."},
-		func(d *hr.Do, in byPerson) (draft, error) {
+		About: "Writes the contract for someone's terms, with everything the law wants in it, also for who has been here for years without one, or the change to their latest terms, which says only what is new. Calling again fills the same draft anew. lacks says what is missing: enter it with changePerson, setTerms or keepRules."},
+		func(d *hr.Do, in toDraft) (draft, error) {
 			h.about(d, in.Person)
-			p, lacks, err := d.Contract(in.Person)
+			p, lacks, err := d.Contract(in.Person, in.Kind)
 			if err == nil {
 				err = h.k.Desk.Drop(d.Ctx, ref("paper", p.ID), "") // it says something else now
 			}

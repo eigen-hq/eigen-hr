@@ -32,7 +32,7 @@
   const write = () => ((words = p!.words ?? ""), (title = p!.title), (editing = true));
   const save = () => doing.do(async () => (paper.set(await api.keepPaper({ id, title, words })), (editing = false), tell(t("Gespeichert.", "Saved."), { undo: true })), true);
   const run = (f: () => Promise<Paper>, says: string) => doing.do(async () => (await f(), tell(says), paper.again()), true);
-  const again = () => doing.do(async () => go("/papers/" + (await api.draftContract({ person: p!.person })).id, true), true);
+  const again = () => doing.do(async () => go("/papers/" + (await api.draftContract({ person: p!.person, kind: p!.kind })).id, true), true);
   const withdraw = () => doing.do(async () => (tell((await api.withdrawPaper({ id })).says), (back = false), paper.again()), true);
   const how = (way: string, by: string) =>
     way === "paper" ? t(`Von Hand unterschrieben, eingetragen ${when(p!.agreed!)} von ${by}.`, `Signed by hand, entered ${when(p!.agreed!)} by ${by}.`)
