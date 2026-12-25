@@ -58,9 +58,9 @@ func (d *Do) settle(w *Wish, state, by, answer string) error {
 }
 
 // wishesOf are someone's wishes, the newest first. Who leads them reads those
-// about hours.
+// about hours, unless they are for the time of a parental leave.
 func (d *Do) wishesOf(p Person, full bool) ([]Wish, error) {
-	return list(d, scanWish, `SELECT `+wishCols+` FROM wishes WHERE person = ? AND state <> 'off' AND (? OR kind = 'hours') ORDER BY asked DESC, rid DESC LIMIT 12`, p.ID, full)
+	return list(d, scanWish, `SELECT `+wishCols+` FROM wishes WHERE person = ? AND state <> 'off' AND (? OR kind = 'hours' AND rule NOT LIKE 'beeg%') ORDER BY asked DESC, rid DESC LIMIT 12`, p.ID, full)
 }
 
 // Hours are other working hours somebody would like.
@@ -84,7 +84,7 @@ type HoursLook struct {
 	Holds    civil.Date  `json:"holds"`
 	AnswerBy civil.Date  `json:"answerBy"`
 	Silence  bool        `json:"silence,omitempty"`
-	// Pay a month and leave a year, before and after; pay only for who may see it.
+	// Pay a month and leave a year, before and after.
 	PayWas   int64   `json:"payWas,omitempty"`
 	Pay      int64   `json:"pay,omitempty"`
 	LeaveWas float64 `json:"leaveWas"`
@@ -112,9 +112,9 @@ func share(n int64, now, was int) int64 {
 }
 
 // LookAtHours answers which right a wish for other hours has, and what it
-// changes.
+// changes. The right may tell of a child, so it is theirs to ask.
 func (d *Do) LookAtHours(k Hours) (HoursLook, error) {
-	p, err := d.may(k.Person)
+	p, err := d.theirs(k.Person)
 	if err != nil {
 		return HoursLook{}, err
 	}
@@ -160,7 +160,7 @@ func (d *Do) lookAtHours(p Person, k Hours) (out HoursLook, err error) {
 	}
 	out.LeaveWas = now.Leave
 	out.Leave = math.Round(now.Leave/float64(max(1, now.Week.Days()))*float64(out.Week.Days())*2) / 2
-	if (d.By.HR || p.ID == d.By.ID) && now.PayPer == "month" {
+	if now.PayPer == "month" {
 		out.PayWas, out.Pay = now.Pay, share(now.Pay, want, was)
 	}
 	ask := law.Hours{Asked: d.today(), Since: k.Since, Until: k.Until, Start: p.Start, Was: was, Want: want}
@@ -261,8 +261,19 @@ func (d *Do) MoveReturn(person string, back civil.Date) (Wish, error) {
 	if err != nil {
 		return Wish{}, err
 	}
-	if !ok || !back.After(s.From) || back == s.To.Add(1) || back.Before(d.today()) {
+	l, err := d.parentalOf(p.ID)
+	if err != nil {
+		return Wish{}, err
+	}
+	i := slices.IndexFunc(l, func(x civil.Span) bool { return ok && s.Has(x.From) })
+	if i < 0 {
+		return Wish{}, bad("no-parental", Text{"Hier steht noch keine Elternzeit.", "There is no parental leave in here yet."}, Text{"Ohne sie geht es nach dem Mutterschutz von selbst wieder los.", "Without it work begins again by itself after the protection."}, Text{"Möchtest du länger zu Hause bleiben, nimm Elternzeit.", "If you would like to stay at home longer, take parental leave."})
+	}
+	if !back.After(l[i].From) || back == s.To.Add(1) || back.Before(d.today()) {
 		return Wish{}, bad("back", Text{"Wann möchtest du wieder arbeiten?", "When would you like to work again?"}, Text{"Der Tag muss vor dir liegen und nach dem Beginn deiner Elternzeit.", "The day has to lie ahead and after the beginning of your parental leave."}, Text{"Nenn mir den ersten Arbeitstag.", "Name the first day of work."})
+	}
+	if err := d.exec(`UPDATE wishes SET state = 'off' WHERE person = ? AND kind = 'return' AND state = 'asked'`, p.ID); err != nil {
+		return Wish{}, err
 	}
 	return d.wish(Wish{Person: p.ID, Kind: "return", Since: back, Rule: "beeg-16", Holds: back, AnswerBy: d.today().Add(28)})
 }
@@ -303,6 +314,9 @@ func (d *Do) DecideWish(id string, yes bool, answer string) (Decision, error) {
 	}
 	if w.State != "asked" {
 		return Decision{Wish: w}, fault(409, "decided", Text{"Das ist schon entschieden.", "This is decided already."}, Text{"Jemand war schneller, oder der Wunsch wurde zurückgenommen.", "Someone was faster, or the wish was taken back."}, Text{"Lade die Seite neu.", "Load the page again."}, "")
+	}
+	if yes && !w.Until.IsZero() && w.Until.Before(d.today()) {
+		return Decision{Wish: w}, fault(409, "past", Text{"Die Zeit ist schon vorbei.", "The time is over already."}, Text{"Der Wunsch ging bis zum " + long(w.Until).DE + ".", "The wish went to " + long(w.Until).EN + "."}, Text{"Sag, warum es nicht ging. Einen neuen Wunsch kann " + first(p.Name) + " jederzeit stellen.", "Say why it did not work. " + first(p.Name) + " can ask anew at any time."}, "")
 	}
 	if yes {
 		out, err := d.grant(p, w, civil.Max(w.Since, d.today()), d.By.ID, answer)
@@ -346,20 +360,23 @@ func (d *Do) grant(p Person, w Wish, from civil.Date, by, answer string) (out De
 		return out, err
 	case w.Kind == "care":
 		c, err := d.calendar(p)
-		if err == nil {
-			_, err = d.atHome(p, c, "care", span)
+		if err != nil {
+			return out, err
+		}
+		a, err := d.atHome(p, c, "care", span)
+		if err == nil && a.First == w.Since { // from the wish on nobody may be sent away, and what was planned is not paid
+			err = d.exec(`UPDATE absences SET asked = ? WHERE id = ?`, w.Asked, a.ID)
 		}
 		return out, err
 	case w.Kind == "return":
-		a, ok, err := one(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND kind = 'parental' AND state = 'yes' AND first < ? ORDER BY first DESC LIMIT 1`, p.ID, w.Since)
-		if err != nil || !ok {
+		s, _, err := d.stretch(p.ID)
+		if err != nil {
 			return out, err
 		}
-		if a.Last = w.Since.Add(-1); a.Last.After(a.First) {
-			err = d.makeRoom(p.ID, civil.Span{From: a.First, To: a.Last}, a.ID, timeOff...)
-		}
-		if err == nil {
-			err = d.saveAbsence(a)
+		if s.Has(w.Since) {
+			err = d.makeRoom(p.ID, civil.Span{From: w.Since, To: s.To}, w.ID, "parental")
+		} else if err = d.makeRoom(p.ID, civil.Span{From: s.To.Add(1), To: w.Since.Add(-1)}, w.ID, timeOff...); err == nil {
+			err = d.exec(`UPDATE absences SET last = ? WHERE person = ? AND kind = 'parental' AND state = 'yes' AND last = ?`, w.Since.Add(-1), p.ID, s.To)
 		}
 		if err != nil {
 			return out, err

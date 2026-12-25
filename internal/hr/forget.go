@@ -140,7 +140,10 @@ func (d *Do) Due() (Gone, error) {
 	}
 	// A loss stays only as long as it protects, a birthday until parental leave
 	// is over for good (section 15 (2) BEEG).
-	if _, err := d.gone(&g, "children", `lost <> '' AND lost < ? AND safe_to < ? OR born <> '' AND born < ?`, today.Add(-30), today, today.AddMonths(-96)); err != nil {
+	if _, err := d.gone(&g, "children", `lost <> '' AND lost < ? AND safe_to < ? OR lost = '' AND max(due, born) < ?`, today.Add(-30), today, today.AddMonths(-96)); err != nil {
+		return g, err
+	}
+	if _, err := d.gone(&g, "wishes", `state <> 'asked' AND max(since, until) < ?`, civil.YearStart(today.Year()-3)); err != nil {
 		return g, err
 	}
 	if _, err := d.gone(&g, "months", `month < ?`, civil.YearStart(today.Year()-3)); err != nil {

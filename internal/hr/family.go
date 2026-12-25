@@ -73,7 +73,7 @@ var family = map[string]string{"maternity": "tellChild", "parental": "takeParent
 
 // hushed are absences nobody else may see ahead: the time around a birth
 // before who leads her was told. It takes today.
-const hushed = `(kind = 'maternity' AND first > ? AND person IN (SELECT person FROM children WHERE lost = '' AND lead_knows = 0))`
+const hushed = `(kind = 'maternity' AND first > ? AND id IN (SELECT 'a' || substr(id, 2) FROM children WHERE lead_knows = 0))`
 
 // veil takes from someone's absences what the asker may not know.
 func (d *Do) veil(p Person, l []Absence) ([]Absence, error) {
@@ -298,8 +298,7 @@ func (d *Do) TellChild(t TellChild) (out Told, err error) {
 	if err != nil {
 		return out, err
 	}
-	news := !ok || !c.Born.IsZero()
-	knew := c.LeadKnows
+	today, news, knew := d.today(), !ok || !c.Born.IsZero(), c.LeadKnows
 	if news {
 		if t.Due.IsZero() {
 			return out, bad("due", Text{"Wie schön. Wann ist es ungefähr so weit?", "How lovely. When will it be, roughly?"}, Text{"Aus dem Termin rechne ich alles Weitere aus.", "I work out everything else from that day."}, Text{"Nenn mir den errechneten Termin. Er darf sich später noch ändern.", "Name the expected day. It may still change later."})
@@ -313,12 +312,17 @@ func (d *Do) TellChild(t TellChild) (out Told, err error) {
 		}
 	}
 	if !t.Due.IsZero() {
-		if days := t.Due.Sub(d.today()); days < -21 || days > 290 {
+		if days := t.Due.Sub(today); days < -21 || days > 290 {
 			return out, bad("due-far", Text{"Der Tag passt nicht.", "The day does not fit."}, Text{"Eine Schwangerschaft dauert etwa vierzig Wochen, der Termin liegt also in den nächsten neun Monaten.", "A pregnancy takes about forty weeks, so the day lies within the next nine months."}, Text{"Schau noch einmal auf das Jahr.", "Have another look at the year."})
 		}
 		c.Due = t.Due
 	}
 	if t.Role == "mother" || t.Role == "parent" {
+		if !news && t.Role != c.Role { // misheard: nothing of what followed from it holds
+			if err := d.takeBack(p.ID, c, today); err != nil {
+				return out, err
+			}
+		}
 		c.Role = t.Role
 	}
 	if t.LeadKnows != nil {
@@ -430,7 +434,7 @@ func (d *Do) ChildBorn(b Birth) (Told, error) {
 		}
 	}
 	if b.Born.After(d.today()) || c.Due.Sub(b.Born) > 140 || b.Born.Sub(c.Due) > 42 {
-		return Told{}, bad("born", Text{"Der Tag passt nicht.", "The day does not fit."}, Text{"Erwartet war das Kind um den " + german(c.Due) + ".", "The child was expected around " + c.Due.Time().Format("2 January 2006") + "."}, Text{"Prüf den Geburtstag, oder ändere zuerst den Termin.", "Check the birthday, or change the expected day first."})
+		return Told{}, bad("born", Text{"Der Tag passt nicht.", "The day does not fit."}, Text{"Erwartet war das Kind um den " + long(c.Due).DE + ".", "The child was expected around " + long(c.Due).EN + "."}, Text{"Prüf den Geburtstag, oder ändere zuerst den Termin.", "Check the birthday, or change the expected day first."})
 	}
 	was, news := *kid(c), c.Born.IsZero()
 	c.Born = b.Born
@@ -498,6 +502,9 @@ func (d *Do) moveParental(was, now Kid) error {
 		if err := d.saveAbsence(a); err != nil {
 			return err
 		}
+	}
+	if err := d.exec(`UPDATE wishes SET since = ?1, state = CASE WHEN until < ?1 THEN 'off' ELSE state END WHERE person = ?2 AND kind = 'parental' AND state = 'asked' AND since = ?3`, now.ParentalAt, now.Person, was.ParentalAt); err != nil {
+		return err
 	}
 	if len(l) == 0 {
 		return nil
@@ -692,8 +699,8 @@ func (d *Do) mayEnd(p Person, l Leaving) error {
 	if err != nil || s == nil {
 		return err
 	}
-	why := Text{fmt.Sprintf("%s ist %s bis zum %s geschützt. Eine Kündigung bis dahin wäre ungültig, auch in der Probezeit.", first(p.Name), s.Why.DE, german(s.To)),
-		fmt.Sprintf("%s is protected %s until %s. A notice before then would be void, also in the trial period.", first(p.Name), s.Why.EN, s.To.Time().Format("2 January 2006"))}
+	why := Text{fmt.Sprintf("%s ist %s bis zum %s geschützt. Eine Kündigung bis dahin wäre ungültig, auch in der Probezeit.", first(p.Name), s.Why.DE, long(s.To).DE),
+		fmt.Sprintf("%s is protected %s until %s. A notice before then would be void, also in the trial period.", first(p.Name), s.Why.EN, long(s.To).EN)}
 	return fault(409, "protected", Text{"Gerade darf die Firma " + first(p.Name) + " nicht kündigen.", "The company may not give " + first(p.Name) + " notice right now."},
 		Text{strings.ReplaceAll(why.DE, "  ", " "), strings.ReplaceAll(why.EN, "  ", " ")},
 		Text{"Sprecht miteinander, eine Einigung geht immer. Nur die Behörde für Arbeitsschutz deines Landes kann eine Kündigung ausnahmsweise erlauben, vorher und schriftlich.", "Talk to each other, you can always agree. Only the authority for occupational safety of your state can allow a notice as an exception, beforehand and in writing."}, "")
@@ -796,9 +803,9 @@ func (d *Do) lookAtParental(p Person, c Child, k ParentalAsk) (out ParentalLook,
 		case law.ParentalOver:
 			return out, bad(code, Text{"Das ist mehr als drei Jahre.", "That is more than three years."}, Text{"Jedes Elternteil hat für ein Kind drei Jahre. Was du schon hattest, zählt mit, auch der Mutterschutz nach der Geburt.", "Each parent has three years for a child. What you had already counts, the protection after the birth too."}, Text{"Kürze den letzten Abschnitt.", "Make the last section shorter."})
 		case law.ParentalLateHalf:
-			return out, bad(code, Text{"So viel geht nach dem dritten Geburtstag nicht.", "That much does not work after the third birthday."}, Text{"Von den drei Jahren kannst du zwei nach dem " + german(third) + " nehmen.", "Of the three years you can take two after " + third.Time().Format("2 January 2006") + "."}, Text{"Nimm vorher mehr oder danach weniger.", "Take more before it or less after."})
+			return out, bad(code, Text{"So viel geht nach dem dritten Geburtstag nicht.", "That much does not work after the third birthday."}, Text{"Von den drei Jahren kannst du zwei nach dem " + long(third).DE + " nehmen.", "Of the three years you can take two after " + long(third).EN + "."}, Text{"Nimm vorher mehr oder danach weniger.", "Take more before it or less after."})
 		case law.ParentalEight:
-			return out, bad(code, Text{"Das ist zu spät für Elternzeit.", "That is too late for parental leave."}, Text{"Sie geht bis zum Tag vor dem achten Geburtstag, dem " + german(eighth.Add(-1)) + ".", "It goes to the day before the eighth birthday, " + eighth.Add(-1).Time().Format("2 January 2006") + "."}, Text{"Wähle frühere Tage.", "Pick earlier days."})
+			return out, bad(code, Text{"Das ist zu spät für Elternzeit.", "That is too late for parental leave."}, Text{"Sie geht bis zum Tag vor dem achten Geburtstag, dem " + long(eighth.Add(-1)).DE + ".", "It goes to the day before the eighth birthday, " + long(eighth.Add(-1)).EN + "."}, Text{"Wähle frühere Tage.", "Pick earlier days."})
 		}
 	}
 	if two := c.day().AddMonths(24).Add(-1); len(had) == 0 && k.Sections[0].From.Before(two) {
@@ -976,10 +983,16 @@ func (d *Do) daysOf(p Person, kind string, year int) (n float64, err error) {
 	return n, err
 }
 
+// sudden is how many days ahead care still counts as needed at short notice.
+// Only such days are paid (section 616 BGB), a planned care leave is not
+// (section 3 PflegeZG).
+const sudden = 7
+
 // paidTo is the last day the company pays in such a time. Zero: none.
-func (d *Do) paidTo(p Person, c calendar, s civil.Span) (to civil.Date, err error) {
+func (d *Do) paidTo(p Person, c calendar, a Absence) (to civil.Date, err error) {
+	s := a.span(d.today())
 	n, err := d.paidDays(p, s.From)
-	if err != nil {
+	if err != nil || a.Kind == "care" && s.From.Sub(d.date(a.Asked)) > sudden {
 		return to, err
 	}
 	for day := range s.Each {
@@ -1014,7 +1027,7 @@ func (d *Do) atHome(p Person, c calendar, kind string, s civil.Span) (AtHome, er
 	}
 	out := AtHome{Absence: a}
 	out.Days = c.days(a, s)
-	if out.PaidTo, err = d.paidTo(p, c, s); err != nil {
+	if out.PaidTo, err = d.paidTo(p, c, a); err != nil {
 		return out, err
 	}
 	out.Year, err = d.childDays(p, s.To.Year())
@@ -1076,7 +1089,7 @@ func (d *Do) CareFor(k Care) (AtHome, error) {
 		return AtHome{}, err
 	}
 	now, rest := civil.Span{From: k.First, To: k.First.Add(-1)}, civil.Span{From: k.First, To: k.Last}
-	if k.Hours == 0 && k.First.Sub(today) <= 7 {
+	if k.Hours == 0 && k.First.Sub(today) <= sudden {
 		n := law.CareDays - int(used)
 		for day := k.First; !day.After(k.Last); day = day.Add(1) {
 			if c.job.Due(c.state, day) > 0 && c.free[day] < 1 {

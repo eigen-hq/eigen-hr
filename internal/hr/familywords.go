@@ -109,7 +109,7 @@ func (d *Do) waitFamily() ([]Wait, error) {
 			done.Label = Text{"Jetzt nicht", "Not now"}
 			w.Do, w.Other, w.Page = &Act{Label: Text{"Elternzeit planen", "Plan parental leave"}, Page: "/leave?plan=parental"}, []Act{done}, "/leave"
 		case "cover":
-			if w.Why, err = d.cover(p, c, ok); err != nil {
+			if w.Why, err = d.cover(p); err != nil {
 				return nil, err
 			}
 			w.Do = &done
@@ -205,7 +205,7 @@ func (d *Do) overLimits(p Person, since civil.Date) (Text, error) {
 
 // cover recommends how the time is bridged: the team for some weeks, someone
 // for a limited time for longer (section 21 BEEG).
-func (d *Do) cover(p Person, c Child, knows bool) (Text, error) {
+func (d *Do) cover(p Person) (Text, error) {
 	s, ok, err := d.stretch(p.ID)
 	if err != nil || !ok {
 		return Text{}, err
@@ -219,7 +219,7 @@ func (d *Do) cover(p Person, c Child, knows bool) (Text, error) {
 	if err != nil {
 		return t, err
 	}
-	if s.Days() < 60 && n > 1 {
+	if s.Days() < 100 && n > 1 {
 		return Text{t.DE + fmt.Sprintf("Für die paar Wochen würde ich die Arbeit auf die anderen %d im Team verteilen und in der Zeit keinen Urlaub mehr zusagen.", n), t.EN + fmt.Sprintf("For these weeks I would share the work among the other %d in the team and agree on no more leave then.", n)}, nil
 	}
 	from := long(civil.Max(d.today(), s.From.Add(-14)))
@@ -387,11 +387,11 @@ func (w Wish) line() Text {
 	switch w.Kind {
 	case "hours":
 		h, days := decimal(float64(w.Week.Weekly())/60), daysOff(*w.Week)
-		t := Text{"ab dem " + from.DE + " " + h + " Stunden in der Woche" + days.DE, h + " hours a week from " + from.EN + " on" + days.EN}
-		if !w.Until.IsZero() {
-			t.DE, t.EN = t.DE+", bis zum "+long(w.Until).DE, t.EN+", until "+long(w.Until).EN
+		t := Text{h + " Stunden in der Woche" + days.DE, h + " hours a week" + days.EN}
+		if w.Until.IsZero() {
+			return Text{t.DE + ", ab dem " + from.DE, t.EN + ", from " + from.EN + " on"}
 		}
-		return t
+		return Text{t.DE + ", vom " + from.DE + " bis zum " + long(w.Until).DE, t.EN + ", from " + from.EN + " to " + long(w.Until).EN}
 	case "return":
 		return Text{"schon oder erst am " + from.DE + " aus der Elternzeit zurück", "back from parental leave on " + from.EN}
 	case "care":
@@ -450,8 +450,16 @@ func (d *Do) waitWishes() ([]Wait, error) {
 	return out, nil
 }
 
-// adviseWish recommends an answer, with what the law says about it.
+// adviseWish recommends an answer, with their own word first.
 func (d *Do) adviseWish(p Person, w Wish) (Wait, error) {
+	out, err := d.advice(p, w)
+	if w.Note != "" {
+		out.Why.DE, out.Why.EN = "„"+w.Note+"“ "+out.Why.DE, "“"+w.Note+"” "+out.Why.EN
+	}
+	return out, err
+}
+
+func (d *Do) advice(p Person, w Wish) (Wait, error) {
 	name, line, by := first(p.Name), w.Says, long(w.AnswerBy)
 	out := Wait{ID: w.ID, Kind: "wish", Person: p.ID, Name: p.Name, Page: "/people/" + p.ID, Title: Text{name + " möchte " + line.DE, name + " would like " + line.EN}}
 	yes := Act{Op: "decideWish", Label: Text{"Zusagen", "Say yes"}, In: map[string]any{"id": w.ID, "yes": true}}

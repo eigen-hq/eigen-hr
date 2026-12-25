@@ -21,9 +21,7 @@ func (o *office) on(s string) {
 func away(t *testing.T, d *Do, person string) (out []string) {
 	t.Helper()
 	for _, a := range must(d.File(person))(t).Absences {
-		if a.State != "off" {
-			out = append(out, a.Kind+" "+a.First.String()+" "+a.Last.String()+" "+a.State)
-		}
+		out = append(out, a.Kind+" "+a.First.String()+" "+a.Last.String()+" "+a.State)
 	}
 	slices.Sort(out)
 	return out
@@ -130,6 +128,11 @@ func TestAChildComes(t *testing.T) {
 	if a := away(t, o.as("rita"), id); !slices.Contains(a, "parental 2027-09-17 2028-05-14 yes") {
 		t.Errorf("back sooner: %q", a)
 	}
+	w = must(o.as("mia").MoveReturn("", day("2028-07-01")))(t)
+	must(o.as("rita").DecideWish(w.ID, true, ""))(t)
+	if a := away(t, o.as("rita"), id); !slices.Contains(a, "parental 2027-09-17 2028-06-30 yes") {
+		t.Errorf("and longer after all: %q", a)
+	}
 }
 
 func TestALoss(t *testing.T) {
@@ -138,6 +141,13 @@ func TestALoss(t *testing.T) {
 	id := o.id["mia"]
 	must(mia.AskLeave(Ask{Kind: "leave", First: day("2027-06-01"), Last: day("2027-06-10")}))(t)
 	must(mia.TellChild(TellChild{Role: "mother", Due: day("2027-06-23")}))(t)
+	must(mia.TakeParental(ParentalAsk{Sections: []civil.Span{{To: day("2028-06-22")}}}))(t)
+	must(rita.FamilyLetter(id, "authority"))(t)
+
+	// Misheard, and put right: she is expecting herself after all.
+	must(mia.TellChild(TellChild{Role: "parent"}))(t)
+	same(t, "nothing of the protection stays", away(t, mia, id), "leave 2027-06-01 2027-06-10 yes")
+	must(mia.TellChild(TellChild{Role: "mother"}))(t)
 	must(mia.TakeParental(ParentalAsk{Sections: []civil.Span{{To: day("2028-06-22")}}}))(t)
 	must(rita.FamilyLetter(id, "authority"))(t)
 
@@ -180,6 +190,28 @@ func TestALoss(t *testing.T) {
 	}
 }
 
+// A child that lived for two weeks: what the birth gave her stays, and the
+// parental leave of the other ends within three.
+func TestALossAfterTheBirth(t *testing.T) {
+	o := newOffice(t)
+	must(o.as("mia").TellChild(TellChild{Role: "mother", Due: day("2027-02-10")}))(t)
+	must(o.as("ali").TellChild(TellChild{Role: "parent", Due: day("2027-02-10")}))(t)
+	must(o.as("ali").TakeParental(ParentalAsk{Sections: []civil.Span{{From: day("2027-03-15"), To: day("2027-09-30")}}}))(t)
+	o.on("2027-02-10")
+	must(o.as("mia").ChildBorn(Birth{}))(t)
+	must(o.as("ali").ChildBorn(Birth{}))(t)
+	o.on("2027-03-20")
+	if q := must(o.as("mia").ChildLost(Loss{}))(t); q.Rest != day("2027-04-07") {
+		t.Errorf("eight weeks after the birth: %+v", q)
+	}
+	must(o.as("ali").ChildLost(Loss{}))(t)
+	same(t, "nothing reminds her, and no day is lost", away(t, o.as("mia"), o.id["mia"]), "rest 2026-12-30 2027-03-19 yes", "rest 2027-03-20 2027-04-07 yes")
+	same(t, "three weeks (section 16 (4) BEEG)", away(t, o.as("ali"), o.id["ali"]), "parental 2027-03-15 2027-04-10 yes", "special 2027-02-10 2027-02-10 yes")
+	if _, err := o.as("rita").LookAtLeaving(Leaving{Person: o.id["mia"], By: law.Company}); code(err) != "protected" {
+		t.Errorf("four months after the birth: %v", err)
+	}
+}
+
 func TestParentalLeaveOfTheOther(t *testing.T) {
 	o := newOffice(t)
 	ali, id := o.as("ali"), o.id["ali"]
@@ -200,6 +232,9 @@ func TestParentalLeaveOfTheOther(t *testing.T) {
 	}
 
 	must(o.as("tom").TellChild(TellChild{Role: "parent", Due: day("2027-02-10")}))(t)
+	if _, err := o.as("tom").MoveReturn("", day("2027-05-03")); code(err) != "no-parental" {
+		t.Errorf("nothing to come back from: %v", err)
+	}
 	o.on("2027-02-11")
 	must(o.as("ali").ChildBorn(Birth{}))(t)
 	must(o.as("tom").ChildBorn(Birth{}))(t)
@@ -239,8 +274,8 @@ func TestOtherHours(t *testing.T) {
 	if l.Rule != law.HoursGood || !l.Silence || l.AnswerBy != day("2027-03-31") || l.Pay != 240000 || l.Leave != 24 || !strings.Contains(l.Says.DE, "gilt es als Ja") {
 		t.Errorf("section 8 TzBfG: %+v", l)
 	}
-	if l = must(o.as("lena").LookAtHours(Hours{Person: id, Since: ask.Since, Hours: 20}))(t); l.Pay != 0 || l.PayWas != 0 {
-		t.Errorf("Lena does not see what he earns: %+v", l)
+	if _, err := o.as("lena").LookAtHours(Hours{Person: id, Since: ask.Since, Hours: 20}); code(err) != "not-yours" {
+		t.Errorf("which right it is may tell of a child: %v", err)
 	}
 	w = must(tom.AskHours(ask))(t)
 	o.on("2027-04-02")
@@ -292,5 +327,15 @@ func TestSomeoneNeedsMe(t *testing.T) {
 	}
 	if _, err := hr.LookAtLeaving(Leaving{Person: id, By: law.Company, Arrives: day("2027-01-25")}); code(err) != "protected" {
 		t.Errorf("section 5 PflegeZG: %v", err)
+	}
+
+	// Planned ahead and agreed on late: a time at home, and not a paid one.
+	c = must(o.as("ali").CareFor(Care{First: day("2027-02-15"), Last: day("2027-02-26")}))(t)
+	o.on("2027-02-12")
+	must(o.as("rita").DecideWish(c.Wish.ID, true, ""))(t)
+	for _, r := range must(o.as("rita").Month(day("2027-02-01")))(t).Rows {
+		if r.Person == o.id["ali"] && (len(r.Away) != 1 || r.Away[0].Kind != "care" || r.Unpaid != 10) {
+			t.Errorf("section 3 PflegeZG: %+v", r)
+		}
 	}
 }
