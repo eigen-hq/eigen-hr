@@ -245,7 +245,7 @@ func ref(kind, id string) string { return kind + "/" + id }
 
 func (h *HR) people() {
 	add(h, op.Op{Name: "getToday", Kind: op.Read, Brief: op.Short(h.briefToday), Title: t("Was heute ansteht", "What is up today"),
-		About: "The person's start page: their working day, their leave, what waits for them (waits: each with the one recommended step, ready to call, and the day it is due; proposals: cards for their yes, see getProposal), what they wait for from others (asked: with whom it lies and until when), what the app did by itself, who is away and who starts soon. Use it for: what is up, what do I have to do, who is away today, did anybody answer me yet."},
+		About: "The person's start page: their working day, their leave, what waits for them (waits: each with the one recommended step, ready to call, and the day it is due; proposals: cards for their yes, see getProposal), what they wait for from others (asked: with whom it lies and, where there is one, the last day for an answer), what the app did by itself, who is away and who starts soon. Use it for: what is up, what do I have to do, who is away today, did anybody answer me yet."},
 		func(d *hr.Do, _ none) (hr.Today, error) { return d.Today() })
 	type staff struct {
 		People []hr.Card `json:"people"`

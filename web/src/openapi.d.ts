@@ -2015,7 +2015,7 @@ export interface paths {
         put?: never;
         /**
          * What is up today
-         * @description The person's start page: their working day, their leave, what waits for them (waits: each with the one recommended step, ready to call, and the day it is due; proposals: cards for their yes, see getProposal), what they wait for from others (asked: with whom it lies and until when), what the app did by itself, who is away and who starts soon. Use it for: what is up, what do I have to do, who is away today, did anybody answer me yet.
+         * @description The person's start page: their working day, their leave, what waits for them (waits: each with the one recommended step, ready to call, and the day it is due; proposals: cards for their yes, see getProposal), what they wait for from others (asked: with whom it lies and, where there is one, the last day for an answer), what the app did by itself, who is away and who starts soon. Use it for: what is up, what do I have to do, who is away today, did anybody answer me yet.
          */
         post: operations["getToday"];
         delete?: never;
@@ -13396,7 +13396,7 @@ export interface operations {
                             kind: string;
                             id: string;
                             title: string;
-                            /** @description who answers, by name; left out: who looks after people */
+                            /** @description who answers, by name, several with a comma between */
                             who?: string;
                             /** @description any colleague may answer, such as who takes a shift */
                             all?: boolean;

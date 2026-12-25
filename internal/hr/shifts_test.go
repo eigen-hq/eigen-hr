@@ -118,6 +118,13 @@ func TestPlanFromTheFirstYes(t *testing.T) {
 	if w := first(); !strings.Contains(w.Why.DE, "Am ersten Tag bist du nicht eingeteilt. Teil dich da ein") || w.Do.Page != "/plan?team=Backstube&week=2027-01-18" || len(w.Other) != 1 {
 		t.Errorf("Lena is off on the first day: %+v", w)
 	}
+	// Who has left is not merely away.
+	for _, who := range []string{"ali", "mia"} {
+		must(o.as("rita").End(Leaving{Person: o.id[who], Last: day("2027-01-22")}))(t)
+	}
+	if x := of(must(lena.Plan("", day("2027-01-25")))(t), "", "2027-01-25"); x == nil || !strings.Contains(x.Why.DE, "mia arbeitet an dem Tag nicht mehr hier") {
+		t.Errorf("Mia no longer works here: %+v", x)
+	}
 }
 
 // What a person changes stays, the rest goes around it. What the law forbids

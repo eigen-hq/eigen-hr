@@ -15,7 +15,7 @@ type Asked struct {
 	Kind  string     `json:"kind" jsonschema:"leave, back (days of a leave somebody gives back), wish (other hours, parental leave, care), question, confirmation, talk, shift (one to give away, to swap or to take) or job"`
 	ID    string     `json:"id"`
 	Title Text       `json:"title"`
-	Who   string     `json:"who,omitempty" jsonschema:"who answers, by name; left out: who looks after people"`
+	Who   string     `json:"who,omitempty" jsonschema:"who answers, by name, several with a comma between"`
 	All   bool       `json:"all,omitempty" jsonschema:"any colleague may answer, such as who takes a shift"`
 	Since civil.Date `json:"since,omitzero" jsonschema:"the day it was asked"`
 	By    civil.Date `json:"by,omitzero" jsonschema:"the last day for an answer, where there is one"`
@@ -67,6 +67,7 @@ func (d *Do) asked() ([]Asked, error) {
 	if err != nil {
 		return out, err
 	}
+	hr := strings.Join(slices.DeleteFunc(d.hrNames(), func(n string) bool { return n == me.Name }), ", ")
 	for _, x := range l {
 		a := Asked{Kind: x.what, ID: x.id, By: x.by, Silence: x.silence}
 		if slices.Contains([]string{"take", "give", "swap", "offer"}, x.what) {
@@ -119,6 +120,9 @@ func (d *Do) asked() ([]Asked, error) {
 			a.All, a.Title = true, Text{"Wer deine Schicht " + at.DE + " übernimmt", "Who takes your shift " + at.EN}
 		case "job":
 			a.Page, a.Title = "/jobs/"+x.id, Text{fmt.Sprintf("Die Anzeige für „%s“", x.words), fmt.Sprintf("The ad for “%s”", x.words)}
+		}
+		if a.Who == "" && !a.All {
+			a.Who = hr
 		}
 		out = append(out, a)
 	}

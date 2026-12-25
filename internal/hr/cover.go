@@ -298,6 +298,9 @@ func (r *crew) against(p Person, h shiftplan.Hit, s Shift) Text {
 	if h.Reason == shiftplan.Away && s.Day.Before(p.Start) {
 		return Text{first(p.Name) + " fängt erst am " + long(p.Start).DE + " an.", first(p.Name) + " only starts on " + long(p.Start).EN + "."}
 	}
+	if h.Reason == shiftplan.Away && !p.End.IsZero() && s.Day.After(p.End) {
+		return Text{first(p.Name) + " arbeitet an dem Tag nicht mehr hier.", first(p.Name) + " no longer works here that day."}
+	}
 	return hitText(h, first(p.Name), s)
 }
 
