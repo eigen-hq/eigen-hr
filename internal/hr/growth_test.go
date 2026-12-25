@@ -3,13 +3,15 @@ package hr
 import (
 	"strings"
 	"testing"
+
+	"github.com/eigen-hq/eigen-hr/internal/civil"
 )
 
 // In a bakery of five in Berlin: who asks early and with the paper has a right,
 // and silence is a yes.
 func TestCourse(t *testing.T) {
 	o := newOffice(t)
-	tom, lena, id := o.as("tom"), o.as("lena"), o.id["tom"]
+	tom, lena := o.as("tom"), o.as("lena")
 	ask := Ask{Kind: "education", First: day("2027-04-19"), Last: day("2027-04-21"), Course: "Rhetorik"}
 
 	l := must(tom.LookAtLeave(ask))(t)
@@ -87,5 +89,239 @@ func TestCourse(t *testing.T) {
 	if g := must(o.app().Due())(t); len(g.Rows["courses"]) != 1 || len(g.Files) != 1 || g.Files[0] != "7" {
 		t.Errorf("it forgets: %+v", g)
 	}
-	_ = id
+}
+
+// talkFor is whose yearly talk waits on somebody's start page.
+func talkFor(t *testing.T, d *Do) (id string, w Wait) {
+	t.Helper()
+	for _, w := range must(d.waitTalks())(t) {
+		if id, ok := strings.CutPrefix(w.ID, "talk-"); ok {
+			return id, w
+		}
+	}
+	return "", w
+}
+
+// The rule finds a quiet time: not in the first months, not while somebody is
+// away, one a week for each lead, and a day both are here.
+func TestWhenToTalk(t *testing.T) {
+	o := newOffice(t).on("2027-02-15") // a Monday, five weeks after the app came
+	if id, w := talkFor(t, o.as("lena")); id != o.id["tom"] || w.Do.In["day"] != day("2027-02-23") || w.Title.DE != "Zeit für ein Gespräch mit tom" {
+		t.Fatalf("Tom has been here longest, on Tuesday in a week: %+v", w)
+	}
+	if id, _ := talkFor(t, o.as("rita")); id != o.id["lena"] {
+		t.Errorf("Rita talks with Lena, and nobody with Rita: %s", id)
+	}
+	if l := must(o.as("tom").waitTalks())(t); len(l) != 0 {
+		t.Errorf("Tom hears nothing before: %+v", l)
+	}
+
+	// Sick or away: not now, and not said why. Ali is next.
+	must(o.as("tom").SaySick(Sick{First: day("2027-02-15")}))(t)
+	must(o.as("ali").AskLeave(Ask{Kind: "leave", First: day("2027-02-22"), Last: day("2027-02-26")}))(t)
+	if id, w := talkFor(t, o.as("lena")); id != o.id["ali"] || w.Do.In["day"] != day("2027-03-02") {
+		t.Errorf("Ali, after his leave: %+v", w)
+	}
+	a := must(o.as("lena").ProposeTalk(o.id["ali"], civil.Date{}))(t)
+	if a.Day != day("2027-03-02") {
+		t.Errorf("the same day without naming it: %+v", a)
+	}
+	if id, _ := talkFor(t, o.as("lena")); id != "" {
+		t.Errorf("one a week: %s", id)
+	}
+	o.on("2027-02-22")
+	if id, w := talkFor(t, o.as("lena")); id != o.id["mia"] || w.Do.In["day"] != day("2027-03-09") {
+		t.Errorf("Mia, and not in the week of Ali: %+v", w)
+	}
+	must(0, o.as("lena").PutOff("talk-"+o.id["mia"]))(t)
+	if id, _ := talkFor(t, o.as("lena")); id != "" {
+		t.Errorf("put off: %s", id)
+	}
+
+	// The first months, the time right after the app came, and the switch.
+	if id, _ := talkFor(t, o.on("2027-02-01").as("rita")); id != "" {
+		t.Errorf("three weeks after the app came: %s", id)
+	}
+	hr := o.on("2027-02-22").as("rita")
+	s := must(hr.Settings())(t)
+	s.Talks = false
+	must(hr.KeepSettings(s))(t)
+	if id, _ := talkFor(t, hr); id != "" {
+		t.Errorf("turned off: %s", id)
+	}
+}
+
+// One talk from the first word to the next year, and who reads what of it.
+func TestTalk(t *testing.T) {
+	o := newOffice(t).on("2027-02-15")
+	id := o.id["tom"]
+	talk := must(o.as("lena").ProposeTalk(id, day("2027-02-24")))(t)
+	if _, err := o.as("lena").ProposeTalk(id, day("2027-02-25")); code(err) != "one-already" {
+		t.Errorf("one at a time: %v", err)
+	}
+	for who, want := range map[string]string{"rita": "not-with-them", "ali": "not-yours"} {
+		if _, err := o.as(who).ProposeTalk(id, day("2027-02-25")); code(err) != want {
+			t.Errorf("%s: %v", who, err)
+		}
+	}
+	if w := must(o.on("2027-02-18").as("tom").waitTalks())(t); len(w) != 1 || !strings.Contains(w[0].Title.DE, "Mittwoch, 24. Februar") {
+		t.Errorf("Tom thinks about it before: %+v", w)
+	}
+	must(o.as("tom").KeepThoughts(talk.ID, Thoughts{Well: "Das Brot.", Change: "NUR-FUER-MICH"}))(t)
+	must(o.as("lena").KeepThoughts(talk.ID, Thoughts{Next: "Eine Lehrprobe?", Shared: true}))(t)
+	if x := must(o.as("lena").OneTalk(talk.ID))(t); x.Theirs != nil || x.Mine == nil {
+		t.Errorf("his own notes stay his: %+v", x.Theirs)
+	}
+	x := must(o.as("tom").OneTalk(talk.ID))(t)
+	if x.Theirs == nil || x.Theirs.Next != "Eine Lehrprobe?" || x.Mine.Change != "NUR-FUER-MICH" {
+		t.Errorf("Lena lets him read hers: %+v", x)
+	}
+	y := must(o.as("lena").OneTalk(talk.ID))(t)
+	if len(x.Facts) == 0 || asJSON(x.Facts) != asJSON(y.Facts) {
+		t.Errorf("both see the same facts: %+v and %+v", x.Facts, y.Facts)
+	}
+	if s := asJSON(x.Facts); strings.Contains(s, "krank") || strings.Contains(s, "sick") || strings.Contains(s, "3.200") {
+		t.Errorf("no sick days, no pay for a lead: %s", s)
+	}
+	if n := len(must(o.on("2027-02-23").app().Round())(t)); n < 2 {
+		t.Errorf("both hear of it the day before: %d", n)
+	}
+
+	// After it: Lena writes it down, Tom adds something, Lena agrees to that.
+	o.on("2027-02-25")
+	if w := must(o.as("lena").waitTalks())(t); len(w) != 1 || !strings.HasPrefix(w[0].Title.DE, "Wie war") {
+		t.Errorf("Lena is asked how it was: %+v", w)
+	}
+	points := []Point{{Words: "Tom zeigt Mia die Brezeln", Who: "person", Day: day("2027-03-31")}, {Words: "SAGE-ICH-NUR-DIR", Who: "lead"}}
+	must(o.as("lena").KeepAgreements(talk.ID, points))(t)
+	if _, err := o.as("lena").ConfirmAgreements(talk.ID); code(err) != "not-your-turn" {
+		t.Errorf("nobody agrees with themselves: %v", err)
+	}
+	if l := must(o.as("rita").Talks(id))(t); len(l.Open) != 0 || !l.Last.IsZero() {
+		t.Errorf("it does not count yet: %+v", l)
+	}
+	points = append(points, Point{Words: "KURS-VON-DER-FIRMA", Who: "company"})
+	must(o.as("tom").KeepAgreements(talk.ID, points))(t)
+	done := must(o.as("lena").ConfirmAgreements(talk.ID))(t)
+	if done.State != "done" || len(done.Points) != 3 {
+		t.Errorf("agreed: %+v", done)
+	}
+	if _, err := o.as("tom").KeepAgreements(talk.ID, nil); code(err) != "agreed" {
+		t.Errorf("nobody changes it alone: %v", err)
+	}
+
+	// Who looks after people reads the day and what the company is to do.
+	l := must(o.as("rita").Talks(id))(t)
+	if s := asJSON(l); l.Last != day("2027-02-24") || len(l.Before)+len(l.Now) != 0 || len(l.Open) != 1 || strings.Contains(s, "SAGE-ICH") || strings.Contains(s, "NUR-FUER-MICH") {
+		t.Errorf("Rita reads %s", s)
+	}
+	if _, err := o.as("rita").OneTalk(talk.ID); code(err) != "gone" {
+		t.Errorf("Rita and the talk itself: %v", err)
+	}
+	if w := must(o.as("rita").waitTalks())(t); !strings.Contains(asJSON(w), "KURS-VON-DER-FIRMA") {
+		t.Errorf("the company has something to do: %+v", w)
+	}
+	if _, err := o.as("rita").TickAgreement(done.Points[1].ID, true); code(err) != "gone" {
+		t.Errorf("Rita ticks what is not hers: %v", err)
+	}
+	must(o.as("rita").TickAgreement(done.Points[2].ID, true))(t)
+	for who, d := range map[string]*Do{"rita": o.as("rita"), "tom": o.as("tom")} {
+		k := must(d.Take(id, "de"))(t)
+		all := ""
+		for i := range k.Parts() {
+			all += asJSON(must(k.Read(d, i, id))(t))
+		}
+		if own := who == "tom"; strings.Contains(all, "SAGE-ICH") != own || strings.Contains(all, "NUR-FUER-MICH") != own || !strings.Contains(all, "KURS-VON-DER-FIRMA") {
+			t.Errorf("what %s takes along of Tom's talks", who)
+		}
+	}
+
+	// The day before it is due it comes back to whom it belongs, with a mail.
+	o.on("2027-03-30")
+	if w := must(o.as("tom").waitTalks())(t); len(w) != 1 || !strings.Contains(w[0].Why.DE, "Brezeln") || w[0].Do.Op != "tickAgreement" {
+		t.Errorf("Tom is reminded: %+v", w)
+	}
+	if w := must(o.as("lena").waitTalks())(t); strings.Contains(asJSON(w), "Brezeln") {
+		t.Errorf("and only he: %+v", w)
+	}
+	if s := asJSON(must(o.app().Round())(t)); !strings.Contains(s, "Brezeln") {
+		t.Error("no mail about it")
+	}
+
+	// Ali leads Tom now: he reads what is open, and Lena nothing any more.
+	ali := o.id["ali"]
+	must(o.as("rita").ChangePerson(Change{ID: id, Lead: &ali}))(t)
+	l = must(o.as("ali").Talks(id))(t)
+	if s := asJSON(l); len(l.Open) != 2 || len(l.Before) != 0 || strings.Contains(s, "NUR-FUER-MICH") || strings.Contains(s, "KURS") {
+		t.Errorf("Ali reads %s", s)
+	}
+	if _, err := o.as("lena").OneTalk(talk.ID); code(err) != "gone" {
+		t.Errorf("Lena leads him no more: %v", err)
+	}
+	if l := must(o.as("tom").Talks(""))(t); len(l.Before) != 1 || len(l.Before[0].Points) != 3 {
+		t.Errorf("Tom keeps all of it: %+v", l)
+	}
+
+	// A year later the thoughts are gone, three years after the year the rest.
+	left := func(table string) int {
+		n, _, err := one(o.as("rita"), count, `SELECT count(*) FROM `+table)
+		return must(n, err)(t)
+	}
+	must(o.on("2028-02-25").app().Due())(t)
+	if left("x_thoughts") != 0 || left("x_talks") != 1 {
+		t.Errorf("after a year: %d thoughts, %d talks", left("x_thoughts"), left("x_talks"))
+	}
+	must(o.on("2030-12-31").app().Due())(t)
+	if left("x_talks") != 1 {
+		t.Error("too early")
+	}
+	must(o.on("2031-01-01").app().Due())(t)
+	if left("x_talks") != 0 || left("x_agreements") != 0 {
+		t.Error("three years after the year it goes")
+	}
+}
+
+// Anyone may ask for a talk, with who leads them or who looks after people,
+// and nobody else learns of it.
+func TestAskForTalk(t *testing.T) {
+	o := newOffice(t)
+	l := must(o.as("tom").Talks(""))(t)
+	if len(l.Ask) != 2 || l.Ask[0].ID != o.id["lena"] || l.Ask[1].ID != o.id["rita"] || !strings.Contains(l.Says.DE, "rita sieht nur") {
+		t.Fatalf("whom Tom may ask: %+v", l)
+	}
+	if _, err := o.as("tom").AskForTalk(o.id["ali"]); code(err) != "whom" {
+		t.Errorf("Ali: %v", err)
+	}
+	a := must(o.as("tom").AskForTalk(o.id["rita"]))(t)
+	w := must(o.as("rita").waitTalks())(t)
+	if len(w) != 1 || w[0].Title.DE != "tom möchte mit dir sprechen" || w[0].Do.In["day"] != day("2027-01-14") {
+		t.Fatalf("Rita gets a day to propose: %+v", w)
+	}
+	if s := asJSON(must(o.as("lena").Talks(o.id["tom"]))(t)); strings.Contains(s, a.ID) || len(must(o.as("lena").waitTalks())(t)) != 0 {
+		t.Errorf("Lena learns nothing of it: %s", s)
+	}
+	must(o.as("rita").MoveTalk(a.ID, day("2027-01-14")))(t)
+	b := must(o.as("tom").AskForTalk(""))(t)
+	if s := asJSON(must(o.as("rita").Talks(o.id["tom"]))(t)); strings.Contains(s, b.ID) {
+		t.Errorf("nor Rita of the one with Lena: %s", s)
+	}
+	must(o.as("tom").DropTalk(b.ID))(t)
+	// Two weeks after it closes by itself, and it is no yearly talk.
+	must(o.on("2027-01-29").app().Round())(t)
+	l = must(o.as("tom").Talks(""))(t)
+	if len(l.Now) != 0 || len(l.Before) != 1 || !l.Last.IsZero() {
+		t.Errorf("it is over: %+v", l)
+	}
+}
+
+func TestByWhen(t *testing.T) {
+	for s, want := range map[string]string{
+		"Tom übernimmt bis zum 31.3. die Brezeln": "2027-03-31", "bis 5.1.": "2028-01-05", "am 12.04.2028": "2028-04-12", "Der Kurs ist im März": "2027-03-31", "bis Ende April": "2027-04-30",
+		"Mitte Mai reden wir wieder": "2027-05-15", "Anfang Juni": "2027-06-10", "ab September 32 Stunden": "2027-09-01", "in zwei Wochen": "2027-01-27", "in drei Monaten": "2027-04-13", "nächste Woche": "2027-01-22", "bis Jahresende": "2027-12-31",
+		"by the end of March": "2027-03-31", "in two weeks": "2027-01-27", "You may ask": "", "Tom zeigt Mia die 3 Brezeln": "", "bis Januar 2028": "2028-01-31",
+	} {
+		if got := ByWhen(s, day("2027-01-13")); got.String() != want {
+			t.Errorf("%s: %s, want %s", s, got, want)
+		}
+	}
 }

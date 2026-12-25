@@ -165,6 +165,7 @@ func (d *Do) Take(person, lang string) (*Taker, error) {
 		return nil, err
 	}
 	k.Person, k.Whole = p, d.By.HR && p.ID != d.By.ID
+	k.parts = append(k.parts, talkParts(k.Whole)...)
 	k.Lead = k.names[p.Lead]
 	look, err := d.HRPeople()
 	if err != nil {
@@ -192,7 +193,7 @@ func (d *Do) TakeCompany(lang string) (*Taker, []Person, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	k.Whole = true
+	k.Whole, k.parts = true, append(k.parts, talkParts(true)...)
 	all, err := list(d, scanPerson, `SELECT `+personCols+` FROM people ORDER BY name`)
 	return k, all, err
 }

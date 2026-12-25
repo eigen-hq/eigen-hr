@@ -227,13 +227,14 @@ type Settings struct {
 
 	Assumption bool       `json:"assumption"` // August 15 is off in this town, as in most of Bavaria
 	Special    []Occasion `json:"special"`    // paid days off for a wedding, a death and the like
+	Talks      bool       `json:"talks"`      // once a year who leads somebody takes time for them
 }
 
 // State is the company's state with the holidays its town has of its own.
 func (s Settings) State() civil.State { return s.Region.In(s.Town, s.Assumption) }
 
 func defaults() Settings {
-	return Settings{Region: "BE", Leave: 28, Weekly: 2400, Away: 50, Lapse: "03-31", DoctorOn: 4, CarePaid: 5, Hours: 40, Lang: "de", Payroll: "table", Swaps: "free", Special: occasions()}
+	return Settings{Region: "BE", Leave: 28, Weekly: 2400, Away: 50, Lapse: "03-31", DoctorOn: 4, CarePaid: 5, Hours: 40, Lang: "de", Payroll: "table", Swaps: "free", Special: occasions(), Talks: true}
 }
 
 // Settings reads the company's rules.
