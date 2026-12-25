@@ -17,6 +17,10 @@ collective agreement has rules of its own on top, which the app does not know.
 | Minimum wage | 14.60 € an hour from 2027 (MiLoG 1), by the month for 52 weeks over twelve months. The app says ten weeks ahead who falls below it and raises them with one press. Not for apprentices, interns and people under 18, who have rules of their own (MiLoG 22): look at those yourself | `law/pay.go`, `hr/pay.go` |
 | Notice | By how long the job has lasted (BGB 622), only on paper with a signature by hand (BGB 623). The app enters a last day, it never gives notice | `law/notice.go` |
 | End of a job | Who leaves is told to register as looking for work, three months before or at once (SGB III 38) | `hr/round.go` |
+| Payslips | Everyone gets theirs in writing with every pay (GewO 108); a mailbox of one's own that one can read and print from is enough, whoever cannot reach it gets paper (BAG 9 AZR 48/24). The app hands out what the payroll office made and works nothing out itself | `hr/payslips.go`, `law/payslips.go` |
+| Confirmations | What a letter says is what its purpose needs, not more (GDPR 5); who leaves gets the leave taken this year in writing (BUrlG 6), so the next company does not grant it twice. A reference while the job goes on is a draft for a person to finish (GewO 109) | `hr/confirm.go` |
+| One's own data | A copy of everything about oneself, in a common electronic format, within a month, without what is about others (GDPR 12, 15, 20; BetrVG 83 for the file) | `hr/archive.go` |
+| Job ads | Meant for everyone (AGG 7, 11). The pay or its range before the first talk, and no question about what someone earned before (EU 2023/970, article 5; Germany has not made it a law of its own yet) | `hr/ads.go`, `hr/jobs.go` |
 | Applicants | No grades, no ranking, no automatic no (EU AI Act annex III, GDPR article 22). Duties for such systems apply from 2 December 2027 | `ops/read.go` |
 
 ## How long it keeps what
@@ -26,6 +30,8 @@ collective agreement has rules of its own on top, which the app does not know.
 | An application after a no | Six months (AGG 15, ArbGG 61b); 24 months if the applicant agreed |
 | Working time | The end of the second year after (ArbZG 16) |
 | The file of someone who left | The end of the third year after (BGB 195, 199); what the payroll rests on six years (EStG 41) |
+| Payslips | The end of the eighth year after (AO 147). For who left they go with the file: the payroll office keeps the records of the books |
+| Confirmations that were asked for, questions to HR that were answered | A year; the letter itself stays with the file. A house rule stays until someone takes it back |
 | An uploaded list of staff | Until everyone is entered, at most until the next night |
 
 When something goes, it goes from the history too. Mails with applications stay in the mailbox they
