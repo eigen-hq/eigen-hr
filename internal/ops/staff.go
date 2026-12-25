@@ -93,7 +93,7 @@ func (h *HR) lists() {
 	type entered struct {
 		People []hr.Person `json:"people" jsonschema:"whose files were opened; who had one already is left as they were"`
 	}
-	add(h, op.Op{Name: "enterStaff", Kind: op.Write, Title: t("Akten aus einer Liste angelegt", "Opened files from a list"),
+	add(h, op.Op{Name: "enterStaff", Kind: op.Write, Title: t("Akten aus einer Liste angelegt", "Opened files from a list"), Does: t("Akten aus einer Liste anlegen", "Open files from a list"),
 		About: "Opens the files of everyone in a list at once, all or nobody. Someone with an account is found by address or name; who has a file already stays as they are. For a single new person use hirePerson."},
 		func(d *hr.Do, in enter) (entered, error) {
 			l, err := d.Enter(in.People)
@@ -130,7 +130,7 @@ func (h *HR) lists() {
 	type keep struct {
 		People []hr.Balance `json:"people"`
 	}
-	add(h, op.Op{Name: "keepBalances", Kind: op.Write, Title: t("Resturlaub und Zeitkonto eingetragen", "Entered leave left and time accounts"),
+	add(h, op.Op{Name: "keepBalances", Kind: op.Write, Title: t("Resturlaub und Zeitkonto eingetragen", "Entered leave left and time accounts"), Does: t("Resturlaub und Zeitkonto eintragen", "Enter leave left and time accounts"),
 		About: "Enters what people bring along from the time before this app, or corrects it: the days of leave they still have this year and the hours on their time account, both as of today."},
 		func(d *hr.Do, in keep) (none, error) {
 			for _, b := range in.People {

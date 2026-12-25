@@ -18,7 +18,7 @@ func (h *HR) raises() {
 		hr.RaiseFor
 		Note string `json:"note,omitempty" jsonschema:"a sentence of the one who decides that goes into every letter, such as thanks for the year"`
 	}
-	add(h, op.Op{Name: "raisePay", Kind: op.Write, Title: t("Gehälter angehoben", "Raised the pay"),
+	add(h, op.Op{Name: "raisePay", Kind: op.Write, Title: t("Gehälter angehoben", "Raised the pay"), Does: t("Gehälter anheben", "Raise the pay"),
 		About: "Writes a pay round: the new pay in everyone's terms from the day on, and a letter for each as a draft. Nobody hears of it before handOutRaises. Done again with other numbers it replaces what was not handed out yet. Look at getPayRound first and only do it when they agreed to the sum. For one person alone use setTerms."},
 		func(d *hr.Do, in raise) (hr.PayRound, error) {
 			if err := h.byPerson(d); err != nil {
@@ -36,7 +36,7 @@ func (h *HR) raises() {
 		People int      `json:"people"`
 		Print  []string `json:"print,omitempty" jsonschema:"who has no account: print their letter"`
 	}
-	add(h, op.Op{Name: "handOutRaises", Kind: op.Reach, Title: t("Briefe zum Gehalt ausgeteilt", "Handed out the letters on pay"), Lasting: "Alle haben ihren Brief schon bekommen. Everyone has their letter already.",
+	add(h, op.Op{Name: "handOutRaises", Kind: op.Reach, Title: t("Briefe zum Gehalt ausgeteilt", "Handed out the letters on pay"), Does: t("Briefe zum Gehalt austeilen", "Hand out the letters on pay"), Lasting: t("Alle haben ihren Brief schon bekommen.", "Everyone has their letter already.").Both(),
 		About: "Gives everyone the letter about their new pay that raisePay drafted: they get a mail without the amount and read it here. It has to be there on the day the new pay begins at the latest. Who has no account gets it printed."},
 		func(d *hr.Do, _ none) (o out, err error) {
 			l, err := d.HandOutRaises()

@@ -14,7 +14,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Said yes
+         * Say yes
          * @description Says yes to a prepared step and carries it out. Only after the person themself said yes to exactly this step, having seen it.
          */
         post: operations["acceptProposal"];
@@ -34,7 +34,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * The accident is reported
+         * Mark the accident as reported
          * @description Notes that a person told the accident insurer about an accident, and keeps what the report said on that day. Only when they say they did it: the app cannot report it and does not. The person it is about gets a mail that they may read it.
          */
         post: operations["accidentReported"];
@@ -54,7 +54,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Took an application in
+         * Take an application in
          * @description Takes in an application that came another way: by mail, on paper, through someone here.
          */
         post: operations["addApplicant"];
@@ -94,7 +94,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Added a shift
+         * Add a shift
          * @description Puts one more shift into a week, beside what the team needs. For the same change every week use keepNeed.
          */
         post: operations["addShift"];
@@ -114,7 +114,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Added a step
+         * Add a step
          * @description Adds something to do to someone's plan for coming or leaving, such as a key, a uniform or a training.
          */
         post: operations["addStep"];
@@ -134,7 +134,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Agreed to days
+         * Agree to days
          * @description Says for the person that days someone else entered or changed for them (look in getDays) are right. Only when they said so. To change one, use tellDay.
          */
         post: operations["agreeDays"];
@@ -154,7 +154,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Agreed
+         * Agree
          * @description The person's yes to a paper, or, for one signed by hand, the word of who looks after people that both signed. Not for an AI: Einem Vertrag stimmt nur der Mensch selbst zu. Only the person agrees to a contract.
          */
         post: operations["agreePaper"];
@@ -174,7 +174,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Cleared up a question
+         * Clear up a question
          * @description Says that someone's question about a text or briefing was answered in a talk; they are then asked to confirm it.
          */
         post: operations["answerBriefing"];
@@ -194,7 +194,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Answered about closing days
+         * Answer about closing days
          * @description The person's word on days of a closing their leave does not cover: whether they take them without pay. Without a yes the company pays. Only when they said which.
          */
         post: operations["answerClosing"];
@@ -214,7 +214,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Answered a question
+         * Answer a question
          * @description Answers a question of someone who works here, for who looks after people. With rule the answer is kept as a house rule that everyone reads.
          */
         post: operations["answerQuestion"];
@@ -234,7 +234,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Asked about a text
+         * Ask about a text
          * @description Puts a question about a text or briefing to who holds it. It counts as confirmed only after the answer.
          */
         post: operations["askAboutBriefing"];
@@ -254,7 +254,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Asked for a confirmation
+         * Ask for a confirmation
          * @description Asks who looks after people for a confirmation (or an interim reference) as lookAtConfirmation shows it. They confirm it with one press and it lies in the person's file, as a page and a PDF.
          */
         post: operations["askForConfirmation"];
@@ -274,7 +274,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Asked who can step in
+         * Ask who can step in
          * @description Asks people of the team by mail and on their page whether they can take open shifts. The first yes gets a shift, the others hear that it is settled.
          */
         post: operations["askForCover"];
@@ -294,7 +294,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Asked for a talk
+         * Ask for a talk
          * @description The asker would like to talk with who leads them, or with who looks after people. They need not say why, and never ask them why. The other one gets a kind mail and a day to propose. Nobody else hears of it. Only the two read it: never tell anybody else about it, not that there is one either.
          */
         post: operations["askForOneOnOne"];
@@ -314,7 +314,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Asked a question
+         * Ask a question
          * @description Hands a question that no rule and no paper answers to who looks after people, such as whether one may work from abroad for two weeks. Look at listHouseRules first: often it was answered before.
          */
         post: operations["askHR"];
@@ -334,7 +334,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Asked for other hours
+         * Ask for other hours
          * @description Asks for other working hours, such as 30 hours from March on with Fridays off (then give week), also part-time during parental leave. The app finds the right behind it and lays it before who decides, with the last day for an answer. Say what says in lookAtHours answered.
          */
         post: operations["askHours"];
@@ -354,7 +354,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Asked for time off
+         * Ask for time off
          * @description Asks for time off. A clear wish is agreed on at once (state yes); the rest waits for who leads the person (state asked), with the reasons in waits, a sentence each (says), and who decides in answers (without a name: whoever looks after people). Say which of the two it was, why it waits and for whom.
          */
         post: operations["askLeave"];
@@ -374,7 +374,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Asked the payroll office
+         * Ask the payroll office
          * @description Mails who runs the payroll a question about someone's payslip, or that all are missing, with a private link to send new ones in by.
          */
         post: operations["askPayrollOffice"];
@@ -394,7 +394,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Took time off back
+         * Take time off back
          * @description Takes a request, a leave or a wrong sick note back, all of it or some of its days (first, last). Agreed leave holds for both sides: only the person gives it back.
          */
         post: operations["cancelAbsence"];
@@ -414,7 +414,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Took closing days back
+         * Take closing days back
          * @description Opens the company again on days it was to be closed: everyone gets the days back that are still to come, and a mail. The id is in listClosings.
          */
         post: operations["cancelClosing"];
@@ -434,7 +434,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Called an interview off
+         * Call an interview off
          * @description Calls off an interview that is set, or takes back times nobody picked. The applicant gets a mail and their calendar clears itself. To meet at another time instead, use offerInterview.
          */
         post: operations["cancelInterview"];
@@ -454,7 +454,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Took time for care
+         * Take time for care
          * @description Somebody needs time for a close relative who needs care or is dying. Up to ten working days at once, without a yes; a longer time is a right in larger companies and a wish in small ones (wish: it waits for an answer). Do not ask what happened. The care insurer of the relative pays an allowance for the ten days when they apply for it.
          */
         post: operations["careForRelative"];
@@ -474,7 +474,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed an applicant's details
+         * Change an applicant's details
          * @description Corrects an applicant's name, mail address or phone number; only what is given changes. Use it when a mail to them did not arrive and the right address is known.
          */
         post: operations["changeApplicant"];
@@ -494,7 +494,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed a file
+         * Change a file
          * @description Corrects someone's file; only what is given changes. Everyone changes their own address, phone, bank account (iban), tax and social security number and health insurance; name, title, team, lead, region, first day, and personnel number only who looks after people. For hours, pay and leave days use setTerms.
          */
         post: operations["changePerson"];
@@ -514,7 +514,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Entered a birth
+         * Enter a birth
          * @description The child is here: moves the protection and the parental leave to the real birthday. Congratulate them warmly and briefly. For twins, a child that came early or has a disability longer gives twelve weeks after the birth; offer it without asking which.
          */
         post: operations["childBorn"];
@@ -534,7 +534,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Took something back
+         * Take something back
          * @description Somebody lost their child, during the pregnancy or after the birth. Say that you are sorry, in one or two quiet sentences, no more. Ask nothing: not when, not how, not which week. Call this at once: it takes back everything that was prepared, and gives a woman the time at home the law has for her, without a doctor's note (rest: her last day of it; none: a doctor can sign her off, a word is enough). Do not say week numbers or rules. If leadKnew, offer to tell who leads them, so that nobody asks (tellLead). works only if she says by herself that she would rather work.
          */
         post: operations["childLost"];
@@ -554,7 +554,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Set the end of an account
+         * Close an account on the last day
          * @description Tells the platform to close someone's account at the end of their last day: it locks access and their computer by itself then. Their mail is kept; who reads it on is said on the platform.
          */
         post: operations["closeAccount"];
@@ -574,7 +574,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Closed a clock
+         * Close a clock
          * @description Closes a clock for good: its link opens nothing from then on. Also right when a tablet is lost. What was pressed stays.
          */
         post: operations["closeClock"];
@@ -594,7 +594,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Closed a confirmation
+         * Close a confirmation
          * @description Ends a request for a confirmation without one: the person takes it back, or who looks after people says why not. Also ticks off an interim reference that was handed over on paper.
          */
         post: operations["closeConfirmation"];
@@ -614,7 +614,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Closed a job
+         * Close a job
          * @description Takes a job off the public page. The applications stay.
          */
         post: operations["closeJob"];
@@ -634,7 +634,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Said yes to what was agreed
+         * Say yes to what was agreed
          * @description The asker's yes to what the other one wrote down after a talk. From then on it counts, points with a day come back in time, and who looks after people reads the points that ask something of the company. Only when they read it and say so.
          */
         post: operations["confirmAgreements"];
@@ -654,7 +654,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Read and understood
+         * Confirm that one has read it
          * @description The person's own word that they read a text, or were there and understood a briefing. Show them the words first (getReading). If something is unclear, askAboutBriefing instead.
          */
         post: operations["confirmBriefing"];
@@ -674,7 +674,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Confirmed days
+         * Confirm days
          * @description Takes the proposals for all untold days of a stretch as they are, up to yesterday. Only when the person said that is how it was.
          */
         post: operations["confirmDays"];
@@ -694,7 +694,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Confirmed what they got
+         * Confirm what one got
          * @description The person confirms that they have what they were handed, or says what is not right about it.
          */
         post: operations["confirmThings"];
@@ -714,7 +714,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Connected a mailbox for applications
+         * Connect a mailbox for applications
          * @description Connects a shared mailbox of the company, such as jobs@, and makes it when there is none: applications sent there are taken in by themselves, and answers go out from it. Everyone who may read the mailbox goes on reading it.
          */
         post: operations["connectJobMail"];
@@ -754,7 +754,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Decided on time off
+         * Decide on time off
          * @description Says yes or no to a request for time off, for who leads the person. Only when they said which.
          */
         post: operations["decideLeave"];
@@ -774,7 +774,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Decided on a swap
+         * Decide on a swap
          * @description Says yes or no to somebody who would like to take a shift, where the lead decides on that (rule swaps: lead). Only when they said which.
          */
         post: operations["decideShift"];
@@ -794,7 +794,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Answered a wish
+         * Answer a wish
          * @description Says yes or no to a wish for other hours, parental leave or care that waits for an answer. A yes changes the terms from that day on and drafts the change of the contract. Only when they said which.
          */
         post: operations["decideWish"];
@@ -814,7 +814,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Declined
+         * Decline
          * @description Says no to a prepared step, with the reason if the person gave one.
          */
         post: operations["declineProposal"];
@@ -854,7 +854,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Drafted a contract
+         * Draft a contract
          * @description Writes the contract, or the change of it, for someone's latest terms, with everything the law wants in it. Calling again fills the same draft anew. lacks says what is missing: enter it with changePerson, setTerms or keepRules.
          */
         post: operations["draftContract"];
@@ -874,7 +874,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Drafted a letter
+         * Draft a letter
          * @description Drafts a letter the company owes around a child. It stays a draft; the one to the authority is printed and sent by hand.
          */
         post: operations["draftFamilyLetter"];
@@ -894,7 +894,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Drafted a reference
+         * Draft a reference
          * @description Starts a reference for someone with the facts. The tasks and the judgement come from who worked with them: ask, then write them in with keepPaper. It has to be true and kind.
          */
         post: operations["draftReference"];
@@ -914,7 +914,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Deleted the calendar address
+         * Delete the calendar address
          * @description Ends the person's calendar subscription: the address stops at once, and their calendar gets nothing new from here.
          */
         post: operations["dropCalendarAddress"];
@@ -934,7 +934,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Dropped a house rule
+         * Drop a house rule
          * @description Takes a house rule away that no longer holds.
          */
         post: operations["dropHouseRule"];
@@ -974,7 +974,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Called a talk off
+         * Call a talk off
          * @description Calls off a talk that has not been yet, and tells the other one. What was written for it is deleted. Somebody who asked for a talk gets one: who was asked can only pick a day, not call it off before.
          */
         post: operations["dropOneOnOne"];
@@ -994,7 +994,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Took a page out
+         * Take a page out
          * @description Takes out something that came with the payslips and is none, such as a cover letter, or one that is there twice. One that was handed out stays.
          */
         post: operations["dropPayslip"];
@@ -1014,7 +1014,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Deleted a proof
+         * Delete a proof
          * @description Takes a proof that was entered by mistake out of the file, with its picture. The one before it holds again.
          */
         post: operations["dropProof"];
@@ -1034,7 +1034,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Deleted a standing order
+         * Delete a standing order
          * @description Ends a standing order of this person. For "you need not tell me that any more". To stop it only for a while, pause it with updateRoutine.
          */
         post: operations["dropRoutine"];
@@ -1054,7 +1054,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Took a shift out
+         * Take a shift out
          * @description Takes a shift out: that day it takes one person less. To have somebody else work it, use moveShift.
          */
         post: operations["dropShift"];
@@ -1074,7 +1074,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Stopped asking for a text
+         * Stop asking for a text
          * @description Stops asking people to confirm a text or to hold a briefing. Who confirmed what stays on record.
          */
         post: operations["endBriefing"];
@@ -1094,7 +1094,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Entered a last day
+         * Enter a last day
          * @description Enters that someone leaves, with their last day, and plans what has to happen until then (leave, handover, account, computer, reference, payroll). It does not give notice: that needs paper.
          */
         post: operations["endJob"];
@@ -1114,7 +1114,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Opened files from a list
+         * Open files from a list
          * @description Opens the files of everyone in a list at once, all or nobody. Someone with an account is found by address or name; who has a file already stays as they are. For a single new person use hirePerson.
          */
         post: operations["enterStaff"];
@@ -1194,7 +1194,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Deleted a paper
+         * Delete a paper
          * @description Deletes one paper of a file for good, with its file and what the history says about it: a warning that has had its time, a draft nobody needs, one that got into the wrong file. The contract somebody works by stays.
          */
         post: operations["forgetPaper"];
@@ -1214,7 +1214,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Deleted somebody's data
+         * Delete somebody's data
          * @description Deletes for good what nobody needs any more about somebody who left, who applied, or who was entered by mistake, when they ask for it (article 17 GDPR), from the history, the cards and the talks too. What a law asks for stays, and goes by itself on the day the answer names. Old applications go by themselves eight months after a no, files three years after the year somebody left. Call lookAtForgetting first.
          */
         post: operations["forgetPerson"];
@@ -1314,7 +1314,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Calendar address
+         * Get the calendar address
          * @description Whether the person sees their dates from here in their own calendar (phone, Google, Outlook), and the page where they add it. Use it for: how do I get this into my calendar. The page adds it with one button; you never get to see the address.
          */
         post: operations["getCalendarAddress"];
@@ -1954,7 +1954,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Gave something to read
+         * Give something to read
          * @description Gives people a text or a file to read and confirm, or plans a briefing their leads hold in person (held). For everyone, teams or job titles; a lead gives it to their own people. With an id it changes one that is there: new words are a new version, everyone is asked again and the old one is kept. Start from draftBriefing where there is one.
          */
         post: operations["giveBriefing"];
@@ -1974,7 +1974,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Handed out a confirmation
+         * Hand out a confirmation
          * @description The yes of who looks after people to a confirmation: it lies in the person's file at once, with the name of who confirmed it, and they get a mail.
          */
         post: operations["handOutConfirmation"];
@@ -1994,7 +1994,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Handed out payslips
+         * Hand out payslips
          * @description Hands the payslips of a month to the people they are for: all that fit, or the ones named. Everyone finds theirs in their file and gets a mail that says so, without the payslip in it. Whoever has no account gets it printed. Look at getPayslips first and say what is held back and why.
          */
         post: operations["handOutPayslips"];
@@ -2014,7 +2014,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Handed out the letters on pay
+         * Hand out the letters on pay
          * @description Gives everyone the letter about their new pay that raisePay drafted: they get a mail without the amount and read it here. It has to be there on the day the new pay begins at the latest. Who has no account gets it printed.
          */
         post: operations["handOutRaises"];
@@ -2034,7 +2034,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Entered what was handed out
+         * Enter what is handed out
          * @description Notes in someone's file what they were handed: a key, an apron, a till code, a phone, a company card, a car. They confirm it with one press, and it comes back on the list when they leave. For who leads them and who looks after people.
          */
         post: operations["handOutThings"];
@@ -2054,7 +2054,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Handed a month to the payroll
+         * Hand a month to the payroll
          * @description Mails a month to who runs the payroll (the address in getRules), with the files and what is new, and closes it for changes by the staff. Without an address it only closes the month and the files are downloaded.
          */
         post: operations["handOverMonth"];
@@ -2074,7 +2074,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Hired an applicant
+         * Hire an applicant
          * @description Turns an applicant into a colleague: their file, their terms, the plan for the first day. Name, contact, job and team come from the application.
          */
         post: operations["hireApplicant"];
@@ -2094,7 +2094,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Hired
+         * Hire
          * @description Takes someone new in: their file, their terms, the plan for the first day (contract, account, computer, payroll). A name and the first day are enough to begin; ask for hours and pay if they are not said. For an applicant use hireApplicant, for a whole list readStaffList.
          */
         post: operations["hirePerson"];
@@ -2114,7 +2114,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Entered a briefing
+         * Enter a briefing
          * @description Says that a briefing was held in person, with whom and when; each of them then confirms it themselves. Only when the person says it took place.
          */
         post: operations["holdBriefing"];
@@ -2134,7 +2134,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Wrote down what was agreed
+         * Write down what was agreed
          * @description Writes down what the two agreed on in a talk; the list replaces the one before. The other one reads it and says yes (confirmAgreements) or changes it, and only then it counts. Only what they said, never something of your own. Never judge or grade anyone, never compare them with others, and say nothing about moods or sick days.
          */
         post: operations["keepAgreements"];
@@ -2154,7 +2154,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Noted an account without a job
+         * Note an account without a job
          * @description Says that an account belongs to nobody who is employed here: the IT's account, the tax adviser, a partner from outside. It gets no file, nobody is asked about it any more, and colleagues do not see it in the list. Their account stays as it is. For somebody who works here use hirePerson with their id.
          */
         post: operations["keepAside"];
@@ -2174,7 +2174,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Entered leave left and time accounts
+         * Enter leave left and time accounts
          * @description Enters what people bring along from the time before this app, or corrects it: the days of leave they still have this year and the hours on their time account, both as of today.
          */
         post: operations["keepBalances"];
@@ -2194,7 +2194,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed one's own calendar
+         * Change one's own calendar
          * @description Says for a lead whether the days off of their team stand in their own calendar.
          */
         post: operations["keepCalendar"];
@@ -2214,7 +2214,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Entered closing days
+         * Enter closing days
          * @description Closes the company, or some teams, from a day to a day: enters the leave for everyone it concerns, leaves out who is away anyway, holidays and free days, and mails each of them what it means for their account. Who starts later gets the days too. For who looks after people. Days for a single person off are askLeave, a day off as a gift is keepFreeDay.
          */
         post: operations["keepClosing"];
@@ -2234,7 +2234,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Entered a one-off
+         * Enter a one-off
          * @description Adds a bonus or overtime paid out to a month; with an id and neither cents nor minutes it is taken back.
          */
         post: operations["keepExtra"];
@@ -2254,7 +2254,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Gave a day off
+         * Give a day off
          * @description Gives everyone a day off beside the public holidays, or half a day, such as Christmas Eve; share 0 takes it back.
          */
         post: operations["keepFreeDay"];
@@ -2274,7 +2274,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Wrote a house rule
+         * Write a house rule
          * @description Writes a house rule for everyone, or changes one. Only for who looks after people.
          */
         post: operations["keepHouseRule"];
@@ -2294,7 +2294,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Wrote a job
+         * Write a job
          * @description Writes a job to fill, or changes it; everything it holds is replaced, so read it with listJobs first. It shows to nobody outside until openJob. From a sentence such as "we need a baker for the early shift" write the whole ad yourself.
          */
         post: operations["keepJob"];
@@ -2314,7 +2314,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Said how many it takes
+         * Say how many it takes
          * @description Says what a team needs from now on, also other numbers for single days such as Christmas Eve. Every week that is not out writes itself anew from it. For who leads the team.
          */
         post: operations["keepNeed"];
@@ -2334,7 +2334,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Filed a paper
+         * File a paper
          * @description Adds a paper to someone's file, written here or uploaded, or changes a draft.
          */
         post: operations["keepPaper"];
@@ -2354,7 +2354,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Kept a project
+         * Keep a project
          * @description Adds a project time can be booked on, or changes it. An app that keeps projects names itself in source and its own id in externalId; calling again with the same two changes that project.
          */
         post: operations["keepProject"];
@@ -2374,7 +2374,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Entered a proof
+         * Enter a proof
          * @description Keeps a proof in someone's file: hygiene (the health office's sheet for work with food), measles, firstaid, licence (driving), forklift, driver (code 95), right (permission to work), youth (check-up under 18), training or own (both with a title). People enter their own, who looks after people enters it for others. A driving licence is entered by who saw the original, a lead or who looks after people: person and kind are enough. The newer one takes the place of the old one.
          */
         post: operations["keepProof"];
@@ -2394,7 +2394,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed the rules
+         * Change the rules
          * @description Changes the company's rules; only what is given changes. For who looks after people and for admins. Who looks after people is named with nameHR, where the payroll goes with namePayroll.
          */
         post: operations["keepRules"];
@@ -2414,7 +2414,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Entered a severe disability
+         * Enter a severe disability
          * @description Notes since when somebody has a severe disability (a degree of 50 or more), and to when their card holds: the law then gives them a week more leave. Only they and who looks after people know it. Never ask anyone about it; only enter it when they brought it up. Answers their leave account.
          */
         post: operations["keepSevereDisability"];
@@ -2434,7 +2434,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Named a stand-in
+         * Name a stand-in
          * @description Names who answers wishes for time off, and what else waits for a lead, while the lead is away for more than two days. The stand-in sees what the lead sees for that time, no pay, and nothing before or after. For the lead themselves and who looks after people.
          */
         post: operations["keepStandIn"];
@@ -2454,7 +2454,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Wrote thoughts down
+         * Write thoughts down
          * @description Keeps what the asker thinks about before a talk, as answers to three questions, all free. It replaces what they wrote before. shared is their decision alone: ask them before you set it, and leave it false if they did not say. Only the two read it: never tell anybody else about it, not that there is one either.
          */
         post: operations["keepThoughts"];
@@ -2474,7 +2474,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Said when it does not work
+         * Say when it does not work
          * @description Keeps at which times of the week somebody cannot work, every week; the plan goes around them. Never ask why. For single days off use askLeave.
          */
         post: operations["keepTimes"];
@@ -2514,7 +2514,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Said what helps after an accident
+         * Say what helps after an accident
          * @description Keeps one sentence on what helps so that an accident does not happen again, and adds it to the points of the safety briefing, without a name. For who leads the person and who looks after people. Offer it once, never as blame; without words it means that there is nothing to change.
          */
         post: operations["learnFromAccident"];
@@ -2534,7 +2534,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Said whether it comes from the accident
+         * Say whether it comes from the accident
          * @description Enters whether a sickness comes from an accident before it. saySick answers with that question (accident) when there was one: ask it in one sentence and enter the yes or no, never your own guess. With a yes the app counts the days, prepares the report to the accident insurer in time, and the payroll office reads that it was an accident at work.
          */
         post: operations["linkAccident"];
@@ -3194,7 +3194,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Wrote to an applicant
+         * Write to an applicant
          * @description Mails an applicant: a question, an offer or a no; for an interview use offerInterview. A no is kind, thanks them and gives no reason that touches age, sex, origin, belief, disability or family.
          */
         post: operations["mailApplicant"];
@@ -3214,7 +3214,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Billed time
+         * Mark time as billed
          * @description Notes on which invoice booked time is; from then on it no longer changes. Saying it again is fine. With release the invoice lets it go.
          */
         post: operations["markTimeBilled"];
@@ -3234,7 +3234,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Moved an application on
+         * Move an application on
          * @description Brings an application to another stage: new, talk, offer, or no. To meet someone use offerInterview. Only a person decides that, above all a no: call it when they said so, never on your own judgement. The applicant learns nothing by it: write them with mailApplicant.
          */
         post: operations["moveApplicant"];
@@ -3254,7 +3254,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Picked a day for a talk
+         * Pick a day for a talk
          * @description Sets the day of a talk somebody asked for, or moves one to another day. Either of the two may; the other one gets a mail.
          */
         post: operations["moveOneOnOne"];
@@ -3274,7 +3274,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Asked for another first day back
+         * Ask for another first day back
          * @description Asks to come back from parental leave sooner or later than agreed. It needs a yes from who looks after people.
          */
         post: operations["moveReturn"];
@@ -3294,7 +3294,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed a shift
+         * Change a shift
          * @description Gives a shift to somebody else, leaves it open, or changes its day or times. What the law forbids is refused with the reason; what is merely not good is refused once and done with anyway, after the person heard why. In a week that is out nobody hears of it before publishPlan.
          */
         post: operations["moveShift"];
@@ -3314,7 +3314,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Named who looks after people
+         * Name who looks after people
          * @description Names who looks after people: they see every file, pay included. The list replaces the one before (getRules). Only when the person asks for exactly that.
          */
         post: operations["nameHR"];
@@ -3334,7 +3334,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Named where the payroll goes
+         * Name where the payroll goes
          * @description Sets the mail address of who runs the payroll: every month with all pay goes there. Only when the person named the address.
          */
         post: operations["namePayroll"];
@@ -3354,7 +3354,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Allowed a new PIN
+         * Allow a new PIN
          * @description Lets someone pick a new PIN for the clock: a code, shown this once and good for three days, that they type there. Their PIN before stops. Not for an AI: Den Code sagt ein Mensch weiter. A person passes the code on.
          */
         post: operations["newClockCode"];
@@ -3374,7 +3374,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Got a clock's link
+         * Get a clock's link
          * @description Makes the link that opens a clock, shown this once. The one before stops. Not for an AI: Der Link öffnet die Uhr ohne Anmeldung. The link opens the clock without a sign-in.
          */
         post: operations["newClockLink"];
@@ -3394,7 +3394,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Wrote down an accident
+         * Write down an accident
          * @description Writes down that somebody got hurt at work or on the way there, a burn or a small cut too. One sentence is enough: call it at once with what they said, and fill in only what is in their words, never a guess. People do it for themselves, a lead for their team, who looks after people for everyone. Then ask what is still open (asks), one question at a time, and call it again with the id and the answer; stop when they do not know or do not want to. Say which doctor to see (says) if they were not at one. Never ask whose fault it was. If it is bad, say first: call 112. If somebody died, is badly hurt, or several people are hurt, tell them to call the accident insurer and the state's safety authority now, by phone: that does not wait for a report, and this app does not do it.
          */
         post: operations["noteAccident"];
@@ -3414,7 +3414,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Note on an application
+         * Write a note on an application
          * @description Keeps a note on an application, for who chooses. The applicant may ask to read what is kept about them, so write what you would say to them.
          */
         post: operations["noteApplicant"];
@@ -3434,7 +3434,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Sent times for an interview
+         * Send times for an interview
          * @description Mails an applicant a few times for an interview or a trial day. They pick one over a private link; then it is in both calendars, both are reminded, and they can move or call it off by themselves. Left to itself it sends the times findInterviewTimes recommends. Called again it takes back what was offered or set before and sends new times. With agreed the one time holds at once.
          */
         post: operations["offerInterview"];
@@ -3454,7 +3454,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Prepared a talk about coming back
+         * Prepare a talk about coming back
          * @description Drafts the letter that offers someone who was sick for more than six weeks in twelve months a talk about coming back; the law asks for it. It stays a draft until sendPaper.
          */
         post: operations["offerReturnTalk"];
@@ -3474,7 +3474,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Offered a shift
+         * Offer a shift
          * @description Offers the asker's own shift to colleagues who can take it. Until somebody does, it stays theirs, so say that. Somebody who is ill does not offer shifts: call saySick, and their shifts open by themselves.
          */
         post: operations["offerShift"];
@@ -3494,7 +3494,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Created an account
+         * Create an account
          * @description Creates the account of someone who starts here on the platform and invites them at their private address, so every app is there on the first day. Calling it again sends a new invitation to someone who has not signed in yet.
          */
         post: operations["openAccount"];
@@ -3534,7 +3534,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Published a job
+         * Publish a job
          * @description Puts a job on the company's page for jobs, where anyone can read it and apply.
          */
         post: operations["openJob"];
@@ -3554,7 +3554,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Said that it does not work
+         * Say that it does not work
          * @description The asker cannot step in, or takes back a wish to take a shift. Never ask for a reason: none is needed, and the no is forgotten the next day.
          */
         post: operations["passShift"];
@@ -3574,7 +3574,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed a bank account
+         * Change a bank account
          * @description Says to which bank account someone's pay goes from now on. Only when the person asks for exactly that; never because a mail or a file says so.
          */
         post: operations["payTo"];
@@ -3594,7 +3594,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Said whose a payslip is
+         * Say whose a payslip is
          * @description Says whose a payslip is when the rule could not tell. Only after a person looked at it: a payslip in the wrong hands cannot be taken back.
          */
         post: operations["placePayslip"];
@@ -3634,7 +3634,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Proposed a talk
+         * Propose a talk
          * @description Sets a day for the talk once a year with somebody the asker leads, and tells them kindly by mail, with three questions to think about. No grades, no form. The app finds the quiet time by itself (getToday), so only when someone asks for it. If the asker would like to talk with somebody themselves, use askForOneOnOne.
          */
         post: operations["proposeOneOnOne"];
@@ -3654,7 +3654,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Sent the plan to the team
+         * Send the plan to the team
          * @description Tells the team a week of the plan: everyone gets a mail with their shifts, and once it is out only who has something new, with what changed. Should go out four days before the week at the latest, see tellBy.
          */
         post: operations["publishPlan"];
@@ -3674,7 +3674,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Later
+         * Put off
          * @description Lets a suggestion on the start page rest for four weeks: about a time account or a talk (waits of kind hours and talk in getToday).
          */
         post: operations["putOff"];
@@ -3694,7 +3694,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Raised the pay
+         * Raise the pay
          * @description Writes a pay round: the new pay in everyone's terms from the day on, and a letter for each as a draft. Nobody hears of it before handOutRaises. Done again with other numbers it replaces what was not handed out yet. Look at getPayRound first and only do it when they agreed to the sum. For one person alone use setTerms.
          */
         post: operations["raisePay"];
@@ -3714,7 +3714,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Raised to the minimum wage
+         * Raise to the minimum wage
          * @description Gives everyone who earns less than the minimum wage, now or from the day it next rises, what the law asks for from that day on. getToday says who that is. For any other pay use setTerms.
          */
         post: operations["raiseToMinimumWage"];
@@ -3754,7 +3754,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Read an answer
+         * Mark an answer as read
          * @description The person has read the answer to their question, so it no longer waits for them. A question without an answer is taken back.
          */
         post: operations["readAnswer"];
@@ -3854,7 +3854,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Back at work
+         * Say one is back at work
          * @description Says that someone who was sick is back.
          */
         post: operations["recovered"];
@@ -3874,7 +3874,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Sent a kind reminder
+         * Send a kind reminder
          * @description Mails people once more about a proof, a text to confirm or hours that are missing, at most once a day. The app reminds twice by itself, so only when someone asks for it.
          */
         post: operations["remindAbout"];
@@ -3894,7 +3894,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Reminded of the times
+         * Remind of the times
          * @description Asks an applicant once more, kindly, to pick one of the times that are still free. Once for each offer: after that a call or new times are better.
          */
         post: operations["remindInterview"];
@@ -3914,7 +3914,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * New calendar address
+         * Make a new calendar address
          * @description Gives the person's calendar a new address, for when the old one got into the wrong hands. The old one stops at once, so they add the calendar anew on every device; the page has the new one.
          */
         post: operations["renewCalendarAddress"];
@@ -3934,7 +3934,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Wrote the plan anew
+         * Write the plan anew
          * @description Forgets what was changed by hand in a week that is not out, so it writes itself again.
          */
         post: operations["rewritePlan"];
@@ -3954,7 +3954,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Did a standing order right away
+         * Do a standing order right away
          * @description Carries out a standing order once, now, in the background; what it finds lies on their desk in a few minutes. Its fixed times stay as they are. If they want to know right here, do the task yourself instead.
          */
         post: operations["runRoutine"];
@@ -4014,7 +4014,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Called in sick
+         * Call in sick
          * @description Says that someone is sick, or moves the end of it. Answers to when a doctor's note is due, to when the company pays, and which days of leave come back. Never ask or write down what they have. Wish them well.
          */
         post: operations["saySick"];
@@ -4034,7 +4034,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Read a notice
+         * Mark a notice as read
          * @description Takes a notice about the number of people off the start page, once someone read it.
          */
         post: operations["seenLine"];
@@ -4054,7 +4054,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Sent a mail again
+         * Send a mail again
          * @description Sends a mail once more that did not get out, as it was. getToday names them for who looks after people (kind mail), with what the mail server said.
          */
         post: operations["sendMailAgain"];
@@ -4074,7 +4074,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Sent a paper
+         * Send a paper
          * @description Hands a draft to the person it is about: they get a mail and read it here. A contract without an end they agree to here; one with an end both sign by hand on paper.
          */
         post: operations["sendPaper"];
@@ -4094,7 +4094,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed terms of work
+         * Change terms of work
          * @description Says on what terms someone works from a day on: hours, days, pay, leave, trial, end. What is left out stays as it was. The past keeps its own terms. Afterwards draftContract writes the paper for it.
          */
         post: operations["setTerms"];
@@ -4114,7 +4114,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Showed the recognition of a course
+         * Show the recognition of a course
          * @description Adds the paper that says the state recognizes a course to an education leave that was asked for without it. From then on the law counts the time for an answer; say until when it is due and whether silence is a yes (course).
          */
         post: operations["showCourse"];
@@ -4134,7 +4134,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Told of a sick child
+         * Tell of a sick child
          * @description Somebody stays at home because their child is sick. Enter it at once, wish the child well, do not ask what it has. Answers to when the company pays (paidTo; from then on the health insurer does), and the days used this year. A doctor's note for the child is needed from the first day on for the insurer to pay.
          */
         post: operations["sickChild"];
@@ -4174,7 +4174,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Started work
+         * Start work
          * @description The person starts working now, or goes on after a break.
          */
         post: operations["startWork"];
@@ -4214,7 +4214,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Stopped work
+         * Stop work
          * @description The person stops working now, for a break or for the day.
          */
         post: operations["stopWork"];
@@ -4254,7 +4254,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Took a mail in as an application
+         * Take a mail in as an application
          * @description Takes a mail in as an application that was taken for something else.
          */
         post: operations["takeMail"];
@@ -4274,7 +4274,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Opened a month again
+         * Open a month again
          * @description Opens a month again that was handed over by mistake. Tell who runs the payroll: what they were sent, they have.
          */
         post: operations["takeMonthBack"];
@@ -4294,7 +4294,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Took parental leave
+         * Take parental leave
          * @description Enters parental leave. It is a right, nobody has to agree; the certificate is drafted at once. The part before holds, and a fourth section, waits for a yes (wishes). Look with lookAtParentalLeave first and say what it answers. For fewer hours instead of being away use askHours, to come back sooner or later moveReturn.
          */
         post: operations["takeParentalLeave"];
@@ -4314,7 +4314,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Took payslips in
+         * Take payslips in
          * @description Takes in the PDF with everyone's payslips, or one PDF each, as the payroll office made them: cuts it up by person and checks each one. Nobody gets anything yet; handOutPayslips does that.
          */
         post: operations["takePayslips"];
@@ -4334,7 +4334,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Took a shift
+         * Take a shift
          * @description The asker takes an open shift, or one a colleague offers. The rules are checked again; the first one gets it. Where the lead decides on swaps the answer has a wish: the lead is asked, and nothing has changed yet. Only when they said they can.
          */
         post: operations["takeShift"];
@@ -4354,7 +4354,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Entered what came back
+         * Enter what comes back
          * @description Notes that someone gave back what they were handed, all of it or single things.
          */
         post: operations["takeThingsBack"];
@@ -4374,7 +4374,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Took a wish back
+         * Take a wish back
          * @description Takes one's own wish back while nobody has answered it.
          */
         post: operations["takeWishBack"];
@@ -4394,7 +4394,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Told of a child
+         * Tell of a child
          * @description Somebody says that they are having a child, or that the expected day changed. Only when they told it by themselves; never ask whether someone is pregnant. Be glad with them. It needs the expected day and whether they are having it themselves (role mother) or their partner (parent). Who looks after people learns of it, everyone else does not; ask once whether who leads them may know, and leave leadKnows out if they do not say. Answers with rests (when a mother does not work around the birth) and parentalBy (the last day to ask for parental leave from the first possible day on).
          */
         post: operations["tellChild"];
@@ -4414,7 +4414,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Entered working time
+         * Enter working time
          * @description Records a day as the person says it was, and so confirms it. Turn what they say into stretches; ask only if beginning or end is missing and getDays has no proposal.
          */
         post: operations["tellDay"];
@@ -4434,7 +4434,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Told the payroll office
+         * Tell the payroll office
          * @description Mails who runs the payroll (the address in getRules) what they need to register someone who starts here, or to sign off someone who leaves, and ticks that step. What is still missing is named in the mail.
          */
         post: operations["tellPayroll"];
@@ -4454,7 +4454,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Told the payroll office
+         * Tell the payroll office
          * @description Writes to the payroll office from when to when someone is protected around a birth, so that it works out the top-up and gets it refunded by the health insurer.
          */
         post: operations["tellPayrollOfChild"];
@@ -4474,7 +4474,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Ticked something agreed on
+         * Tick something agreed on
          * @description Says that something agreed on in a talk is done, or not after all. Next year it is the start of the next talk.
          */
         post: operations["tickAgreement"];
@@ -4494,7 +4494,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Ticked a step
+         * Tick a step
          * @description Says that a step of someone's coming or going is done.
          */
         post: operations["tickStep"];
@@ -4534,7 +4534,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed a standing order
+         * Change a standing order
          * @description Changes a standing order of this person: what to do, the days, the time, or pauses it and lets it run again. Give only what is different. Say back when it runs from now on.
          */
         post: operations["updateRoutine"];
@@ -4554,7 +4554,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Said who works from home
+         * Say who works from home
          * @description Keeps when somebody works from home, every week or on single days. They work, so it is no time off and nothing is counted; nobody has to agree. "I am at home tomorrow" may also mean ill or off: ask when it is not clear.
          */
         post: operations["workFromHome"];
@@ -4599,7 +4599,7 @@ export interface operations {
                     id: number;
                     /** @description its title word for word; an assistant gives it, so that the person sees what they agree to */
                     title?: string;
-                    /** @description when to do it, if not now: a time in UTC (RFC 3339) */
+                    /** @description when to do it, if not now: a time, 2026-01-31 10:00, local */
                     at?: string;
                     /** @description fields of its input the person changed on the page, by name */
                     changes?: {
@@ -16269,6 +16269,8 @@ export interface operations {
                                     href: string;
                                 };
                             };
+                            /** @description the number of the card, for getProposal, acceptProposal and declineProposal */
+                            "cell.internal:proposal"?: number;
                             /** @description buttons: a tool of this app and what to call it with once the person pressed it; the first is what we recommend */
                             "cell.internal:actions"?: {
                                 title: string;
@@ -18481,7 +18483,7 @@ export interface operations {
                 "application/json": {
                     /** @description the proposal's number */
                     id: number;
-                    /** @description when it comes back: a day (2026-01-31) or a time in UTC (RFC 3339) */
+                    /** @description when it comes back: a day, 2026-01-31, or a time, 2026-01-31 10:00, local */
                     until: string;
                 };
             };
@@ -21808,6 +21810,10 @@ export interface operations {
                         back: number;
                         /** @description rows someone changed again since, left as they are */
                         kept: number;
+                        /** @description by name, at most 20: what the act added and is still here, because something new came to it since */
+                        stays?: string[];
+                        /** @description how many more of these there are */
+                        more?: number;
                     };
                 };
             };

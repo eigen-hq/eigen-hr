@@ -527,8 +527,8 @@ func (h *HR) mailboxes() {
 		Address string `json:"address"`
 		Asked   bool   `json:"asked,omitempty" jsonschema:"the asker may not open mailboxes, so who runs the IT was asked by mail"`
 	}
-	checks(h, "connectJobMail", func(d *hr.Do, _ connect) ([]hr.Post, error) { return d.Posts() })
-	op.Add(h.k.R, op.Op{Name: "connectJobMail", Kind: op.Reach, Title: t("Postfach für Bewerbungen verbunden", "Connected a mailbox for applications"), Lasting: "Das Postfach gehört der Plattform, dort lässt es sich der App wieder nehmen. The mailbox is the platform's, where it can be taken from the app.",
+	try := checks(h, func(d *hr.Do, _ connect) ([]hr.Post, error) { return d.Posts() })
+	op.Add(h.k.R, op.Op{Name: "connectJobMail", Kind: op.Reach, Title: t("Postfach für Bewerbungen verbunden", "Connected a mailbox for applications"), Does: t("Postfach für Bewerbungen verbinden", "Connect a mailbox for applications"), Lasting: t("Das Postfach gehört der Plattform, dort lässt es sich der App wieder nehmen.", "The mailbox is the platform's, where it can be taken from the app.").Both(),
 		About: "Connects a shared mailbox of the company, such as jobs@, and makes it when there is none: applications sent there are taken in by themselves, and answers go out from it. Everyone who may read the mailbox goes on reading it."},
 		func(ctx context.Context, in connect) (connected, error) {
 			_, err := Look(ctx, h, func(d *hr.Do) ([]hr.Post, error) { return d.Posts() }) // only who looks after people
@@ -578,7 +578,7 @@ func (h *HR) mailboxes() {
 			})
 			h.k.DB.Tell("mailboxes")
 			return out, err
-		}, op.Card(func(_ context.Context, in connect) (string, string) {
+		}, try, op.Card(func(_ context.Context, in connect) (string, string) {
 			name, _, _ := strings.Cut(in.Name, "@")
 			return words1(h.k.Config.Lang, "Postfach "+name+"@"+h.domain()+" für Bewerbungen verbinden", "Connect the mailbox "+name+"@"+h.domain()+" for applications"), "mailbox/" + name
 		}))
@@ -586,7 +586,7 @@ func (h *HR) mailboxes() {
 		ID  string `json:"id" jsonschema:"the mail's id from getJobMail"`
 		Job string `json:"job,omitempty" jsonschema:"the id of the job it is for; left out: found out from the mail"`
 	}
-	op.Add(h.k.R, op.Op{Name: "takeMail", Kind: op.Write, Title: t("Mail als Bewerbung aufgenommen", "Took a mail in as an application"),
+	op.Add(h.k.R, op.Op{Name: "takeMail", Kind: op.Write, Title: t("Mail als Bewerbung aufgenommen", "Took a mail in as an application"), Does: t("Mail als Bewerbung aufnehmen", "Take a mail in as an application"),
 		About: "Takes a mail in as an application that was taken for something else."},
 		func(ctx context.Context, in takeMail) (hr.Applicant, error) {
 			p, err := Look(ctx, h, func(d *hr.Do) (hr.Post, error) {

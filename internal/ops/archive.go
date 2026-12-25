@@ -122,7 +122,7 @@ func (h *HR) archive(w http.ResponseWriter, r *http.Request) error {
 	if company {
 		title = t("Alle Daten der Firma mitgenommen", "Took all data of the company along")
 	}
-	ctx := store.Begin(r.Context(), &store.Act{Op: "exportPerson", Title: title, Lasting: "Was heruntergeladen ist, holt niemand zurück. What is downloaded cannot be taken back."})
+	ctx := store.Begin(r.Context(), &store.Act{Op: "exportPerson", Title: title, Lasting: t("Was heruntergeladen ist, holt niemand zurück.", "What is downloaded cannot be taken back.").Both()})
 	type start struct {
 		*hr.Taker
 		people []hr.Person

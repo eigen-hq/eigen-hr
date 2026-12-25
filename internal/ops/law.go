@@ -16,7 +16,7 @@ func (h *HR) law() {
 	add(h, op.Op{Name: "lookAtTerms", Kind: op.Read, Title: t("Bedingungen prüfen", "Check terms of work"),
 		About: "Answers what new terms of work would be before anyone agrees on them: the trial period and the leave that follow, the least the law lets them earn, and what does not hold like this (a fixed term that is too long, extended too often or after an earlier job here, a trial period too long for it, a Minijob over its limit, an apprentice who earns too little), each with the one change that mends it. Changes nothing. Use it before setTerms."},
 		func(d *hr.Do, in hr.NewTerms) (hr.TermsLook, error) { return d.LookAtTerms(in) })
-	add(h, op.Op{Name: "keepSevereDisability", Kind: op.Write, Title: t("Schwerbehinderung eingetragen", "Entered a severe disability"),
+	add(h, op.Op{Name: "keepSevereDisability", Kind: op.Write, Title: t("Schwerbehinderung eingetragen", "Entered a severe disability"), Does: t("Schwerbehinderung eintragen", "Enter a severe disability"),
 		About: "Notes since when somebody has a severe disability (a degree of 50 or more), and to when their card holds: the law then gives them a week more leave. Only they and who looks after people know it. Never ask anyone about it; only enter it when they brought it up. Answers their leave account."},
 		func(d *hr.Do, in hr.Severe) (hr.LeaveYear, error) { return d.KeepSevere(in) })
 
@@ -27,7 +27,7 @@ func (h *HR) law() {
 		Person  string `json:"person,omitempty" jsonschema:"the lead; left out: the person asking"`
 		StandIn string `json:"standIn,omitempty" jsonschema:"the id of who answers for them; empty: nobody any more, so it goes to who leads them"`
 	}
-	add(h, op.Op{Name: "keepStandIn", Kind: op.Reach, Title: t("Vertretung festgelegt", "Named a stand-in"),
+	add(h, op.Op{Name: "keepStandIn", Kind: op.Reach, Title: t("Vertretung festgelegt", "Named a stand-in"), Does: t("Vertretung festlegen", "Name a stand-in"),
 		About: "Names who answers wishes for time off, and what else waits for a lead, while the lead is away for more than two days. The stand-in sees what the lead sees for that time, no pay, and nothing before or after. For the lead themselves and who looks after people."},
 		func(d *hr.Do, in standin) (hr.StandIn, error) {
 			h.about(d, in.Person)
@@ -66,7 +66,7 @@ func (h *HR) law() {
 		at := hr.Stretch(c.First, c.Last)
 		return t(fmt.Sprintf(de, at.DE, people), fmt.Sprintf(en, at.EN, people)).In(who.From(ctx).Lang)
 	}
-	add(h, op.Op{Name: "keepClosing", Kind: op.Reach, Counter: "cancelClosing", Title: t("Betriebsferien eingetragen", "Entered closing days"),
+	add(h, op.Op{Name: "keepClosing", Kind: op.Reach, Counter: "cancelClosing", Title: t("Betriebsferien eingetragen", "Entered closing days"), Does: t("Betriebsferien eintragen", "Enter closing days"),
 		About: "Closes the company, or some teams, from a day to a day: enters the leave for everyone it concerns, leaves out who is away anyway, holidays and free days, and mails each of them what it means for their account. Who starts later gets the days too. For who looks after people. Days for a single person off are askLeave, a day off as a gift is keepFreeDay."},
 		func(d *hr.Do, in hr.Closing) (hr.Closed, error) {
 			c, l, err := d.KeepClosing(in)
@@ -82,7 +82,7 @@ func (h *HR) law() {
 			}
 			return title(ctx, x.Closing, len(x.People), "Betriebsferien %s für %d Menschen eintragen und allen schreiben", "Enter closing days %s for %d people and write to all of them"), ""
 		}))
-	add(h, op.Op{Name: "cancelClosing", Kind: op.Reach, Lasting: "Alle haben schon eine Mail bekommen. Everyone has the mail already.", Title: t("Betriebsferien zurückgenommen", "Took closing days back"),
+	add(h, op.Op{Name: "cancelClosing", Kind: op.Reach, Lasting: t("Alle haben schon eine Mail bekommen.", "Everyone has the mail already.").Both(), Title: t("Betriebsferien zurückgenommen", "Took closing days back"), Does: t("Betriebsferien zurücknehmen", "Take closing days back"),
 		About: "Opens the company again on days it was to be closed: everyone gets the days back that are still to come, and a mail. The id is in listClosings."},
 		func(d *hr.Do, in byID) (hr.Closed, error) {
 			c, l, err := d.CancelClosing(in.ID)
@@ -105,7 +105,7 @@ func (h *HR) law() {
 		ID  string `json:"id" jsonschema:"the days without pay, from getToday"`
 		Yes bool   `json:"yes" jsonschema:"true: they take the days without pay; false: the company pays them"`
 	}
-	add(h, op.Op{Name: "answerClosing", Kind: op.Reach, Title: t("Auf Betriebsferien geantwortet", "Answered about closing days"),
+	add(h, op.Op{Name: "answerClosing", Kind: op.Reach, Title: t("Auf Betriebsferien geantwortet", "Answered about closing days"), Does: t("Auf Betriebsferien antworten", "Answer about closing days"),
 		About: "The person's word on days of a closing their leave does not cover: whether they take them without pay. Without a yes the company pays. Only when they said which."},
 		func(d *hr.Do, in answer) (hr.Absence, error) {
 			if err := h.byPerson(d); err != nil {

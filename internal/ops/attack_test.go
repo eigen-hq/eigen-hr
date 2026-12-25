@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"mime/multipart"
@@ -29,6 +30,7 @@ import (
 	"github.com/eigen-hq/eigen-hr/internal/hr"
 	"github.com/eigen-hq/eigen-kit/attack"
 	"github.com/eigen-hq/eigen-kit/desk"
+	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/mail"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
@@ -368,6 +370,62 @@ var may = map[string]string{
 	"max": "listProjectTime keepProject markTimeBilled",
 }
 
+// Whose assistant can ask them hears from the person themself what becomes of somebody: the question stands
+// in words, nothing has happened before the yes, and what cannot work is said instead of asked.
+func TestThePersonDecidesAboutPeople(t *testing.T) {
+	z := newHouse(t).withJob()
+	z.hanna.Must("keepRules", m{"leaveAsk": true}, nil)
+	var wish hr.Absence
+	z.ben.Must("askLeave", m{"kind": "leave", "first": "2026-05-04", "last": "2026-05-08", "note": "A wedding"}, &wish)
+	if wish.State != "asked" {
+		t.Fatalf("the wish does not wait: %+v", wish)
+	}
+	as := func(name string) context.Context {
+		p := worker(name, "", "staff")
+		p.Via, p.Lang = who.Assistant, "de"
+		return who.With(t.Context(), p)
+	}
+	state := func() string {
+		s, _ := store.One[string](t.Context(), z.Kit.DB, `SELECT (SELECT state FROM absences WHERE id = ?) || '/' || (SELECT stage FROM applicants WHERE id = ?)`, wish.ID, z.applicant)
+		return s
+	}
+	for _, x := range []struct {
+		who, op string
+		in      m
+		asks    []string // empty: there is nothing to ask
+		after   string
+	}{
+		{"jo", "moveApplicant", m{"id": z.applicant, "stage": "talk"}, nil, "asked/talk"},
+		{"jo", "moveApplicant", m{"id": z.applicant, "stage": "no"}, []string{"Bewerbung von Carla Cruz absagen", "erfährt davon noch nichts"}, "asked/no"},
+		{"lea", "decideLeave", m{"id": wish.ID, "yes": false, "answer": "Then the oven stands still."}, []string{"Ben Berg möchte vom 4.5. bis 8.5. frei haben: absagen", "Deine Antwort dazu: Then the oven stands still."}, "no/no"},
+	} {
+		raw, before := json.RawMessage(inJSON(x.in)), state()
+		_, err := z.Kit.R.Run(op.Asking(as(x.who), "", true), x.op, raw)
+		q := op.Question{}
+		if errors.As(err, &q) != (x.asks != nil) || x.asks == nil && err != nil {
+			t.Fatalf("%s: %v", x.op, err)
+		}
+		for _, w := range x.asks {
+			if !strings.Contains(q.Message(), w) {
+				t.Errorf("%s asks %q, not %q", x.op, q.Message(), w)
+			}
+		}
+		if state() != before {
+			t.Errorf("%s: only asking changed %s to %s", x.op, before, state())
+		}
+		if _, err := z.Kit.R.Run(op.Asking(as(x.who), "another question", false), x.op, raw); x.asks != nil && !errors.As(err, &q) {
+			t.Errorf("%s took a yes to something else: %v", x.op, err)
+		}
+		if _, err := z.Kit.R.Run(op.Asking(as(x.who), q.State(), false), x.op, raw); x.asks != nil && err != nil || state() != x.after {
+			t.Errorf("%s: %v, %s", x.op, err, state())
+		}
+	}
+	// Decided already: that is said, and nobody is asked.
+	if _, err := z.Kit.R.Run(op.Asking(as("lea"), "", false), "decideLeave", json.RawMessage(inJSON(m{"id": wish.ID, "yes": true}))); fault.Of(err).Status != 409 {
+		t.Error(err)
+	}
+}
+
 // The table over all operations: nobody gets through where they may not, over the page, their own assistant and the
 // app's agent, and no answer holds a word of somebody else's file, not even a refusal or a card.
 func TestWhoReachesWhat(t *testing.T) {
@@ -416,7 +474,7 @@ func TestWhoReachesWhat(t *testing.T) {
 					// Whoever did it on the page takes it back there, or reads why that cannot be.
 					if way == "page" && n == 200 && o.Kind != op.Read && o.Lasting == "" && o.Counter == "" && o.Name != "undo" {
 						if act := z.latest(o.Name); act != 0 {
-							if n, b := c.Call("undo", m{"act": act}); n != 200 {
+							if n, b := c.Call("undo", m{"act": act}); n != 200 && !strings.Contains(string(b), `"nothing-back"`) {
 								t.Errorf("%s cannot be taken back: %.300s", o.Name, b)
 							}
 						}

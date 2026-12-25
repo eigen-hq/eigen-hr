@@ -37,7 +37,7 @@ func (h *HR) clocks() {
 		Name string `json:"name,omitempty" jsonschema:"the place it hangs, such as Backstube; left out: the team's name"`
 		Team string `json:"team,omitempty" jsonschema:"who uses it, a team from listClocks; left out: everyone"`
 	}
-	add(h, op.Op{Name: "openClock", Kind: op.Write, Title: t("Uhr aufgehängt", "Put up a clock"), Counter: "closeClock",
+	add(h, op.Op{Name: "openClock", Kind: op.Write, Title: t("Uhr aufgehängt", "Put up a clock"), Does: t("Uhr aufhängen", "Put up a clock"), Counter: "closeClock",
 		About: "Prepares a clock for people without a desk, for a team or everyone. It opens nothing yet: the person gets its link and QR code themself, in the settings under clock (/settings?clock=<id>)."},
 		func(d *hr.Do, in open) (hr.Clock, error) {
 			c, err := d.OpenClock(in.Name, in.Team)
@@ -47,7 +47,7 @@ func (h *HR) clocks() {
 	type one struct {
 		ID string `json:"id" jsonschema:"the clock's id, from listClocks"`
 	}
-	add(h, op.Op{Name: "closeClock", Kind: op.Write, Title: t("Uhr geschlossen", "Closed a clock"), Lasting: "Der Link ist gelöscht, die Uhr bekommt einen neuen. The link is deleted, the clock gets a new one.",
+	add(h, op.Op{Name: "closeClock", Kind: op.Write, Title: t("Uhr geschlossen", "Closed a clock"), Does: t("Uhr schließen", "Close a clock"), Lasting: t("Der Link ist gelöscht, die Uhr bekommt einen neuen.", "The link is deleted, the clock gets a new one.").Both(),
 		About: "Closes a clock for good: its link opens nothing from then on. Also right when a tablet is lost. What was pressed stays."},
 		func(d *hr.Do, in one) (none, error) {
 			c, err := d.CloseClock(in.ID)
@@ -59,7 +59,7 @@ func (h *HR) clocks() {
 		URL  string `json:"url"`
 	}
 	const secret = "Der Link öffnet die Uhr ohne Anmeldung. The link opens the clock without a sign-in."
-	add(h, op.Op{Name: "newClockLink", Kind: op.Write, Title: t("Link für eine Uhr geholt", "Got a clock's link"), Closed: secret, Lasting: secret,
+	add(h, op.Op{Name: "newClockLink", Kind: op.Write, Title: t("Link für eine Uhr geholt", "Got a clock's link"), Does: t("Link für eine Uhr holen", "Get a clock's link"), Closed: secret, Lasting: t("Der Link öffnet die Uhr ohne Anmeldung.", "The link opens the clock without a sign-in.").Both(),
 		About: "Makes the link that opens a clock, shown this once. The one before stops."},
 		func(d *hr.Do, in one) (out link, err error) {
 			c, token, err := d.ClockLink(in.ID)
@@ -76,7 +76,7 @@ func (h *HR) clocks() {
 		Name string `json:"name"`
 		Code string `json:"code"`
 	}
-	add(h, op.Op{Name: "newClockCode", Kind: op.Write, Title: t("Neue PIN erlaubt", "Allowed a new PIN"), Closed: "Den Code sagt ein Mensch weiter. A person passes the code on.", Lasting: "Die alte PIN ist gelöscht. The old PIN is deleted.",
+	add(h, op.Op{Name: "newClockCode", Kind: op.Write, Title: t("Neue PIN erlaubt", "Allowed a new PIN"), Does: t("Neue PIN erlauben", "Allow a new PIN"), Closed: "Den Code sagt ein Mensch weiter. A person passes the code on.", Lasting: t("Die alte PIN ist gelöscht.", "The old PIN is deleted.").Both(),
 		About: "Lets someone pick a new PIN for the clock: a code, shown this once and good for three days, that they type there. Their PIN before stops."},
 		func(d *hr.Do, in whose) (out code, err error) {
 			h.about(d, in.Person)

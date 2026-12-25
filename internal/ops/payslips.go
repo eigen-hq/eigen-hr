@@ -45,7 +45,7 @@ func (h *HR) payslips() {
 		Files    []int64 `json:"files" jsonschema:"the uploaded PDFs: one with all payslips, or one each"`
 		Password string  `json:"password,omitempty" jsonschema:"if the PDF is locked with one"`
 	}
-	op.Add(h.k.R, op.Op{Name: "takePayslips", Kind: op.Write, Title: t("Abrechnungen angenommen", "Took payslips in"),
+	op.Add(h.k.R, op.Op{Name: "takePayslips", Kind: op.Write, Title: t("Abrechnungen angenommen", "Took payslips in"), Does: t("Abrechnungen annehmen", "Take payslips in"),
 		About: "Takes in the PDF with everyone's payslips, or one PDF each, as the payroll office made them: cuts it up by person and checks each one. Nobody gets anything yet; handOutPayslips does that."},
 		func(ctx context.Context, in take) (hr.Payslips, error) {
 			none := hr.Payslips{}
@@ -76,7 +76,7 @@ func (h *HR) payslips() {
 		ID     string `json:"id"`
 		Person string `json:"person" jsonschema:"whose it is: their id"`
 	}
-	add(h, op.Op{Name: "placePayslip", Kind: op.Write, Title: t("Abrechnung zugeordnet", "Said whose a payslip is"),
+	add(h, op.Op{Name: "placePayslip", Kind: op.Write, Title: t("Abrechnung zugeordnet", "Said whose a payslip is"), Does: t("Abrechnung zuordnen", "Say whose a payslip is"),
 		About: "Says whose a payslip is when the rule could not tell. Only after a person looked at it: a payslip in the wrong hands cannot be taken back."},
 		func(d *hr.Do, in place) (hr.Payslip, error) {
 			if err := h.byPerson(d); err != nil {
@@ -85,7 +85,7 @@ func (h *HR) payslips() {
 			h.about(d, in.Person)
 			return d.PlacePayslip(in.ID, in.Person)
 		})
-	add(h, op.Op{Name: "dropPayslip", Kind: op.Write, Title: t("Seite herausgenommen", "Took a page out"),
+	add(h, op.Op{Name: "dropPayslip", Kind: op.Write, Title: t("Seite herausgenommen", "Took a page out"), Does: t("Seite herausnehmen", "Take a page out"),
 		About: "Takes out something that came with the payslips and is none, such as a cover letter, or one that is there twice. One that was handed out stays."},
 		func(d *hr.Do, in byID) (hr.Payslip, error) {
 			s, err := d.DropPayslip(in.ID)
@@ -105,7 +105,7 @@ func (h *HR) payslips() {
 		Waiting int  `json:"waiting" jsonschema:"how many are held back"`
 		Month   Text `json:"month"`
 	}
-	add(h, op.Op{Name: "handOutPayslips", Kind: op.Reach, Title: t("Abrechnungen ausgeteilt", "Handed out payslips"),
+	add(h, op.Op{Name: "handOutPayslips", Kind: op.Reach, Title: t("Abrechnungen ausgeteilt", "Handed out payslips"), Does: t("Abrechnungen austeilen", "Hand out payslips"),
 		About: "Hands the payslips of a month to the people they are for: all that fit, or the ones named. Everyone finds theirs in their file and gets a mail that says so, without the payslip in it. Whoever has no account gets it printed. Look at getPayslips first and say what is held back and why."},
 		func(d *hr.Do, in give) (given, error) {
 			l, err := d.HandOut(monthOf(in.Month), in.Slips)
@@ -168,7 +168,7 @@ func (h *HR) payslips() {
 		To    string `json:"to"`
 		Words string `json:"words"`
 	}
-	add(h, op.Op{Name: "askPayrollOffice", Kind: op.Reach, Title: t("Beim Lohnbüro nachgefragt", "Asked the payroll office"), Lasting: "Das Lohnbüro hat die Mail schon. The payroll office has the mail already.",
+	add(h, op.Op{Name: "askPayrollOffice", Kind: op.Reach, Title: t("Beim Lohnbüro nachgefragt", "Asked the payroll office"), Does: t("Beim Lohnbüro nachfragen", "Ask the payroll office"), Lasting: t("Das Lohnbüro hat die Mail schon.", "The payroll office has the mail already.").Both(),
 		About: "Mails who runs the payroll a question about someone's payslip, or that all are missing, with a private link to send new ones in by."},
 		func(d *hr.Do, in ask) (asked, error) {
 			run := monthOf(in.Month)

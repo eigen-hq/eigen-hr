@@ -34,11 +34,11 @@ func (h *HR) forgets() {
 			f, _, err := look(d, in, false)
 			return f, err
 		})
-	checks(h, "forgetPerson", func(d *hr.Do, in in) (hr.Forgetting, error) {
+	try := checks(h, func(d *hr.Do, in in) (hr.Forgetting, error) {
 		f, _, err := look(d, in, false)
 		return f, err
 	})
-	op.Add(h.k.R, op.Op{Name: "forgetPerson", Kind: op.Final, Title: t("Daten eines Menschen gelöscht", "Deleted somebody's data"), Lasting: "Gelöscht ist gelöscht, so will es der Datenschutz. Deleted for good, as data protection wants it.",
+	op.Add(h.k.R, op.Op{Name: "forgetPerson", Kind: op.Final, Title: t("Daten eines Menschen gelöscht", "Deleted somebody's data"), Does: t("Daten eines Menschen löschen", "Delete somebody's data"), Lasting: t("Gelöscht ist gelöscht, so will es der Datenschutz.", "Deleted for good, as data protection wants it.").Both(),
 		About: "Deletes for good what nobody needs any more about somebody who left, who applied, or who was entered by mistake, when they ask for it (article 17 GDPR), from the history, the cards and the talks too. What a law asks for stays, and goes by itself on the day the answer names. Old applications go by themselves eight months after a no, files three years after the year somebody left. Call lookAtForgetting first."},
 		func(ctx context.Context, in in) (out hr.Forgetting, err error) {
 			if err = h.meet(ctx); err != nil {
@@ -82,7 +82,7 @@ func (h *HR) forgets() {
 				}
 			}
 			return out, err
-		}, op.Card(func(ctx context.Context, in in) (string, string) {
+		}, try, op.Card(func(ctx context.Context, in in) (string, string) {
 			f, _ := Look(ctx, h, func(d *hr.Do) (hr.Forgetting, error) {
 				f, _, err := look(d, in, false)
 				return f, err
@@ -93,11 +93,11 @@ func (h *HR) forgets() {
 			}
 			return t("Daten von "+f.Name+" für immer löschen", "Delete the data of "+f.Name+" for good").In(lang), ref("person", in.Person)
 		}))
-	tries(h, "forgetPaper", func(d *hr.Do, in byID) (hr.Paper, error) {
+	paperTry := tries(h, func(d *hr.Do, in byID) (hr.Paper, error) {
 		p, _, err := d.ForgetPaper(in.ID)
 		return p, err
 	})
-	op.Add(h.k.R, op.Op{Name: "forgetPaper", Kind: op.Final, Title: t("Dokument gelöscht", "Deleted a paper"), Lasting: "Gelöscht ist gelöscht, so will es der Datenschutz. Deleted for good, as data protection wants it.",
+	op.Add(h.k.R, op.Op{Name: "forgetPaper", Kind: op.Final, Title: t("Dokument gelöscht", "Deleted a paper"), Does: t("Dokument löschen", "Delete a paper"), Lasting: t("Gelöscht ist gelöscht, so will es der Datenschutz.", "Deleted for good, as data protection wants it.").Both(),
 		About: "Deletes one paper of a file for good, with its file and what the history says about it: a warning that has had its time, a draft nobody needs, one that got into the wrong file. The contract somebody works by stays."},
 		func(ctx context.Context, in byID) (done, error) {
 			if err := h.meet(ctx); err != nil {
@@ -114,7 +114,7 @@ func (h *HR) forgets() {
 				return h.drop(ctx, g)
 			})
 			return done{err == nil}, err
-		}, op.Card(func(ctx context.Context, in byID) (string, string) {
+		}, paperTry, op.Card(func(ctx context.Context, in byID) (string, string) {
 			x, err := Look(ctx, h, func(d *hr.Do) (string, error) {
 				p, err := d.Paper(in.ID)
 				if err != nil {

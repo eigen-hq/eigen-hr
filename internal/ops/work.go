@@ -686,8 +686,8 @@ type opened struct {
 // has is the platform's to say, and so is what becomes of a mailbox.
 func (h *HR) accounts() {
 	k := h.k
-	checks(h, "openAccount", func(d *hr.Do, in account) (hr.Person, error) { return d.ForAccount(in.Person) })
-	op.Add(k.R, op.Op{Name: "openAccount", Kind: op.Reach, Title: t("Konto angelegt", "Created an account"), Lasting: "Das Konto lebt auf der Plattform weiter. The account lives on the platform.",
+	try := checks(h, func(d *hr.Do, in account) (hr.Person, error) { return d.ForAccount(in.Person) })
+	op.Add(k.R, op.Op{Name: "openAccount", Kind: op.Reach, Title: t("Konto angelegt", "Created an account"), Does: t("Konto anlegen", "Create an account"), Lasting: t("Das Konto lebt auf der Plattform weiter.", "The account lives on the platform.").Both(),
 		About: "Creates the account of someone who starts here on the platform and invites them at their private address, so every app is there on the first day. Calling it again sends a new invitation to someone who has not signed in yet."},
 		func(ctx context.Context, in account) (opened, error) {
 			p, err := Look(ctx, h, func(d *hr.Do) (hr.Person, error) { return d.ForAccount(in.Person) })
@@ -729,7 +729,7 @@ func (h *HR) accounts() {
 				out.Password = invite.Password
 			}
 			return out, nil
-		}, op.Card(func(ctx context.Context, in account) (string, string) {
+		}, try, op.Card(func(ctx context.Context, in account) (string, string) {
 			p, err := Look(ctx, h, func(d *hr.Do) (hr.Person, error) { return d.ForAccount(in.Person) })
 			if err != nil {
 				return "", ""
@@ -746,14 +746,14 @@ func (h *HR) accounts() {
 		}
 		return fault.New(409, "no-end", "Für "+p.Name+" steht kein letzter Tag fest. | Das Konto soll an diesem Tag schließen. | Trag erst den Austritt ein.", p.Name+" has no last day. | The account closes on that day. | Enter first that they leave.").Then("endJob")
 	}
-	checks(h, "closeAccount", func(d *hr.Do, in shut) (none, error) {
+	leaveTry := checks(h, func(d *hr.Do, in shut) (none, error) {
 		p, err := d.ForAccount(in.Person)
 		if err == nil {
 			err = leaves(p)
 		}
 		return none{}, err
 	})
-	op.Add(k.R, op.Op{Name: "closeAccount", Kind: op.Reach, Title: t("Konto wird geschlossen", "Set the end of an account"), Lasting: "Der Termin steht auf der Plattform, dort lässt er sich verschieben. The date is on the platform, where it can be moved.",
+	op.Add(k.R, op.Op{Name: "closeAccount", Kind: op.Reach, Title: t("Konto wird geschlossen", "Set the end of an account"), Does: t("Konto zum letzten Tag schließen", "Close an account on the last day"), Lasting: t("Der Termin steht auf der Plattform, dort lässt er sich verschieben.", "The date is on the platform, where it can be moved.").Both(),
 		About: "Tells the platform to close someone's account at the end of their last day: it locks access and their computer by itself then. Their mail is kept; who reads it on is said on the platform."},
 		func(ctx context.Context, in shut) (opened, error) {
 			p, err := Look(ctx, h, func(d *hr.Do) (hr.Person, error) { return d.ForAccount(in.Person) })
@@ -775,7 +775,7 @@ func (h *HR) accounts() {
 				return opened{}, err
 			}
 			return opened{Username: p.Username}, h.tick(ctx, p, "out/account", p.Username)
-		}, op.Card(func(ctx context.Context, in shut) (string, string) {
+		}, leaveTry, op.Card(func(ctx context.Context, in shut) (string, string) {
 			name, _ := Look(ctx, h, func(d *hr.Do) (string, error) { return d.Name(in.Person), nil })
 			return words1(who.From(ctx).Lang, "Konto von "+name+" zum letzten Tag schließen", "Close the account of "+name+" on the last day"), ref("person", in.Person)
 		}))

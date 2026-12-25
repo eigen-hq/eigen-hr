@@ -23,7 +23,7 @@ func (h *HR) hours() {
 			l, err := d.TeamHours()
 			return team{l}, err
 		})
-	add(h, op.Op{Name: "correctHours", Kind: op.Write, Title: t("Zeitkonto richtiggestellt", "Put a time account right"),
+	add(h, op.Op{Name: "correctHours", Kind: op.Write, Title: t("Zeitkonto richtiggestellt", "Put a time account right"), Does: t("Zeitkonto richtigstellen", "Put a time account right"),
 		About: "Adds hours to someone's time account or takes them off, with a reason the person reads. Only for who looks after people. If a day itself is wrong, change the day with tellDay; for overtime paid out use keepExtra."},
 		func(d *hr.Do, in hr.Correct) (hr.HoursAccount, error) {
 			if err := h.byPerson(d); err != nil {
@@ -38,7 +38,7 @@ func (h *HR) hours() {
 	type agreed struct {
 		Days int `json:"days" jsonschema:"how many there were"`
 	}
-	add(h, op.Op{Name: "agreeDays", Kind: op.Write, Later: true, Title: t("Eingetragene Tage bestätigt", "Agreed to days"),
+	add(h, op.Op{Name: "agreeDays", Kind: op.Write, Later: true, Title: t("Eingetragene Tage bestätigt", "Agreed to days"), Does: t("Eingetragene Tage bestätigen", "Agree to days"),
 		About: "Says for the person that days someone else entered or changed for them (look in getDays) are right. Only when they said so. To change one, use tellDay."},
 		func(d *hr.Do, in agree) (agreed, error) {
 			if err := h.byPerson(d); err != nil {
@@ -51,7 +51,7 @@ func (h *HR) hours() {
 	type off struct {
 		Wait string `json:"wait" jsonschema:"the id of what waits, from getToday"`
 	}
-	add(h, op.Op{Name: "putOff", Kind: op.Write, Title: t("Später", "Later"),
+	add(h, op.Op{Name: "putOff", Kind: op.Write, Title: t("Später", "Later"), Does: t("Auf später legen", "Put off"),
 		About: "Lets a suggestion on the start page rest for four weeks: about a time account or a talk (waits of kind hours and talk in getToday)."},
 		func(d *hr.Do, in off) (none, error) { return none{}, d.PutOff(in.Wait) })
 }

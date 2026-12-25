@@ -52,7 +52,7 @@ func (h *HR) interviews() {
 		a, _ := Look(ctx, h, func(d *hr.Do) (hr.Applicant, error) { return d.Applicant(id) })
 		return a.Name + " (" + a.Mail + ")"
 	}
-	const lasting = "Die Mail ist verschickt. The mail is out."
+	lasting := t("Die Mail ist verschickt.", "The mail is out.").Both()
 	add(h, op.Op{Name: "findInterviewTimes", Kind: op.Read, Title: t("Zeiten fürs Gespräch gesucht", "Looked for interview times"),
 		About: "Finds good times to meet an applicant in the next working days: inside the hours or shifts of who meets them, not on time off, holidays or over another interview, spread over days and over morning and afternoon. Answers with the recommended ones, others that work, and the mail as it is ready to go. Send them with offerInterview."},
 		func(d *hr.Do, in hr.MeetAsk) (hr.MeetLook, error) {
@@ -67,7 +67,7 @@ func (h *HR) interviews() {
 			out.Subject, out.Words, err = h.meetWords(d, a, out.Kind, out.Minutes)
 			return out, err
 		})
-	add(h, op.Op{Name: "offerInterview", Kind: op.Reach, Title: t("Zeiten fürs Gespräch geschickt", "Sent times for an interview"), Lasting: lasting,
+	add(h, op.Op{Name: "offerInterview", Kind: op.Reach, Title: t("Zeiten fürs Gespräch geschickt", "Sent times for an interview"), Does: t("Zeiten fürs Gespräch schicken", "Send times for an interview"), Lasting: lasting,
 		About: "Mails an applicant a few times for an interview or a trial day. They pick one over a private link; then it is in both calendars, both are reminded, and they can move or call it off by themselves. Left to itself it sends the times findInterviewTimes recommends. Called again it takes back what was offered or set before and sends new times. With agreed the one time holds at once."},
 		func(d *hr.Do, in offerIn) (hr.Applicant, error) {
 			if !in.Told {
@@ -150,7 +150,7 @@ func (h *HR) interviews() {
 		ID    string `json:"id" jsonschema:"the application"`
 		Words string `json:"words,omitempty" jsonschema:"how the mail begins; left out: one friendly sentence"`
 	}
-	add(h, op.Op{Name: "remindInterview", Kind: op.Reach, Title: t("An die Zeiten erinnert", "Reminded of the times"), Lasting: lasting,
+	add(h, op.Op{Name: "remindInterview", Kind: op.Reach, Title: t("An die Zeiten erinnert", "Reminded of the times"), Does: t("An die Zeiten erinnern", "Remind of the times"), Lasting: lasting,
 		About: "Asks an applicant once more, kindly, to pick one of the times that are still free. Once for each offer: after that a call or new times are better."},
 		func(d *hr.Do, in remind) (hr.Applicant, error) {
 			if err := h.canMail(d.Ctx); err != nil {
@@ -169,7 +169,7 @@ func (h *HR) interviews() {
 			n := whom(ctx, in.ID)
 			return t(n+" freundlich an die Zeiten erinnern", "Kindly remind "+n+" of the times").In(who.From(ctx).Lang), ref("applicant", in.ID)
 		}))
-	add(h, op.Op{Name: "cancelInterview", Kind: op.Reach, Title: t("Gespräch abgesagt", "Called an interview off"), Lasting: lasting,
+	add(h, op.Op{Name: "cancelInterview", Kind: op.Reach, Title: t("Gespräch abgesagt", "Called an interview off"), Does: t("Gespräch absagen", "Call an interview off"), Lasting: lasting,
 		About: "Calls off an interview that is set, or takes back times nobody picked. The applicant gets a mail and their calendar clears itself. To meet at another time instead, use offerInterview."},
 		func(d *hr.Do, in cancelIn) (hr.Applicant, error) {
 			if strings.Contains(in.Words, gapFrom) {

@@ -19,7 +19,7 @@ func (h *HR) calendar() {
 	type keep struct {
 		Team bool `json:"team" jsonschema:"also who of their team has a day off, first names only"`
 	}
-	add(h, op.Op{Name: "keepCalendar", Kind: op.Write, Title: t("Eigenen Kalender geändert", "Changed one's own calendar"), Lasting: "Das stellst du selbst wieder um. You switch it back yourself.",
+	add(h, op.Op{Name: "keepCalendar", Kind: op.Write, Title: t("Eigenen Kalender geändert", "Changed one's own calendar"), Does: t("Eigenen Kalender ändern", "Change one's own calendar"), Lasting: t("Das stellst du selbst wieder um.", "You switch it back yourself.").Both(),
 		About: "Says for a lead whether the days off of their team stand in their own calendar."},
 		func(d *hr.Do, in keep) (hr.MyCalendar, error) {
 			h.about(d, "")

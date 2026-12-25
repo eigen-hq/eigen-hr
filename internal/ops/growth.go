@@ -24,7 +24,7 @@ func (h *HR) growth() {
 		File   int64  `json:"file" jsonschema:"the uploaded paper, a photo is enough"`
 		Course string `json:"course,omitempty" jsonschema:"what the course is called; only counts where nobody said it yet"`
 	}
-	add(h, op.Op{Name: "showCourse", Kind: op.Write, Title: t("Anerkennung für einen Kurs gezeigt", "Showed the recognition of a course"),
+	add(h, op.Op{Name: "showCourse", Kind: op.Write, Title: t("Anerkennung für einen Kurs gezeigt", "Showed the recognition of a course"), Does: t("Anerkennung für einen Kurs zeigen", "Show the recognition of a course"),
 		About: "Adds the paper that says the state recognizes a course to an education leave that was asked for without it. From then on the law counts the time for an answer; say until when it is due and whether silence is a yes (course)."},
 		func(d *hr.Do, in shown) (hr.Absence, error) {
 			if err := h.theirs(d, in.File); err != nil {
@@ -65,7 +65,7 @@ func (h *HR) oneOnOnes() {
 		Person string     `json:"person" jsonschema:"their id from listStaff"`
 		Day    civil.Date `json:"day,omitzero" jsonschema:"left out: the first quiet day that suits both"`
 	}
-	quiet(h, op.Op{Name: "proposeOneOnOne", Kind: op.Write, Title: t("Gespräch vorgeschlagen", "Proposed a talk"), Counter: "dropOneOnOne",
+	quiet(h, op.Op{Name: "proposeOneOnOne", Kind: op.Write, Title: t("Gespräch vorgeschlagen", "Proposed a talk"), Does: t("Gespräch vorschlagen", "Propose a talk"), Counter: "dropOneOnOne",
 		About: "Sets a day for the talk once a year with somebody the asker leads, and tells them kindly by mail, with three questions to think about. No grades, no form. The app finds the quiet time by itself (getToday), so only when someone asks for it. If the asker would like to talk with somebody themselves, use askForOneOnOne."},
 		func(d *hr.Do, in propose) (hr.Talk, error) {
 			x, err := d.ProposeTalk(in.Person, in.Day)
@@ -80,7 +80,7 @@ func (h *HR) oneOnOnes() {
 	type ask struct {
 		With string `json:"with,omitempty" jsonschema:"an id from ask in getOneOnOnes; left out: who leads them"`
 	}
-	quiet(h, op.Op{Name: "askForOneOnOne", Kind: op.Write, Title: t("Um ein Gespräch gebeten", "Asked for a talk"), Counter: "dropOneOnOne",
+	quiet(h, op.Op{Name: "askForOneOnOne", Kind: op.Write, Title: t("Um ein Gespräch gebeten", "Asked for a talk"), Does: t("Um ein Gespräch bitten", "Ask for a talk"), Counter: "dropOneOnOne",
 		About: "The asker would like to talk with who leads them, or with who looks after people. They need not say why, and never ask them why. The other one gets a kind mail and a day to propose. Nobody else hears of it." + private},
 		func(d *hr.Do, in ask) (hr.Talk, error) {
 			x, err := d.AskForTalk(in.With)
@@ -96,7 +96,7 @@ func (h *HR) oneOnOnes() {
 		ID  string     `json:"id"`
 		Day civil.Date `json:"day"`
 	}
-	quiet(h, op.Op{Name: "moveOneOnOne", Kind: op.Write, Title: t("Tag für ein Gespräch gewählt", "Picked a day for a talk"), Counter: "moveOneOnOne",
+	quiet(h, op.Op{Name: "moveOneOnOne", Kind: op.Write, Title: t("Tag für ein Gespräch gewählt", "Picked a day for a talk"), Does: t("Tag für ein Gespräch wählen", "Pick a day for a talk"), Counter: "moveOneOnOne",
 		About: "Sets the day of a talk somebody asked for, or moves one to another day. Either of the two may; the other one gets a mail."},
 		func(d *hr.Do, in move) (hr.Talk, error) {
 			was, err := d.OneTalk(in.ID)
@@ -114,7 +114,7 @@ func (h *HR) oneOnOnes() {
 			}
 			return x, h.toOther(d, x, s, b)
 		})
-	quiet(h, op.Op{Name: "dropOneOnOne", Kind: op.Write, Title: t("Gespräch abgesagt", "Called a talk off"), Lasting: "Die Absage ist verschickt. The other one has been told.",
+	quiet(h, op.Op{Name: "dropOneOnOne", Kind: op.Write, Title: t("Gespräch abgesagt", "Called a talk off"), Does: t("Gespräch absagen", "Call a talk off"), Lasting: t("Die Absage ist verschickt.", "The other one has been told.").Both(),
 		About: "Calls off a talk that has not been yet, and tells the other one. What was written for it is deleted. Somebody who asked for a talk gets one: who was asked can only pick a day, not call it off before."},
 		func(d *hr.Do, in byID) (hr.Talk, error) {
 			x, err := d.DropTalk(in.ID)
@@ -129,7 +129,7 @@ func (h *HR) oneOnOnes() {
 		ID string `json:"id"`
 		hr.Thoughts
 	}
-	quiet(h, op.Op{Name: "keepThoughts", Kind: op.Write, Title: t("Gedanken aufgeschrieben", "Wrote thoughts down"), Counter: "keepThoughts",
+	quiet(h, op.Op{Name: "keepThoughts", Kind: op.Write, Title: t("Gedanken aufgeschrieben", "Wrote thoughts down"), Does: t("Gedanken aufschreiben", "Write thoughts down"), Counter: "keepThoughts",
 		About: "Keeps what the asker thinks about before a talk, as answers to three questions, all free. It replaces what they wrote before. shared is their decision alone: ask them before you set it, and leave it false if they did not say." + private},
 		func(d *hr.Do, in think) (hr.Talk, error) { return d.KeepThoughts(in.ID, in.Thoughts) })
 	type words struct {
@@ -152,7 +152,7 @@ func (h *HR) oneOnOnes() {
 		ID     string     `json:"id"`
 		Points []hr.Point `json:"points" jsonschema:"all of them, in the words of the two; none: nothing was to be agreed"`
 	}
-	quiet(h, op.Op{Name: "keepAgreements", Kind: op.Write, Title: t("Vereinbarung aufgeschrieben", "Wrote down what was agreed"), Counter: "keepAgreements",
+	quiet(h, op.Op{Name: "keepAgreements", Kind: op.Write, Title: t("Vereinbarung aufgeschrieben", "Wrote down what was agreed"), Does: t("Vereinbarung aufschreiben", "Write down what was agreed"), Counter: "keepAgreements",
 		About: "Writes down what the two agreed on in a talk; the list replaces the one before. The other one reads it and says yes (confirmAgreements) or changes it, and only then it counts. Only what they said, never something of your own." + fair},
 		func(d *hr.Do, in agree) (hr.Talk, error) {
 			x, err := d.KeepAgreements(in.ID, in.Points)
@@ -167,7 +167,7 @@ func (h *HR) oneOnOnes() {
 			return x, h.toOther(d, x, hr.Text{DE: me + " hat aufgeschrieben, was ihr vereinbart habt", EN: me + " wrote down what you agreed on"}, hr.Text{
 				DE: "lies es kurz und ergänz, was fehlt. Es gilt erst, wenn du „Passt so“ sagst.", EN: "please have a short look and add what is missing. It only counts once you say “Fine like this”."})
 		})
-	quiet(h, op.Op{Name: "confirmAgreements", Kind: op.Write, Title: t("Vereinbarung bestätigt", "Said yes to what was agreed"), Lasting: "Ab jetzt gilt es für beide. It counts for both from now on.",
+	quiet(h, op.Op{Name: "confirmAgreements", Kind: op.Write, Decides: true, Title: t("Vereinbarung bestätigt", "Said yes to what was agreed"), Does: t("Vereinbarung bestätigen", "Say yes to what was agreed"), Lasting: t("Ab jetzt gilt es für beide.", "It counts for both from now on.").Both(),
 		About: "The asker's yes to what the other one wrote down after a talk. From then on it counts, points with a day come back in time, and who looks after people reads the points that ask something of the company. Only when they read it and say so."},
 		func(d *hr.Do, in byID) (hr.Talk, error) {
 			if err := h.byPerson(d); err != nil {
@@ -175,6 +175,14 @@ func (h *HR) oneOnOnes() {
 			}
 			x, err := d.ConfirmAgreements(in.ID)
 			if err != nil {
+				return x, err
+			}
+			points := make([]string, len(x.Points))
+			for i, p := range x.Points {
+				points[i] = "- " + p.Words
+			}
+			lang := who.From(d.Ctx).Lang
+			if err := op.Asked(d.Ctx, op.Question{Title: t("Das habt ihr nach eurem Gespräch vereinbart: bestätigen", "Say yes to what you agreed on after your talk").In(lang), Text: strings.Join(points, "\n")}); err != nil {
 				return x, err
 			}
 			me := hr.First(d.Name(d.By.ID))
@@ -188,7 +196,7 @@ func (h *HR) oneOnOnes() {
 		ID   string `json:"id" jsonschema:"the point's id"`
 		Done bool   `json:"done" jsonschema:"false: it is not done after all"`
 	}
-	quiet(h, op.Op{Name: "tickAgreement", Kind: op.Write, Title: t("Vereinbartes erledigt", "Ticked something agreed on"), Counter: "tickAgreement",
+	quiet(h, op.Op{Name: "tickAgreement", Kind: op.Write, Title: t("Vereinbartes erledigt", "Ticked something agreed on"), Does: t("Vereinbartes abhaken", "Tick something agreed on"), Counter: "tickAgreement",
 		About: "Says that something agreed on in a talk is done, or not after all. Next year it is the start of the next talk."},
 		func(d *hr.Do, in tick) (hr.Point, error) { return d.TickAgreement(in.ID, in.Done) })
 }

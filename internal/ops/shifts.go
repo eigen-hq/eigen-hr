@@ -3,6 +3,7 @@ package ops
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/hr"
@@ -52,42 +53,42 @@ func (h *HR) shifts() {
 		Team  string    `json:"team,omitempty" jsonschema:"left out: the asker's"`
 		Needs []hr.Need `json:"needs" jsonschema:"all kinds of shifts of the team; replaces the list, so read it with getNeed first"`
 	}
-	add(h, op.Op{Name: "keepNeed", Kind: op.Write, Title: t("Gesagt, wie viele es braucht", "Said how many it takes"),
+	add(h, op.Op{Name: "keepNeed", Kind: op.Write, Title: t("Gesagt, wie viele es braucht", "Said how many it takes"), Does: t("Sagen, wie viele es braucht", "Say how many it takes"),
 		About: "Says what a team needs from now on, also other numbers for single days such as Christmas Eve. Every week that is not out writes itself anew from it. For who leads the team."},
 		func(d *hr.Do, in keepNeed) (hr.Needs, error) {
 			out, err := d.KeepNeed(in.Team, in.Needs)
 			h.plan(d, out.Team, civil.Date{})
 			return out, err
 		})
-	add(h, op.Op{Name: "moveShift", Kind: op.Write, Title: t("Schicht geändert", "Changed a shift"),
+	add(h, op.Op{Name: "moveShift", Kind: op.Write, Title: t("Schicht geändert", "Changed a shift"), Does: t("Schicht ändern", "Change a shift"),
 		About: "Gives a shift to somebody else, leaves it open, or changes its day or times. What the law forbids is refused with the reason; what is merely not good is refused once and done with anyway, after the person heard why. In a week that is out nobody hears of it before publishPlan."},
 		func(d *hr.Do, in hr.ShiftMove) (hr.Plan, error) {
 			out, err := d.MoveShift(in)
 			h.plan(d, out.Team, out.Monday)
 			return out, err
 		})
-	add(h, op.Op{Name: "addShift", Kind: op.Write, Title: t("Schicht dazugelegt", "Added a shift"),
+	add(h, op.Op{Name: "addShift", Kind: op.Write, Title: t("Schicht dazugelegt", "Added a shift"), Does: t("Schicht dazulegen", "Add a shift"),
 		About: "Puts one more shift into a week, beside what the team needs. For the same change every week use keepNeed."},
 		func(d *hr.Do, in hr.NewShift) (hr.Plan, error) {
 			out, err := d.AddShift(in)
 			h.plan(d, out.Team, out.Monday)
 			return out, err
 		})
-	add(h, op.Op{Name: "dropShift", Kind: op.Write, Title: t("Schicht gestrichen", "Took a shift out"),
+	add(h, op.Op{Name: "dropShift", Kind: op.Write, Title: t("Schicht gestrichen", "Took a shift out"), Does: t("Schicht streichen", "Take a shift out"),
 		About: "Takes a shift out: that day it takes one person less. To have somebody else work it, use moveShift."},
 		func(d *hr.Do, in byShift) (hr.Plan, error) {
 			out, err := d.DropShift(in.Shift)
 			h.plan(d, out.Team, out.Monday)
 			return out, err
 		})
-	add(h, op.Op{Name: "rewritePlan", Kind: op.Write, Title: t("Plan neu geschrieben", "Wrote the plan anew"),
+	add(h, op.Op{Name: "rewritePlan", Kind: op.Write, Title: t("Plan neu geschrieben", "Wrote the plan anew"), Does: t("Plan neu schreiben", "Write the plan anew"),
 		About: "Forgets what was changed by hand in a week that is not out, so it writes itself again."},
 		func(d *hr.Do, in byWeek) (hr.Plan, error) {
 			out, err := d.RewritePlan(in.Team, in.Week)
 			h.plan(d, out.Team, out.Monday)
 			return out, err
 		})
-	add(h, op.Op{Name: "publishPlan", Kind: op.Reach, Title: t("Plan ans Team geschickt", "Sent the plan to the team"), Lasting: "Das Team hat seine Schichten schon bekommen. The team has its shifts already.",
+	add(h, op.Op{Name: "publishPlan", Kind: op.Reach, Title: t("Plan ans Team geschickt", "Sent the plan to the team"), Does: t("Plan ans Team schicken", "Send the plan to the team"), Lasting: t("Das Team hat seine Schichten schon bekommen.", "The team has its shifts already.").Both(),
 		About: "Tells the team a week of the plan: everyone gets a mail with their shifts, and once it is out only who has something new, with what changed. Should go out four days before the week at the latest, see tellBy."},
 		func(d *hr.Do, in byWeek) (hr.Plan, error) {
 			out, l, err := d.PublishPlan(in.Team, in.Week)
@@ -114,7 +115,7 @@ func (h *HR) shifts() {
 		Shifts []string `json:"shifts" jsonschema:"ids of open shifts"`
 		People []string `json:"people,omitempty" jsonschema:"whom to ask; left out: the best three for each, or everybody who can when it is less than a day away"`
 	}
-	add(h, op.Op{Name: "askForCover", Kind: op.Reach, Title: t("Gefragt, wer einspringen kann", "Asked who can step in"), Lasting: "Die Fragen sind schon raus. The questions are out already.",
+	add(h, op.Op{Name: "askForCover", Kind: op.Reach, Title: t("Gefragt, wer einspringen kann", "Asked who can step in"), Does: t("Fragen, wer einspringen kann", "Ask who can step in"), Lasting: t("Die Fragen sind schon raus.", "The questions are out already.").Both(),
 		About: "Asks people of the team by mail and on their page whether they can take open shifts. The first yes gets a shift, the others hear that it is settled."},
 		func(d *hr.Do, in askCover) (hr.Plan, error) {
 			out, l, err := d.AskForCover(in.Shifts, in.People)
@@ -136,7 +137,7 @@ func (h *HR) shifts() {
 			}
 			return title.In(who.From(ctx).Lang), ""
 		}))
-	add(h, op.Op{Name: "takeShift", Kind: op.Write, Title: t("Schicht übernommen", "Took a shift"), Lasting: "Die anderen wissen es schon. The others know already.", Counter: "offerShift",
+	add(h, op.Op{Name: "takeShift", Kind: op.Write, Title: t("Schicht übernommen", "Took a shift"), Does: t("Schicht übernehmen", "Take a shift"), Lasting: t("Die anderen wissen es schon.", "The others know already.").Both(), Counter: "offerShift",
 		About: "The asker takes an open shift, or one a colleague offers. The rules are checked again; the first one gets it. Where the lead decides on swaps the answer has a wish: the lead is asked, and nothing has changed yet. Only when they said they can."},
 		func(d *hr.Do, in byShift) (hr.Shift, error) {
 			if err := h.byPerson(d); err != nil {
@@ -149,7 +150,7 @@ func (h *HR) shifts() {
 			h.about(d, "me")
 			return s, h.planLetters(d, "take-"+s.ID, l)
 		})
-	add(h, op.Op{Name: "passShift", Kind: op.Write, Title: t("Gesagt, dass es nicht geht", "Said that it does not work"),
+	add(h, op.Op{Name: "passShift", Kind: op.Write, Title: t("Gesagt, dass es nicht geht", "Said that it does not work"), Does: t("Sagen, dass es nicht geht", "Say that it does not work"),
 		About: "The asker cannot step in, or takes back a wish to take a shift. Never ask for a reason: none is needed, and the no is forgotten the next day."},
 		func(d *hr.Do, in byShift) (none, error) {
 			if err := h.byPerson(d); err != nil {
@@ -161,7 +162,7 @@ func (h *HR) shifts() {
 		Shift string `json:"shift" jsonschema:"the shift's id, from getShifts"`
 		Back  bool   `json:"back,omitempty" jsonschema:"take the offer back"`
 	}
-	add(h, op.Op{Name: "offerShift", Kind: op.Write, Title: t("Schicht angeboten", "Offered a shift"),
+	add(h, op.Op{Name: "offerShift", Kind: op.Write, Title: t("Schicht angeboten", "Offered a shift"), Does: t("Schicht anbieten", "Offer a shift"),
 		About: "Offers the asker's own shift to colleagues who can take it. Until somebody does, it stays theirs, so say that. Somebody who is ill does not offer shifts: call saySick, and their shifts open by themselves."},
 		func(d *hr.Do, in offer) (hr.Shift, error) {
 			if err := h.byPerson(d); err != nil {
@@ -178,7 +179,7 @@ func (h *HR) shifts() {
 		Shift string `json:"shift"`
 		Yes   bool   `json:"yes"`
 	}
-	add(h, op.Op{Name: "decideShift", Kind: op.Write, Title: t("Über einen Tausch entschieden", "Decided on a swap"),
+	add(h, op.Op{Name: "decideShift", Kind: op.Write, Decides: true, Title: t("Über einen Tausch entschieden", "Decided on a swap"), Does: t("Über einen Tausch entscheiden", "Decide on a swap"),
 		About: "Says yes or no to somebody who would like to take a shift, where the lead decides on that (rule swaps: lead). Only when they said which."},
 		func(d *hr.Do, in decide) (hr.Plan, error) {
 			if err := h.byPerson(d); err != nil {
@@ -189,13 +190,19 @@ func (h *HR) shifts() {
 				return out, err
 			}
 			h.plan(d, out.Team, out.Monday)
+			if i := slices.IndexFunc(out.Shifts, func(s hr.Shift) bool { return s.ID == in.Shift }); i >= 0 && len(l) > 0 {
+				name, at := l[len(l)-1].To.Name, out.Shifts[i].When() // the last letter goes to who would like to take it
+				if err := agreed(d, in.Yes, t(name+" übernimmt die Schicht "+at.DE+": zusagen", "Say yes: "+name+" takes the shift "+at.EN), t(name+" möchte die Schicht "+at.DE+" übernehmen: absagen", "Say no: "+name+" would like to take the shift "+at.EN), ""); err != nil {
+					return out, err
+				}
+			}
 			return out, h.planLetters(d, "swap-"+in.Shift, l)
 		})
 	type times struct {
 		Person string            `json:"person,omitempty" jsonschema:"left out: the person asking"`
 		Times  []shiftplan.Block `json:"times" jsonschema:"all times of the week they cannot work; replaces the list. \"Tuesdays not after 2 pm\" is weekday 2 from 840 to 1440"`
 	}
-	add(h, op.Op{Name: "keepTimes", Kind: op.Write, Title: t("Gesagt, wann es nicht geht", "Said when it does not work"),
+	add(h, op.Op{Name: "keepTimes", Kind: op.Write, Title: t("Gesagt, wann es nicht geht", "Said when it does not work"), Does: t("Sagen, wann es nicht geht", "Say when it does not work"),
 		About: "Keeps at which times of the week somebody cannot work, every week; the plan goes around them. Never ask why. For single days off use askLeave."},
 		func(d *hr.Do, in times) (hr.MyShifts, error) {
 			h.about(d, in.Person)

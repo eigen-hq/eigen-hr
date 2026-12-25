@@ -37,7 +37,7 @@ func (h *HR) proofs() {
 	add(h, op.Op{Name: "lookAtTrade", Kind: op.Read, Title: t("Empfehlung für die Branche ansehen", "See what the trade needs"),
 		About: "Answers which proofs, briefings and texts a company needs for what it does, each with its reason, and whether its trade registers new people before their first hour. It changes nothing; without trades it answers for the ones chosen before. Then keepTrade."},
 		func(d *hr.Do, in hr.TradeIn) (hr.TradeLook, error) { return d.LookAtTrade(in) })
-	add(h, op.Op{Name: "keepTrade", Kind: op.Reach, Title: t("Nachweise für die Branche eingerichtet", "Set up proofs for the trade"),
+	add(h, op.Op{Name: "keepTrade", Kind: op.Reach, Title: t("Nachweise für die Branche eingerichtet", "Set up proofs for the trade"), Does: t("Nachweise für die Branche einrichten", "Set up proofs for the trade"),
 		About: "Says what the company does, and from then on the app looks after the proofs and briefings that belong to it: it asks people in time and reminds them. Recommend all of it and leave out only what the person does not want (without). It also sets that contracts are signed on paper and new people registered before the first hour where the trade asks for it."},
 		func(d *hr.Do, in hr.TradeIn) (hr.TradeLook, error) {
 			return d.KeepTrade(in)
@@ -60,7 +60,7 @@ func (h *HR) proofs() {
 	type line struct {
 		Line string `json:"line" jsonschema:"its key, from getToday"`
 	}
-	add(h, op.Op{Name: "seenLine", Kind: op.Write, Title: t("Hinweis gelesen", "Read a notice"),
+	add(h, op.Op{Name: "seenLine", Kind: op.Write, Title: t("Hinweis gelesen", "Read a notice"), Does: t("Hinweis als gelesen vermerken", "Mark a notice as read"),
 		About: "Takes a notice about the number of people off the start page, once someone read it."},
 		func(d *hr.Do, in line) (none, error) { return none{}, d.SeenLine(in.Line) })
 	type about struct {
@@ -70,7 +70,7 @@ func (h *HR) proofs() {
 	type reminded struct {
 		People []string `json:"people" jsonschema:"who got a mail now; nobody: they were reminded today already, or are off or ill"`
 	}
-	add(h, op.Op{Name: "remindAbout", Kind: op.Reach, Title: t("Freundlich erinnert", "Sent a kind reminder"), Lasting: "Die Mail ist verschickt. The mail is out.",
+	add(h, op.Op{Name: "remindAbout", Kind: op.Reach, Title: t("Freundlich erinnert", "Sent a kind reminder"), Does: t("Freundlich erinnern", "Send a kind reminder"), Lasting: t("Die Mail ist verschickt.", "The mail is out.").Both(),
 		About: "Mails people once more about a proof, a text to confirm or hours that are missing, at most once a day. The app reminds twice by itself, so only when someone asks for it."},
 		func(d *hr.Do, in about) (reminded, error) {
 			l, names, err := d.Remind(in.Topic, in.Person)
@@ -165,7 +165,7 @@ func (h *HR) proofPapers() {
 			speak(reflect.ValueOf(&out).Elem(), who.From(ctx).Lang)
 			return out, err
 		})
-	add(h, op.Op{Name: "keepProof", Kind: op.Write, Title: t("Nachweis eingetragen", "Entered a proof"),
+	add(h, op.Op{Name: "keepProof", Kind: op.Write, Title: t("Nachweis eingetragen", "Entered a proof"), Does: t("Nachweis eintragen", "Enter a proof"),
 		About: "Keeps a proof in someone's file: " + proofKinds + ". People enter their own, who looks after people enters it for others. A driving licence is entered by who saw the original, a lead or who looks after people: person and kind are enough. The newer one takes the place of the old one."},
 		func(d *hr.Do, in proofIn) (hr.Proof, error) {
 			if err := h.byPerson(d); err != nil {
@@ -182,7 +182,7 @@ func (h *HR) proofPapers() {
 			h.about(d, x.Person)
 			return x, err
 		})
-	add(h, op.Op{Name: "dropProof", Kind: op.Write, Title: t("Nachweis gelöscht", "Deleted a proof"),
+	add(h, op.Op{Name: "dropProof", Kind: op.Write, Title: t("Nachweis gelöscht", "Deleted a proof"), Does: t("Nachweis löschen", "Delete a proof"),
 		About: "Takes a proof that was entered by mistake out of the file, with its picture. The one before it holds again."},
 		func(d *hr.Do, in byID) (hr.Proof, error) {
 			x, err := d.DropProof(in.ID)
@@ -336,7 +336,7 @@ func (h *HR) briefings() {
 			speak(reflect.ValueOf(&x).Elem(), who.From(ctx).Lang)
 			return x, nil
 		})
-	add(h, op.Op{Name: "giveBriefing", Kind: op.Reach, Title: t("Zum Lesen gegeben", "Gave something to read"),
+	add(h, op.Op{Name: "giveBriefing", Kind: op.Reach, Title: t("Zum Lesen gegeben", "Gave something to read"), Does: t("Zum Lesen geben", "Give something to read"),
 		About: "Gives people a text or a file to read and confirm, or plans a briefing their leads hold in person (held). For everyone, teams or job titles; a lead gives it to their own people. With an id it changes one that is there: new words are a new version, everyone is asked again and the old one is kept. Start from draftBriefing where there is one."},
 		func(d *hr.Do, in give) (hr.Briefing, error) {
 			g := hr.Give{ID: in.ID, Key: in.Key, Title: in.Title, Words: in.Words, Held: in.Held, Every: in.Every, Aim: in.Aim}
@@ -364,7 +364,7 @@ func (h *HR) briefings() {
 			}
 			return t("Zum Lesen geben: "+title, "Give to read: "+title).In(who.From(ctx).Lang), at
 		}))
-	add(h, op.Op{Name: "endBriefing", Kind: op.Write, Title: t("Text wird nicht mehr abgefragt", "Stopped asking for a text"),
+	add(h, op.Op{Name: "endBriefing", Kind: op.Write, Title: t("Text wird nicht mehr abgefragt", "Stopped asking for a text"), Does: t("Text nicht mehr abfragen", "Stop asking for a text"),
 		About: "Stops asking people to confirm a text or to hold a briefing. Who confirmed what stays on record."},
 		func(d *hr.Do, in byID) (hr.Briefing, error) {
 			b, err := d.EndBriefing(in.ID)
@@ -377,7 +377,7 @@ func (h *HR) briefings() {
 		Day    civil.Date `json:"day,omitzero" jsonschema:"left out: today"`
 		Paper  bool       `json:"paper,omitempty" jsonschema:"they signed on paper, so nobody has to confirm any more"`
 	}
-	add(h, op.Op{Name: "holdBriefing", Kind: op.Write, Title: t("Unterweisung eingetragen", "Entered a briefing"),
+	add(h, op.Op{Name: "holdBriefing", Kind: op.Write, Title: t("Unterweisung eingetragen", "Entered a briefing"), Does: t("Unterweisung eintragen", "Enter a briefing"),
 		About: "Says that a briefing was held in person, with whom and when; each of them then confirms it themselves. Only when the person says it took place."},
 		func(d *hr.Do, in held) (hr.Briefing, error) {
 			if err := h.byPerson(d); err != nil {
@@ -389,7 +389,7 @@ func (h *HR) briefings() {
 		})
 	// Final: that somebody read and understood something is their own word, so
 	// an AI lays it before them and never says it for them.
-	add(h, op.Op{Name: "confirmBriefing", Kind: op.Final, Title: t("Gelesen und verstanden", "Read and understood"),
+	add(h, op.Op{Name: "confirmBriefing", Kind: op.Final, Title: t("Gelesen und verstanden", "Read and understood"), Does: t("Bestätigen, dass man es gelesen hat", "Confirm that one has read it"),
 		About: "The person's own word that they read a text, or were there and understood a briefing. Show them the words first (getReading). If something is unclear, askAboutBriefing instead."},
 		func(d *hr.Do, in byID) (hr.BriefText, error) {
 			b, err := d.Say(in.ID, "")
@@ -403,7 +403,7 @@ func (h *HR) briefings() {
 		ID       string `json:"id"`
 		Question string `json:"question"`
 	}
-	add(h, op.Op{Name: "askAboutBriefing", Kind: op.Write, Title: t("Zu einem Text nachgefragt", "Asked about a text"),
+	add(h, op.Op{Name: "askAboutBriefing", Kind: op.Write, Title: t("Zu einem Text nachgefragt", "Asked about a text"), Does: t("Zu einem Text nachfragen", "Ask about a text"),
 		About: "Puts a question about a text or briefing to who holds it. It counts as confirmed only after the answer."},
 		func(d *hr.Do, in question) (hr.BriefText, error) {
 			if strings.TrimSpace(in.Question) == "" {
@@ -431,7 +431,7 @@ func (h *HR) briefings() {
 		ID     string `json:"id"`
 		Person string `json:"person"`
 	}
-	add(h, op.Op{Name: "answerBriefing", Kind: op.Write, Title: t("Frage geklärt", "Cleared up a question"),
+	add(h, op.Op{Name: "answerBriefing", Kind: op.Write, Title: t("Frage geklärt", "Cleared up a question"), Does: t("Frage klären", "Clear up a question"),
 		About: "Says that someone's question about a text or briefing was answered in a talk; they are then asked to confirm it."},
 		func(d *hr.Do, in cleared) (done, error) {
 			h.about(d, in.Person)
@@ -495,7 +495,7 @@ func (h *HR) things() {
 	type list struct {
 		Things []hr.Thing `json:"things"`
 	}
-	add(h, op.Op{Name: "handOutThings", Kind: op.Write, Title: t("Ausgabe eingetragen", "Entered what was handed out"),
+	add(h, op.Op{Name: "handOutThings", Kind: op.Write, Title: t("Ausgabe eingetragen", "Entered what was handed out"), Does: t("Ausgabe eintragen", "Enter what is handed out"),
 		About: "Notes in someone's file what they were handed: a key, an apron, a till code, a phone, a company card, a car. They confirm it with one press, and it comes back on the list when they leave. For who leads them and who looks after people."},
 		func(d *hr.Do, in out) (list, error) {
 			h.about(d, in.Person)
@@ -505,7 +505,7 @@ func (h *HR) things() {
 	type wrong struct {
 		Wrong string `json:"wrong,omitempty" jsonschema:"what is not right, in a few words; left out: it is all there"`
 	}
-	add(h, op.Op{Name: "confirmThings", Kind: op.Write, Title: t("Erhalt bestätigt", "Confirmed what they got"),
+	add(h, op.Op{Name: "confirmThings", Kind: op.Write, Title: t("Erhalt bestätigt", "Confirmed what they got"), Does: t("Erhalt bestätigen", "Confirm what one got"),
 		About: "The person confirms that they have what they were handed, or says what is not right about it."},
 		func(d *hr.Do, in wrong) (list, error) {
 			h.about(d, d.By.ID)
@@ -516,7 +516,7 @@ func (h *HR) things() {
 		Person string   `json:"person"`
 		IDs    []string `json:"ids,omitempty" jsonschema:"of the things, from getPersonProofs; left out: everything they have"`
 	}
-	add(h, op.Op{Name: "takeThingsBack", Kind: op.Write, Title: t("Rückgabe eingetragen", "Entered what came back"),
+	add(h, op.Op{Name: "takeThingsBack", Kind: op.Write, Title: t("Rückgabe eingetragen", "Entered what came back"), Does: t("Rückgabe eintragen", "Enter what comes back"),
 		About: "Notes that someone gave back what they were handed, all of it or single things."},
 		func(d *hr.Do, in back) (list, error) {
 			h.about(d, in.Person)
