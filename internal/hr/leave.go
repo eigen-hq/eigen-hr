@@ -187,13 +187,35 @@ type LeaveYear struct {
 	Taken   float64    `json:"taken"`
 	Planned float64    `json:"planned"`
 	Asked   float64    `json:"asked"`
-	Left    float64    `json:"left"`
+	Left    float64    `json:"left"`           // neither taken nor planned; what is asked for is still in it
+	Free    float64    `json:"free"`           // left once all that is asked for is agreed: what can still be asked for
 	Told    string     `json:"told,omitempty"` // when the person was told what they have left
 	// Unsure: they were here before the app was, and nobody has said yet how
 	// much of this year's leave they had taken by then.
 	Unsure bool `json:"unsure,omitempty"`
-	// Says is why it is not the days of the contract: the year is not a whole one in the job.
+	// Says is why it is not the days of the contract, how much of what is left
+	// is asked for, and what lapses when.
 	Says Text `json:"says,omitzero"`
+}
+
+// words says what of the account is still open.
+func (d *Do) words(p Person, y LeaveYear) Text {
+	hat, has := "hat "+first(p.Name), first(p.Name)+" has"
+	if p.ID == d.By.ID {
+		hat, has = "hast du", "you have"
+	}
+	x := y.Says
+	if y.Asked > 0 {
+		left, asked, free := daysText(max(0, y.Left)), daysText(y.Asked), daysText(y.Free)
+		after := Text{"Nach einem Ja " + hat + " noch " + free.DE + ".", "After a yes " + has + " " + free.EN + " left."}
+		if y.Free == 0 {
+			after = Text{"Nach einem Ja bleibt davon nichts übrig.", "After a yes nothing of it is left."}
+		} else if y.Free < 0 {
+			after = Text{"Das ist mehr, als da ist.", "That is more than there is."}
+		}
+		x = also(x, also(Text{"Übrig " + hat + " noch " + left.DE + ". Angefragt " + hat + " schon " + asked.DE + ".", strings.ToUpper(has[:1]) + has[1:] + " " + left.EN + " left. Asked for already: " + asked.EN + "."}, after))
+	}
+	return x
 }
 
 // LeaveOf works out the account of a year. What is left of the year before
@@ -214,6 +236,9 @@ func (d *Do) LeaveOf(id string, year int) (LeaveYear, error) {
 		if year < d.today().Year() {
 			y.Says = Text{itoa(year) + " war diese App noch neu oder nicht da. Was damals genommen wurde, steht hier nicht.", "In " + itoa(year) + " this app was new or not there yet. What was taken then is not in here."}
 		}
+	}
+	if err == nil && !y.Unsure {
+		y.Says = d.words(p, y)
 	}
 	return y, err
 }
@@ -317,7 +342,7 @@ func (d *Do) leaveWithout(p Person, year int, sick, on civil.Date) (out LeaveYea
 		}
 	}
 	return LeaveYear{Says: partly(c.job, year), Year: year, Days: y.Days, ByLaw: y.Law, Extra: y.Extra, Carried: y.Carried, Lapsed: y.Lapsed, Lapses: y.Lapses, Going: y.Going, Why: y.Why,
-		Taken: y.Taken, Planned: y.Planned, Asked: y.Asked, Left: y.Left(), Told: told[year], Unsure: unsure(year)}, nil
+		Taken: y.Taken, Planned: y.Planned, Asked: y.Asked, Left: y.Left(), Free: y.Left() - y.Asked, Told: told[year], Unsure: unsure(year)}, nil
 }
 
 // partly explains the days of a year somebody came or goes in: they are fewer than the contract names, and not simply
@@ -393,7 +418,7 @@ type Ask struct {
 // costs, whether it is clear, and which days close by would be.
 type Look struct {
 	Days float64  `json:"days"`
-	Left *float64 `json:"left,omitempty" jsonschema:"days of leave left after it; only where it costs leave"`
+	Left *float64 `json:"left,omitempty" jsonschema:"days of leave left after it and all others asked for; only where it costs leave"`
 	// Costs and Holds are for overtime taken as time off, in minutes.
 	Costs  int          `json:"costs,omitempty" jsonschema:"minutes it takes off the hours account, for time in lieu"`
 	Holds  *int         `json:"holds,omitempty" jsonschema:"minutes the hours account holds after it and all other time in lieu to come, below zero: more than is there"`
@@ -589,13 +614,17 @@ func (d *Do) look(p Person, c calendar, k Ask) (Look, error) {
 				return out, err
 			}
 			if in, ok := k.again.span(d.today()).Cut(civil.Span{From: civil.YearStart(y), To: civil.YearEnd(y)}); ok && k.again.ID != "" && k.again.Kind == "leave" {
-				acc.Asked -= c.days(k.again, in)
+				own := c.days(k.again, in)
+				acc.Asked, acc.Free = acc.Asked-own, acc.Free+own
 			}
 			if acc.Unsure {
 				out.Snags = append(out.Snags, Snag{Code: "unsure", Day: civil.YearStart(y)})
 			}
-			had := acc.Left - acc.Asked - min(less, max(0, acc.Carried-acc.Lapsed))
+			had := acc.Free - min(less, max(0, acc.Carried-acc.Lapsed))
 			left := had - c.days(Absence{Half: k.Half}, cut)
+			if n := daysText(acc.Asked); acc.Asked > 0 && !acc.Unsure {
+				out.Says = &Text{"Dabei ist schon abgezogen, was sonst noch auf ein Ja wartet: " + n.DE + ".", "This already counts what else waits for a yes: " + n.EN + "."}
+			}
 			if out.Left = &left; left < 0 {
 				out.Snags = append(out.Snags, Snag{Code: "few-days", Left: had, Day: civil.YearStart(y)})
 			}

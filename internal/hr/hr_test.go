@@ -147,8 +147,14 @@ func TestLeave(t *testing.T) {
 		t.Errorf("a Saturday: %v", err)
 	}
 	y := must(tom.LeaveOf("me", 2027))(t)
-	if y.Days != 30 || y.Planned != 8 || y.Asked != 31 || y.Left != 22 {
+	if y.Days != 30 || y.Planned != 8 || y.Asked != 31 || y.Left != 22 || y.Free != -9 || !strings.HasSuffix(y.Says.DE, "Angefragt hast du schon 31 Tage. Das ist mehr, als da ist.") {
 		t.Errorf("account: %+v", y)
+	}
+	// A look and the account count what is asked for the same way, and say so.
+	must(ali.AskLeave(Ask{Kind: "leave", First: day("2027-01-14")}))(t)
+	see := must(ali.LookAtLeave(Ask{Kind: "leave", First: day("2027-06-14")}))(t)
+	if y = must(ali.LeaveOf("me", 2027))(t); *see.Left != y.Free-1 || !strings.Contains(see.Says.DE, "schon abgezogen, was sonst noch auf ein Ja wartet: einen Tag.") || y.Says.DE != "Übrig hast du noch 27 Tage. Angefragt hast du schon einen Tag. Nach einem Ja hast du noch 26 Tage." {
+		t.Errorf("the look says %v left (%v), the account %+v", *see.Left, see.Says, y)
 	}
 	if _, err := ali.LeaveOf(o.id["tom"], 2027); code(err) != "not-yours" {
 		t.Errorf("someone else's account: %v", err)

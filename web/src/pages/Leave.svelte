@@ -45,7 +45,7 @@
     a.state === "yes" && a.days > 1 ? doing.do(async () => void (back = { a, holidays: (await api.listAway({ from: a.first, to: a.last! })).holidays ?? [] })) : drop(a.id);
   const over = (a: Absence) => !!a.last && a.first < today && !ahead(a, free.value?.holidays ?? []).length;
   const answer = (id: string, yes: boolean) => doing.do(async () => (await api.answerClosing({ id, yes }), tell(yes ? t("Danke, so machen wir es.", "Thank you, that is how we do it.") : t("Gut, dann wird die Zeit bezahlt.", "Fine, then the time is paid."), { undo: true }), file.again()));
-  const left = $derived(y ? Math.max(0, y.left - y.asked) : 0);
+  const left = $derived(y ? Math.max(0, y.free) : 0);
 </script>
 
 <div class="page">

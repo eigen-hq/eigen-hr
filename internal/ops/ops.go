@@ -747,7 +747,7 @@ func (h *HR) away() {
 		Year   int    `json:"year,omitempty" jsonschema:"left out: this year"`
 	}
 	add(h, op.Op{Name: "getLeave", Kind: op.Read, Title: t("Urlaubskonto ansehen", "See the leave account"),
-		About: "Someone's leave account of a year: days, carried over, taken, planned, asked for, left, and when what lapses."},
+		About: "Someone's leave account of a year: days, carried over, taken, planned, asked for, left (what is asked for is still in it), free (left once all of that is agreed), and when what lapses. Say what stands in says."},
 		func(d *hr.Do, in year) (hr.LeaveYear, error) {
 			if in.Year == 0 {
 				in.Year = d.Day().Year()

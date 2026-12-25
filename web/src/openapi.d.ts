@@ -1575,7 +1575,7 @@ export interface paths {
         put?: never;
         /**
          * See the leave account
-         * @description Someone's leave account of a year: days, carried over, taken, planned, asked for, left, and when what lapses.
+         * @description Someone's leave account of a year: days, carried over, taken, planned, asked for, left (what is asked for is still in it), free (left once all of that is agreed), and when what lapses. Say what stands in says.
          */
         post: operations["getLeave"];
         delete?: never;
@@ -9276,6 +9276,7 @@ export interface operations {
                             planned: number;
                             asked: number;
                             left: number;
+                            free: number;
                             told?: string;
                             unsure?: boolean;
                             says?: string;
@@ -11037,6 +11038,7 @@ export interface operations {
                         planned: number;
                         asked: number;
                         left: number;
+                        free: number;
                         told?: string;
                         unsure?: boolean;
                         says?: string;
@@ -12114,6 +12116,7 @@ export interface operations {
                             planned: number;
                             asked: number;
                             left: number;
+                            free: number;
                             told?: string;
                             unsure?: boolean;
                             says?: string;
@@ -13237,6 +13240,7 @@ export interface operations {
                             planned: number;
                             asked: number;
                             left: number;
+                            free: number;
                             told?: string;
                             unsure?: boolean;
                             says?: string;
@@ -14114,6 +14118,7 @@ export interface operations {
                             planned: number;
                             asked: number;
                             left: number;
+                            free: number;
                             told?: string;
                             unsure?: boolean;
                             says?: string;
@@ -14390,6 +14395,7 @@ export interface operations {
                             planned: number;
                             asked: number;
                             left: number;
+                            free: number;
                             told?: string;
                             unsure?: boolean;
                             says?: string;
@@ -15707,6 +15713,7 @@ export interface operations {
                         planned: number;
                         asked: number;
                         left: number;
+                        free: number;
                         told?: string;
                         unsure?: boolean;
                         says?: string;
@@ -18090,7 +18097,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         days: number;
-                        /** @description days of leave left after it; only where it costs leave */
+                        /** @description days of leave left after it and all others asked for; only where it costs leave */
                         left?: null | number;
                         /** @description minutes it takes off the hours account, for time in lieu */
                         costs?: number;

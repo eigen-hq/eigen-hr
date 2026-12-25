@@ -5,9 +5,9 @@
   import type { LeaveYear } from "../api.ts";
   import { days } from "../words.ts";
   let { y, words = true }: { y: LeaveYear; words?: boolean } = $props();
-  const all = $derived(Math.max(0, Math.ceil(y.taken + y.planned + y.asked + Math.max(0, y.left - y.asked))));
+  const all = $derived(Math.max(0, Math.ceil(y.taken + y.planned + y.asked + Math.max(0, y.free))));
   const state = (i: number) => (i < y.taken ? "taken" : i < y.taken + y.planned ? "planned" : i < y.taken + y.planned + y.asked ? "asked" : "left");
-  const free = $derived(Math.max(0, y.left - y.asked));
+  const free = $derived(Math.max(0, y.free));
 </script>
 
 <div class="beads" role="img" aria-label={t(`${days(y.taken)} genommen, ${days(y.planned)} geplant, ${days(y.asked)} angefragt, ${days(free)} frei`, `${days(y.taken)} taken, ${days(y.planned)} planned, ${days(y.asked)} asked for, ${days(free)} free`)}>

@@ -143,7 +143,7 @@ func (d *Do) shut(c Closing, p Person) (x ClosedFor, years []yearly, cal calenda
 			}
 		}
 		n := part.days
-		had := acc.Left - acc.Asked - min(less, max(0, acc.Carried-acc.Lapsed))
+		had := acc.Free - min(less, max(0, acc.Carried-acc.Lapsed))
 		if acc.Unsure {
 			had = max(had, n) // nobody knows yet, so nothing is held against them
 		}

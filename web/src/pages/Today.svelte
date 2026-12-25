@@ -147,7 +147,7 @@
           </section>
 
           <section class="card">
-            <h2 class="ct"><Icon name="sun" />{t(`Dein Urlaub ${v.leave.year}`, `Your leave in ${v.leave.year}`)}<span class="end">{v.leave.unsure ? t("Rest noch offen", "rest not known yet") : `${days(Math.max(0, v.leave.left))} ${t("übrig", "left")}`}</span></h2>
+            <h2 class="ct"><Icon name="sun" />{t(`Dein Urlaub ${v.leave.year}`, `Your leave in ${v.leave.year}`)}<span class="end">{v.leave.unsure ? t("Rest noch offen", "rest not known yet") : `${days(Math.max(0, v.leave.free))} ${t("übrig", "left")}`}</span></h2>
             <Beads y={v.leave} />
             <div class="acts gap">
               <button class="b l" onclick={() => (sheet = "leave")}>{t("Frei nehmen", "Take time off")}</button>
