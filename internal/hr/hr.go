@@ -105,6 +105,9 @@ func (t Text) In(lang string) string {
 // Speak chooses the language an answer goes out in.
 func (t *Text) Speak(lang string) { t.DE, t.EN = t.In(lang), spoken }
 
+// IsZero leaves an empty text out of an answer (omitzero), also once its language is chosen.
+func (t Text) IsZero() bool { return t.DE == "" && (t.EN == "" || t.EN == spoken) }
+
 func (t Text) MarshalJSON() ([]byte, error) {
 	if t.EN == spoken {
 		return json.Marshal(t.DE)

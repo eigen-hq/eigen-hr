@@ -153,6 +153,9 @@ func (d *Do) Contract(person string) (Paper, []string, error) {
 	if err != nil {
 		return Paper{}, nil, err
 	}
+	if err := d.leftBy(p, d.today(), Text{}, ""); err != nil {
+		return Paper{}, nil, err
+	}
 	if len(t) == 0 {
 		return Paper{}, nil, fault(409, "no-terms", Text{"Worauf habt ihr euch geeinigt?", "What did you agree on?"}, Text{"Ohne Stunden, Gehalt und Urlaub gibt es keinen Vertrag.", "There is no contract without hours, pay and leave."}, Text{"Trag die Bedingungen ein.", "Enter the terms."}, "setTerms")
 	}

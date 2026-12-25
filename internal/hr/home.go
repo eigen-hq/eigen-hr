@@ -105,6 +105,9 @@ func (d *Do) WorkFromHome(s SayHome) (HomeDays, error) {
 	if p.Start.IsZero() {
 		return h, noContract
 	}
+	if err := d.leftBy(p, d.today(), Text{}, ""); err != nil {
+		return h, err
+	}
 	if s.Weekdays != nil {
 		h.Weekdays = []int{}
 		for _, n := range *s.Weekdays {

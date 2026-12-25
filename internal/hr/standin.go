@@ -1,6 +1,7 @@
 package hr
 
 import (
+	"cmp"
 	"slices"
 )
 
@@ -51,6 +52,9 @@ func (d *Do) KeepStandIn(person, standin string) (StandIn, error) {
 		err = d.exec(`DELETE FROM standins WHERE person = ?`, p.ID)
 	} else {
 		x, err := d.person(standin)
+		if err == nil {
+			err = cmp.Or(d.leftBy(p, d.today(), Text{}, ""), d.leftBy(x, d.today(), Text{}, ""))
+		}
 		if err != nil {
 			return StandIn{}, err
 		}

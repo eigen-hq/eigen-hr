@@ -425,6 +425,9 @@ func (d *Do) KeepProof(x Proof) (Proof, error) {
 	case x.State == "none" && own && k.Key != "right":
 		return x, errNotYours // whether someone needs one is not theirs to say, but whether they need a permit is
 	}
+	if err := d.elsewhere(p, x.Kind); err != nil {
+		return x, err
+	}
 	if x.Title = strings.TrimSpace(x.Title); x.Title == "" && (x.Kind == "own" || x.Kind == "training") {
 		return x, bad("no-title", Text{"Was ist das für ein Nachweis?", "What is it a proof of?"}, Text{"Unter dem Namen findet man ihn wieder.", "It is found by its name."}, Text{"Gib ihm einen kurzen Namen, zum Beispiel Kranschein.", "Give it a short name, such as crane licence."})
 	}
@@ -444,6 +447,34 @@ func (d *Do) KeepProof(x Proof) (Proof, error) {
 		return x, err
 	}
 	return x, d.exec(`INSERT INTO proofs (`+proofCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`, x.ID, x.Person, x.Kind, x.Title, x.Issued, x.Until, x.File, x.State, x.By, x.At)
+}
+
+// elsewhere refuses a proof of somebody who has left, and names who has one of the kind that runs out: that is who is
+// meant when a name was mixed up.
+func (d *Do) elsewhere(p Person, kind string) error {
+	if p.Stage(d.today()) != "left" {
+		return nil
+	}
+	next := Text{}
+	if d.By.HR {
+		l, err := list(d, func(r scanner) (x [2]string, err error) { return x, r.Scan(&x[0], &x[1]) }, `SELECT people.name, min(proofs.until) FROM proofs JOIN people ON people.id = proofs.person
+			WHERE proofs.kind = ? AND proofs.over = 0 AND proofs.state = 'kept' AND proofs.until <> '' AND proofs.until <= ? AND (people.end = '' OR people.end >= ?) GROUP BY people.id ORDER BY 2 LIMIT 3`, kind, d.today().Add(180), d.today())
+		if err != nil {
+			return err
+		}
+		if len(l) > 0 {
+			var who []string
+			for _, x := range l {
+				who = append(who, x[0])
+			}
+			until := long(civil.Must(l[0][1]))
+			next = Text{"Meinst du " + and(who, "oder") + "? Dort läuft so ein Nachweis bald ab.", "Do you mean " + and(who, "or") + "? They have one that runs out soon."}
+			if len(l) == 1 {
+				next = Text{"Meinst du " + who[0] + "? Dort läuft so ein Nachweis am " + until.DE + " ab.", "Do you mean " + who[0] + "? Theirs runs out on " + until.EN + "."}
+			}
+		}
+	}
+	return d.leftBy(p, d.today(), next, "")
 }
 
 // checkProof looks at the days on a proof and works out its end where the law

@@ -87,6 +87,11 @@ func (d *Do) newTerms(was Person, n NewTerms) (p Person, t Terms, all []Terms, e
 			n.Since = civil.Max(n.Since, d.today())
 		}
 	}
+	if p.Stage(d.today()) == "left" { // what held while they were here can still be put right, and a term that went on
+		if err = d.leftBy(p, n.Since.Add(-1), Text{"Fängt " + first(p.Name) + " wieder an, stell neu ein. Die alte Akte bleibt, wie sie ist.", "If " + first(p.Name) + " starts again, hire anew. The old file stays as it is."}, "hirePerson"); err != nil {
+			return
+		}
+	}
 	t = Terms{ID: newID("t"), Person: p.ID, Since: n.Since, Kind: "open", Week: law.Even(s.Weekly, 5), Leave: s.Leave, PayPer: "month", NoticeSame: true}
 	first := true
 	for _, x := range all {
@@ -235,6 +240,9 @@ func (d *Do) Hire(h Hire) (File, error) {
 		// Someone with an account whose job is only now entered.
 		was, err := d.person(h.Person)
 		if err != nil {
+			return File{}, err
+		}
+		if err := d.leftBy(was, d.today(), Text{"Fängt " + first(was.Name) + " wieder an, stell neu ein und lass die alte Akte dabei weg. Sie bleibt, wie sie ist.", "If " + first(was.Name) + " starts again, hire anew and leave the old file out. It stays as it is."}, "hirePerson"); err != nil {
 			return File{}, err
 		}
 		if !was.Start.IsZero() {

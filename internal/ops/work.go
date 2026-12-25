@@ -756,11 +756,11 @@ type opened struct {
 // has is the platform's to say, and so is what becomes of a mailbox.
 func (h *HR) accounts() {
 	k := h.k
-	try := checks(h, func(d *hr.Do, in account) (hr.Person, error) { return d.ForAccount(in.Person) })
+	try := checks(h, func(d *hr.Do, in account) (hr.Person, error) { return d.ForNewAccount(in.Person) })
 	op.Add(k.R, op.Op{Name: "openAccount", Kind: op.Reach, Rare: true, Title: t("Konto angelegt", "Created an account"), Does: t("Konto anlegen", "Create an account"), Lasting: t("Das Konto lebt auf der Plattform weiter.", "The account lives on the platform.").Both(),
 		About: "Creates the account of someone who starts here on the platform and invites them at their private address, so every app is there on the first day. Calling it again sends a new invitation to someone who has not signed in yet."},
 		func(ctx context.Context, in account) (opened, error) {
-			p, err := Look(ctx, h, func(d *hr.Do) (hr.Person, error) { return d.ForAccount(in.Person) })
+			p, err := Look(ctx, h, func(d *hr.Do) (hr.Person, error) { return d.ForNewAccount(in.Person) })
 			if err != nil {
 				return opened{}, err
 			}

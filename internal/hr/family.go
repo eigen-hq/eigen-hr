@@ -294,6 +294,9 @@ func (d *Do) TellChild(t TellChild) (out Told, err error) {
 	if p.Start.IsZero() {
 		return out, noTerms(p, Text{"Ohne ihn weiß ich nicht, was für dich gilt.", "Without it I do not know what holds for you."})
 	}
+	if err := d.leftBy(p, d.today(), Text{}, ""); err != nil {
+		return out, err
+	}
 	c, ok, err := d.child(p.ID)
 	if err != nil {
 		return out, err

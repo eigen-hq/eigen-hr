@@ -400,6 +400,9 @@ func (d *Do) check(k Ask) (p Person, c calendar, err error) {
 	if p.Start.IsZero() {
 		return p, c, noTerms(p, Text{"Ohne Arbeitstage und Urlaubstage lässt sich nichts ausrechnen.", "Without working days and days of leave there is nothing to work out."})
 	}
+	if err = d.leftBy(p, k.First, Text{}, ""); err != nil {
+		return
+	}
 	if c, err = d.calendar(p); err != nil {
 		return
 	}
@@ -772,6 +775,9 @@ func (d *Do) SaySick(k Sick) (SickState, error) {
 	}
 	if k.First.After(today.Add(7)) || !k.Last.IsZero() && k.Last.Before(k.First) {
 		return SickState{}, bad("days", Text{"Ab wann bist du krank?", "Since when are you sick?"}, Text{"Der Tag passt nicht.", "The day does not fit."}, Text{"Nenn mir den ersten Tag, den letzten nur, wenn du ihn schon weißt.", "Name the first day, the last one only if you know it."})
+	}
+	if err := d.leftBy(p, k.First, Text{}, ""); err != nil {
+		return SickState{}, err
 	}
 	c, err := d.calendar(p)
 	if err != nil {

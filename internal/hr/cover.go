@@ -572,6 +572,9 @@ func (r *crew) could(person string, s Shift) bool {
 // it; why is nobody's business.
 func (d *Do) KeepTimes(person string, times []shiftplan.Block) (MyShifts, error) {
 	p, err := d.may(person)
+	if err == nil {
+		err = d.leftBy(p, d.today(), Text{}, "")
+	}
 	if err != nil {
 		return MyShifts{}, err
 	}

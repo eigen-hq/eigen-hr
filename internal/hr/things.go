@@ -102,6 +102,9 @@ func (d *Do) HandThings(person string, names []string, on civil.Date) ([]Thing, 
 	if on.IsZero() || on.After(d.today()) {
 		on = d.today()
 	}
+	if err := d.leftBy(p, on, Text{}, ""); err != nil {
+		return out, err
+	}
 	for _, n := range names[:min(len(names), 50)] {
 		if n = brief(n, 80); n == "" {
 			continue

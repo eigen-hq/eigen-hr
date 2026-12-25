@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
+	kf "github.com/eigen-hq/eigen-kit/fault"
 )
 
 // Two halves make a day, and only the same half is taken twice.
@@ -138,3 +139,38 @@ func TestStandIn(t *testing.T) {
 }
 
 func spanOf(from, to string) civil.Span { return civil.Span{From: day(from), To: day(to)} }
+
+// Whoever has left gets nothing new, and the answer says since when they are gone. A permit for the wrong person names
+// the right one.
+func TestNothingNewForWhoLeft(t *testing.T) {
+	o := newOffice(t)
+	hr, ali := o.as("rita"), o.id["ali"]
+	must(0, hr.exec(`UPDATE people SET end = '2026-12-31' WHERE id = ?`, ali))(t)
+	must(hr.KeepProof(Proof{Person: o.id["mia"], Kind: "right", Until: day("2027-02-10")}))(t)
+	try := func(_ any, err error) error { return err }
+	for what, err := range map[string]error{
+		"a permit":     try(hr.KeepProof(Proof{Person: ali, Kind: "right", Until: day("2029-06-30")})),
+		"terms":        try(hr.SetTerms(NewTerms{Person: ali, Pay: ptr(int64(400000))})),
+		"a contract":   try(hr.Hire(Hire{NewTerms: NewTerms{Person: ali}, Name: "ali", Start: day("2027-03-01")})),
+		"an account":   try(hr.ForNewAccount(ali)),
+		"a key":        try(hr.HandThings(ali, []string{"Key"}, day("2027-01-13"))),
+		"a sick day":   try(hr.SaySick(Sick{Person: ali})),
+		"leave":        try(hr.AskLeave(Ask{Person: ali, Kind: "leave", First: day("2027-02-01")})),
+		"home":         try(hr.WorkFromHome(SayHome{Person: ali, Weekdays: &[]int{1}})),
+		"a stand-in":   try(hr.KeepStandIn(o.id["lena"], ali)),
+		"who leads":    try(hr.ChangePerson(Change{ID: o.id["tom"], Lead: &ali})),
+		"a child":      try(hr.TellChild(TellChild{Person: ali, Role: "parent", Due: day("2027-05-01")})),
+		"a clock code": try(hr.NewClockCode(ali, "x")),
+	} {
+		x := kf.Of(err)
+		if err == nil || x.Code != "left" || !strings.Contains(x.Error(), "31 December 2026") {
+			t.Errorf("%s: %v", what, err)
+		}
+		if what == "a permit" && !strings.Contains(x.Error(), "Do you mean mia? Theirs runs out on 10 February 2027.") {
+			t.Error(x)
+		}
+	}
+	// What held while they were here can still be put right.
+	must(hr.SetTerms(NewTerms{Person: ali, Since: day("2026-12-01"), Pay: ptr(int64(330000))}))(t)
+	must(hr.KeepExtra(Extra{Person: ali, Month: day("2027-01-01"), Title: "Prämie", Cents: 5000}))(t)
+}

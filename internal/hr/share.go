@@ -52,6 +52,15 @@ func (d *Do) ForAccount(id string) (Person, error) {
 	return d.person(id)
 }
 
+// ForNewAccount is ForAccount for one that is to be opened: whoever has left gets none.
+func (d *Do) ForNewAccount(id string) (Person, error) {
+	p, err := d.ForAccount(id)
+	if err == nil {
+		err = d.leftBy(p, d.today(), Text{}, "")
+	}
+	return p, err
+}
+
 // KeepUsername notes the account someone will have, so that it is found when
 // it comes.
 func (d *Do) KeepUsername(id, name string) error {

@@ -70,6 +70,28 @@ func (d *Do) person(id string) (Person, error) {
 	return p, err
 }
 
+// leftBy refuses what only makes sense for somebody who works here on a day, when their last day was before it.
+func (d *Do) leftBy(p Person, on civil.Date, next Text, op string) error {
+	if p.End.IsZero() || !p.End.Before(on) {
+		return nil
+	}
+	name, end, left := first(p.Name), long(p.End), p.End.Before(d.today())
+	head := Text{name + " ist dann nicht mehr bei uns.", name + " is no longer with us then."}
+	why := Text{"Der letzte Tag ist der " + end.DE + ".", "The last day is " + end.EN + "."}
+	switch {
+	case left:
+		head, why = Text{name + " ist nicht mehr bei uns.", name + " is no longer with us."}, Text{"Der letzte Tag war der " + end.DE + ".", "The last day was " + end.EN + "."}
+	case p.ID == d.By.ID:
+		head = Text{"Dann bist du nicht mehr bei uns.", "You are no longer with us then."}
+	}
+	if next.DE == "" {
+		if next = (Text{"Prüf den Tag.", "Check the day."}); left {
+			next = Text{"Schau nach, ob jemand anderes gemeint ist.", "See whether somebody else is meant."}
+		}
+	}
+	return fault(409, "left", head, why, next, op)
+}
+
 // leads says whether the asker leads p: directly, as the lead of their lead,
 // or for now, in place of a lead who is away.
 func (d *Do) leads(p Person) (bool, error) {
@@ -427,6 +449,11 @@ func (d *Do) ChangePerson(c Change) (Person, error) {
 			Text{"Sag der Personalstelle, was nicht stimmt.", "Tell who looks after people what is wrong."}, "")
 	}
 	if c.Lead != nil && *c.Lead != "" {
+		if l, err := d.person(*c.Lead); err != nil {
+			return p, err
+		} else if err := d.leftBy(l, d.today(), Text{}, ""); err != nil {
+			return p, err
+		}
 		if err := d.checkLead(p.ID, *c.Lead); err != nil {
 			return p, err
 		}
