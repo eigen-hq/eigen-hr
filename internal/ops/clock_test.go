@@ -14,6 +14,9 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
+
+	"github.com/eigen-hq/eigen-hr/internal/hr"
 )
 
 // A clock from hanging it up to closing it, over the network, as a tablet
@@ -125,5 +128,37 @@ func TestClock(t *testing.T) {
 	s.as("lena.vogt", "closeClock", m{"id": c.ID}, &m{})
 	if n, _ := call("POST", "/clock/now", token, nil); n != 404 {
 		t.Errorf("closed, and still open: %d", n)
+	}
+}
+
+// Who starts where there is no network started when they pressed, not when it arrives, and only once.
+func TestStartedWithoutNetwork(t *testing.T) {
+	s := open(t)
+	s.h.Clock = func() time.Time { return time.Date(2026, 6, 10, 8, 0, 30, 0, time.UTC) } // ten in Berlin
+	send := func(op string, ago time.Duration, key string) (day hr.Day) {
+		t.Helper()
+		r, _ := http.NewRequest("POST", s.url+"/api/"+op, strings.NewReader("{}"))
+		r.AddCookie(&http.Cookie{Name: "as", Value: "tom.brandt"})
+		for k, v := range map[string]string{"Content-Type": "application/json", "Idempotency-Key": key, "X-At": time.Now().Add(-ago).Format(time.RFC3339)} {
+			r.Header.Set(k, v)
+		}
+		res, err := http.DefaultClient.Do(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		b, _ := io.ReadAll(res.Body)
+		if res.StatusCode/100 != 2 {
+			t.Fatalf("%s: %d %s", op, res.StatusCode, b)
+		}
+		_ = json.Unmarshal(b, &day)
+		return day
+	}
+	if d := send("startWork", 150*time.Minute, "press-0000000000000001"); len(d.Work) != 1 || d.Work[0].From != 7*60+30 {
+		t.Errorf("he pressed at half past seven: %+v", d.Work)
+	}
+	send("startWork", 150*time.Minute, "press-0000000000000001") // the answer got lost, so it is sent again
+	if d := send("stopWork", time.Hour, "press-0000000000000002"); len(d.Work) != 1 || d.Work[0].To != 9*60 {
+		t.Errorf("he left at nine: %+v", d.Work)
 	}
 }
