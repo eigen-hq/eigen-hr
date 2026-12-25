@@ -1,48 +1,76 @@
 # The law in here
 
 What the app takes from German employment law, where it stands in the code, and what is about to
-change. Checked in December 2026. This is not legal advice; a company with a works council or a
+change. Checked on 25 December 2026. This is not legal advice; a company with a works council or a
 collective agreement has rules of its own on top, which the app does not know.
 
 | What | The rule | In the code |
 |---|---|---|
-| Leave | Four weeks a year at least, by working days. The full claim after six months, a twelfth for each full month before that and in the year someone leaves in the first half (BUrlG 3 to 5) | `law/leave.go` |
-| Leave lapses | At the end of the year, or on 31 March where it was carried over, and only for who was told in time, one by one (BUrlG 7, BAG 9 AZR 541/15). The app tells everyone in January and October. After a long sickness: 15 months | `law/leave.go`, `hr/round.go` |
+| Leave | Four weeks a year at least, by working days, more under 18 by age (BUrlG 3, JArbSchG 19). The full claim after six months, a twelfth for each full month before that and in the year someone leaves in the first half (BUrlG 4, 5). What the contract gives above the law goes by twelfths in both years, as the contract words say | `law/leave.go` |
+| Severe disability | One working week more, by twelfths when it begins or ends in the year (SGB IX 208). Nobody is asked: who says so enters it, and only they and who looks after people see it | `law/leave.go`, `hr/severe.go` |
+| Leave lapses | At the end of the year, or on 31 March where it was carried over, and only for who was told in time, one by one (BUrlG 7, BAG 9 AZR 541/15). The app writes within a week after the leave arises, so also soon after a first day, and again in autumn. Sick all along: 15 months after the year, with or without that word | `law/leave.go`, `hr/round.go` |
+| Maternity protection, parental leave | What was left before it stays until the end of the year after the one in which it ended (MuSchG 24, BEEG 17 (2)) | `law/leave.go` |
+| Leave in parental leave | A company may cut a twelfth for each full month, but only by telling the person (BEEG 17 (1)). The app does not cut by itself | nowhere yet |
+| Closing days | Leave for everyone at once, less what a person is free to choose: courts leave about two fifths of the year's leave to them (BAG 1 ABR 79/79). Who has too little leave takes overtime off, or says yes to days without pay; without a yes the company pays (BGB 615) | `hr/closing.go` |
+| Special leave | Paid for a time that does not matter much; the law names no days (BGB 616). The usual ones are in the settings | `hr/special.go` |
 | Sick on leave | Days with a doctor's word come back (BUrlG 9) | `law/sick.go` |
-| Sick pay | Six weeks, not in the first four weeks of a job (EFZG 3). A doctor's word from the fourth calendar day (EFZG 5); a company may ask for it earlier | `law/sick.go` |
+| Sick pay | Six weeks, not in the first four weeks of a job (EFZG 3). Whether an illness is the same as before only the insurer knows: the app says "at most until then" and leaves the rest to the payroll office. A doctor's word when it lasts more than three days, on the next working day (EFZG 5); a company may ask for it earlier | `law/sick.go` |
 | Coming back | More than six weeks sick within twelve months: the company has to offer a talk (SGB IX 167). The app drafts the letter | `law/sick.go` |
-| Working time | Eight hours a day, ten if it evens out over 24 weeks; a break of 30 minutes over six hours, 45 over nine; eleven hours of rest (ArbZG 3 to 5). Stricter under 18 (JArbSchG) | `law/time.go` |
+| Working time | Eight hours a day, ten if it evens out over 24 weeks; a break of 30 minutes over six hours, 45 over nine; eleven hours of rest; a day off within two weeks for a Sunday, within eight for a holiday, the day itself counted (ArbZG 3 to 5, 11). Under 18: eight hours, five days, 40 hours a week (JArbSchG 8, 15) | `law/time.go`, `hr/terms.go` |
 | Writing it down | Companies have to record working time (BAG 1 ABR 22/21); in which form is theirs to choose | `hr/time.go` |
-| Contracts | What has to be in one: NachwG 2. Open ended ones hold in text form. A fixed term holds only with both signatures by hand before the first day (TzBfG 14) | `hr/papers.go` |
-| Minimum wage | 14.60 € an hour from 2027 (MiLoG 1), by the month for 52 weeks over twelve months. The app says ten weeks ahead who falls below it and raises them with one press. Not for apprentices, interns and people under 18, who have rules of their own (MiLoG 22): look at those yourself | `law/pay.go`, `hr/pay.go` |
+| Contracts | What has to be in one: NachwG 2. Open ended ones hold in text form. A fixed term holds only when both sign by hand, or with a qualified electronic signature, before the first day (TzBfG 14 (4), BGB 126a); the app asks for paper, which everyone has. An internship is written down and signed (NachwG 2 (1a)); under 18 the parents sign too | `hr/papers.go` |
+| Fixed terms | Without a reason: two years, three extensions, no job here before, and an extension changes nothing else (TzBfG 14 (2)). The app says so before the terms are entered, with the one change that mends it; a reason written down lifts it. The trial period fits the length: a quarter of it, six months at most (TzBfG 15 (3); courts name no share, so the quarter is our caution) | `law/notice.go`, `hr/advice.go` |
+| Apprentices | A trial of one to four months, no notice in it, only a grave reason or the apprentice's own four weeks after it (BBiG 20, 22). The least pay rises every year (BBiG 17). Contract words of their own (BBiG 11). Nobody is told to register as looking for work (SGB III 38) | `law/notice.go`, `hr/trainee.go` |
+| Minimum wage | 14.60 € an hour from 2027 (MiLoG 1). The app says ten weeks ahead who falls below it and raises them with one press. By the month it counts 261 working days a year: the ministry looks at the hours really worked, and 52 weeks are a little too few. Whether a steady salary needs that is open; the difference is ten euros at 40 hours. Not for apprentices, interns and people under 18, who have rules of their own (MiLoG 22). Minimum wages of single trades the app does not know | `law/pay.go`, `hr/pay.go` |
+| Minijob | 603 € a month in 2026, 633 € from 2027 (SGB IV 8 (1a)). When a raise, the hours agreed or the hours of the year go over it, the app says so and offers fewer hours or no Minijob any more | `law/numbers.go`, `hr/advice.go` |
 | Notice | By how long the job has lasted (BGB 622), only on paper with a signature by hand (BGB 623). The app enters a last day, it never gives notice | `law/notice.go` |
 | End of a job | Who leaves is told to register as looking for work, three months before or at once (SGB III 38) | `hr/round.go` |
 | Applicants | No grades, no ranking, no automatic no (EU AI Act annex III, GDPR article 22). Duties for such systems apply from 2 December 2027 | `ops/read.go` |
+| Public holidays | By state. 15 August in Bavaria holds in most towns, not in all: a yes or no in the settings, shown there only. 8 August in Augsburg follows from the town of the company | `civil/holidays.go` |
 
 ## How long it keeps what
 
 | What | Until |
 |---|---|
-| An application after a no | Six months (AGG 15, ArbGG 61b); 24 months if the applicant agreed |
-| Working time | The end of the second year after (ArbZG 16) |
-| The file of someone who left | The end of the third year after (BGB 195, 199); what the payroll rests on six years (EStG 41) |
+| An application after a no | Eight months, see below; 24 months if the applicant agreed |
+| Working time | The end of the second year after (ArbZG 16). The hours account keeps its balance |
+| The file of someone who left | The end of the third year after (BGB 195, 199) |
+| What the pay rests on: terms, absences, months, extras, the details for the payroll | The end of the sixth year after (EStG 41, AO 147). Why someone was away goes with the file |
 | An uploaded list of staff | Until everyone is entered, at most until the next night |
+
+The app holds no booking receipts, which a company keeps for eight years: they are at the payroll office.
 
 When something goes, it goes from the history too. Mails with applications stay in the mailbox they
 came to: that is the company's mailbox, and the app deletes nothing there.
 
+**Why eight months.** Who was turned down has two months to complain (AGG 15) and then three to go to
+court (ArbGG 61b), so six were enough. The Bundestag passed a reform in the week of 18 December 2026
+that makes the two months four. Certain: the vote and the four months. Not certain: the Bundesrat has
+not spoken, the day it comes into force is expected early in 2027, and we found no rule for a no that
+was said before. So eight months hold for every no from now on.
+
 ## Plans that are not law yet
 
-| Plan | What to change once it is |
-|---|---|
-| Electronic recording of working time (draft of June 2026) | Nothing: the app does it already |
-| A doctor's word from the first day | The default of `doctorOn` in the settings |
-| Fixed terms in text form, up to four years (draft of 18 November 2026) | `hr/papers.go` asks for paper; `hr/today.go` says why |
+As of 25 December 2026.
+
+| Plan | Where it stands | What to change once it is law |
+|---|---|---|
+| Fixed terms in text form | A bill of the government, BT-Drs. 21/10013 of 21 December 2026: up to four years and six extensions without a reason, once also after an earlier job here, for terms that begin by the end of 2030 | `CheckFixed` in `law/notice.go`; `onPaper` in `hr/papers.go`; the words in `hr/advice.go` |
+| A limit by the week, electronic recording of working time | The draft of June 2026 was withdrawn, there is none now | `law/time.go`. The recording is done already |
+| A doctor's word from the first day | Talked about, no draft found | The default of `doctorOn` in the settings |
+| Pay transparency | The time the EU gave ran out on 7 June 2026 (directive 2023/970). No public draft; announced for early 2027 | A pay range in every job. Our contracts forbid nobody to talk about their pay |
+| No data protection officer for small companies | The cabinet wants it from 2028; until then the duty holds from 20 people on (BDSG 38) | Nothing here |
+| Pensions | A draft of the ministry of 27 November 2026, being reworked. Contracts name no age | `Retires` in `law/numbers.go` |
+
+Passed, but not in force yet: part-time sick notes of 25, 50 or 75 percent (SGB V 44c), from 1 January
+2028 and only when the company agrees. The app knows whole days so far.
 
 ## Numbers that change every year
 
-The minimum wage is a line in `internal/law/pay.go`; the next one is known in the summer before.
-Public holidays are worked out by state, Easter included.
+They are lines in one table, `internal/law/numbers.go`: the minimum wage, what follows from it for
+Minijobs, the upper end of the Midijob, the least pay of apprentices and the days for a sick child,
+each with its source. The minimum wage is known in the summer before, the pay of apprentices in
+autumn. Ages for a full pension are below it. Public holidays are worked out by state, Easter included.
 
 ## For DATEV
 
