@@ -60,6 +60,9 @@ func (p Person) Stage(today civil.Date) string {
 }
 
 func (d *Do) person(id string) (Person, error) {
+	if id == "" {
+		return Person{}, bad("whom", Text{"Um wen geht es?", "Who is it about?"}, Text{"Ohne den Menschen kann ich nichts eintragen und nichts ausrechnen.", "Without the person I can enter nothing and work nothing out."}, Text{"Such ihn in der Liste.", "Look for them in the list."})
+	}
 	p, ok, err := one(d, scanPerson, `SELECT `+personCols+` FROM people WHERE id = ?`, id)
 	if err == nil && !ok {
 		err = notFound("Diesen Menschen", "This person")

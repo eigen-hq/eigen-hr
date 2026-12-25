@@ -32,7 +32,14 @@ type NewTerms struct {
 // SetTerms says on what terms someone works from a day on. A change is a new
 // entry, so the past keeps its own hours, leave and pay.
 func (d *Do) SetTerms(n NewTerms) (Terms, error) {
-	p, t, all, err := d.newTerms(n)
+	if !d.By.HR {
+		return Terms{}, errNotYours
+	}
+	p, err := d.person(n.Person)
+	if err != nil {
+		return Terms{}, err
+	}
+	p, t, all, err := d.newTerms(p, n)
 	if err != nil {
 		return t, err
 	}
@@ -65,14 +72,9 @@ func (d *Do) SetTerms(n NewTerms) (Terms, error) {
 }
 
 // newTerms works out what new terms would be, with the person as they would stand
-// then and the terms there are.
-func (d *Do) newTerms(n NewTerms) (p Person, t Terms, all []Terms, err error) {
-	if !d.By.HR {
-		return p, t, nil, errNotYours
-	}
-	if p, err = d.person(n.Person); err != nil {
-		return
-	}
+// then and the terms there are. Somebody who is not in here yet has none.
+func (d *Do) newTerms(was Person, n NewTerms) (p Person, t Terms, all []Terms, err error) {
+	p = was
 	if all, err = d.terms(p.ID); err != nil {
 		return
 	}
@@ -270,7 +272,7 @@ func (d *Do) Hire(h Hire) (File, error) {
 
 // Leaving is an end of a job.
 type Leaving struct {
-	Person  string     `json:"person"`
+	Person  string     `json:"person,omitempty" jsonschema:"their id; left out when only looking: the person asking"`
 	By      law.Who    `json:"by,omitempty" jsonschema:"who gave notice: company or person; left out: both agreed, or a fixed term ends"`
 	Arrives civil.Date `json:"arrives,omitzero" jsonschema:"the day the notice arrived, left out: today"`
 	Last    civil.Date `json:"last,omitzero" jsonschema:"the last day; left out after a notice: the earliest the law and the contract allow"`
@@ -348,11 +350,11 @@ func (d *Do) End(l Leaving) (File, error) {
 	if !d.By.HR {
 		return File{}, errNotYours
 	}
-	x, err := d.LookAtLeaving(l)
+	p, err := d.person(l.Person)
 	if err != nil {
 		return File{}, err
 	}
-	p, err := d.person(l.Person)
+	x, err := d.LookAtLeaving(l)
 	if err != nil {
 		return File{}, err
 	}
