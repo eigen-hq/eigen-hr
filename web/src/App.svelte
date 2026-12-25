@@ -7,6 +7,7 @@
   import Plain from "./parts/Plain.svelte";
   import Shown from "./parts/Shown.svelte";
   import MailCard from "./parts/MailCard.svelte";
+  import MeetMail from "./parts/MeetMail.svelte";
   import Ahead from "./parts/Ahead.svelte";
   import Route from "./parts/Route.svelte";
   import Today from "./pages/Today.svelte";
@@ -38,6 +39,9 @@
     sendPaper: { card: Shown, yes: { de: "Schicken", en: "Send" }, did: { de: "Ist unterwegs.", en: "On its way." } },
     openJob: { card: Shown, yes: { de: "Veröffentlichen", en: "Publish" }, did: { de: "Die Stelle ist online.", en: "The job is online." } },
     mailApplicant: { card: MailCard, yes: { de: "Senden", en: "Send" }, did: { de: "Ist unterwegs.", en: "On its way." } },
+    offerInterview: { card: MeetMail, yes: { de: "Senden", en: "Send" }, did: { de: "Ist unterwegs.", en: "On its way." } },
+    remindInterview: { ...plain, yes: { de: "Erinnern", en: "Remind them" }, did: { de: "Ist unterwegs.", en: "On its way." } },
+    cancelInterview: { ...plain, yes: { de: "Absagen", en: "Call it off" }, did: { de: "Abgesagt.", en: "Called off." } },
     nameHR: { ...plain, yes: { de: "Ja, sie dürfen das", en: "Yes, they may" }, did: { de: "Gilt ab jetzt.", en: "Holds from now on." } },
     takeParentalLeave: { ...plain, yes: { de: "Ja, so melde ich sie an", en: "Yes, that is what I ask for" }, did: { de: "Angemeldet. Die Bescheinigung liegt bei der Personalabteilung.", en: "Asked for. The certificate is with who looks after people." } },
     tellPayrollOfChild: { ...plain, yes: { de: "Melden", en: "Tell them" }, did: { de: "Ist unterwegs.", en: "On its way." } },
@@ -108,7 +112,7 @@
       ? [t("Wer hat nächste Woche Urlaub?", "Who is off next week?"), t("Nele fängt am 4. Januar an, ist alles bereit?", "Nele starts on 4 January, is everything ready?"), t("Schreib eine Stelle für den Laden aus", "Write a job ad for the shop"), t("Was fehlt noch für den Lohn?", "What is still missing for the payroll?")]
       : [t("Ich bin krank", "I am ill"), t("Ich möchte Anfang Februar eine Woche frei", "I would like a week off in early February"), t("Gestern war ich bis 17 Uhr da", "Yesterday I was here until 5 pm"), t("Wie viel Urlaub habe ich noch?", "How much leave do I have left?"), t("Ich brauche eine Bescheinigung für meinen Vermieter", "I need a confirmation for my landlord")];
 
-  const today = data(() => api.getToday({}), ["people", "absences", "days", "papers", "steps", "applicants", "jobs", "months", "payslips", "confirmations", "questions", "settings", "terms", "proposal", "notes", "corrections", "extras", "later", "shifts", "plans", "needs", "proofs", "briefings", "briefing_texts", "confirms", "things"]);
+  const today = data(() => api.getToday({}), ["people", "absences", "days", "papers", "steps", "applicants", "meets", "jobs", "months", "payslips", "confirmations", "questions", "settings", "terms", "proposal", "notes", "corrections", "extras", "later", "shifts", "plans", "needs", "proofs", "briefings", "briefing_texts", "confirms", "things"]);
   const made = data(async () => (await call<{ proposals: Proposal[] }>("listProposals", { state: "open" })).proposals.filter((p) => !p.talk), ["proposal"]);
   // An answer that is drafted already stands as its own card, not twice.
   const waits = $derived((today.value?.waits ?? []).filter((w) => !made.value?.some((p) => p.ref === "applicant/" + w.id.replace(/^wrote-/, ""))));

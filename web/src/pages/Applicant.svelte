@@ -3,7 +3,7 @@
   // words, and pressing a point shows where they said it. A person decides.
   import Lost from "../parts/Lost.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { ago, call, data, day, Doing, fileURL, first, go, t, talk, tell, when, type Me, type Proposal as P } from "@cell/app";
+  import { ago, at, call, data, day, Doing, fileURL, first, go, t, talk, tell, when, type Me, type Proposal as P } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Menu from "@cell/app/Menu.svelte";
@@ -11,9 +11,12 @@
   import Sheet from "@cell/app/Sheet.svelte";
   import { api } from "../api.ts";
   import HireSheet from "../parts/HireSheet.svelte";
-  import { add, iso, longDay, quoted } from "../words.ts";
+  import MeetCard from "../parts/MeetCard.svelte";
+  import MeetSheet from "../parts/MeetSheet.svelte";
+  import { moment } from "../parts/meet.ts";
+  import { longDay, quoted } from "../words.ts";
   let { me, id }: { me: Me; id: string } = $props();
-  const one = data(() => api.getApplicant({ id }), ["applicants", "remarks"]);
+  const one = data(() => api.getApplicant({ id }), ["applicants", "remarks", "meets"]);
   const made = data(async () => (await call<{ proposals: P[] }>("listProposals", { ref: `applicant/${id}` })).proposals.filter((p) => !p.talk), ["proposal"]);
   const jobs = data(() => api.listJobs({}), ["jobs"]);
   const staff = data(() => api.listStaff({}), ["people"]);
@@ -33,20 +36,21 @@
     lit = q;
     document.querySelector(`[data-q="${CSS.escape(q)}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
   }
-  type What = "talk" | "no" | "offer" | "hire" | "mail" | "delete" | "contact";
-  let what = $state<What>(), subject = $state(""), words = $state(""), at = $state(""), note = $state(""), why = $state(""), send = $state(true);
+  type What = "talk" | "off" | "no" | "offer" | "hire" | "mail" | "delete" | "contact";
+  let what = $state<What | undefined>(at.query.get("meet") ? "talk" : undefined), subject = $state(""), words = $state(""), note = $state(""), why = $state(""), send = $state(true);
   const doing = new Doing();
   const title = $derived((job?.title ?? "").split("(")[0]!.trim());
+  /** The date that still lies ahead, and whether anything about it is open. */
+  const m = $derived(a?.stage === "talk" ? a.meet : undefined), set = $derived(m?.state === "set" && !m.over ? m : undefined);
   function begin(w: What) {
     if (!a) return;
     doing.fault = undefined;
     what = w;
     send = !!a.mail;
     const hi = t(`Hallo ${a.name},`, `Hello ${a.name},`), bye = t(`Viele Grüße\n${me.person.name}`, `Best regards\n${me.person.name}`);
-    if (w === "talk") {
-      at = `${add(iso(new Date()), 5)}T10:00`;
-      subject = t(`Lernen wir uns kennen? ${title}`, `Shall we meet? ${title}`);
-      words = `${hi}\n\n${t(`danke für deine Bewerbung als ${title}. Wir haben sie gern gelesen und möchten dich kennenlernen.\n\nPasst dir der {tag}? Wenn nicht, schreib einfach, wann es dir besser passt.`, `thank you for applying as ${title}. We enjoyed reading it and would like to meet you.\n\nDoes {tag} suit you? If not, just write when would be better.`)}\n\n${bye}`;
+    if (w === "off") {
+      subject = t("Unser Termin fällt leider aus", "Our date is off, sadly");
+      words = `${hi}\n\n${t("unser Gespräch kann leider nicht stattfinden. Das tut uns leid. Wir melden uns bei dir, wie es weitergeht.", "sadly our interview cannot take place. We are sorry. We will be in touch on how it goes on.")}\n\n${bye}`;
     } else if (w === "no") {
       subject = t(`Deine Bewerbung als ${title}`, `Your application as ${title}`);
       words = `${hi}\n\n${t(`danke für deine Bewerbung und die Zeit, die du dir dafür genommen hast. Wir haben uns für jemand anderen entschieden.\n\nWir wünschen dir, dass du bald etwas findest, das gut zu dir passt.`, `thank you for applying and for the time you took. We have decided on someone else.\n\nWe hope you soon find something that suits you well.`)}\n\n${bye}`;
@@ -55,25 +59,32 @@
       words = `${hi}\n\n${t(`das Gespräch mit dir war schön, und wir möchten dir die Stelle als ${title} anbieten.\n\nHast du noch Fragen? Sonst sag uns einfach Bescheid, dann schicken wir dir den Vertrag.`, `it was good to talk to you, and we would like to offer you the job as ${title}.\n\nDo you have questions? Otherwise just tell us and we send you the contract.`)}\n\n${bye}`;
     } else (subject = t(`Deine Bewerbung als ${title}`, `Your application as ${title}`)), (words = `${hi}\n\n\n\n${bye}`);
   }
-  const ready = $derived(words.replaceAll("{tag}", at ? (t("de", "en") === "de" ? new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(at)).replace(/ um /, " um ") + " Uhr" : new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(at))) : ""));
   const finish = () =>
     doing.do(async () => {
-      if (send) await api.mailApplicant({ id, subject, words: ready, at: what === "talk" && at ? new Date(at).toISOString().replace(/\.\d+Z/, "Z") : undefined });
-      if (what !== "mail") await api.moveApplicant({ id, stage: what!, talkAt: what === "talk" && at ? new Date(at).toISOString().replace(/\.\d+Z/, "Z") : undefined, why: why.trim() || undefined });
+      // A date that is set goes first, in the same mail, so their calendar clears too.
+      if (what === "off" || (what === "no" && set)) await api.cancelInterview({ id, ...(send ? { subject, words } : { told: true }) });
+      else if (send) await api.mailApplicant({ id, subject, words });
+      if (what !== "mail" && what !== "off") await api.moveApplicant({ id, stage: what!, why: why.trim() || undefined });
       tell(send ? t("Die Mail ist unterwegs.", "The mail is on its way.") : t("Eingetragen.", "Entered."));
       what = undefined;
       why = "";
       one.again();
     }, true);
+  /** A link from the start page opens the times at once; closed, they stay closed. */
+  const shut = () => ((what = undefined), at.query.get("meet") && go(`/applicants/${id}`, true));
   const keep = () => doing.do(async () => (await api.noteApplicant({ id, words: note.trim() }), (note = ""), one.again()));
-  const next = $derived(a?.stage === "new" ? (["talk", t("Kennenlernen", "Meet them")] as const) : a?.stage === "talk" ? (["offer", t("Stelle anbieten", "Offer the job")] as const) : a?.stage === "offer" ? (["hire", t("Einstellen", "Hire")] as const) : undefined);
+  const next = $derived.by((): [What, string] | undefined => {
+    if (a?.stage === "new" || (a?.stage === "talk" && !m && !a.talkAt)) return ["talk", t("Kennenlernen", "Meet them")];
+    if (a?.stage === "talk") return !m || m.over ? ["offer", t("Stelle anbieten", "Offer the job")] : undefined;
+    return a?.stage === "offer" ? ["hire", t("Einstellen", "Hire")] : undefined;
+  });
   const said = $derived(a?.wrote ? a.said?.findLast((s) => s.by === "applicant") : undefined);
   /** Said where nobody could check that something is really from them. */
   const doubt = (how: string) =>
     how === "form"
       ? t(`Das kam über das Formular. Wer es abgeschickt hat, konnte niemand prüfen. Passt etwas nicht zusammen, frag nach: ${a?.mail}.`, `This came over the form. Nobody could check who sent it. If something does not fit, ask: ${a?.mail}.`)
       : t(`Der Mailserver konnte nicht bestätigen, dass diese Mail wirklich von ${a?.mail} kommt. Geht es um etwas Wichtiges, frag kurz nach.`, `The mail server could not confirm that this mail is really from ${a?.mail}. If it is about something important, ask back.`);
-  const seen = () => doing.do(async () => (await api.moveApplicant({ id, stage: a!.stage, talkAt: a!.talkAt }), one.again()));
+  const seen = () => doing.do(async () => (await api.moveApplicant({ id, stage: a!.stage }), one.again()));
   let way = $state({ name: "", mail: "", phone: "" });
   const contact = () => ((way = { name: a!.name, mail: a!.mail, phone: a!.phone ?? "" }), (doing.fault = undefined), (what = "contact"));
   /** The new address is kept, and the mail that did not arrive is ready to go once more. */
@@ -88,7 +99,7 @@
       if (last) [subject, words] = [last.split("\n\n")[0]!, last.split("\n\n").slice(1).join("\n\n")];
     }, true);
   const other = $derived(jobs.value?.jobs.filter((j) => j.id !== a?.job && j.state === "open" && j.stages) ?? []);
-  const to = (j: { id: string; title: string }) => doing.do(async () => (await api.moveApplicant({ id, stage: a!.stage, talkAt: a!.talkAt, job: j.id }), tell(t(`Steht jetzt bei ${j.title}.`, `Stands with ${j.title} now.`), { undo: true }), one.again()));
+  const to = (j: { id: string; title: string }) => doing.do(async () => (await api.moveApplicant({ id, stage: a!.stage, job: j.id }), tell(t(`Steht jetzt bei ${j.title}.`, `Stands with ${j.title} now.`), { undo: true }), one.again()));
   const drop = () => doing.do(async () => (await api.deleteApplicant({ id }), tell(t("Alles darüber ist gelöscht.", "Everything about it is deleted.")), go("/jobs/" + a!.job)));
 </script>
 
@@ -102,7 +113,8 @@
         <p class="eyebrow"><a class="lk" href="/jobs/{a.job}">{job?.title ?? t("Zur Stelle", "To the job")}</a></p>
         <h1 class="headline">{a.name}</h1>
         <p class="lead">
-          {#if a.stage === "talk" && a.talkAt}{t(`Gespräch ${when(a.talkAt)}.`, `Interview ${when(a.talkAt)}.`)}
+          {#if m?.state === "set"}{t(`Gespräch: ${moment(m.at!, m.zone)}.`, `Interview: ${moment(m.at!, m.zone)}.`)}
+          {:else if a.stage === "talk" && a.talkAt}{t(`Gespräch ${when(a.talkAt)}.`, `Interview ${when(a.talkAt)}.`)}
           {:else if a.stage === "no"}{t(`Absage ${day(a.moved)}.`, `Turned down ${day(a.moved)}.`)}{#if a.goneOn}{" "}{t(`Alles darüber wird am ${longDay(a.goneOn)} gelöscht.`, `Everything about it is deleted on ${longDay(a.goneOn)}.`)}{/if}
           {:else if a.stage === "hired"}{t("Gehört jetzt zum Team.", "Is one of the team now.")}
           {:else}{t(`Beworben ${ago(a.came)}.`, `Applied ${ago(a.came)}.`)}{/if}
@@ -110,13 +122,15 @@
       </div>
       <div class="acts">
         {#if a.stage === "hired" && a.person}<a class="b p l" href="/people/{a.person}">{t("Akte öffnen", "Open the file")}</a>
-        {:else if next}
-          <button class="b p l" onclick={() => begin(next[0])}>{next[1]}</button>
+        {:else if a.stage !== "no" && a.stage !== "hired"}
+          {#if next}<button class="b p l" onclick={() => begin(next[0])}>{next[1]}</button>{/if}
           <button class="b l" onclick={() => begin("no")}>{t("Absagen", "Turn down")}</button>
         {/if}
         <Menu label={t("Mehr", "More")} class="b l round" items={[
           ...(a.mail ? [{ label: t("Etwas schreiben", "Write something"), press: () => begin("mail") }] : []),
-          ...(a.stage !== "new" && a.stage !== "hired" ? [{ label: t("Zurück zu neu", "Back to new"), press: () => void doing.do(async () => (await api.moveApplicant({ id, stage: "new" }), one.again())) }] : []),
+          ...((m && next?.[0] !== "talk" && m.over) || a.stage === "offer" ? [{ label: t("Noch einmal treffen", "Meet once more"), press: () => begin("talk"), hint: t("Zum Beispiel zum Probearbeiten", "For a trial day, say") }] : []),
+          ...(a.stage === "talk" && next?.[0] !== "offer" ? [{ label: t("Stelle anbieten", "Offer the job"), press: () => begin("offer") }] : []),
+          ...(a.stage !== "new" && a.stage !== "hired" && !set ? [{ label: t("Zurück zu neu", "Back to new"), press: () => void doing.do(async () => (await api.moveApplicant({ id, stage: "new" }), one.again())) }] : []),
           { label: t("Einstellen", "Hire"), press: () => begin("hire") },
           { label: t("Kontakt ändern", "Change contact details"), press: contact },
           ...(a.stage === "hired" ? [] : other.map((j) => ({ label: t(`Passt besser zu ${j.title.split("(")[0]!.trim()}`, `Fits ${j.title.split("(")[0]!.trim()} better`), press: () => void to(j) }))),
@@ -142,6 +156,8 @@
         <div class="acts gap">{#if !made.value?.length}<button class="b p l" onclick={() => begin("mail")}>{t("Antworten", "Answer")}</button>{/if}<button class="b l" disabled={doing.now} onclick={seen}>{t("Gelesen", "I have read it")}</button></div>
       </section>
     {/if}
+
+    {#if m}<MeetCard {a} {m} again={one.again} onnew={() => begin("talk")} onoff={() => begin("off")} />{/if}
 
     {#each made.value ?? [] as p (p.id)}<section class="card ready"><Proposal p={said ? { ...p, why: p.why?.split("\n\n").filter((x) => !x.startsWith(">")).join("\n\n") } : p} again={() => (made.again(), one.again())} /></section>{/each}
 
@@ -192,6 +208,7 @@
 </div>
 
 {#if what === "hire" && a}<HireSheet applicant={a} {title} team={job?.team} lead={job?.lead} people={staff.value?.people.filter((p) => p.stage === "here") ?? []} onclose={() => (what = undefined)} />
+{:else if what === "talk" && a}{#if jobs.value && staff.value}<MeetSheet {me} {a} lead={staff.value.people.find((p) => p.id === job?.lead)} onclose={shut} ondone={one.again} />{/if}
 {:else if what === "delete" && a}
   <Sheet title={t("Alles darüber löschen?", "Delete everything about it?")} onclose={() => (what = undefined)}>
     <p class="says">{t(`Bewerbung, Dateien und Notizen zu ${a.name} verschwinden sofort und für immer. Das ist richtig, wenn ${a.name} darum bittet. Sonst geschieht es acht Monate nach einer Absage von selbst.${a.address ? ` Die Mails selbst liegen weiter im Postfach ${a.address}, dort löscht ihr sie bitte auch.` : ""}`, `The application, files and notes on ${a.name} go at once and for good. That is right when ${a.name} asks for it. Otherwise it happens by itself eight months after a no.${a.address ? ` The mails themselves stay in the mailbox ${a.address}, please delete them there too.` : ""}`)}</p>
@@ -208,14 +225,13 @@
     {#snippet foot()}<button class="b p l" form="contact" disabled={doing.now}>{t("Speichern", "Save")}</button><button class="b q l" onclick={() => (what = undefined)}>{t("Abbrechen", "Cancel")}</button>{/snippet}
   </Sheet>
 {:else if what && a}
-  <Sheet title={what === "talk" ? t(`${first(a.name)} kennenlernen`, `Meet ${first(a.name)}`) : what === "no" ? t(`${first(a.name)} absagen`, `Turn ${first(a.name)} down`) : what === "offer" ? t(`${first(a.name)} die Stelle anbieten`, `Offer ${first(a.name)} the job`) : t(`An ${first(a.name)}`, `To ${first(a.name)}`)} onclose={() => (what = undefined)}>
+  <Sheet title={what === "off" ? t(`Termin mit ${first(a.name)} absagen`, `Call off the date with ${first(a.name)}`) : what === "no" ? t(`${first(a.name)} absagen`, `Turn ${first(a.name)} down`) : what === "offer" ? t(`${first(a.name)} die Stelle anbieten`, `Offer ${first(a.name)} the job`) : t(`An ${first(a.name)}`, `To ${first(a.name)}`)} onclose={() => (what = undefined)}>
     <div class="stack">
-      {#if what === "talk"}<label class="field"><span>{t("Wann?", "When?")}</span><input type="datetime-local" bind:value={at} /></label>{/if}
+      {#if set && what !== "mail"}<p class="says">{t(`Der Termin, ${moment(set.at!, set.zone)}, fällt damit aus.${send ? ` ${first(a.name)} erfährt es in dieser Mail, und der Kalender räumt sich auf.` : ""}`, `The date, ${moment(set.at!, set.zone)}, is off with this.${send ? ` ${first(a.name)} hears it in this mail, and the calendar clears itself.` : ""}`)}</p>{/if}
       {#if send}
         <label class="field"><span>{t("Betreff", "Subject")}</span><input bind:value={subject} /></label>
-        <label class="field"><span>{t("Mail", "Mail")}</span><textarea class="long" value={ready} oninput={(e) => (words = e.currentTarget.value)}></textarea></label>
+        <label class="field"><span>{t("Mail", "Mail")}</span><textarea class="long" bind:value={words}></textarea></label>
       {/if}
-      {#if what === "talk" && send}<p class="mute small">{t("Der Termin geht als Kalendereintrag mit.", "The date goes along as a calendar entry.")}</p>{/if}
       {#if what !== "mail" && a.mail}<label class="check"><input type="checkbox" bind:checked={send} /><span>{t("Diese Mail schicken", "Send this mail")}</span></label>{/if}
       {#if what === "no"}<label class="field"><span>{t("Grund, nur für euch: sachlich und auf die Stelle bezogen", "Reason, for you only: factual and about the job")}</span><input bind:value={why} /></label>{/if}
       {#if doing.fault}<Fault fault={doing.fault} small />{/if}
