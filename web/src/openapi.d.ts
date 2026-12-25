@@ -355,7 +355,7 @@ export interface paths {
         put?: never;
         /**
          * Asked for time off
-         * @description Asks for time off. A clear wish is agreed on at once (state yes); the rest waits for who leads the person (state asked), with the reasons in waits. Say which of the two it was.
+         * @description Asks for time off. A clear wish is agreed on at once (state yes); the rest waits for who leads the person (state asked), with the reasons in waits, a sentence each (says), and who decides in answers (without a name: whoever looks after people). Say which of the two it was, why it waits and for whom.
          */
         post: operations["askLeave"];
         delete?: never;
@@ -3095,7 +3095,7 @@ export interface paths {
         put?: never;
         /**
          * Check days off
-         * @description Answers whether someone could take these days off, without asking for them: what they cost, what is left then, what stands in the way (few-days, unsure: nobody has said how much they had taken before, team, soon, ask), days close by that would be clear, for a special leave how many days the company gives for it, for a course (education) what the law of the state gives and what keeps it from being a right (study), and who decides where a person has to.
+         * @description Answers whether someone could take these days off, without asking for them: what they cost, what is left then, what stands in the way (snags, each with its sentence in says), who decides then (answers; without a name whoever looks after people), days close by that would be clear, for a special leave how many days the company gives for it, for a course (education) what the law of the state gives and what keeps it from being a right (study), and who decides where a person has to.
          */
         post: operations["lookAtLeave"];
         delete?: never;
@@ -5321,9 +5321,11 @@ export interface operations {
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
+                            says?: string;
                         }[];
                         decided?: string;
                         decidedBy?: string;
+                        decider?: string;
                         answer?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorTo?: string;
@@ -5932,9 +5934,11 @@ export interface operations {
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
+                            says?: string;
                         }[];
                         decided?: string;
                         decidedBy?: string;
+                        decider?: string;
                         answer?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorTo?: string;
@@ -6050,9 +6054,11 @@ export interface operations {
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
+                            says?: string;
                         }[];
                         decided?: string;
                         decidedBy?: string;
+                        decider?: string;
                         answer?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorTo?: string;
@@ -6310,9 +6316,11 @@ export interface operations {
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
+                            says?: string;
                         }[];
                         decided?: string;
                         decidedBy?: string;
+                        decider?: string;
                         answer?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorTo?: string;
@@ -6863,6 +6871,7 @@ export interface operations {
                         pay: string;
                         team: string;
                         lead: string;
+                        leadName?: string;
                         state: string;
                         opened?: string;
                         /** @description the least it pays before tax, in cents */
@@ -6884,6 +6893,7 @@ export interface operations {
                         notes?: {
                             code: string;
                             word?: string;
+                            says?: string;
                         }[];
                     };
                 };
@@ -7172,6 +7182,7 @@ export interface operations {
                                 must: number;
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 until?: string;
+                                says: string;
                             }[];
                             proposed?: {
                                 work: {
@@ -7482,9 +7493,11 @@ export interface operations {
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
+                            says?: string;
                         }[];
                         decided?: string;
                         decidedBy?: string;
+                        decider?: string;
                         answer?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorTo?: string;
@@ -8627,6 +8640,7 @@ export interface operations {
                             /** @description the last day the card holds; left out: it has no end */
                             until?: string;
                         };
+                        leadName?: string;
                         leave: {
                             year: number;
                             days: number;
@@ -8663,9 +8677,11 @@ export interface operations {
                                 who?: string[];
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 day?: string;
+                                says?: string;
                             }[];
                             decided?: string;
                             decidedBy?: string;
+                            decider?: string;
                             answer?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             doctorTo?: string;
@@ -8754,7 +8770,7 @@ export interface operations {
             content: {
                 "application/json": {
                     people: {
-                        /** @description whose terms */
+                        /** @description their id from listStaff; when hiring only if they have an account here already, else leave it out */
                         person?: string;
                         /** @description from this day on; left out: today, or the first day of work */
                         since?: string;
@@ -9709,6 +9725,7 @@ export interface operations {
                                 must: number;
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 until?: string;
+                                says: string;
                             }[];
                             proposed?: {
                                 work: {
@@ -9894,6 +9911,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         person: string;
+                        name: string;
                         weekdays: number[];
                         days: {
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -10355,6 +10373,7 @@ export interface operations {
                         extras: {
                             id: string;
                             person: string;
+                            name?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             month: string;
                             title: string;
@@ -10365,6 +10384,7 @@ export interface operations {
                         sent?: string;
                         sentTo?: string;
                         sentBy?: string;
+                        sender?: string;
                         /** @description set when the mail with it did not get out: its id for sendMailAgain */
                         lost?: number;
                         late?: string[];
@@ -11168,6 +11188,7 @@ export interface operations {
                             /** @description the last day the card holds; left out: it has no end */
                             until?: string;
                         };
+                        leadName?: string;
                         leave: {
                             year: number;
                             days: number;
@@ -11204,9 +11225,11 @@ export interface operations {
                                 who?: string[];
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 day?: string;
+                                says?: string;
                             }[];
                             decided?: string;
                             decidedBy?: string;
+                            decider?: string;
                             answer?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             doctorTo?: string;
@@ -11845,6 +11868,7 @@ export interface operations {
                             share: number;
                         }[];
                         study?: string;
+                        hrNames?: string[];
                     };
                 };
             };
@@ -12134,6 +12158,7 @@ export interface operations {
                                 must: number;
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 until?: string;
+                                says: string;
                             }[];
                             proposed?: {
                                 work: {
@@ -12195,9 +12220,11 @@ export interface operations {
                                 who?: string[];
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 day?: string;
+                                says?: string;
                             }[];
                             decided?: string;
                             decidedBy?: string;
+                            decider?: string;
                             answer?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             doctorTo?: string;
@@ -12250,9 +12277,11 @@ export interface operations {
                                 who?: string[];
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 day?: string;
+                                says?: string;
                             }[];
                             decided?: string;
                             decidedBy?: string;
+                            decider?: string;
                             answer?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             doctorTo?: string;
@@ -12737,6 +12766,7 @@ export interface operations {
                         extras: {
                             id: string;
                             person: string;
+                            name?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             month: string;
                             title: string;
@@ -12747,6 +12777,7 @@ export interface operations {
                         sent?: string;
                         sentTo?: string;
                         sentBy?: string;
+                        sender?: string;
                         /** @description set when the mail with it did not get out: its id for sendMailAgain */
                         lost?: number;
                         late?: string[];
@@ -12776,7 +12807,7 @@ export interface operations {
                 "application/json": {
                     /** @description the application */
                     id: string;
-                    /** @description whose terms */
+                    /** @description their id from listStaff; when hiring only if they have an account here already, else leave it out */
                     person?: string;
                     /** @description from this day on; left out: today, or the first day of work */
                     since?: string;
@@ -12894,6 +12925,7 @@ export interface operations {
                             /** @description the last day the card holds; left out: it has no end */
                             until?: string;
                         };
+                        leadName?: string;
                         leave: {
                             year: number;
                             days: number;
@@ -12930,9 +12962,11 @@ export interface operations {
                                 who?: string[];
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 day?: string;
+                                says?: string;
                             }[];
                             decided?: string;
                             decidedBy?: string;
+                            decider?: string;
                             answer?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             doctorTo?: string;
@@ -13020,7 +13054,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description whose terms */
+                    /** @description their id from listStaff; when hiring only if they have an account here already, else leave it out */
                     person?: string;
                     /** @description from this day on; left out: today, or the first day of work */
                     since?: string;
@@ -13140,6 +13174,7 @@ export interface operations {
                             /** @description the last day the card holds; left out: it has no end */
                             until?: string;
                         };
+                        leadName?: string;
                         leave: {
                             year: number;
                             days: number;
@@ -13176,9 +13211,11 @@ export interface operations {
                                 who?: string[];
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 day?: string;
+                                says?: string;
                             }[];
                             decided?: string;
                             decidedBy?: string;
+                            decider?: string;
                             answer?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             doctorTo?: string;
@@ -13683,6 +13720,7 @@ export interface operations {
                     "application/json": {
                         id: string;
                         person: string;
+                        name?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         month: string;
                         title: string;
@@ -13776,6 +13814,7 @@ export interface operations {
                             share: number;
                         }[];
                         study?: string;
+                        hrNames?: string[];
                     };
                 };
             };
@@ -13894,6 +13933,7 @@ export interface operations {
                         pay: string;
                         team: string;
                         lead: string;
+                        leadName?: string;
                         state: string;
                         opened?: string;
                         /** @description the least it pays before tax, in cents */
@@ -13915,6 +13955,7 @@ export interface operations {
                         notes?: {
                             code: string;
                             word?: string;
+                            says?: string;
                         }[];
                     };
                 };
@@ -14345,6 +14386,7 @@ export interface operations {
                             share: number;
                         }[];
                         study?: string;
+                        hrNames?: string[];
                     };
                 };
             };
@@ -15151,6 +15193,7 @@ export interface operations {
                         away: {
                             id?: string;
                             person: string;
+                            name: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             first: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -15169,6 +15212,7 @@ export interface operations {
                         }[];
                         home?: {
                             person: string;
+                            name: string;
                             days: string[];
                         }[];
                     };
@@ -15453,6 +15497,7 @@ export interface operations {
                             pay: string;
                             team: string;
                             lead: string;
+                            leadName?: string;
                             state: string;
                             opened?: string;
                             /** @description the least it pays before tax, in cents */
@@ -15474,6 +15519,7 @@ export interface operations {
                             notes?: {
                                 code: string;
                                 word?: string;
+                                says?: string;
                             }[];
                         }[];
                     };
@@ -16569,6 +16615,7 @@ export interface operations {
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
+                            says?: string;
                         }[];
                         better?: {
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -16746,7 +16793,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description whose terms */
+                    /** @description their id from listStaff; when hiring only if they have an account here already, else leave it out */
                     person?: string;
                     /** @description from this day on; left out: today, or the first day of work */
                     since?: string;
@@ -17476,6 +17523,7 @@ export interface operations {
                             share: number;
                         }[];
                         study?: string;
+                        hrNames?: string[];
                     };
                 };
             };
@@ -17559,6 +17607,7 @@ export interface operations {
                             share: number;
                         }[];
                         study?: string;
+                        hrNames?: string[];
                     };
                 };
             };
@@ -18224,6 +18273,7 @@ export interface operations {
                         pay: string;
                         team: string;
                         lead: string;
+                        leadName?: string;
                         state: string;
                         opened?: string;
                         /** @description the least it pays before tax, in cents */
@@ -18245,6 +18295,7 @@ export interface operations {
                         notes?: {
                             code: string;
                             word?: string;
+                            says?: string;
                         }[];
                     };
                 };
@@ -19178,7 +19229,7 @@ export interface operations {
                     "application/json": {
                         people: {
                             entry: {
-                                /** @description whose terms */
+                                /** @description their id from listStaff; when hiring only if they have an account here already, else leave it out */
                                 person?: string;
                                 /** @description from this day on; left out: today, or the first day of work */
                                 since?: string;
@@ -19359,9 +19410,11 @@ export interface operations {
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
+                            says?: string;
                         }[];
                         decided?: string;
                         decidedBy?: string;
+                        decider?: string;
                         answer?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorTo?: string;
@@ -19974,9 +20027,11 @@ export interface operations {
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
+                            says?: string;
                         }[];
                         decided?: string;
                         decidedBy?: string;
+                        decider?: string;
                         answer?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorTo?: string;
@@ -20177,7 +20232,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description whose terms */
+                    /** @description their id from listStaff; when hiring only if they have an account here already, else leave it out */
                     person?: string;
                     /** @description from this day on; left out: today, or the first day of work */
                     since?: string;
@@ -20291,9 +20346,11 @@ export interface operations {
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
+                            says?: string;
                         }[];
                         decided?: string;
                         decidedBy?: string;
+                        decider?: string;
                         answer?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorTo?: string;
@@ -20367,9 +20424,11 @@ export interface operations {
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
+                            says?: string;
                         }[];
                         decided?: string;
                         decidedBy?: string;
+                        decider?: string;
                         answer?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorTo?: string;
@@ -20556,6 +20615,7 @@ export interface operations {
                             must: number;
                             /** @description a day, such as 2026-12-24; empty: none */
                             until?: string;
+                            says: string;
                         }[];
                         proposed?: {
                             work: {
@@ -20707,6 +20767,7 @@ export interface operations {
                             must: number;
                             /** @description a day, such as 2026-12-24; empty: none */
                             until?: string;
+                            says: string;
                         }[];
                         proposed?: {
                             work: {
@@ -20980,6 +21041,7 @@ export interface operations {
                         extras: {
                             id: string;
                             person: string;
+                            name?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             month: string;
                             title: string;
@@ -20990,6 +21052,7 @@ export interface operations {
                         sent?: string;
                         sentTo?: string;
                         sentBy?: string;
+                        sender?: string;
                         /** @description set when the mail with it did not get out: its id for sendMailAgain */
                         lost?: number;
                         late?: string[];
@@ -21491,6 +21554,7 @@ export interface operations {
                             must: number;
                             /** @description a day, such as 2026-12-24; empty: none */
                             until?: string;
+                            says: string;
                         }[];
                         proposed?: {
                             work: {
@@ -21868,6 +21932,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         person: string;
+                        name: string;
                         weekdays: number[];
                         days: {
                             /** @description a day, such as 2026-12-24; empty: none */

@@ -265,7 +265,8 @@ type File struct {
 	Stage    string    `json:"stage"`
 	Terms    []Terms   `json:"terms"`
 	PayFacts *PayFacts `json:"payFacts,omitempty"`
-	Severe   *Severe   `json:"severe,omitempty"` // a severe disability they told of
+	Severe   *Severe   `json:"severe,omitempty"`   // a severe disability they told of
+	LeadName string    `json:"leadName,omitempty"` // who leads them
 	Leave    LeaveYear `json:"leave"`
 	Absences []Absence `json:"absences"`
 	Papers   []Paper   `json:"papers"`
@@ -340,6 +341,14 @@ func (d *Do) File(id string) (File, error) {
 		return f, err
 	}
 	f.Absences = slices.DeleteFunc(f.Absences, func(a Absence) bool { return a.State == "off" })
+	called, err := d.names()
+	if err != nil {
+		return f, err
+	}
+	f.LeadName = called[p.Lead]
+	for i, a := range f.Absences {
+		f.Absences[i].Decider = called[a.DecidedBy]
+	}
 	if f.Papers, err = d.papersOf(p, full); err != nil {
 		return f, err
 	}

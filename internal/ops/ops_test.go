@@ -850,3 +850,42 @@ func whois(t *testing.T, h *HR, id string) hr.Person {
 	}
 	return p
 }
+
+// Who only reads the answer, such as somebody's own assistant, needs no second question to understand it.
+func TestAnswersSpeakForThemselves(t *testing.T) {
+	s := open(t)
+	day := civil.On(s.h.Clock())
+	var asked struct {
+		State, Answers string
+		Waits          []struct{ Code, Says string }
+	}
+	s.as("tom.brandt", "askLeave", m{"kind": "unpaid", "first": day.Add(120), "last": day.Add(123)}, &asked)
+	if asked.State != "asked" || asked.Answers != "Lena Vogt" || len(asked.Waits) == 0 {
+		t.Fatalf("%+v", asked)
+	}
+	for _, w := range asked.Waits {
+		if len(w.Says) < 15 || strings.Contains(w.Says, w.Code) {
+			t.Errorf("%s says %q", w.Code, w.Says)
+		}
+	}
+	var away struct {
+		Away, Home []struct{ Person, Name string }
+	}
+	s.as("tom.brandt", "listAway", m{"from": day.Add(-30), "to": day.Add(60)}, &away)
+	if len(away.Away) == 0 || len(away.Home) == 0 {
+		t.Fatalf("%+v", away)
+	}
+	for _, x := range slices.Concat(away.Away, away.Home) {
+		if x.Name == "" || strings.HasPrefix(x.Name, "p_") {
+			t.Errorf("away without a name: %+v", x)
+		}
+	}
+	// A name where the id belongs is a name all the same; a line without one is named by its place.
+	_, b := s.as("rita.sommer", "enterStaff", m{"people": []m{{"person": "Kim Klein", "start": "2026-01-01", "hours": 90, "days": 5}}}, nil)
+	if !strings.Contains(b, "Bei Kim Klein fehlt noch etwas.") {
+		t.Error(b)
+	}
+	if _, b = s.as("rita.sommer", "enterStaff", m{"people": []m{{"name": "Kim Klein", "start": "2026-01-01", "hours": 20, "days": 3}, {"start": "2026-01-01"}}}, nil); !strings.Contains(b, "In Zeile 2 fehlt noch etwas.") {
+		t.Error(b)
+	}
+}

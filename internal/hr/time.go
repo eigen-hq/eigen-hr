@@ -22,13 +22,13 @@ type Day struct {
 	By        string `json:"by,omitempty"` // who confirmed it, if not the person
 	Changed
 
-	Minutes  int           `json:"minutes"`
-	Due      int           `json:"due"`
-	Holiday  string        `json:"holiday,omitempty"`
-	Away     string        `json:"away,omitempty"` // kind of absence
-	HalfAway bool          `json:"halfAway,omitempty"`
-	Lines    []Booking     `json:"lines"`
-	Findings []law.Finding `json:"findings"`
+	Minutes  int       `json:"minutes"`
+	Due      int       `json:"due"`
+	Holiday  string    `json:"holiday,omitempty"`
+	Away     string    `json:"away,omitempty"` // kind of absence
+	HalfAway bool      `json:"halfAway,omitempty"`
+	Lines    []Booking `json:"lines"`
+	Findings []Finding `json:"findings"`
 	// Proposed: nobody said this; it is how the day most likely was.
 	Proposed *dayplan.Plan `json:"proposed,omitempty"`
 	// Shift is what the plan says about the day, once it is out.
@@ -203,8 +203,8 @@ func (d *Do) sheet(p Person, span civil.Span, events map[civil.Date][]dayplan.Ev
 		}
 		w := law.Worked{Day: day, Work: x.Work, Breaks: x.Break}
 		x.Minutes = w.Minutes()
-		if x.Findings = law.CheckDay(w, before, c.state, c.job.MinorOn(day)); x.Findings == nil || x.Running {
-			x.Findings = []law.Finding{}
+		if x.Findings = findings(law.CheckDay(w, before, c.state, c.job.MinorOn(day))); x.Running {
+			x.Findings = []Finding{}
 		}
 		if x.Lines == nil {
 			x.Lines = []Booking{}

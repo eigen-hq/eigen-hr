@@ -6,7 +6,7 @@
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type LeaveLook } from "../api.ts";
   import { told } from "../back.ts";
-  import { add, days, holiday, iso, kinds, occasion, snag, span } from "../words.ts";
+  import { add, days, holiday, iso, kinds, occasion, span } from "../words.ts";
   import CoursePaper from "./CoursePaper.svelte";
   import Pick from "./Pick.svelte";
   let { person, me, name = "", from = "", to = "", kind: k = "leave", onclose, ondone }: { person?: string; /** Whose wish it is. */ me: string; name?: string; from?: string; to?: string; kind?: string; onclose: () => void; ondone?: () => void } = $props();
@@ -86,13 +86,13 @@
       {:else if seen}
         <p class="t-title cap">{seen.days ? days(seen.days) : t("Kostet nichts", "Costs nothing")}{#if kind === "leave" && seen.days}<span class="t2">, {seen.left >= 0 ? t(`danach bleiben ${days(seen.left)}`, `${days(seen.left)} left after`) : t("mehr, als übrig ist", "more than is left")}</span>{:else if seen.study}<span class="t2">, {t("kein Tag Urlaub weg", "no leave spent")}</span>{/if}</p>
         {#if seen.study}
-          <p class="says">{seen.study.says} {seen.snags.filter((s) => s.code === "team").map(snag).join(" ")}</p>
+          <p class="says">{seen.study.says} {seen.snags.filter((s) => s.code === "team").map((s) => s.says).join(" ")}</p>
           <CoursePaper bind:file bind:title={course} />
           <input class="in" bind:value={course} placeholder={t("Wie heißt der Kurs?", "What is the course called?")} aria-label={t("Wie heißt der Kurs?", "What is the course called?")} />
         {:else if clear && seen.gives}<p class="says">{t(`Dafür gibt es bei euch ${days(seen.gives)}. Es steht fest, sobald du ja sagst.`, `You get ${days(seen.gives)} for this here. It is settled once you say yes.`)}</p>
         {:else if clear}<p class="says">{t("Passt für alle. Sobald du ja sagst, steht es fest.", "Fine for everyone. Once you say yes, it is settled.")}</p>
         {:else if seen.gives}<p class="says">{t(`Dafür gibt es bei euch ${days(seen.gives)}. Über mehr entscheidet ${seen.answers || "ein Mensch"}.`, `You get ${days(seen.gives)} for this here. ${seen.answers || "A person"} decides on more.`)}</p>
-        {:else}<p class="says">{seen.snags.filter((s) => s.code !== "ask" || seen!.snags.length === 1).map(snag).join(" ")} {seen.answers ? t(`${seen.answers} entscheidet darüber.`, `${seen.answers} decides on it.`) : t("Dann entscheidet ein Mensch.", "A person decides then.")}</p>{/if}
+        {:else}<p class="says">{seen.snags.filter((s) => s.code !== "ask" || seen!.snags.length === 1).map((s) => s.says).join(" ")} {seen.answers ? t(`${seen.answers} entscheidet darüber.`, `${seen.answers} decides on it.`) : t("Dann entscheidet ein Mensch.", "A person decides then.")}</p>{/if}
         {#if seen.better?.length}
           <div class="acts"><span class="small t2">{t("Ginge sofort:", "Possible right away:")}</span>{#each seen.better as b (b.from)}<button type="button" class="chip" onclick={() => ((first = b.from), (last = b.to))}>{span(b.from, b.to)}</button>{/each}</div>
         {/if}

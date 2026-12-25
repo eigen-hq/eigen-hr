@@ -14,7 +14,7 @@
   import JobSheet from "../parts/JobSheet.svelte";
   import { moment, type Meet } from "../parts/meet.ts";
   import { told } from "../back.ts";
-  import { adNote, part, quoted } from "../words.ts";
+  import { part, quoted } from "../words.ts";
   let { me }: { me: Me } = $props();
   const id = part(1);
   const jobs = data(() => api.listJobs({}), ["jobs", "applicants"]);
@@ -69,7 +69,7 @@
       <section class="card need pub">
         <div>
           <p class="t-title">{j.state === "closed" ? t("Diese Stelle ist geschlossen", "This job is closed") : j.notes?.length ? t("Vor dem Veröffentlichen kurz ansehen", "Have a quick look before publishing") : t("Bereit zum Veröffentlichen", "Ready to publish")}</p>
-          {#each j.notes ?? [] as n, i (i)}<p class="says">{adNote(n)}</p>{:else}<p class="says">{t("Danach steht sie auf eurer Stellenseite, und jeder kann sich bewerben.", "It then stands on your jobs page, and anyone can apply.")}</p>{/each}
+          {#each j.notes ?? [] as n, i (i)}<p class="says">{n.says}</p>{:else}<p class="says">{t("Danach steht sie auf eurer Stellenseite, und jeder kann sich bewerben.", "It then stands on your jobs page, and anyone can apply.")}</p>{/each}
         </div>
         <div class="acts">
           {#if j.notes?.length}<button class="b p l" onclick={() => (edit = true)}>{t("Ergänzen", "Complete it")}</button><button class="b l" disabled={doing.now} onclick={publish}>{t("Trotzdem veröffentlichen", "Publish anyway")}</button>
@@ -80,7 +80,7 @@
 
     {#if j.state === "open" && j.notes?.length}
       <section class="card pub">
-        <div><p class="t-title">{t("So finden mehr Leute diese Stelle", "This way more people find the job")}</p>{#each j.notes as n, i (i)}<p class="says">{adNote(n)}</p>{/each}</div>
+        <div><p class="t-title">{t("So finden mehr Leute diese Stelle", "This way more people find the job")}</p>{#each j.notes as n, i (i)}<p class="says">{n.says}</p>{/each}</div>
         <div class="acts"><button class="b p l" onclick={() => (edit = true)}>{t("Ergänzen", "Complete it")}</button></div>
       </section>
     {/if}

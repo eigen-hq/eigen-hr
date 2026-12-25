@@ -67,6 +67,9 @@ func (d *Do) LookAtEntries(in []Entry) ([]Entered, error) {
 	seen := map[string]bool{}
 	out := make([]Entered, 0, len(in))
 	for _, e := range in {
+		if e.Name == "" && !strings.HasPrefix(e.Person, "p_") {
+			e.Name, e.Person = e.Person, "" // a name where the id belongs
+		}
 		e.Name = strings.TrimSpace(e.Name)
 		x := Entered{Entry: e}
 		note := func(field string, stops bool, de, en string) {
@@ -183,11 +186,14 @@ func (d *Do) Enter(in []Entry) ([]Person, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, x := range l {
+	for i, x := range l {
 		for _, n := range x.Notes {
 			if n.Stops {
-				who := max(x.Entry.Name, "?")
-				return nil, bad("entry", Text{"Bei " + who + " fehlt noch etwas.", "Something is missing for " + who + "."}, Text{n.Words.DE + " Bis dahin habe ich niemanden eingetragen.", n.Words.EN + " I have entered nobody so far."}, Text{"Trag es nach, oder lass die Zeile weg.", "Fill it in, or leave the line out."})
+				who := Text{"Bei " + x.Entry.Name, "for " + x.Entry.Name}
+				if x.Entry.Name == "" {
+					who = Text{fmt.Sprintf("In Zeile %d", i+1), fmt.Sprintf("in line %d", i+1)}
+				}
+				return nil, bad("entry", Text{who.DE + " fehlt noch etwas.", "Something is missing " + who.EN + "."}, Text{n.Words.DE + " Bis dahin habe ich niemanden eingetragen.", n.Words.EN + " I have entered nobody so far."}, Text{"Trag es nach, oder lass die Zeile weg.", "Fill it in, or leave the line out."})
 			}
 		}
 	}

@@ -1,7 +1,6 @@
 // The words of this app, each once: kinds of time off, contracts, steps.
 // The program says the same ones in mails and in the talk.
 import { at, day, lang, num, shortDay, t, type T } from "@cell/app";
-type Snag = { code: string; left?: number; who?: string[]; day?: string };
 
 /** The n-th word of the address one is at, from 0: 1 is p_7 in /people/p_7. */
 export const part = (n: number) => decodeURIComponent(at.path.split("/")[n + 1] ?? "");
@@ -147,75 +146,6 @@ export const regions: [string, string][] = [
   ["BW", "Baden-Württemberg"], ["BY", "Bayern"], ["BE", "Berlin"], ["BB", "Brandenburg"], ["HB", "Bremen"], ["HH", "Hamburg"], ["HE", "Hessen"], ["MV", "Mecklenburg-Vorpommern"],
   ["NI", "Niedersachsen"], ["NW", "Nordrhein-Westfalen"], ["RP", "Rheinland-Pfalz"], ["SL", "Saarland"], ["SN", "Sachsen"], ["ST", "Sachsen-Anhalt"], ["SH", "Schleswig-Holstein"], ["TH", "Thüringen"],
 ];
-
-const names = (l: string[] = []) => new Intl.ListFormat(lang === "de" ? "de-DE" : "en-GB").format(l);
-/** Why a wish waits for a person, in a sentence. */
-export function snag(s: Snag): string {
-  switch (s.code) {
-    case "few-days":
-      return (s.left ?? 0) > 0 ? t(`So viele Tage sind ${s.day?.slice(0, 4)} nicht mehr übrig, nur noch ${days(s.left ?? 0)}.`, `There are not that many days left in ${s.day?.slice(0, 4)}, only ${days(s.left ?? 0)}.`) : t(`Für ${s.day?.slice(0, 4)} ist kein Urlaub mehr übrig.`, `There is no leave left for ${s.day?.slice(0, 4)}.`);
-    case "unsure":
-      return t("Wie viel Urlaub dieses Jahr noch übrig ist, hat noch niemand eingetragen.", "Nobody has entered yet how much leave is left this year.");
-    case "team":
-      return s.who?.length ? t(`${names(s.who)} ${s.who.length === 1 ? "ist" : "sind"} dann auch weg.`, `${names(s.who)} ${s.who.length === 1 ? "is" : "are"} away then too.`) : t("Dann sind schon viele aus dem Team weg.", "Many of the team are away then already.");
-    case "soon":
-      return t("Das ist sehr kurzfristig.", "That is at very short notice.");
-    default:
-      return t("Darüber entscheidet bei euch immer ein Mensch.", "A person always decides on this here.");
-  }
-}
-/** What a day breaks in the working time act, and what helps. */
-export function finding(f: { code: string; is: number; must: number; until?: string }): string {
-  switch (f.code) {
-    case "too-long":
-      return t(`${hours(f.is)} sind mehr als erlaubt. Nach ${hours(f.must)} ist Schluss.`, `${hours(f.is)} is more than allowed. The limit is ${hours(f.must)}.`);
-    case "break-missing":
-      return t(`Pause: ${f.is} Minuten. Bei dieser Länge müssen es ${f.must} sein.`, `Break: ${f.is} minutes. A day this long needs ${f.must}.`);
-    case "no-break-long":
-      return t("Mehr als sechs Stunden am Stück ohne Pause.", "More than six hours in one go without a break.");
-    case "rest-short":
-      return t(`Nur ${hours(f.is)} Ruhe seit dem letzten Feierabend. Elf Stunden müssen es sein.`, `Only ${hours(f.is)} of rest since the last day's end. It has to be eleven hours.`);
-    case "sunday":
-      return t(`Sonntagsarbeit. Dafür gehört ein freier Tag dazu, bis ${longDay(f.until ?? "")}.`, `Sunday work. A day off belongs to it, by ${longDay(f.until ?? "")}.`);
-    case "holiday":
-      return t(`Arbeit am Feiertag. Dafür gehört ein freier Tag dazu, bis ${longDay(f.until ?? "")}.`, `Work on a public holiday. A day off belongs to it, by ${longDay(f.until ?? "")}.`);
-    case "night":
-      return t("Unter 18 geht Arbeit nur zwischen 6 und 20 Uhr.", "Under 18, work is only possible between 6 am and 8 pm.");
-    case "week-long":
-      return t(`${hours(f.is)} in der Woche. Unter 18 sind höchstens ${hours(f.must)} erlaubt.`, `${hours(f.is)} in the week. Under 18 the limit is ${hours(f.must)}.`);
-    case "six-days":
-      return t("Der sechste Arbeitstag in dieser Woche. Unter 18 sind fünf erlaubt.", "The sixth working day this week. Under 18 five are allowed.");
-    case "average-long":
-      return t(`Im Schnitt der letzten 24 Wochen ${hours(f.is)} am Tag. Erlaubt sind acht Stunden.`, `${hours(f.is)} a day on average over the last 24 weeks. Eight hours are allowed.`);
-    default:
-      return t("Zwei Zeiten überschneiden sich.", "Two times overlap.");
-  }
-}
-/** What an ad risks. */
-export function adNote(n: { code: string; word?: string }): string {
-  switch (n.code) {
-    case "gender":
-      return t(`Der Titel spricht nur eine Gruppe an. Mit „(m/w/d)“ dahinter ist er für alle.`, `The title speaks to one group only. With "(m/f/d)" after it, it is for everyone.`);
-    case "age":
-      return t(`„${n.word}“ kann ältere Menschen ausschließen, und das ist angreifbar.`, `“${n.word}” can shut out older people, and that can be challenged.`);
-    case "native":
-      return t(`„${n.word}“ kann als Benachteiligung nach Herkunft gelten. Besser: „sehr gutes Deutsch“.`, `“${n.word}” can count as discrimination by origin. Better: “very good German”.`);
-    case "photo":
-      return t(`Fotos und Familienstand darf man nicht verlangen („${n.word}“).`, `Photos and family status must not be asked for (“${n.word}”).`);
-    case "history":
-      return t(`„${n.word}“: Was jemand bisher verdient, geht euch nichts an. Danach zu fragen wird in der EU verboten. Nennt lieber, was ihr zahlt.`, `“${n.word}”: what someone earned so far is not your business. Asking for it is being banned in the EU. Say what you pay instead.`);
-    case "range":
-      return t(`„${n.word}“ sagt nicht, wie viel es höchstens ist. Mit einer Obergrenze weiß jeder, woran er ist.`, `The pay has no upper end. With one, everyone knows where they stand.`);
-    case "wage":
-      return t(`Das liegt unter dem Mindestlohn. Für diese Stunden sind es mindestens ${n.word}.`, `That is below the minimum wage. For these hours it is at least ${n.word}.`);
-    case "hours":
-      return t("Vollzeit oder Teilzeit? Mit den Stunden finden euch die Richtigen, auch bei Google.", "Full time or part time? With the hours the right people find you, on Google too.");
-    case "address":
-      return t("Straße, Postleitzahl und Ort fehlen. Nur damit zeigt Google die Stelle Leuten in der Nähe.", "Street, postcode and town are missing. Only with them does Google show the job to people nearby.");
-    default:
-      return t("Ohne Gehalt bewerben sich deutlich weniger, und vor dem ersten Gespräch sollte es ohnehin jeder kennen. Eine Spanne genügt.", "Far fewer people apply without the pay, and everyone should know it before the first interview anyway. A range is enough.");
-  }
-}
 
 /** What somebody wrote, in the quote marks of the reader's language. */
 export const quoted = (s: string) => t(`„${s}“`, `“${s}”`);

@@ -292,6 +292,8 @@ type Rules struct {
 	Free     []FreeDay `json:"free"` // days off the company gives beside the public holidays
 	// Study is what the state calls paid days for a course; empty: it has none.
 	Study string `json:"study,omitempty"`
+	// Names is who looks after people here, by name; empty: the platform's admins.
+	Names []string `json:"hrNames,omitempty"`
 }
 
 // Rules reads the company's rules: everyone may know them.
@@ -309,7 +311,13 @@ func (d *Do) Rules() (Rules, error) {
 		return Rules{}, err
 	}
 	study, err := d.studyName(s)
-	return Rules{s, l, study}, err
+	out := Rules{Settings: s, Free: l, Study: study}
+	for _, id := range s.HR {
+		if n := d.Name(id); n != "" {
+			out.Names = append(out.Names, n)
+		}
+	}
+	return out, err
 }
 
 // KeepFreeDay gives everyone a day off, or half of it; with no share it is

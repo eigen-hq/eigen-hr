@@ -13,7 +13,7 @@ var termKinds = []string{"open", "fixed", "mini", "student", "trainee", "intern"
 // NewTerms are the terms someone works on from a day on. What is left out
 // stays as it was, or is the company's usual.
 type NewTerms struct {
-	Person  string       `json:"person,omitempty" jsonschema:"whose terms"`
+	Person  string       `json:"person,omitempty" jsonschema:"their id from listStaff; when hiring only if they have an account here already, else leave it out"`
 	Since   civil.Date   `json:"since,omitzero" jsonschema:"from this day on; left out: today, or the first day of work"`
 	Kind    string       `json:"kind,omitempty" jsonschema:"open (no end), fixed, mini (Minijob), student, trainee or intern"`
 	Until   civil.Date   `json:"until,omitzero" jsonschema:"the last day of a fixed term"`

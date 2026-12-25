@@ -100,7 +100,7 @@ test("a sick child in two presses, and the lead reads only that someone is away"
 test("nobody can be given notice while the law protects them", async ({ as }) => {
   const rita = await as("rita.sommer");
   await file(rita, "Mia Novak");
-  await rita.getByRole("button", { name: "Mehr" }).click();
+  await rita.getByRole("button", { name: "Mehr", exact: true }).click();
   await rita.getByRole("menuitem", { name: /Verlässt uns/ }).or(rita.getByRole("button", { name: /Verlässt uns/ })).first().click();
   const sheet = rita.getByRole("dialog");
   await sheet.getByRole("radio", { name: "Wir kündigen" }).click();

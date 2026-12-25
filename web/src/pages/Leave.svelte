@@ -14,7 +14,7 @@
   import SickSheet from "../parts/SickSheet.svelte";
   import StandIn from "../parts/StandIn.svelte";
   import Year from "../parts/Year.svelte";
-  import { days, howLong, iso, longDay, off, snag, span } from "../words.ts";
+  import { days, howLong, iso, longDay, off, span } from "../words.ts";
   let { me }: { me: Me } = $props();
   const current = new Date().getFullYear();
   const year = $derived(Number(at.query.get("year")) || current);
@@ -83,7 +83,7 @@
               <b>{off(a)}</b> <span class="t2">{a.last ? span(a.first, a.last) : t(`seit ${longDay(a.first)}`, `since ${longDay(a.first)}`)}{howLong(a) && `, ${howLong(a)}`}</span>
               {#if a.closing && a.state === "asked"}<p class="says small">{t("Dein Urlaub reicht dafür nicht. Unbezahlt ist es nur mit deinem Ja, sonst wird die Zeit bezahlt.", "Your leave does not cover this. It is only unpaid with your yes, otherwise the time is paid.")}</p>
               {:else if a.closing}<p class="says small">{t("Da habt ihr zu.", "You are closed then.")}</p>
-              {:else if a.state === "asked"}<p class="says small">{a.answers ? t(`Wartet auf ${a.answers}.`, `Waiting for ${a.answers}.`) : t("Wartet auf eine Antwort.", "Waiting for an answer.")} {a.course ? (a.course.file ? by(a) : t("Die Anerkennung fehlt noch.", "The recognition is still missing.")) : (a.waits ?? []).map(snag).join(" ")}</p>
+              {:else if a.state === "asked"}<p class="says small">{a.answers ? t(`Wartet auf ${a.answers}.`, `Waiting for ${a.answers}.`) : t("Wartet auf eine Antwort.", "Waiting for an answer.")} {a.course ? (a.course.file ? by(a) : t("Die Anerkennung fehlt noch.", "The recognition is still missing.")) : (a.waits ?? []).map((s) => s.says).join(" ")}</p>
               {:else if a.state === "no"}<p class="says small">{t("Das geht leider nicht.", "Sadly this does not work.")} {a.answer ?? ""}</p>{/if}
             </div>
             {#if a.state === "asked" && a.course && !a.course.file}<button class="b" onclick={() => (paper = a.id)}>{t("Foto zeigen", "Show a photo")}</button>

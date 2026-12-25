@@ -8,7 +8,9 @@ const idOf = async (p: Page, name: string) => (await (await ask(p, "listStaff"))
 /** A step on the start page, opened when it waits as a line. */
 async function step(p: Page, title: RegExp | string) {
   const card = p.locator("article", { hasText: title });
-  if (!(await card.isVisible())) await p.getByRole("button", { name: /weitere zeigen/ }).click();
+  const more = p.getByRole("button", { name: /weitere zeigen/ });
+  await card.or(more).first().waitFor();
+  if (!(await card.isVisible())) await more.click();
   if (!(await card.locator(".b.p").isVisible())) await card.getByRole("button").first().click();
   return card;
 }

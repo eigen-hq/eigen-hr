@@ -22,7 +22,8 @@ type Absence struct {
 	Asked     string     `json:"asked"`
 	Waits     []Snag     `json:"waits,omitempty"`
 	Decided   string     `json:"decided,omitempty"`
-	DecidedBy string     `json:"decidedBy,omitempty"`
+	DecidedBy string     `json:"decidedBy,omitempty"` // a person's id, or rule
+	Decider   string     `json:"decider,omitempty"`   // their name
 	Answer    string     `json:"answer,omitempty"`
 	DoctorTo  civil.Date `json:"doctorTo,omitzero"`
 	CutBy     string     `json:"-"`
@@ -45,6 +46,8 @@ type Snag struct {
 	// Who else is away then, by name.
 	Who []string   `json:"who,omitempty"`
 	Day civil.Date `json:"day,omitzero"`
+	// Says is the reason in a sentence. It is not kept, see words.
+	Says Text `json:"says,omitzero"`
 }
 
 // Kinds of absence, and what each means for the leave account and the hours.
@@ -70,7 +73,9 @@ var kinds = map[string]struct {
 const absenceCols = `id, person, kind, first, last, half, state, note, asked, why_wait, decided, decided_by, answer, doctor_to, cut_by, closing, part, occasion`
 
 func scanAbsence(r scanner) (a Absence, err error) {
-	return a, r.Scan(&a.ID, &a.Person, &a.Kind, &a.First, &a.Last, &a.Half, &a.State, &a.Note, &a.Asked, js[[]Snag]{&a.Waits}, &a.Decided, &a.DecidedBy, &a.Answer, &a.DoctorTo, &a.CutBy, &a.Closing, &a.Part, &a.Occasion)
+	err = r.Scan(&a.ID, &a.Person, &a.Kind, &a.First, &a.Last, &a.Half, &a.State, &a.Note, &a.Asked, js[[]Snag]{&a.Waits}, &a.Decided, &a.DecidedBy, &a.Answer, &a.DoctorTo, &a.CutBy, &a.Closing, &a.Part, &a.Occasion)
+	told(a.Waits)
+	return a, err
 }
 
 func (d *Do) absence(id string) (Absence, error) {
@@ -481,6 +486,7 @@ func (d *Do) look(p Person, c calendar, k Ask) (Look, error) {
 	if s.LeaveAsk || k.Kind == "unpaid" || k.Kind == "special" || k.Kind == "training" || k.Kind == "education" {
 		out.Snags = append(out.Snags, Snag{Code: "ask"})
 	}
+	told(out.Snags)
 	return out, nil
 }
 
@@ -570,7 +576,11 @@ func (d *Do) AskLeave(k Ask) (Absence, error) {
 func (d *Do) saveAbsence(a Absence) error {
 	waits := ""
 	if len(a.Waits) > 0 {
-		waits = asJSON(a.Waits)
+		l := slices.Clone(a.Waits)
+		for i := range l {
+			l[i].Says = Text{}
+		}
+		waits = asJSON(l)
 	}
 	if err := d.exec(`INSERT INTO absences (`+absenceCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (id) DO UPDATE SET kind = excluded.kind, first = excluded.first, last = excluded.last, half = excluded.half, state = excluded.state, note = excluded.note, why_wait = excluded.why_wait,
@@ -863,6 +873,7 @@ func (d *Do) sickState(p Person, a Absence, give bool) (SickState, error) {
 type Bar struct {
 	ID     string     `json:"id,omitempty"`
 	Person string     `json:"person"`
+	Name   string     `json:"name"`
 	First  civil.Date `json:"first"`
 	Last   civil.Date `json:"last"`
 	Half   bool       `json:"half,omitempty"`
@@ -875,6 +886,10 @@ type Bar struct {
 // Calendar is who is away between two days. Colleagues see that, not why.
 func (d *Do) Calendar(span civil.Span) ([]Bar, error) {
 	l, err := list(d, scanAbsence, `SELECT `+absenceCols+` FROM absences a WHERE (state IN ('yes', 'asked') OR state = 'off' AND EXISTS (SELECT 1 FROM absences m WHERE m.id = a.cut_by AND m.kind = 'maternity' AND m.first > ?)) AND first <= ? AND (last = '' OR last >= ?) ORDER BY first`, d.today(), span.To, span.From)
+	if err != nil {
+		return nil, err
+	}
+	called, err := d.names()
 	if err != nil {
 		return nil, err
 	}
@@ -903,7 +918,7 @@ func (d *Do) Calendar(span civil.Span) ([]Bar, error) {
 			continue
 		}
 		s := a.span(civil.Max(d.today(), a.First))
-		b := Bar{Person: a.Person, First: s.From, Last: s.To, Half: a.Half, Part: a.Part, State: a.State}
+		b := Bar{Person: a.Person, Name: called[a.Person], First: s.From, Last: s.To, Half: a.Half, Part: a.Part, State: a.State}
 		if may {
 			b.ID, b.Kind, b.Open = a.ID, a.Kind, a.Last.IsZero() // only sickness has no end: to others it would name the reason
 		}

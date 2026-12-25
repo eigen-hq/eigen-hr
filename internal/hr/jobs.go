@@ -24,6 +24,7 @@ type Job struct {
 	Pay    string   `json:"pay"` // as the ad says it: the range and what comes with it
 	Team   string   `json:"team"`
 	Lead   string   `json:"lead"`
+	Leads  string   `json:"leadName,omitempty"`
 	State  string   `json:"state"` // draft, open, closed; standing: for who names no job
 	Opened string   `json:"opened,omitempty"`
 	PayRange
@@ -90,8 +91,13 @@ func (d *Do) Jobs() ([]Job, error) {
 	if err != nil {
 		return nil, err
 	}
+	called, err := d.names()
+	if err != nil {
+		return nil, err
+	}
 	out := []Job{}
 	for _, j := range all {
+		j.Leads = called[j.Lead]
 		j.said(s.Lang)
 		if !d.fills(j) {
 			if j.State == "open" {
@@ -274,6 +280,7 @@ func (d *Do) unanswered() error {
 type AdNote struct {
 	Code string `json:"code"` // gender, age, native, photo, history, pay, range, wage, hours, address
 	Word string `json:"word,omitempty"`
+	Says Text   `json:"says,omitzero"`
 }
 
 var adWords = []struct{ code, word string }{
@@ -311,6 +318,9 @@ func (d *Do) checkAd(j Job, s Settings) []AdNote {
 	}
 	if _, _, _, ok := j.at(s).Address(); !ok {
 		out = append(out, AdNote{Code: "address"})
+	}
+	for i := range out {
+		out[i].Says = out[i].words()
 	}
 	return out
 }

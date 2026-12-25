@@ -24,5 +24,15 @@ func (d *Do) Name(id string) string {
 	return n
 }
 
+// names is what everybody is called, by id.
+func (d *Do) names() (map[string]string, error) {
+	l, err := list(d, func(r scanner) (x [2]string, err error) { return x, r.Scan(&x[0], &x[1]) }, `SELECT id, name FROM people`)
+	out := make(map[string]string, len(l))
+	for _, x := range l {
+		out[x[0]] = x[1]
+	}
+	return out, err
+}
+
 // Day is the day it is where the company works.
 func (d *Do) Day() civil.Date { return d.today() }

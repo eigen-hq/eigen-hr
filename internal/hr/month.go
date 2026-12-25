@@ -19,6 +19,7 @@ type Month struct {
 	Sent   string        `json:"sent,omitempty"`
 	SentTo string        `json:"sentTo,omitempty"`
 	SentBy string        `json:"sentBy,omitempty"`
+	Sender string        `json:"sender,omitempty"` // their name
 	// Lost is the mail with it when that did not get out.
 	Lost int64 `json:"lost,omitempty" jsonschema:"set when the mail with it did not get out: its id for sendMailAgain"`
 	// Late names who has different numbers now than were handed over.
@@ -52,6 +53,7 @@ type Gap struct {
 type Extra struct {
 	ID      string     `json:"id"`
 	Person  string     `json:"person"`
+	Name    string     `json:"name,omitempty"`
 	Month   civil.Date `json:"month"`
 	Title   string     `json:"title"`
 	Cents   int64      `json:"cents"`
@@ -175,8 +177,9 @@ func (d *Do) Month(first civil.Date) (Month, error) {
 		if err != nil {
 			return m, err
 		}
-		for _, e := range m.Extras {
+		for i, e := range m.Extras {
 			if e.Person == p.ID {
+				m.Extras[i].Name = p.Name
 				row.Extra += e.Minutes
 			}
 		}
@@ -228,6 +231,7 @@ func (d *Do) Month(first civil.Date) (Month, error) {
 		return m, err
 	}
 	if sent {
+		m.Sender = d.Name(m.SentBy)
 		if m.Lost, _, err = one(d, func(r scanner) (n int64, err error) { return n, r.Scan(&n) }, `SELECT id FROM kit_job WHERE kind = 'mail' AND state = 'failed' AND key = ?`, "month-"+first.String()[:7]); err != nil {
 			return m, err
 		}

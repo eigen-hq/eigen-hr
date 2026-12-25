@@ -12,7 +12,7 @@
   import HoursSheet from "../parts/HoursSheet.svelte";
   import ProjectSheet from "../parts/ProjectSheet.svelte";
   import TeamHours from "../parts/TeamHours.svelte";
-  import { account, add, clock, dayName, finding, holiday, hours, iso, kind, longDay, monday } from "../words.ts";
+  import { account, add, clock, dayName, holiday, hours, iso, kind, longDay, monday } from "../words.ts";
   let { me }: { me: Me } = $props();
   const person = $derived(at.query.get("person") ?? undefined);
   const today = iso(new Date());
@@ -112,7 +112,7 @@
             </button>
             {#if d.lines.length}<p class="lines">{#each d.lines as l (l.id)}<span>{all.value?.projects.find((p) => p.id === l.project)?.name ?? ""} {hours(l.minutes)}{l.note ? `, ${l.note}` : ""}</span>{/each}</p>{/if}
             {#if d.look && mine}<div class="lines look"><Avatar name={d.byName ?? "?"} size={24} /><span>{d.was ? t(`${first(d.byName ?? "")} hat den Tag geändert. Du hattest ${hours(d.was.minutes)}.`, `${first(d.byName ?? "")} changed the day. You had ${hours(d.was.minutes)}.`) : t(`${first(d.byName ?? "")} hat den Tag für dich eingetragen.`, `${first(d.byName ?? "")} entered the day for you.`)}</span><button class="b" disabled={doing.now} onclick={() => agree(d)}>{t("Passt so", "That is right")}</button></div>{/if}
-            {#each bad as f (f.code)}<p class="lines warn"><Icon name="info" size={14} /><span>{finding(f)}</span></p>{/each}
+            {#each bad as f (f.code)}<p class="lines warn"><Icon name="info" size={14} /><span>{f.says}</span></p>{/each}
           </li>
         {/each}
       </ol>

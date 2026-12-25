@@ -6,7 +6,7 @@
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type Day } from "../api.ts";
-  import { clock, dayName, field, finding, hours, longDay, minutes, monthName } from "../words.ts";
+  import { clock, dayName, field, hours, longDay, minutes, monthName } from "../words.ts";
   import DayBar, { axis } from "./DayBar.svelte";
   let { day, person, hr = false, onclose, ondone }: { day: Day; person?: string; /** may change a month the payroll has */ hr?: boolean; onclose: () => void; ondone?: () => void } = $props();
   // svelte-ignore state_referenced_locally
@@ -57,7 +57,7 @@
     </div>
     {#if must && gaps < must}<p class="hint"><Icon name="info" size={15} />{t(`Bei dieser Länge gehören ${must} Minuten Pause dazu, hier sind es ${gaps}.`, `A day this long needs ${must} minutes of break, here it is ${gaps}.`)}</p>{/if}
     {#if all > 600}<p class="hint"><Icon name="info" size={15} />{t("Mehr als zehn Stunden am Tag sind nicht erlaubt. Trag trotzdem ein, was war.", "More than ten hours a day are not allowed. Enter what it was anyway.")}</p>{/if}
-    {#each day.findings.filter((f) => f.code === "rest-short") as f (f.code)}<p class="hint"><Icon name="info" size={15} />{finding(f)}</p>{/each}
+    {#each day.findings.filter((f) => f.code === "rest-short") as f (f.code)}<p class="hint"><Icon name="info" size={15} />{f.says}</p>{/each}
 
     {#if projects.value?.projects.length}
       <h3>{t("Wofür?", "What for?")}{#if booked}<small>{t(`${hours(booked)} auf Projekten`, `${hours(booked)} on projects`)}</small>{/if}</h3>

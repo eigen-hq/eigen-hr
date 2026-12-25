@@ -23,6 +23,7 @@ type HomeDay struct {
 // HomeDays is what somebody said about working from home.
 type HomeDays struct {
 	Person   string    `json:"person"`
+	Name     string    `json:"name"`
 	Weekdays []int     `json:"weekdays"` // every week, 0 is Sunday
 	Days     []HomeDay `json:"days"`     // single days that are different, from today on
 
@@ -58,8 +59,8 @@ func (d *Do) homes(person string) ([]HomeDays, error) {
 		here bool
 	}
 	l, err := list(d, func(r scanner) (x row, err error) {
-		return x, r.Scan(&x.Person, &x.who.Region, &x.who.Start, &x.who.End, &x.day, &x.here)
-	}, `SELECT p.id, p.region, p.start, p.end, h.day, h.here FROM homes h JOIN people p ON p.id = h.person WHERE p.start <> '' AND (p.id = ?1 OR ?1 = '') ORDER BY p.name COLLATE NOCASE, p.id, h.day`, person)
+		return x, r.Scan(&x.Person, &x.Name, &x.who.Region, &x.who.Start, &x.who.End, &x.day, &x.here)
+	}, `SELECT p.id, p.name, p.region, p.start, p.end, h.day, h.here FROM homes h JOIN people p ON p.id = h.person WHERE p.start <> '' AND (p.id = ?1 OR ?1 = '') ORDER BY p.name COLLATE NOCASE, p.id, h.day`, person)
 	out := []HomeDays{}
 	for _, x := range l {
 		if len(out) == 0 || out[len(out)-1].Person != x.Person {
@@ -85,7 +86,7 @@ func (d *Do) HomeDays(person string) (HomeDays, error) {
 	if l, err := d.homes(p.ID); err != nil || len(l) > 0 {
 		return append(l, HomeDays{})[0], err
 	}
-	return HomeDays{Person: p.ID, Weekdays: []int{}, Days: []HomeDay{}}, nil
+	return HomeDays{Person: p.ID, Name: p.Name, Weekdays: []int{}, Days: []HomeDay{}}, nil
 }
 
 var noContract = bad("not-here", Text{"An dem Tag gibt es keinen Vertrag.", "There is no contract on that day."}, Text{"Der erste und der letzte Tag stehen in der Akte.", "The first and the last day are in the file."}, Text{"Prüf das Datum.", "Check the date."})
@@ -161,6 +162,7 @@ func (d *Do) WorkFromHome(s SayHome) (HomeDays, error) {
 // HomeWork is somebody and the days they work from home.
 type HomeWork struct {
 	Person string       `json:"person"`
+	Name   string       `json:"name"`
 	Days   []civil.Date `json:"days"`
 }
 
@@ -178,7 +180,7 @@ func (d *Do) Homes(span civil.Span, away []Bar, r Rules) ([]HomeWork, error) {
 	l, err := d.homes("")
 	var out []HomeWork
 	for _, h := range l {
-		x := HomeWork{Person: h.Person}
+		x := HomeWork{Person: h.Person, Name: h.Name}
 		for day := range span.Each {
 			free := civil.Holiday(h.who.state(r.Settings), day) != "" || slices.ContainsFunc(r.Free, func(f FreeDay) bool { return f.Day == day && f.Share >= 1 })
 			gone := slices.ContainsFunc(away, func(b Bar) bool {
