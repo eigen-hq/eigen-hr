@@ -3,16 +3,16 @@
   // choice, chosen or not.
   import Icon from "@cell/ui/Icon.svelte";
   import { t } from "@cell/app";
-  import { clock, leafOf, moment, plus } from "./meet.ts";
+  import { clock, dateOf, leafOf, plus } from "./meet.ts";
   let { at, minutes, zone, on = false, gone = false, press }: { at: string; minutes: number; zone: string; on?: boolean; gone?: boolean; press?: () => void } = $props();
   const l = $derived(leafOf(at, zone));
 </script>
 
 {#snippet inner()}
   <span class="leaf" aria-hidden="true"><i>{l.wd}</i><b>{l.day}</b><i>{l.month}</i></span>
-  <span class="mid"><b>{clock(at, zone)}{t(" Uhr", "")}</b><small>{gone ? t("nicht mehr frei", "no longer free") : `${t("bis", "to")} ${clock(plus(at, minutes), zone)}`}</small></span>
+  <span class="mid"><span class="vh">{dateOf(at, zone)}, </span><b>{clock(at, zone)}{t(" Uhr", "")}</b><small>{gone ? t("nicht mehr frei", "no longer free") : `${t("bis", "to")} ${clock(plus(at, minutes), zone)}`}</small></span>
 {/snippet}
-{#if press}<button class="time" aria-pressed={on} aria-label={moment(at, zone)} onclick={press}>{@render inner()}<span class="mark" aria-hidden="true">{#if on}<Icon name="check" size={13} />{:else}<Icon name="plus" size={13} />{/if}</span></button>
+{#if press}<button class="time" aria-pressed={on} onclick={press}>{@render inner()}<span class="mark" aria-hidden="true">{#if on}<Icon name="check" size={13} />{:else}<Icon name="plus" size={13} />{/if}</span></button>
 {:else}<span class="time" class:gone>{@render inner()}</span>{/if}
 
 <style>

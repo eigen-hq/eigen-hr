@@ -7,7 +7,8 @@ export type Meet = NonNullable<Applicant["meet"]>;
 const loc = t("de-DE", "en-GB");
 const show = (at: string, timeZone: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(loc, { timeZone, ...o }).format(new Date(at));
 export const clock = (at: string, zone: string) => show(at, zone, { hour: "numeric", minute: "2-digit" });
-export const moment = (at: string, zone: string) => `${show(at, zone, { weekday: "long", day: "numeric", month: "long" })}, ${clock(at, zone)}${t(" Uhr", "")}`;
+export const dateOf = (at: string, zone: string) => show(at, zone, { weekday: "long", day: "numeric", month: "long" });
+export const moment = (at: string, zone: string) => `${dateOf(at, zone)}, ${clock(at, zone)}${t(" Uhr", "")}`;
 export const leafOf = (at: string, zone: string) => ({ wd: show(at, zone, { weekday: "short" }).replace(".", ""), day: show(at, zone, { day: "numeric" }).replace(".", ""), month: show(at, zone, { month: "short" }).replace(".", "") });
 /** What a clock on the company's wall shows, as UTC. */
 export function utc(local: string, zone: string): string {

@@ -41,4 +41,4 @@
 
 {{define "times"}}{{$m := .Meet}}<form method="post" class="times">
 {{if eq $m.Kind "phone"}}<label><span>{{.T "Unter welcher Nummer erreichen wir dich?" "Which number do we call?"}}</span><input name="phone" type="tel" autocomplete="tel" placeholder="{{$m.Phone}}"{{if not $m.Phone}} required{{end}}></label>{{end}}
-<ul>{{range $m.Times}}<li><button name="at" value="{{.At}}" aria-label="{{.Words}}">{{template "leaf" .}}<span><b>{{.From}}{{$.T " Uhr" ""}}</b><small>{{$.T "bis" "to"}} {{.To}}</small></span></button></li>{{end}}</ul></form>{{end}}
+<ul>{{range $m.Times}}<li><button name="at" value="{{.At}}">{{template "leaf" .}}<span><span class="vh">{{.Date}}, </span><b>{{.From}}{{$.T " Uhr" ""}}</b><small>{{$.T "bis" "to"}} {{.To}}</small></span></button></li>{{end}}</ul></form>{{end}}

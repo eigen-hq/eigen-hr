@@ -446,7 +446,7 @@ func (h *HR) meetPages(k *app.Kit, mux *http.ServeMux) {
 }
 
 // leaf is a time as the page shows it: a sheet of a calendar and the clock.
-type leaf struct{ At, Weekday, Day, Month, From, To, Words string }
+type leaf struct{ At, Weekday, Day, Month, From, To, Date string }
 
 type meetView struct {
 	State, First, Job, With, Kind, Place, Phone, Lasts, Today string
@@ -528,8 +528,9 @@ func meetSeen(d *hr.Do, g hr.Guest, lang string) meetView {
 		at, _ := time.Parse(time.RFC3339, s)
 		day, from := d.Local(at)
 		_, to := d.Local(at.Add(time.Duration(m.Minutes) * time.Minute))
-		l := leaf{At: s, Day: day.Time().Format("2"), From: hr.Clocked(from), To: hr.Clocked(to), Words: d.Moment(s).In(lang)}
-		l.Weekday, _, _ = strings.Cut(l.Words, ",")
+		l := leaf{At: s, Day: day.Time().Format("2"), From: hr.Clocked(from), To: hr.Clocked(to), Date: d.Moment(s).In(lang)}
+		l.Date = l.Date[:strings.LastIndex(l.Date, ",")]
+		l.Weekday, _, _ = strings.Cut(l.Date, ",")
 		l.Month = hr.MonthName(day).In(lang)
 		return l
 	}

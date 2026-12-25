@@ -26,7 +26,8 @@ for (const tone of ["dark", "light"] as const)
       const { confirmations } = await ask("listConfirmations", { person: people.find((p: { name: string }) => p.name === "Sofia Marino").id });
       const { papers } = await ask("getPerson", { person: people.find((p: { name: string }) => p.name === "Tom Brandt").id });
       const mine = [`/payroll/${month}`, `/payslips/${slips[0].id}`, `/confirmations/${confirmations[0].id}`, `/papers/${papers.find((p: { kind: string }) => p.kind === "certificate").id}`];
-      for (const path of [...pages, `/settings?clock=${clock.id}`, wall, `/people/${mia.id}`, `/jobs/${job.id}`, `/applicants/${applicants[0].id}`, `/join/${job.slug}`, ...mine]) {
+      const { url } = await ask("getInterviewLink", { id: applicants[0].id }), dates = [new URL(url).pathname, `/applicants/${applicants[0].id}?meet=1`];
+      for (const path of [...pages, ...dates, `/settings?clock=${clock.id}`, wall, `/people/${mia.id}`, `/jobs/${job.id}`, `/applicants/${applicants[0].id}`, `/join/${job.slug}`, ...mine]) {
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
         await page.waitForLoadState("networkidle");

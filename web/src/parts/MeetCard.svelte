@@ -7,7 +7,7 @@
   import { api, type Applicant } from "../api.ts";
   import { done } from "../said.ts";
   import Leaf from "./Leaf.svelte";
-  import { lasts, moment, parts, placed, type Meet } from "./meet.ts";
+  import { lasts, parts, placed, type Meet } from "./meet.ts";
   let { a, m, again, onnew, onoff }: { a: Applicant; m: Meet; again: () => void; onnew: () => void; onoff: () => void } = $props();
   const doing = new Doing();
   const name = $derived(first(a.name)), dead = $derived(m.state === "open" && !m.still.length);
@@ -60,7 +60,6 @@
     </div>
   {/if}
   {#if doing.fault}<div class="gap"><Fault fault={doing.fault} small /></div>{/if}
-  {#if m.state === "set"}<p class="vh">{moment(m.at!, m.zone)}</p>{/if}
 </section>
 
 <style>

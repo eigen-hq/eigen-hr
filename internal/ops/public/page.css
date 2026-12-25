@@ -315,7 +315,8 @@ button {
   align-items: center;
   font-weight: 600;
 }
-.trap {
+.trap,
+.vh {
   position: absolute;
   left: -9999px;
 }
