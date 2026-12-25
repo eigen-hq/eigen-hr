@@ -177,6 +177,12 @@ func (s *script) tell(op, raw string, de bool) string {
 	var x map[string]any
 	_ = json.Unmarshal([]byte(raw), &x)
 	if d, ok := x["detail"].(string); ok && x["error"] != nil {
+		if de { // a model reads a no in English and says it in its own words
+			if x["code"] == "free-anyway" {
+				return "Da hast du ohnehin frei, dafür brauchst du keinen Urlaub."
+			}
+			return "So geht das leider nicht. Auf der Seite selbst steht, woran es liegt."
+		}
 		return fmt.Sprint(x["error"], " ", d, " ", x["next"])
 	}
 	when := func(key string) string {

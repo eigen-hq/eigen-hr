@@ -247,7 +247,7 @@ func (h *HR) apply(w http.ResponseWriter, r *http.Request) {
 		h.showJob(w, fault.Of(err).Status, v, j)
 	}
 	if err != nil {
-		fail(fault.New(413, "too-big", "Deine Unterlagen sind zu groß. | Zusammen gehen bis zu 20 MB. | Schick uns nur das Wichtigste, den Rest bringst du zum Gespräch mit.", "Your papers are too big. | Up to 20 MB together. | Send only what matters most and bring the rest to the talk.").With(err))
+		fail(fault.New(413, "too-big", "Deine Unterlagen sind zu groß. | Zusammen gehen bis zu 20 MB. | Schick uns nur das Wichtigste, den Rest bringst du zum Gespräch mit.", "Your papers are too big. | Up to 20 MB together. | Send only what matters most and bring the rest to the interview.").With(err))
 		return
 	}
 	defer func() { _ = r.MultipartForm.RemoveAll() }()

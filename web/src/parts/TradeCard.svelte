@@ -6,7 +6,7 @@
   import { api } from "../api.ts";
   import TradeSheet from "./TradeSheet.svelte";
   const look = data(() => api.lookAtTrade({}), ["settings", "briefings"]);
-  const chosen = $derived(look.value?.kinds.filter((k) => look.value!.watch.trades.includes(k.key)).map((k) => k.title) ?? []);
+  const chosen = $derived(look.value?.kinds.filter((k) => look.value!.watch.trades.includes(k.key)).map((k, i) => t(k.title, i ? k.title.charAt(0).toLowerCase() + k.title.slice(1) : k.title)) ?? []);
   let open = $state(false);
 </script>
 

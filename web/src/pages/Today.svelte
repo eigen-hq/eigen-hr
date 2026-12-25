@@ -117,7 +117,7 @@
             <hr />
             <dl class="nums">
               <div><dt>{t("Dein Zeitkonto", "Your time account")}</dt><dd><a href="/time?account=1">{account(v.balance)}</a></dd></div>
-              <div><dt>{t("Als Nächstes frei", "Off next")}</dt><dd class:none={!v.next}>{v.next ? span(v.next.first, v.next.last) : t("Noch nichts geplant", "Nothing planned yet")}{#if v.next?.state === "asked"}{" "}<small>{t("angefragt", "asked for")}</small>{/if}</dd></div>
+              <div><dt>{t("Als Nächstes frei", "Off next")}</dt><dd class:none={!v.next}>{v.next ? span(v.next.first, v.next.last) : t("Noch nichts geplant", "Nothing planned yet")}{#if v.next?.state === "asked"}{" "}<small class="askd">{t("angefragt", "asked for")}</small>{/if}</dd></div>
             </dl>
           </section>
 
@@ -176,6 +176,9 @@
   small {
     color: var(--mute);
     font-size: var(--t-cap);
+  }
+  .askd {
+    white-space: nowrap;
   }
   .sub {
     margin: 6px 0 18px;

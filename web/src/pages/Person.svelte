@@ -1,10 +1,10 @@
 <script lang="ts">
   // One person's file: what is to do for them, what they agreed to, their
   // time off, their papers. They see their own, their lead a part of it.
+  import Lost from "../parts/Lost.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { data, day, daysTo, Doing, fileURL, first, go, list, money, t, tell, upload, type Me } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
-  import Fault from "@cell/app/Fault.svelte";
   import Log from "@cell/app/Log.svelte";
   import Menu, { type Item } from "@cell/app/Menu.svelte";
   import { openAccount, type Handover } from "../account.ts";
@@ -99,7 +99,7 @@
 </script>
 
 <div class="page">
-  {#if file.fault}<Fault fault={file.fault} again={file.again} />
+  {#if file.fault}<Lost fault={file.fault} again={file.again} to="/people" all={t("Zu den Menschen", "To the people")} />
   {:else if !f || !p}<div class="wait top"></div><div class="two"><div class="wait tall"></div><div class="wait tall"></div></div>
   {:else}
     <header class="head me">

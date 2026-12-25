@@ -193,13 +193,13 @@ export function adNote(n: { code: string; word?: string }): string {
     case "gender":
       return t(`Der Titel spricht nur eine Gruppe an. Mit „(m/w/d)“ dahinter ist er für alle.`, `The title speaks to one group only. With "(m/f/d)" after it, it is for everyone.`);
     case "age":
-      return t(`„${n.word}“ kann ältere Menschen ausschließen, und das ist angreifbar.`, `"${n.word}" can shut out older people, and that can be challenged.`);
+      return t(`„${n.word}“ kann ältere Menschen ausschließen, und das ist angreifbar.`, `“${n.word}” can shut out older people, and that can be challenged.`);
     case "native":
-      return t(`„${n.word}“ kann als Benachteiligung nach Herkunft gelten. Besser: „sehr gutes Deutsch“.`, `"${n.word}" can count as discrimination by origin. Better: "very good German".`);
+      return t(`„${n.word}“ kann als Benachteiligung nach Herkunft gelten. Besser: „sehr gutes Deutsch“.`, `“${n.word}” can count as discrimination by origin. Better: “very good German”.`);
     case "photo":
-      return t(`Fotos und Familienstand darf man nicht verlangen („${n.word}“).`, `Photos and family status must not be asked for ("${n.word}").`);
+      return t(`Fotos und Familienstand darf man nicht verlangen („${n.word}“).`, `Photos and family status must not be asked for (“${n.word}”).`);
     case "history":
-      return t(`„${n.word}“: Was jemand bisher verdient, geht euch nichts an. Danach zu fragen wird in der EU verboten. Nennt lieber, was ihr zahlt.`, `"${n.word}": what someone earned so far is not your business. Asking for it is being banned in the EU. Say what you pay instead.`);
+      return t(`„${n.word}“: Was jemand bisher verdient, geht euch nichts an. Danach zu fragen wird in der EU verboten. Nennt lieber, was ihr zahlt.`, `“${n.word}”: what someone earned so far is not your business. Asking for it is being banned in the EU. Say what you pay instead.`);
     case "range":
       return t(`„${n.word}“ sagt nicht, wie viel es höchstens ist. Mit einer Obergrenze weiß jeder, woran er ist.`, `The pay has no upper end. With one, everyone knows where they stand.`);
     case "wage":
@@ -209,6 +209,9 @@ export function adNote(n: { code: string; word?: string }): string {
     case "address":
       return t("Straße, Postleitzahl und Ort fehlen. Nur damit zeigt Google die Stelle Leuten in der Nähe.", "Street, postcode and town are missing. Only with them does Google show the job to people nearby.");
     default:
-      return t("Ohne Gehalt bewerben sich deutlich weniger, und vor dem ersten Gespräch sollte es ohnehin jeder kennen. Eine Spanne genügt.", "Far fewer people apply without the pay, and everyone should know it before the first talk anyway. A range is enough.");
+      return t("Ohne Gehalt bewerben sich deutlich weniger, und vor dem ersten Gespräch sollte es ohnehin jeder kennen. Eine Spanne genügt.", "Far fewer people apply without the pay, and everyone should know it before the first interview anyway. A range is enough.");
   }
 }
+
+/** What somebody wrote, in the quote marks of the reader's language. */
+export const quoted = (s: string) => t(`„${s}“`, `“${s}”`);

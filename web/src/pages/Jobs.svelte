@@ -34,7 +34,7 @@
     });
   const short = (at: string) => { const d = day(at); return d === t("heute", "today") || d === t("gestern", "yesterday") ? d : longDay(at.slice(0, 10)); };
   const some = (l: string[]) => (l.length < 4 ? list(l) : t(`${l[0]}, ${l[1]} und ${l.length - 2} weitere`, `${l[0]}, ${l[1]} and ${l.length - 2} more`));
-  const stages: [string, string][] = [["new", t("neu", "new")], ["talk", t("im Gespräch", "in talks")], ["offer", t("mit Angebot", "with an offer")]];
+  const stages: [string, string][] = [["new", t("neu", "new")], ["talk", t("im Gespräch", "to interview")], ["offer", t("mit Angebot", "with an offer")]];
 </script>
 
 {#snippet tile(j: Job)}

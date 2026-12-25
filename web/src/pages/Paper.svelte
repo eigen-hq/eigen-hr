@@ -1,6 +1,7 @@
 <script lang="ts">
   // A paper as a paper: to read, to change while it is a draft, to hand
   // over, and to say yes to.
+  import Lost from "../parts/Lost.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { data, day, Doing, fileURL, first, go, list, t, talk, tell, when, type Me } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
@@ -35,7 +36,7 @@
 </script>
 
 <div class="page">
-  {#if paper.fault}<Fault fault={paper.fault} again={paper.again} />
+  {#if paper.fault}<Lost fault={paper.fault} again={paper.again} to="/people" all={t("Zu den Menschen", "To the people")} />
   {:else if !p}<div class="wait tall"></div>
   {:else}
     <header class="head">

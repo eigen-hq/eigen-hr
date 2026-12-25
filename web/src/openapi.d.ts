@@ -1594,7 +1594,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * My day
+         * What is up today
          * @description The person's start page: their working day, their leave, what waits for them (each with the one recommended step, ready to call), what the app did by itself, who is away and who starts soon. Use it for: what is up, what do I have to do, who is away today.
          */
         post: operations["getToday"];

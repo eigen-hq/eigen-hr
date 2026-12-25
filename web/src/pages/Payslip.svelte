@@ -1,9 +1,9 @@
 <script lang="ts">
   // One payslip, read where one is: on the phone too, without a file to look
   // for afterwards. The months beside it are one press away.
+  import Lost from "../parts/Lost.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { data, fileURL, month, t, type Me } from "@cell/app";
-  import Fault from "@cell/app/Fault.svelte";
   import { api } from "../api.ts";
   import Sides from "../parts/Sides.svelte";
   import { longDay } from "../words.ts";
@@ -17,7 +17,7 @@
 </script>
 
 <div class="page">
-  {#if slip.fault}<Fault fault={slip.fault} again={slip.again} />
+  {#if slip.fault}<Lost fault={slip.fault} again={slip.again} to="/" all={t("Zur Startseite", "To the start page")} />
   {:else if !s}<div class="wait tall"></div>
   {:else}
     <header class="head headrow">

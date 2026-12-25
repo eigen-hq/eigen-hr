@@ -1,6 +1,7 @@
 <script lang="ts">
   // One application. What the job needs stands beside the applicant's own
   // words, and pressing a point shows where they said it. A person decides.
+  import Lost from "../parts/Lost.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { ago, call, data, day, Doing, fileURL, first, go, t, talk, tell, when, type Me, type Proposal as P } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
@@ -10,7 +11,7 @@
   import Sheet from "@cell/app/Sheet.svelte";
   import { api } from "../api.ts";
   import HireSheet from "../parts/HireSheet.svelte";
-  import { add, iso, longDay } from "../words.ts";
+  import { add, iso, longDay, quoted } from "../words.ts";
   let { me, id }: { me: Me; id: string } = $props();
   const one = data(() => api.getApplicant({ id }), ["applicants", "remarks"]);
   const made = data(async () => (await call<{ proposals: P[] }>("listProposals", { ref: `applicant/${id}` })).proposals.filter((p) => !p.talk), ["proposal"]);
@@ -92,7 +93,7 @@
 </script>
 
 <div class="page">
-  {#if one.fault}<Fault fault={one.fault} again={one.again} />
+  {#if one.fault}<Lost fault={one.fault} again={one.again} to="/jobs" all={t("Zu den Bewerbungen", "To hiring")} />
   {:else if !a}<div class="wait tall"></div>
   {:else}
     <header class="head me">
@@ -101,7 +102,7 @@
         <p class="eyebrow"><a class="lk" href="/jobs/{a.job}">{job?.title ?? t("Zur Stelle", "To the job")}</a></p>
         <h1 class="headline">{a.name}</h1>
         <p class="lead">
-          {#if a.stage === "talk" && a.talkAt}{t(`Gespräch ${when(a.talkAt)}.`, `Talk ${when(a.talkAt)}.`)}
+          {#if a.stage === "talk" && a.talkAt}{t(`Gespräch ${when(a.talkAt)}.`, `Interview ${when(a.talkAt)}.`)}
           {:else if a.stage === "no"}{t(`Absage ${day(a.moved)}.`, `Turned down ${day(a.moved)}.`)}{#if a.goneOn}{" "}{t(`Alles darüber wird am ${longDay(a.goneOn)} gelöscht.`, `Everything about it is deleted on ${longDay(a.goneOn)}.`)}{/if}
           {:else if a.stage === "hired"}{t("Gehört jetzt zum Team.", "Is one of the team now.")}
           {:else}{t(`Beworben ${ago(a.came)}.`, `Applied ${ago(a.came)}.`)}{/if}
@@ -165,8 +166,8 @@
         <section class="card">
           <h2 class="ct"><Icon name="ai" />{t("Was die Stelle braucht", "What the job needs")}</h2>
           {#if a.read.length}<ul class="needs">
-            {#each met as r (r.need)}<li><button onclick={() => show(r.quote!)}><b>{r.need}</b><span>„{r.quote}“</span></button></li>{/each}
-            {#each open as r (r.need)}<li class="ask"><b>{r.need}</b><span>{t("Dazu steht nichts da. Eine gute Frage fürs Gespräch.", "Nothing is said about it. A good question for a talk.")}</span></li>{/each}
+            {#each met as r (r.need)}<li><button onclick={() => show(r.quote!)}><b>{r.need}</b><span>{quoted(r.quote!)}</span></button></li>{/each}
+            {#each open as r (r.need)}<li class="ask"><b>{r.need}</b><span>{t("Dazu steht nichts da. Eine gute Frage fürs Gespräch.", "Nothing is said about it. A good question for the interview.")}</span></li>{/each}
           </ul>{/if}
           {#if a.read.length}<p class="mute small">{t("Ich zitiere nur, was dasteht. Ob jemand passt, entscheidet ihr.", "I only quote what is there. Whether someone fits is yours to decide.")}</p>
           {:else if job && !job.needs.length}<p class="mute first">{t("Dafür habt ihr nichts festgelegt. Lest selbst, ob es passt.", "You have not said what it needs. Read for yourself whether it fits.")}</p>
@@ -176,7 +177,7 @@
             <p class="first">{a.unread === "later" ? t("Das KI-Modell antwortet gerade nicht. Von der Bewerbung fehlt nichts, ihr könnt sie schon lesen. Ich versuche es jede Stunde wieder.", "The AI model does not answer right now. Nothing of the application is missing, you can read it already. I try again every hour.") : t("Das KI-Modell kommt mit dieser Bewerbung nicht zurecht, deshalb steht hier nichts. Von ihr fehlt nichts, lest sie bitte selbst.", "The AI model cannot cope with this application, so there is nothing here. Nothing of it is missing, please read it yourselves.")}</p>
             {#if a.unread === "refused"}<p class="mute small">{t("Ist das bei jeder so, braucht die App ein anderes KI-Modell. Das wählt, wer eure IT betreut.", "If it is the same with every one, the app needs another AI model. Whoever looks after your IT picks it.")}</p>{/if}
           {:else}<p class="mute first">{t("Ich lese die Bewerbung gerade.", "I am reading the application.")}</p>{/if}
-          <div class="acts">{#if a.unread === "later" || a.unread === "refused"}<button class="b p" disabled={doing.now} onclick={() => doing.do(() => api.readApplicant({ id }))}>{t("Noch einmal lesen", "Read it again")}</button>{/if}<button class="b" onclick={() => talk.begin({ ref: `applicant/${id}`, label: a!.name }, t("Welche Fragen passen ins Gespräch?", "What should we ask in the talk?"))}><Icon name="ai" size={13} />{t("Fragen fürs Gespräch", "Questions for the talk")}</button></div>
+          <div class="acts">{#if a.unread === "later" || a.unread === "refused"}<button class="b p" disabled={doing.now} onclick={() => doing.do(() => api.readApplicant({ id }))}>{t("Noch einmal lesen", "Read it again")}</button>{/if}<button class="b" onclick={() => talk.begin({ ref: `applicant/${id}`, label: a!.name }, t("Welche Fragen passen ins Gespräch?", "What should we ask in the interview?"))}><Icon name="ai" size={13} />{t("Fragen fürs Gespräch", "Questions for the interview")}</button></div>
         </section>
         <section class="card">
           <h2 class="ct"><Icon name="user" />{t("Erreichbar", "How to reach them")}</h2>

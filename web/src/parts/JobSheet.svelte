@@ -42,7 +42,7 @@
         <select class="in" bind:value={per} aria-label={t("Euro wofür", "Euros for what")}><option value="month">{t("Euro im Monat", "euros a month")}</option><option value="hour">{t("Euro in der Stunde", "euros an hour")}</option><option value="year">{t("Euro im Jahr", "euros a year")}</option></select>
       </div>
       {#if offer}<p class="says small tip">{t(`Wer hier dieselbe Arbeit macht, liegt etwa bei ${money(offer.payFrom!)} bis ${money(offer.payTo!)} ${offer.payPer === "hour" ? "in der Stunde" : "im Monat"}. Wer neu kommt, soll da hineinpassen.`, `Who does the same work here earns about ${money(offer.payFrom!)} to ${money(offer.payTo!)} ${offer.payPer === "hour" ? "an hour" : "a month"}. Whoever is new should fit in there.`)} <button type="button" class="lk" onclick={() => take(offer!)}>{t("Spanne nehmen", "Take this range")}</button></p>
-      {:else}<p class="says small tip">{t("Vor dem ersten Gespräch sollte es jeder kennen, dann kommen auch die Richtigen.", "Everyone should know it before the first talk, then the right people come.")}</p>{/if}
+      {:else}<p class="says small tip">{t("Vor dem ersten Gespräch sollte es jeder kennen, dann kommen auch die Richtigen.", "Everyone should know it before the first interview, then the right people come.")}</p>{/if}
       <input class="in" bind:value={v.pay} aria-label={t("Was dazukommt", "What comes with it")} placeholder={t("plus Zuschläge in der Nacht", "plus extra pay at night")} />
     </fieldset>
     <div class="pair">

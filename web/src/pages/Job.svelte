@@ -13,13 +13,13 @@
   import AdSheet from "../parts/AdSheet.svelte";
   import JobSheet from "../parts/JobSheet.svelte";
   import { done } from "../said.ts";
-  import { adNote } from "../words.ts";
+  import { adNote, quoted } from "../words.ts";
   let { me, id }: { me: Me; id: string } = $props();
   const jobs = data(() => api.listJobs({}), ["jobs", "applicants"]);
   const people = data(() => api.listApplicants({ job: id }), ["applicants", "remarks"]);
   const j = $derived(jobs.value?.jobs.find((x) => x.id === id));
   const all = $derived(people.value?.applicants ?? []);
-  const stages: [string, string][] = [["new", t("Neu", "New")], ["talk", t("Gespräch", "Talk")], ["offer", t("Angebot", "Offer")], ["hired", t("Eingestellt", "Hired")], ["no", t("Absage", "Turned down")]];
+  const stages: [string, string][] = [["new", t("Neu", "New")], ["talk", t("Gespräch", "Interview")], ["offer", t("Angebot", "Offer")], ["hired", t("Eingestellt", "Hired")], ["no", t("Absage", "Turned down")]];
   const groups = $derived(stages.map(([k, w]) => ({ k, w, l: all.filter((a) => a.stage === k) })).filter((g) => g.l.length));
   let edit = $state(false), copying = $state(false), add = $state(false), name = $state(""), mail = $state(""), words = $state(""), files = $state.raw<File[]>([]);
   const doing = new Doing();
@@ -36,7 +36,7 @@
       people.again();
     }, true);
   const copy = () => navigator.clipboard.writeText(url).then(() => tell(t("Der Link ist kopiert.", "The link is copied.")));
-  const waits = (a: Applicant) => (a.wrote ? t(`Hat ${ago(a.wrote)} geantwortet`, `Answered ${ago(a.wrote)}`) : a.stage === "talk" && a.talkAt ? t(`Gespräch ${when(a.talkAt)}`, `Talk ${when(a.talkAt)}`) : a.stage === "new" ? t(`Kam ${ago(a.came)}`, `Came ${ago(a.came)}`) : ago(a.moved));
+  const waits = (a: Applicant) => (a.wrote ? t(`Hat ${ago(a.wrote)} geantwortet`, `Answered ${ago(a.wrote)}`) : a.stage === "talk" && a.talkAt ? t(`Gespräch ${when(a.talkAt)}`, `Interview ${when(a.talkAt)}`) : a.stage === "new" ? t(`Kam ${ago(a.came)}`, `Came ${ago(a.came)}`) : ago(a.moved));
 </script>
 
 <div class="page">
@@ -92,7 +92,7 @@
                   <Avatar name={a.name} size={40} />
                   <span class="mid">
                     <b>{a.name}</b><small>{waits(a)}</small>
-                    {#if g.k === "new"}{@const q = a.read.find((r) => r.quote)}{#if q}<span class="q">„{q.quote}“</span>{/if}{/if}
+                    {#if g.k === "new"}{@const q = a.read.find((r) => r.quote)}{#if q}<span class="q">{quoted(q.quote!)}</span>{/if}{/if}
                   </span>
                   <Icon name="arrow" size={13} />
                 </a>

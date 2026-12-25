@@ -1,6 +1,7 @@
 <script lang="ts">
   // A confirmation someone asked for, before it is one: whoever looks after
   // people reads it as it will go out, and says yes.
+  import Lost from "../parts/Lost.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { data, day, Doing, first, go, t, tell, type Me } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
@@ -23,7 +24,7 @@
 </script>
 
 <div class="page">
-  {#if one.fault}<Fault fault={one.fault} again={one.again} />
+  {#if one.fault}<Lost fault={one.fault} again={one.again} to="/" all={t("Zur Startseite", "To the start page")} />
   {:else if !c}<div class="wait tall"></div>
   {:else}
     <header class="head">
