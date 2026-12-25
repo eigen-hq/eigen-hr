@@ -90,7 +90,7 @@ func TestAChildComes(t *testing.T) {
 	same(t, "the days moved, the leave came back", away(t, lena, id), "leave 2027-05-17 2027-05-21 yes", "maternity 2027-05-22 2027-08-19 yes")
 
 	// Parental leave right after the protection, for the first year.
-	k := must(mia.TakeParental(ParentalAsk{Sections: []civil.Span{{To: day("2028-06-23")}}}))(t)
+	k := must(mia.TakeParental(ParentalAsk{Sections: []Section{{To: day("2028-06-23")}}}))(t)
 	if s := k.Sections[0]; s.Span != span("2027-08-20", "2028-06-23") || s.Holds != s.From || len(k.Wishes) != 0 || k.Binds != day("2029-06-23") || k.Back != day("2028-06-26") {
 		t.Errorf("section 16 BEEG: %+v", k)
 	}
@@ -141,14 +141,14 @@ func TestALoss(t *testing.T) {
 	id := o.id["mia"]
 	must(mia.AskLeave(Ask{Kind: "leave", First: day("2027-06-01"), Last: day("2027-06-10")}))(t)
 	must(mia.TellChild(TellChild{Role: "mother", Due: day("2027-06-23")}))(t)
-	must(mia.TakeParental(ParentalAsk{Sections: []civil.Span{{To: day("2028-06-22")}}}))(t)
+	must(mia.TakeParental(ParentalAsk{Sections: []Section{{To: day("2028-06-22")}}}))(t)
 	must(rita.FamilyLetter(id, "authority"))(t)
 
 	// Misheard, and put right: she is expecting herself after all.
 	must(mia.TellChild(TellChild{Role: "parent"}))(t)
 	same(t, "nothing of the protection stays", away(t, mia, id), "leave 2027-06-01 2027-06-10 yes")
 	must(mia.TellChild(TellChild{Role: "mother"}))(t)
-	must(mia.TakeParental(ParentalAsk{Sections: []civil.Span{{To: day("2028-06-22")}}}))(t)
+	must(mia.TakeParental(ParentalAsk{Sections: []Section{{To: day("2028-06-22")}}}))(t)
 	must(rita.FamilyLetter(id, "authority"))(t)
 
 	// The 17th week: six weeks at home, and nothing is left that asks for it.
@@ -196,7 +196,7 @@ func TestALossAfterTheBirth(t *testing.T) {
 	o := newOffice(t)
 	must(o.as("mia").TellChild(TellChild{Role: "mother", Due: day("2027-02-10")}))(t)
 	must(o.as("ali").TellChild(TellChild{Role: "parent", Due: day("2027-02-10")}))(t)
-	must(o.as("ali").TakeParental(ParentalAsk{Sections: []civil.Span{{From: day("2027-03-15"), To: day("2027-09-30")}}}))(t)
+	must(o.as("ali").TakeParental(ParentalAsk{Sections: []Section{{From: day("2027-03-15"), To: day("2027-09-30")}}}))(t)
 	o.on("2027-02-10")
 	must(o.as("mia").ChildBorn(Birth{}))(t)
 	must(o.as("ali").ChildBorn(Birth{}))(t)
@@ -220,14 +220,14 @@ func TestParentalLeaveOfTheOther(t *testing.T) {
 		t.Errorf("no protection for him: %+v", x.Kid)
 	}
 	// Four weeks before is too late for the birth, not for the time after.
-	k := must(ali.TakeParental(ParentalAsk{Sections: []civil.Span{{To: day("2027-04-09")}}}))(t)
+	k := must(ali.TakeParental(ParentalAsk{Sections: []Section{{To: day("2027-04-09")}}}))(t)
 	if s := k.Sections[0]; s.From != day("2027-02-10") || s.Holds != day("2027-03-04") || len(k.Wishes) != 1 || k.Wishes[0].Until != day("2027-03-03") {
 		t.Errorf("seven weeks: %+v %+v", k.Sections, k.Wishes)
 	}
 	same(t, "what holds without a yes", away(t, ali, id), "parental 2027-03-04 2027-04-09 yes")
 	must(o.as("rita").DecideWish(k.Wishes[0].ID, true, ""))(t)
 	same(t, "all of it", away(t, o.as("lena"), id), "away 2027-02-10 2027-03-03 yes", "away 2027-03-04 2027-04-09 yes")
-	if _, err := ali.TakeParental(ParentalAsk{Sections: []civil.Span{span("2027-05-01", "2030-05-01")}}); code(err) != law.ParentalOver {
+	if _, err := ali.TakeParental(ParentalAsk{Sections: []Section{Section(span("2027-05-01", "2030-05-01"))}}); code(err) != law.ParentalOver {
 		t.Errorf("three years are the most: %v", err)
 	}
 

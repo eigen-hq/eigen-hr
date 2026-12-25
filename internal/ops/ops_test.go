@@ -20,6 +20,7 @@ import (
 	"testing/fstest"
 	"time"
 
+	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/hr"
 	"github.com/eigen-hq/eigen-kit/app"
 	"github.com/eigen-hq/eigen-kit/desk"
@@ -180,6 +181,9 @@ func TestWhoSeesWhat(t *testing.T) {
 	s.as("mia.novak", "tellChild", m{"leadKnows": true}, &m{})
 	if _, body = s.as("lena.vogt", "getFamily", m{"person": mia}, nil); !strings.Contains(body, due) {
 		t.Error("she wanted Lena to know")
+	}
+	if got, body := s.as("mia.novak", "takeParentalLeave", m{"sections": []m{{"to": civil.Must(due).AddMonths(10)}}}, nil); got != 200 {
+		t.Errorf("right after the protection, without a first day: %d %.300s", got, body)
 	}
 	// An open job is public, a draft and who applied are not.
 	if _, body = s.as("tom.brandt", "listJobs", m{}, nil); strings.Contains(body, "Paul zieht") || strings.Contains(body, "stages") {

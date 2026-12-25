@@ -6931,11 +6931,11 @@ export interface operations {
                 "application/json": {
                     /** @description left out: the person asking */
                     person?: string;
-                    /** @description from and to of each section. No from: right after the protection for a mother, from the birth for the other parent. Three sections at most over the years */
+                    /** @description three at most over the years */
                     sections: {
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        from: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
+                        /** @description left out: right after the protection for a mother, from the birth for the other parent */
+                        from?: string;
+                        /** @description the last day */
                         to: string;
                     }[];
                     /** @description the birthday of a child the app does not know yet */
@@ -8764,11 +8764,11 @@ export interface operations {
                 "application/json": {
                     /** @description left out: the person asking */
                     person?: string;
-                    /** @description from and to of each section. No from: right after the protection for a mother, from the birth for the other parent. Three sections at most over the years */
+                    /** @description three at most over the years */
                     sections: {
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        from: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
+                        /** @description left out: right after the protection for a mother, from the birth for the other parent */
+                        from?: string;
+                        /** @description the last day */
                         to: string;
                     }[];
                     /** @description the birthday of a child the app does not know yet */

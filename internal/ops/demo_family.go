@@ -14,7 +14,7 @@ func (x *example) family(today civil.Date) {
 	did[hr.Told](x)(x.as("mia", 1).TellChild(hr.TellChild{Role: "mother", Due: today.Add(150)}))
 	due := today.Add(80)
 	did[hr.Told](x)(x.as("ali", 30).TellChild(hr.TellChild{Role: "parent", Due: due}))
-	did[hr.ParentalLook](x)(x.as("ali", 24).TakeParental(hr.ParentalAsk{Sections: []civil.Span{{To: due.AddMonths(2).Add(-1)}}}))
+	did[hr.ParentalLook](x)(x.as("ali", 24).TakeParental(hr.ParentalAsk{Sections: []hr.Section{{To: due.AddMonths(2).Add(-1)}}}))
 	cert := did[hr.Paper](x)(x.as("rita", 23).FamilyLetter(x.id["ali"], "certificate"))
 	did[hr.Paper](x)(x.as("rita", 23).SendPaper(cert.ID))
 	tue := today.Monday().Add(-6)

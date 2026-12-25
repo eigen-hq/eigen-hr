@@ -708,9 +708,15 @@ func (d *Do) mayEnd(p Person, l Leaving) error {
 
 // ParentalAsk is what somebody wants to take of their parental leave.
 type ParentalAsk struct {
-	Person   string       `json:"person,omitempty" jsonschema:"left out: the person asking"`
-	Sections []civil.Span `json:"sections" jsonschema:"from and to of each section. No from: right after the protection for a mother, from the birth for the other parent. Three sections at most over the years"`
-	Born     civil.Date   `json:"born,omitzero" jsonschema:"the birthday of a child the app does not know yet"`
+	Person   string     `json:"person,omitempty" jsonschema:"left out: the person asking"`
+	Sections []Section  `json:"sections" jsonschema:"three at most over the years"`
+	Born     civil.Date `json:"born,omitzero" jsonschema:"the birthday of a child the app does not know yet"`
+}
+
+// Section is a part of the time as it is asked for.
+type Section struct {
+	From civil.Date `json:"from,omitzero" jsonschema:"left out: right after the protection for a mother, from the birth for the other parent"`
+	To   civil.Date `json:"to" jsonschema:"the last day"`
 }
 
 // ParentalLook is what becomes of it.
@@ -774,7 +780,8 @@ func (d *Do) lookAtParental(p Person, c Child, k ParentalAsk) (out ParentalLook,
 	}
 	had = slices.DeleteFunc(had, func(s civil.Span) bool { return s.To.Before(c.day()) }) // for an older child
 	all := had
-	for _, s := range k.Sections {
+	for _, part := range k.Sections {
+		s := civil.Span(part)
 		if s.From.IsZero() {
 			s.From = civil.Max(x.ParentalAt, d.today())
 		}
