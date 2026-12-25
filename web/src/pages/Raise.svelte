@@ -160,6 +160,7 @@
     padding: 2px 18px;
     border-radius: var(--r-md);
     background: var(--field);
+    box-shadow: inset 0 0 0 1px var(--edge);
     font-size: 2.5rem;
     font-weight: 600;
     letter-spacing: var(--tr-d);

@@ -73,7 +73,7 @@
   }
   :global(body) {
     color: var(--ink);
-    font-size: 18px;
+    font-size: 1.125rem;
   }
   main {
     min-height: 100dvh;
@@ -103,10 +103,10 @@
   .where,
   .date {
     color: var(--t2);
-    font-size: clamp(18px, 2.4vmin, 26px);
+    font-size: clamp(1.125rem, 2.4vmin, 1.625rem);
   }
   .now {
-    font-size: clamp(84px, 24vmin, 260px);
+    font-size: clamp(5.25rem, 24vmin, 16.25rem);
     font-weight: 700;
     line-height: 1.02;
     letter-spacing: -0.045em;
@@ -137,13 +137,13 @@
     width: 100%;
     margin-bottom: 8px;
     color: var(--t2);
-    font-size: clamp(18px, 2.4vmin, 24px);
+    font-size: clamp(1.125rem, 2.4vmin, 1.5rem);
     font-weight: 500;
     text-align: center;
   }
   .mid h1 {
     color: var(--ink);
-    font-size: clamp(26px, 5vmin, 40px);
+    font-size: clamp(1.625rem, 5vmin, 2.5rem);
     font-weight: 700;
   }
   .l {
@@ -166,7 +166,7 @@
     border-radius: var(--r-lg);
     background: none;
     color: inherit;
-    font-size: clamp(18px, 2.6vmin, 24px);
+    font-size: clamp(1.125rem, 2.6vmin, 1.5rem);
     font-weight: 600;
     transition: background var(--d1) var(--ease), scale var(--d1) var(--ease);
   }
@@ -192,7 +192,7 @@
     border-radius: var(--r-pill);
     background: var(--field);
     color: var(--t2);
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   /* A tablet lying down: the time to the left, the people to the right. */
   @media (orientation: landscape) and (min-width: 700px) {
@@ -202,7 +202,7 @@
       column-gap: 4vw;
     }
     .now {
-      font-size: clamp(84px, min(30vmin, 15.5vw), 280px);
+      font-size: clamp(5.25rem, min(30vmin, 15.5vw), 17.5rem);
     }
     .faces {
       grid-row: 1 / -1;

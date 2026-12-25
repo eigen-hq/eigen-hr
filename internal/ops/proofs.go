@@ -207,25 +207,6 @@ func last(name string) string {
 	return f[len(f)-1]
 }
 
-// theirs lets nobody use a file that is not theirs: they uploaded it, or may
-// open it anyway.
-func (h *HR) theirs(d *hr.Do, file int64) error {
-	n := 0
-	if err := d.DB.QueryRowContext(d.Ctx, `SELECT count(*) FROM kit_file WHERE id = ? AND by_sub = ? AND by_sub <> ''`, file, who.From(d.Ctx).Sub).Scan(&n); err != nil {
-		return err
-	}
-	if n == 0 {
-		ok, err := d.MayFile(strconv.FormatInt(file, 10))
-		if err != nil {
-			return err
-		}
-		if !ok {
-			return fault.Missing("Diese Datei", "This file")
-		}
-	}
-	return nil
-}
-
 var monthOnly = regexp.MustCompile(`^\d{1,2}\s*[./-]\s*\d{4}$`)
 
 // readProof has a model find name and days on a proof. What counts are words

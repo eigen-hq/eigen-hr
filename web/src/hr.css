@@ -7,15 +7,24 @@
   --light: linear-gradient(90deg in oklch, var(--g1), var(--g2));
 }
 /* What waits beside how things are. */
+/* The paper and what one does with it: side by side while both have room for the letters one reads with. */
 .cols {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--s3);
-  align-items: start;
+  align-items: flex-start;
+}
+.cols > * {
+  flex: 2 1 20rem;
+  min-width: 0;
+}
+.cols > :first-child {
+  flex: 3 1 32rem;
 }
 @media (max-width: 1080px) {
-  .cols {
-    grid-template-columns: minmax(0, 1fr);
+  .cols > *,
+  .cols > :first-child {
+    flex-basis: 100%;
   }
 }
 /* Two columns that fill each by itself, so no card leaves a hole beside a longer one.
@@ -42,9 +51,16 @@
     order: -1;
   }
 }
+/* Over the light of a page's head the color of a link is too pale. */
+.eyebrow .lk {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklch, currentColor 40%, transparent);
+  text-underline-offset: 0.2em;
+}
 .pair {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.25rem), 1fr));
   gap: 12px;
   align-items: end;
 }

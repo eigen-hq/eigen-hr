@@ -35,8 +35,9 @@ var archivePage = template.Must(template.New("").Funcs(template.FuncMap{"day": f
 // archives is taking one's data along: everything about oneself, or about the whole company.
 func (h *HR) archives() {
 	type in struct {
-		Person  string `json:"person,omitempty" jsonschema:"whose data; left out: the asker's own"`
-		Company bool   `json:"company,omitempty" jsonschema:"everything about everyone, only for who looks after people"`
+		Person    string `json:"person,omitempty" jsonschema:"whose data; left out: the asker's own"`
+		Applicant string `json:"applicant,omitempty" jsonschema:"instead of person: somebody who applied, the id of the application"`
+		Company   bool   `json:"company,omitempty" jsonschema:"everything about everyone, only for who looks after people"`
 	}
 	type item struct {
 		Title string `json:"title"`
@@ -48,15 +49,23 @@ func (h *HR) archives() {
 		Items []item `json:"items"`
 		Files int    `json:"files"`
 	}
-	add(h, op.Op{Name: "getArchive", Kind: op.Read, Title: t("Daten zum Mitnehmen", "Data to take along"),
-		About: "What someone can take along: everything the app knows about them as one file, with a page to read, the papers, and all of it again for programs. It answers a request for access under Art. 15 GDPR, also for who has left. With company: everything about everyone as tables and files, so a company can leave with its data. Says what is in it and gives the address; the person downloads it themselves."},
+	add(h, op.Op{Name: "exportPerson", Kind: op.Read, Title: t("Daten zum Mitnehmen", "Data to take along"),
+		About: "What someone can take along: everything the app knows about them as one file, with a page to read, the papers, and all of it again for programs. It answers a request for access under Art. 15 GDPR, also for who has left and, with applicant, for who applied. With company: everything about everyone as tables and files, so a company can leave with its data. Says what is in it and gives the address; the person downloads it themselves."},
 		func(d *hr.Do, in in) (out out, err error) {
 			lang := who.From(d.Ctx).Lang
-			k, people, err := takes(d, in.Person, in.Company, lang)
+			k, people, err := takes(d, in.Person, in.Applicant, in.Company, lang)
 			if err != nil {
 				return out, err
 			}
+			if !in.Company && !k.Applied {
+				if err := h.looked(d, k.Person.ID, "copy"); err != nil {
+					return out, err
+				}
+			}
 			out.URL = "/api/archive/" + cmp.Or(k.Person.ID, "company") + ".zip?lang=" + words1(lang, "de", "en")
+			if k.Applied {
+				out.URL += "&applied=1"
+			}
 			out.Name = k.Person.Name
 			if in.Company {
 				out.Items = []item{{words1(lang, "Menschen", "People"), len(people)}}
@@ -70,7 +79,7 @@ func (h *HR) archives() {
 				for _, r := range t.Rows {
 					out.Files += len(r.Docs)
 				}
-				if n > 1 && len(t.Rows) > 0 { // that there is a name and a bank account goes without saying
+				if (n > 1 || k.Applied) && len(t.Rows) > 0 { // that there is a name and a bank account goes without saying
 					out.Items = append(out.Items, item{t.Title, len(t.Rows)})
 				}
 			}
@@ -78,7 +87,11 @@ func (h *HR) archives() {
 		})
 }
 
-func takes(d *hr.Do, person string, company bool, lang string) (*hr.Taker, []hr.Person, error) {
+func takes(d *hr.Do, person, applicant string, company bool, lang string) (*hr.Taker, []hr.Person, error) {
+	if applicant != "" {
+		k, err := d.TakeApplicant(applicant, lang)
+		return k, nil, err
+	}
 	if company {
 		return d.TakeCompany(lang)
 	}
@@ -101,22 +114,29 @@ func (h *HR) archive(w http.ResponseWriter, r *http.Request) error {
 	if l := r.URL.Query().Get("lang"); l == "de" || l == "en" {
 		lang = l
 	}
-	company := id == "company"
+	company, applicant := id == "company", ""
+	if r.URL.Query().Get("applied") != "" {
+		id, applicant = "", id
+	}
 	title := t("Daten mitgenommen", "Took data along")
 	if company {
 		title = t("Alle Daten der Firma mitgenommen", "Took all data of the company along")
 	}
-	ctx := store.Begin(r.Context(), &store.Act{Op: "getArchive", Title: title, Lasting: "Was heruntergeladen ist, holt niemand zurück. What is downloaded cannot be taken back."})
+	ctx := store.Begin(r.Context(), &store.Act{Op: "exportPerson", Title: title, Lasting: "Was heruntergeladen ist, holt niemand zurück. What is downloaded cannot be taken back."})
 	type start struct {
 		*hr.Taker
 		people []hr.Person
 	}
 	x, err := Work(ctx, h, func(d *hr.Do) (x start, err error) {
-		x.Taker, x.people, err = takes(d, id, company, lang)
+		x.Taker, x.people, err = takes(d, id, applicant, company, lang)
 		if err == nil && company {
 			store.Note(d.Ctx, "company", x.Company)
 		} else if err == nil {
-			store.Note(d.Ctx, ref("person", x.Person.ID), x.Person.Name)
+			kind := "person"
+			if x.Applied {
+				kind = "applicant"
+			}
+			store.Note(d.Ctx, ref(kind, x.Person.ID), x.Person.Name)
 		}
 		return x, err
 	})

@@ -53,7 +53,7 @@ type Wait struct {
 	// Urgent is what cannot wait until the next morning; Due is the day it has to be done, where there is one.
 	Urgent bool       `json:"urgent,omitempty"`
 	Due    civil.Date `json:"due,omitzero"`
-	later  bool   // it has days to spare, so everything else comes first
+	later  bool       // it has days to spare, so everything else comes first
 }
 
 // Act is a call that is ready to go.

@@ -279,7 +279,7 @@ func fullHouse(t *testing.T) *full {
 		"keepJob": {"id": draft.ID, "title": "Z (m/w/d)", "words": "z"}, "openJob": {"id": draft.ID}, "closeJob": {"id": z.job}, "listApplicants": {"job": z.job}, "getApplicant": {"id": z.applicant}, "readApplicant": {"id": z.applicant},
 		"addApplicant": {"job": z.job, "name": "N N"}, "moveApplicant": {"id": z.applicant, "stage": "talk"}, "noteApplicant": {"id": z.applicant, "words": "w"}, "changeApplicant": {"id": z.applicant, "phone": "9"}, "mailApplicant": {"id": z.applicant, "subject": "s", "words": "w"},
 		"findInterviewTimes": {"id": z.applicant}, "offerInterview": {"id": z.applicant}, "remindInterview": {"id": z.applicant}, "cancelInterview": {"id": z.applicant}, "getInterviewLink": {"id": z.applicant},
-		"hireApplicant": {"id": z.applicant, "start": "2026-04-01"}, "deleteApplicant": {"id": z.applicant}, "getMonth": {"month": "2026-03"}, "getMonthFiles": {"month": "2026-03"}, "keepExtra": {"person": ben, "month": "2026-04", "title": "x", "cents": 1},
+		"hireApplicant": {"id": z.applicant, "start": "2026-04-01"}, "forgetPerson": {"applicant": z.applicant}, "getMonth": {"month": "2026-03"}, "getMonthFiles": {"month": "2026-03"}, "keepExtra": {"person": ben, "month": "2026-04", "title": "x", "cents": 1},
 		"handOverMonth": {"month": "2026-02"}, "tellPayroll": {"person": ben}, "takeMonthBack": {"month": "2026-02"}, "connectJobMail": {"address": "a@b.test"}, "takeMail": {"id": "x"}, "readStaffList": {"file": z.cv}, "enterStaff": {"people": []m{{"name": "Q", "start": "2026-04-01"}}},
 		"keepBalances": {"people": []m{{"person": ben, "left": 3}}}, "openAccount": {"person": ben, "username": "benny"}, "closeAccount": {"person": ben}, "getAct": {"act": z.last("setTerms")}, "undo": {"act": z.last("addStep")}, "getProposal": {"id": card},
 		"acceptProposal": {"id": card}, "declineProposal": {"id": card}, "postponeProposal": {"id": card, "until": "2026-04-01T00:00:00Z"}, "getTalk": {"talk": 1}, "say": {"text": "hello"},
@@ -294,7 +294,7 @@ func fullHouse(t *testing.T) *full {
 		"offerShift": {"shift": shift}, "decideShift": {"shift": shift, "yes": true}, "keepTimes": {"person": ben, "times": []m{}}, "getHomeDays": {"person": ben}, "workFromHome": {"person": ben, "weekdays": []int{1}},
 		"getPayslips": {"month": "2026-02"}, "takePayslips": {"files": []int64{z.cv}}, "placePayslip": {"id": waits, "person": z.id["eve"]}, "dropPayslip": {"id": waits}, "handOutPayslips": {"month": "2026-02", "slips": []string{waits}}, "listPayslips": {"person": ben}, "getPayslip": {"id": given},
 		"askPayrollOffice": {"month": "2026-02", "person": ben, "words": "w"}, "lookAtConfirmation": {"person": ben, "for": "bank"}, "askForConfirmation": {"person": ben, "for": "home"}, "getConfirmation": {"id": letter.ID}, "listConfirmations": {"person": ben}, "handOutConfirmation": {"id": letter.ID}, "closeConfirmation": {"id": letter.ID, "why": "x"},
-		"askHR": {"words": "May I?"}, "answerQuestion": {"id": asks.ID, "answer": "Yes"}, "readAnswer": {"id": asks.ID}, "keepHouseRule": {"question": "Cats?", "answer": "No"}, "dropHouseRule": {"id": rule.ID}, "getArchive": {"person": ben}, "recommendPay": {"title": "Baker"}, "getJobText": {"id": draft.ID},
+		"askHR": {"words": "May I?"}, "answerQuestion": {"id": asks.ID, "answer": "Yes"}, "readAnswer": {"id": asks.ID}, "keepHouseRule": {"question": "Cats?", "answer": "No"}, "dropHouseRule": {"id": rule.ID}, "exportPerson": {"person": ben}, "lookAtForgetting": {"applicant": z.applicant}, "listLooks": {"person": ben}, "forgetPaper": {"id": warn.ID}, "recommendPay": {"title": "Baker"}, "getJobText": {"id": draft.ID},
 		"getPayRound": {"percent": 3}, "raisePay": {"percent": 3}, "handOutRaises": {},
 		"getPersonProofs": {"person": ben}, "keepProof": {"person": ben, "kind": "right", "until": "2028-01-01"}, "dropProof": {"id": permit.ID}, "readProof": {"person": ben, "file": z.cv}, "keepTrade": {"trades": []string{"food"}}, "seenLine": {"line": "x"},
 		"remindAbout": {"topic": brief.ID, "person": ben}, "getBriefing": {"id": brief.ID}, "draftBriefing": {"key": "house"}, "giveBriefing": {"id": brief.ID, "words": "It is cold."}, "endBriefing": {"id": brief.ID}, "holdBriefing": {"id": brief.ID, "people": []string{ben}, "paper": true},
@@ -358,12 +358,12 @@ func (z *house) card() int64 {
 
 // may says who gets through with which operation, at things that are Ben's, Carla's or the company's. Everybody has the first line.
 var may = map[string]string{
-	"all": "getMyCalendar keepCalendar getMe getReading getRules getToday agreeDays listAway listClocks listClosings listHoursAccounts listJobs listLog listPeople listProjects listProposals listStaff listTalks listHouseRules listQuestions readAccident confirmThings askHR askForOneOnOne putOff say stopTalk startWork stopWork",
+	"all": "getMyCalendar keepCalendar getMe getReading getRules getToday agreeDays listAway listClocks listClosings listHoursAccounts listJobs listLog listPeople listProjects listProposals listStaff listTalks listHouseRules listQuestions readAccident confirmThings listPeriods getCalendarAddress renewCalendarAddress dropCalendarAddress listWaiting listRoutines addRoutine askHR askForOneOnOne putOff say stopTalk startWork stopWork",
 	"ada": "keepRules nameHR namePayroll",
 	"lea": "listAccidents getAccident noteAccident learnFromAccident proposeOneOnOne getOneOnOnes getOneOnOne moveOneOnOne dropOneOnOne keepThoughts sortAgreements keepAgreements confirmAgreements tickAgreement getProofs getPersonProofs remindAbout getBriefing draftBriefing giveBriefing endBriefing holdBriefing answerBriefing suggestThings handOutThings takeThingsBack getPlan getShifts getNeed keepNeed moveShift addShift dropShift rewritePlan publishPlan findCover askForCover takeShift passShift decideShift keepTimes getHomeDays workFromHome getHoursAccount openClock newClockLink newClockCode closeClock getFamily decideWish sickChild getStandIn getPerson getDays getLeave lookAtLeave lookAtLeaving addStep askLeave confirmDays decideLeave recovered saySick tellDay",
-	"ben": "listAccidents getAccident noteAccident linkAccident getOneOnOnes getOneOnOne moveOneOnOne dropOneOnOne keepThoughts sortAgreements keepAgreements confirmAgreements tickAgreement showCourse getPersonProofs keepProof dropProof getBriefing confirmBriefing askAboutBriefing listPayslips getPayslip lookAtConfirmation askForConfirmation getConfirmation listConfirmations closeConfirmation readAnswer getArchive getPlan getShifts offerShift takeShift passShift keepTimes getHomeDays workFromHome getHoursAccount newClockCode getFamily lookAtHours askHours lookAtParentalLeave takeParentalLeave moveReturn sickChild careForRelative childBorn childLost takeWishBack tellChild getStandIn keepStandIn keepSevereDisability payTo getPerson getDays getLeave getPaper lookAtLeave lookAtLeaving agreePaper askLeave cancelAbsence changePerson confirmDays recovered saySick tellDay",
+	"ben": "listAccidents getAccident noteAccident linkAccident getOneOnOnes getOneOnOne moveOneOnOne dropOneOnOne keepThoughts sortAgreements keepAgreements confirmAgreements tickAgreement showCourse getPersonProofs keepProof dropProof getBriefing confirmBriefing askAboutBriefing listPayslips getPayslip lookAtConfirmation askForConfirmation getConfirmation listConfirmations closeConfirmation readAnswer exportPerson listLooks getPlan getShifts offerShift takeShift passShift keepTimes getHomeDays workFromHome getHoursAccount newClockCode getFamily lookAtHours askHours lookAtParentalLeave takeParentalLeave moveReturn sickChild careForRelative childBorn childLost takeWishBack tellChild getStandIn keepStandIn keepSevereDisability payTo getPerson getDays getLeave getPaper lookAtLeave lookAtLeaving agreePaper askLeave cancelAbsence changePerson confirmDays recovered saySick tellDay",
 	"eve": "",
-	"jo":  "getJobText getApplicant listApplicants addApplicant changeApplicant closeJob openJob keepJob moveApplicant noteApplicant readApplicant deleteApplicant mailApplicant findInterviewTimes offerInterview remindInterview cancelInterview getInterviewLink",
+	"jo":  "exportPerson getJobText getApplicant listApplicants addApplicant changeApplicant closeJob openJob keepJob moveApplicant noteApplicant readApplicant forgetPerson lookAtForgetting mailApplicant findInterviewTimes offerInterview remindInterview cancelInterview getInterviewLink",
 	"max": "listProjectTime keepProject markTimeBilled",
 }
 
@@ -384,6 +384,7 @@ func TestWhoReachesWhat(t *testing.T) {
 				continue
 			}
 			t.Run(who+"/"+way, func(t *testing.T) {
+				t.Parallel() // each has a house of its own
 				z := fullHouse(t)
 				allowed := " " + may["all"] + " " + may[who] + " "
 				var c *attack.Caller
@@ -489,7 +490,7 @@ func TestWhoFillsAJobOpensNoOtherFile(t *testing.T) {
 	if a.ID == "" {
 		return
 	}
-	z.jo.Must("deleteApplicant", m{"id": a.ID}, nil)
+	z.jo.Must("forgetPerson", m{"applicant": a.ID}, nil)
 	if s, _ := z.hanna.Get(at); s != 200 {
 		t.Errorf("and by deleting that application Jo destroyed the paper in Ben's file: %d", s)
 	}

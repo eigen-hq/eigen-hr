@@ -10,9 +10,11 @@
   import Proposal from "@cell/app/Proposal.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api } from "../api.ts";
+  import ForgetSheet from "../parts/ForgetSheet.svelte";
   import HireSheet from "../parts/HireSheet.svelte";
   import MeetCard from "../parts/MeetCard.svelte";
   import MeetSheet from "../parts/MeetSheet.svelte";
+  import TakeSheet from "../parts/TakeSheet.svelte";
   import { moment } from "../parts/meet.ts";
   import { longDay, part, quoted } from "../words.ts";
   let { me }: { me: Me } = $props();
@@ -37,7 +39,7 @@
     lit = q;
     document.querySelector(`[data-q="${CSS.escape(q)}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
   }
-  type What = "talk" | "off" | "no" | "offer" | "hire" | "mail" | "delete" | "contact";
+  type What = "talk" | "off" | "no" | "offer" | "hire" | "mail" | "delete" | "take" | "contact";
   let what = $state<What | undefined>(at.query.get("meet") ? "talk" : undefined), subject = $state(""), words = $state(""), note = $state(""), why = $state(""), send = $state(true);
   const doing = new Doing();
   const title = $derived((job?.title ?? "").split("(")[0]!.trim());
@@ -102,7 +104,6 @@
     }, true);
   const other = $derived(jobs.value?.jobs.filter((j) => j.id !== a?.job && j.state === "open" && j.stages) ?? []);
   const to = (j: { id: string; title: string }) => doing.do(async () => (await api.moveApplicant({ id, stage: a!.stage, job: j.id }), tell(t(`Steht jetzt bei ${j.title}.`, `Stands with ${j.title} now.`), { undo: true }), one.again()));
-  const drop = () => doing.do(async () => (await api.deleteApplicant({ id }), tell(t("Alles darüber ist gelöscht.", "Everything about it is deleted.")), go("/jobs/" + a!.job)));
 </script>
 
 <div class="page">
@@ -137,6 +138,7 @@
           { label: t("Kontakt ändern", "Change contact details"), press: contact },
           ...(a.stage === "hired" ? [] : other.map((j) => ({ label: t(`Passt besser zu ${j.title.split("(")[0]!.trim()}`, `Fits ${j.title.split("(")[0]!.trim()} better`), press: () => void to(j) }))),
           "-" as const,
+          { label: t("Kopie von allem mitgeben", "Hand over a copy of everything"), press: () => (what = "take") },
           { label: t("Auf Wunsch löschen", "Delete on request"), bad: true, hint: t("Sofort und für immer", "At once and for good"), press: () => (what = "delete") },
         ]}><Icon name="dots" size={16} /></Menu>
       </div>
@@ -211,11 +213,8 @@
 
 {#if what === "hire" && a}<HireSheet applicant={a} {title} team={job?.team} lead={job?.lead} people={staff.value?.people.filter((p) => p.stage === "here") ?? []} onclose={() => (what = undefined)} />
 {:else if what === "talk" && a}{#if jobs.value && staff.value}<MeetSheet {me} {a} lead={staff.value.people.find((p) => p.id === job?.lead)} onclose={shut} ondone={one.again} />{/if}
-{:else if what === "delete" && a}
-  <Sheet title={t("Alles darüber löschen?", "Delete everything about it?")} onclose={() => (what = undefined)}>
-    <p class="says">{t(`Bewerbung, Dateien und Notizen zu ${a.name} verschwinden sofort und für immer. Das ist richtig, wenn ${a.name} darum bittet. Sonst geschieht es acht Monate nach einer Absage von selbst.${a.address ? ` Die Mails selbst liegen weiter im Postfach ${a.address}, dort löscht ihr sie bitte auch.` : ""}`, `The application, files and notes on ${a.name} go at once and for good. That is right when ${a.name} asks for it. Otherwise it happens by itself eight months after a no.${a.address ? ` The mails themselves stay in the mailbox ${a.address}, please delete them there too.` : ""}`)}</p>
-    {#snippet foot()}<button class="b p l" disabled={doing.now} onclick={drop}>{t("Für immer löschen", "Delete for good")}</button><button class="b q l" onclick={() => (what = undefined)}>{t("Behalten", "Keep it")}</button>{/snippet}
-  </Sheet>
+{:else if what === "delete" && a}<ForgetSheet applicant={id} mailbox={a.address} onclose={() => (what = undefined)} ondone={() => go("/jobs/" + a!.job)} />
+{:else if what === "take" && a}<TakeSheet applicant={id} mine={false} left onclose={() => (what = undefined)} />
 {:else if what === "contact" && a}
   <Sheet title={t(`So erreichen wir ${first(a.name)}`, `How we reach ${first(a.name)}`)} onclose={() => (what = undefined)}>
     <form class="stack" id="contact" onsubmit={(e) => (e.preventDefault(), reach())}>

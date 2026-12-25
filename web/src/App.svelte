@@ -90,7 +90,8 @@
     keepTrade: { card: Shown, yes: { de: "Ja, kümmere dich darum", en: "Yes, look after it" }, did: { de: "Eingerichtet. Wer etwas braucht, bekommt Bescheid.", en: "Set up. Whoever needs something is told." } },
     remindAbout: { ...plain, yes: { de: "Erinnern", en: "Remind them" }, did: { de: "Die Mails sind unterwegs.", en: "The mails are on their way." } },
     confirmBriefing: { card: Shown, yes: { de: "Gelesen und verstanden", en: "Read and understood" }, did: { de: "Danke.", en: "Thank you." } },
-    deleteApplicant: { ...plain, yes: { de: "Für immer löschen", en: "Delete for good" } },
+    forgetPerson: { ...plain, yes: { de: "Für immer löschen", en: "Delete for good" }, did: { de: "Gelöscht.", en: "Deleted." } },
+    forgetPaper: { ...plain, yes: { de: "Für immer löschen", en: "Delete for good" }, did: { de: "Gelöscht.", en: "Deleted." } },
   });
 
   async function find(q: string): Promise<Hit[]> {

@@ -238,7 +238,7 @@ func TestApplicationsByMail(t *testing.T) {
 	if one.Job != job {
 		t.Fatalf("Ina: %+v", one)
 	}
-	s.as("rita.sommer", "deleteApplicant", m{"id": kim.ID}, &struct{}{})
+	s.as("rita.sommer", "forgetPerson", m{"applicant": kim.ID}, &struct{}{})
 	if code, _ := s.as("rita.sommer", "getApplicant", m{"id": kim.ID}, nil); code != 404 {
 		t.Fatalf("Kim is still there: %d", code)
 	}

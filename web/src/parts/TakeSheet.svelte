@@ -5,8 +5,8 @@
   import Sheet from "@cell/app/Sheet.svelte";
   import { api } from "../api.ts";
   import { count } from "../words.ts";
-  let { id, mine, left, onclose }: { id: string; mine: boolean; left: boolean; onclose: () => void } = $props();
-  const box = data(() => api.getArchive({ person: id }));
+  let { id, applicant, mine, left, onclose }: { id?: string; applicant?: string; mine: boolean; left: boolean; onclose: () => void } = $props();
+  const box = data(() => api.exportPerson(applicant ? { applicant } : { person: id }));
   const b = $derived(box.value);
   const who = $derived(first(b?.name ?? ""));
 </script>
@@ -19,7 +19,7 @@
       {#each b?.items ?? [] as x (x.title)}<li><span>{x.title}</span><b>{x.count}</b></li>{/each}
     </ul>
     {#if !mine}<p class="says small">{left
-          ? t(`Wer wissen will, was ihr über ihn gespeichert habt, muss binnen eines Monats Antwort bekommen. Diese Datei ist die Antwort. Vergewissere dich, dass wirklich ${who} fragt.`, `Whoever wants to know what you keep about them has to get an answer within a month. This file is the answer. Make sure it is really ${who} who asks.`)
+          ? t(`Fragt jemand, was ihr gespeichert habt, muss binnen eines Monats eine Antwort da sein. Diese Datei ist die Antwort. Vergewissere dich, dass wirklich ${who} fragt.`, `Whoever wants to know what you keep about them has to get an answer within a month. This file is the answer. Make sure it is really ${who} who asks.`)
           : t(`Darin stehen auch Gehalt und Krankheit. Gib sie nur ${who} selbst.`, `It holds pay and sickness too. Give it to ${who} only.`)}</p>{/if}
   </div>
   {#snippet foot()}<a class="b p l" class:off={!b} href={b?.url} download onclick={() => setTimeout(onclose, 300)}>{t("Herunterladen", "Download")}</a>{#if b?.files}<span class="says small">{t(`mit ${count(b.files, { de: "Dokument", en: "paper" }, { de: "Dokumenten", en: "papers" })}`, `with ${count(b.files, { de: "Dokument", en: "paper" }, { de: "Dokumenten", en: "papers" })}`)}</span>{/if}{/snippet}

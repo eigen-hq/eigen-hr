@@ -201,9 +201,9 @@ func TestWhoSeesWhat(t *testing.T) {
 		{"lena.vogt", "getPayRound", m{"percent": 3}, 403},
 		{"lena.vogt", "raisePay", m{"percent": 3}, 403},
 		{"tom.brandt", "handOutRaises", m{}, 403},
-		{"lena.vogt", "getArchive", m{"person": mia}, 403},
-		{"lena.vogt", "getArchive", m{"company": true}, 403},
-		{"tom.brandt", "getArchive", m{"person": tom}, 200},
+		{"lena.vogt", "exportPerson", m{"person": mia}, 403},
+		{"lena.vogt", "exportPerson", m{"company": true}, 403},
+		{"tom.brandt", "exportPerson", m{"person": tom}, 200},
 		{"tom.brandt", "getProofs", m{}, 403},
 		{"tom.brandt", "getPersonProofs", m{"person": mia}, 403},
 		{"tom.brandt", "holdBriefing", m{"id": "x", "people": []string{mia}}, 404},
@@ -462,7 +462,7 @@ func TestStranger(t *testing.T) {
 		t.Error(c, b)
 	}
 	// Deleting her asks first in a talk, and leaves no word of her.
-	s.as("rita.sommer", "deleteApplicant", m{"id": a.ID}, &m{})
+	s.as("rita.sommer", "forgetPerson", m{"applicant": a.ID}, &m{})
 	for _, q := range []string{`SELECT count(*) FROM kit_change WHERE before LIKE '%Ernst%' OR after LIKE '%Ernst%'`, `SELECT count(*) FROM kit_act WHERE note LIKE '%Ernst%'`, `SELECT count(*) FROM kit_file WHERE name = 'lebenslauf.txt'`} {
 		n, err := store.One[int](t.Context(), s.k.DB, q)
 		if err != nil || n != 0 {

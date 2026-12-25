@@ -18,6 +18,9 @@ type Gone struct {
 	// Quiet are rows that stay with less in them: what the log says of the
 	// rest goes.
 	Quiet map[string][]int64
+	// Words are the names and addresses of who goes for good: talks with the
+	// agent, cards and the log lose what holds one of them.
+	Words []string
 }
 
 func (g Gone) Empty() bool { return len(g.Rows) == 0 && len(g.Quiet) == 0 }
@@ -41,8 +44,39 @@ func (d *Do) goneCards(g *Gone, ref string) error {
 	return err
 }
 
+// goneWith takes along what stands about somebody outside their own tables. Where they go for good, so does every
+// word that names them, unless somebody who stays has the same name or address.
+func (d *Do) goneWith(g *Gone, p Person, good bool) error {
+	g.Refs = append(g.Refs, "person/"+p.ID)
+	for _, m := range []string{p.Mail, p.OwnMail} {
+		if m != "" {
+			g.Mails = append(g.Mails, m)
+		}
+	}
+	if err := d.goneCards(g, "person/"+p.ID); err != nil || !good {
+		return err
+	}
+	return d.goneWords(g, p.ID, p.Name, p.Mail, p.OwnMail)
+}
+
+func (d *Do) goneWords(g *Gone, person string, words ...string) error {
+	for _, w := range words {
+		n, _, err := one(d, count, `SELECT count(*) FROM people WHERE id <> ?1 AND ?2 COLLATE NOCASE IN (name, mail, own_mail)`, person, w)
+		if err != nil {
+			return err
+		}
+		if w != "" && n == 0 {
+			g.Words = append(g.Words, w)
+		}
+	}
+	return nil
+}
+
 func (d *Do) goneApplicant(g *Gone, a Applicant) error {
 	g.Refs = append(g.Refs, "applicant/"+a.ID)
+	if err := d.goneWords(g, "", a.Name, a.Mail); err != nil {
+		return err
+	}
 	if a.Mail != "" {
 		g.Mails = append(g.Mails, a.Mail)
 	}
@@ -68,17 +102,6 @@ func (d *Do) goneApplicant(g *Gone, a Applicant) error {
 	}
 	_, err := d.gone(g, "applicants", `id = ?`, a.ID)
 	return err
-}
-
-// DropApplicant names all there is about an application, for the person who
-// asked to be deleted or one that came by mistake.
-func (d *Do) DropApplicant(id string) (Gone, error) {
-	a, err := d.Applicant(id)
-	if err != nil {
-		return Gone{}, err
-	}
-	var g Gone
-	return g, d.goneApplicant(&g, a)
 }
 
 // Due is what may not be kept any longer: applications some months after a
@@ -141,6 +164,9 @@ func (d *Do) Due() (Gone, error) {
 	if err := d.forgetClock(); err != nil {
 		return g, err
 	}
+	if err := d.exec(`DELETE FROM x_looks WHERE day < ?`, today.AddMonths(-12)); err != nil {
+		return g, err
+	}
 	if err := d.exec(`DELETE FROM x_teamdays WHERE person IN (SELECT id FROM people WHERE end <> '' AND end < ?)`, today); err != nil {
 		return g, err
 	}
@@ -163,80 +189,33 @@ func (d *Do) Due() (Gone, error) {
 		if !law.FileTo(p.End).Before(today) {
 			continue
 		}
-		g.Refs = append(g.Refs, "person/"+p.ID)
-		for _, m := range []string{p.Mail, p.OwnMail} {
-			if m != "" {
-				g.Mails = append(g.Mails, m)
-			}
-		}
-		if err := d.goneCards(&g, "person/"+p.ID); err != nil {
-			return g, err
-		}
-		about, err := list(d, text, `SELECT 'paper/' || id FROM papers WHERE person = ?`, p.ID)
-		if err != nil {
-			return g, err
-		}
-		for _, ref := range about {
-			g.Refs = append(g.Refs, ref)
-			if err := d.goneCards(&g, ref); err != nil {
-				return g, err
-			}
-		}
-		papers, err := list(d, text, `SELECT file FROM papers WHERE person = ? AND file <> ''`, p.ID)
-		if err != nil {
-			return g, err
-		}
-		g.Files = append(g.Files, papers...)
-		shown, err := list(d, text, `SELECT file FROM proofs WHERE person = ? AND file <> ''`, p.ID)
-		if err != nil {
-			return g, err
-		}
-		g.Files = append(g.Files, shown...)
-		n, tables := 0, []string{"days", "bookings", "told", "papers", "steps", "severe", "children", "wishes", "corrections", "later", "cannot", "planned", "shifts", "confirmations", "questions", "proofs", "confirms", "things"}
 		last := law.PayTo(p.End).Before(today)
-		if last {
-			tables = append(tables, "payfacts", "terms", "absences", "extras")
-			if err := d.gonePayslips(&g, `person = ?`, p.ID); err != nil {
-				return g, err
+		n := 0
+		for _, l := range lots {
+			if l.apart || !last && l.tables[0] == payLot.tables[0] {
+				continue
+			}
+			for _, t := range l.tables {
+				k, err := d.goneOf(&g, t, p.ID, "")
+				if err != nil {
+					return g, err
+				}
+				n += k
 			}
 		}
-		for _, t := range tables {
-			k, err := d.gone(&g, t, `person = ?`, p.ID)
-			if err != nil {
-				return g, err
-			}
-			n += k
-		}
-		if _, err := d.gone(&g, "standins", `person = ?1 OR standin = ?1`, p.ID); err != nil {
-			return g, err
-		}
-		if _, err := d.gone(&g, "notes", `person = ? OR about = ?`, p.ID, p.ID); err != nil {
-			return g, err
-		}
-		if last {
-			if _, err := d.gone(&g, "people", `id = ?`, p.ID); err != nil {
-				return g, err
-			}
-			continue
-		}
-		kept := p.forPay()
-		if p == kept && n == 0 {
+		if !last && n == 0 && p == p.forPay() {
 			continue // done before
 		}
+		if err := d.goneWith(&g, p, last); err != nil {
+			return g, err
+		}
+		if last {
+			continue
+		}
 		files++
-		if err := d.savePerson(kept); err != nil {
+		if err := d.strip(&g, p); err != nil {
 			return g, err
 		}
-		if err := d.exec(`UPDATE absences SET note = '', answer = '', why_wait = '', occasion = '' WHERE person = ?`, p.ID); err != nil {
-			return g, err
-		}
-		quiet := Gone{Rows: g.Quiet}
-		for t, col := range map[string]string{"people": "id", "absences": "person"} {
-			if _, err := d.gone(&quiet, t, col+` = ?`, p.ID); err != nil {
-				return g, err
-			}
-		}
-		g.Quiet = quiet.Rows
 	}
 	if err := say("gone-files", files, Text{"Eine Personalakte gelöscht, drei Jahre nach dem Ende des Jahres. Was zum Lohn gehört, bleibt drei Jahre länger", "Deleted a personnel file, three years after the end of the year. What belongs to the pay stays three years more"}, Text{"%d Personalakten gelöscht, drei Jahre nach dem Ende des Jahres. Was zum Lohn gehört, bleibt drei Jahre länger", "Deleted %d personnel files, three years after the end of the year. What belongs to the pay stays three years more"}); err != nil {
 		return g, err
@@ -260,7 +239,7 @@ func (d *Do) Due() (Gone, error) {
 	// The record of a first aid stays five years, also when its person has left
 	// (section 24 (6) DGUV Vorschrift 1).
 	for _, t := range []struct{ table, where string }{{"accident_away", "accident IN (SELECT id FROM accidents WHERE day < ?)"}, {"accidents", "day < ?"}} {
-		if _, err := d.gone(&g, t.table, t.where, today.AddMonths(-60)); err != nil {
+		if _, err := d.gone(&g, t.table, t.where, today.AddMonths(-60)); err != nil { // law.AidTo
 			return g, err
 		}
 	}

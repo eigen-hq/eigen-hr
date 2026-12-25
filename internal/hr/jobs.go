@@ -510,15 +510,6 @@ func (d *Do) Apply(x Application, page bool) (Applicant, error) {
 	if !page && !d.fills(j) {
 		return Applicant{}, errNotYours
 	}
-	if !page {
-		for _, f := range x.Files {
-			if ok, err := d.MayAttach(f.ID); err != nil {
-				return Applicant{}, err
-			} else if !ok {
-				return Applicant{}, notFound("Diese Datei", "This file")
-			}
-		}
-	}
 	x.Name, x.Mail = strings.TrimSpace(x.Name), strings.TrimSpace(x.Mail)
 	if x.Name == "" || page && x.Address == "" && !strings.Contains(x.Mail, "@") {
 		return Applicant{}, bad("who", Text{"Wie erreichen wir dich?", "How do we reach you?"}, Text{"Ohne Namen und Mailadresse können wir nicht antworten.", "Without a name and a mail address we cannot answer."}, Text{"Trag beides ein, mehr muss es nicht sein.", "Enter both, it need not be more."})

@@ -31,7 +31,13 @@ func (h *HR) accidents() {
 		})
 	add(h, op.Op{Name: "getAccident", Kind: op.Read, Title: t("Unfall ansehen", "See an accident"),
 		About: "One accident with what nobody said yet (asks) and, once somebody cannot work for more than three days because of it, the finished report to the accident insurer (lines) with the last day for it (due). Read the lines out or lay them out to copy; a person enters them on the insurer's page, https://serviceportal-uv.dguv.de, the app sends nothing there. The person it is about may read and keep the report too."},
-		func(d *hr.Do, in byID) (hr.AccidentPaper, error) { return d.AccidentPaper(in.ID) })
+		func(d *hr.Do, in byID) (hr.AccidentPaper, error) {
+			a, err := d.AccidentPaper(in.ID)
+			if err == nil {
+				err = h.looked(d, a.Person, "accident")
+			}
+			return a, err
+		})
 	add(h, op.Op{Name: "noteAccident", Kind: op.Write, Title: t("Unfall aufgeschrieben", "Wrote down an accident"),
 		About: "Writes down that somebody got hurt at work or on the way there, a burn or a small cut too. One sentence is enough: call it at once with what they said, and fill in only what is in their words, never a guess. People do it for themselves, a lead for their team, who looks after people for everyone. " +
 			"Then ask what is still open (asks), one question at a time, and call it again with the id and the answer; stop when they do not know or do not want to. Say which doctor to see (says) if they were not at one. Never ask whose fault it was. " +

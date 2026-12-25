@@ -105,11 +105,24 @@ var parts = []part{
 		{"name", Text{"Was", "What"}, asIs}, {"given", Text{"Am", "On"}, asDay}, {"given_by", Text{"Von", "By"}, asIs}, {"said", Text{"Erhalt bestätigt", "Confirmed"}, asDate}, {"wrong", Text{"Stimmt nicht", "Not right"}, asIs}, {"back", Text{"Zurück am", "Back on"}, asDay}}},
 	{table: "steps", Text: Text{"Ankommen und Abschied", "Coming and going"}, order: "plan, pos", cols: []column{
 		{"title", Text{"Schritt", "Step"}, asIs}, {"due", Text{"Bis", "By"}, asDay}, {"done", Text{"Erledigt", "Done"}, asDate}, {"done_by", Text{"Von", "By"}, asRule}, {"said", Text{"Dazu gesagt", "Said with it"}, asIs}}},
+	{table: "x_looks", Text: Text{"Wann das Personal in die Akte gesehen hat", "When HR looked into the file"}, order: "day DESC", cols: []column{
+		{"day", Text{"Tag", "Day"}, asDay}, {"what", Text{"Was", "What"}, worded(lookWords)}}},
 	{table: "applicants", Text: Text{"Bewerbung", "Application"}, order: "came DESC", cols: []column{
 		{"came", Text{"Eingegangen", "Came"}, asDate}, {"words", Text{"Geschrieben", "Written"}, asIs}}},
 	// The letters to and from someone who applied; what colleagues noted among themselves only on request.
 	{table: "remarks", Text: Text{"Briefe zur Bewerbung", "Letters on the application"}, of: "applicant IN (SELECT id FROM applicants WHERE person = ? AND person <> '')", own: "mail = 1", order: "at", cols: []column{
 		{"at", Text{"Wann", "When"}, asTime}, {"by", Text{"Von", "By"}, asRule}, {"words", Text{"Geschrieben", "Written"}, asIs}}},
+}
+
+// applied is what there is about somebody who applied and does not work here.
+var applied = []part{
+	{table: "applicants", Text: Text{"Bewerbung", "Application"}, of: "id = ?", cols: []column{
+		{"name", Text{"Name", "Name"}, asIs}, {"mail", Text{"Mail", "Mail"}, asIs}, {"phone", Text{"Telefon", "Phone"}, asIs}, {"came", Text{"Eingegangen", "Came"}, asDate}, {"words", Text{"Geschrieben", "Written"}, asIs},
+		{"keep", Text{"Darf länger bleiben", "May stay longer"}, asYes}, {"gone_on", Text{"Wird gelöscht am", "Deleted on"}, asDay}}},
+	{table: "remarks", Text: Text{"Briefe und Notizen", "Letters and notes"}, of: "applicant = ?", order: "at", cols: []column{
+		{"at", Text{"Wann", "When"}, asTime}, {"by", Text{"Von", "By"}, asRule}, {"words", Text{"Geschrieben", "Written"}, asIs}}},
+	{table: "meets", Text: Text{"Gespräch", "Interview"}, of: "applicant = ?", cols: []column{
+		{"at", Text{"Wann", "When"}, asTime}, {"who", Text{"Mit", "With"}, asIs}, {"place", Text{"Wo", "Where"}, asIs}}},
 }
 
 var proofState = map[string]Text{"kept": {"liegt vor", "there"}, "none": {"nicht nötig", "not needed"}, "lost": {"nicht vorhanden", "none to show"}}
@@ -126,6 +139,8 @@ var others = map[string]bool{"rid": true, "sub": true, "accidents.open_to": true
 // Taker writes data down for someone to take along.
 type Taker struct {
 	Person Person // zero: the whole company
+	// Applied: they applied, and Person holds only their name and the application's id.
+	Applied bool
 	// Whole: everything there is, made by who looks after people; otherwise what the person sees.
 	Whole   bool
 	Company string
@@ -190,6 +205,21 @@ func (d *Do) Take(person, lang string) (*Taker, error) {
 		leaves = d.today()
 	}
 	k.Keeps = Keeps{File: law.FileTo(leaves), Pay: law.PayTo(leaves), Time: law.TimeTo(d.today()), Payslips: law.PayslipTo(d.today())}
+	return k, nil
+}
+
+// TakeApplicant prepares everything about somebody who applied, for who fills the job to hand over.
+func (d *Do) TakeApplicant(id, lang string) (*Taker, error) {
+	a, err := d.Applicant(id)
+	if err != nil {
+		return nil, err
+	}
+	k, err := d.taker(lang)
+	if err != nil {
+		return nil, err
+	}
+	k.Person, k.Whole, k.Applied, k.parts = Person{ID: a.ID, Name: a.Name}, true, true, applied
+	k.HR = d.By.Name
 	return k, nil
 }
 

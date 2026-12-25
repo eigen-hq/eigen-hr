@@ -199,10 +199,31 @@ func (h *HR) Setup(k *app.Kit) error {
 	h.raises()
 	h.confirmations()
 	h.archives()
+	h.forgets()
 	h.proofs()
 	h.accidents()
 	h.growth()
 	h.work()
+	// The agent reads out what it is handed, so it is handed only what whoever talks to it may open.
+	type handed struct {
+		Files []int64 `json:"files"`
+	}
+	for _, name := range []string{"say", "sayLater"} {
+		op.May(func(ctx context.Context, in handed) error {
+			if len(in.Files) == 0 {
+				return nil
+			}
+			_, err := Look(ctx, h, func(d *hr.Do) (none, error) {
+				for _, id := range in.Files {
+					if err := h.theirs(d, id); err != nil {
+						return none{}, err
+					}
+				}
+				return none{}, nil
+			})
+			return err
+		})(r.Get(name))
+	}
 	return nil
 }
 
@@ -225,6 +246,9 @@ func (h *HR) people() {
 		About: "Someone's file: contact, terms of work over time (pay in cents, only for the person and who looks after people), leave account, time off, papers, the steps of coming or going, what is missing for the payroll, and what ends when. Without a person: the asker's own."},
 		func(d *hr.Do, in byPerson) (hr.File, error) {
 			f, err := d.File(in.Person)
+			if err == nil {
+				err = h.looked(d, f.Person.ID, "file")
+			}
 			if v := who.From(d.Ctx).Via; f.PayFacts != nil && v != who.Page && v != who.Rule {
 				x := f.PayFacts.Masked() // a model needs no account or tax number to answer; missing says what is not there
 				f.PayFacts = &x
@@ -836,7 +860,7 @@ func (h *HR) papers() {
 		func(d *hr.Do, in byID) (hr.Paper, error) {
 			p, err := d.Paper(in.ID)
 			if err == nil {
-				err = h.opened(d, p.ID)
+				err = errors.Join(h.opened(d, p.ID), h.looked(d, p.Person, "paper"))
 			}
 			return p, err
 		})
@@ -1042,6 +1066,17 @@ func (h *HR) jobs() {
 	add(h, op.Op{Name: "addApplicant", Kind: op.Write, Title: t("Bewerbung aufgenommen", "Took an application in"),
 		About: "Takes in an application that came another way: by mail, on paper, through someone here."},
 		func(d *hr.Do, in hr.Application) (hr.Applicant, error) {
+			for _, f := range in.Files {
+				id, err := strconv.ParseInt(f.ID, 10, 64)
+				if err == nil {
+					err = h.theirs(d, id)
+				} else {
+					err = fault.Missing("Diese Datei", "This file")
+				}
+				if err != nil {
+					return hr.Applicant{}, err
+				}
+			}
 			a, err := d.Apply(in, false)
 			if err != nil {
 				return a, err
@@ -1128,18 +1163,6 @@ func (h *HR) jobs() {
 			store.Note(d.Ctx, ref("person", f.Person.ID), f.Person.Name)
 			return f, err
 		})
-	op.Add(h.k.R, op.Op{Name: "deleteApplicant", Kind: op.Final, Title: t("Bewerbung gelöscht", "Deleted an application"), Lasting: "Gelöscht ist gelöscht, so will es der Datenschutz. Deleted for good, as data protection wants it.",
-		About: "Deletes an application and everything about it for good, when the applicant asks for it. Old ones go by themselves eight months after a no."},
-		func(ctx context.Context, in byID) (done, error) {
-			g, err := Look(ctx, h, func(d *hr.Do) (hr.Gone, error) { return d.DropApplicant(in.ID) })
-			if err != nil {
-				return done{}, err
-			}
-			return done{true}, h.drop(ctx, g)
-		}, op.Card(func(ctx context.Context, in byID) (string, string) {
-			a, _ := Look(ctx, h, func(d *hr.Do) (hr.Applicant, error) { return d.Applicant(in.ID) })
-			return t("Bewerbung von "+a.Name+" löschen", "Delete the application by "+a.Name).In(who.From(ctx).Lang), ref("applicant", in.ID)
-		}))
 }
 
 func (h *HR) month() {

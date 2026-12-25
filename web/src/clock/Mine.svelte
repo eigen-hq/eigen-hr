@@ -246,7 +246,7 @@
     text-align: center;
   }
   h1 {
-    font-size: clamp(30px, 6vmin, 52px);
+    font-size: clamp(1.875rem, 6vmin, 3.25rem);
     font-weight: 700;
     line-height: 1.1;
     letter-spacing: -0.02em;
@@ -254,7 +254,7 @@
   }
   .says {
     max-width: 42ch;
-    font-size: clamp(18px, 2.4vmin, 22px);
+    font-size: clamp(1.125rem, 2.4vmin, 1.375rem);
     text-wrap: balance;
   }
   .out {
@@ -270,7 +270,7 @@
     border-radius: var(--r-pill);
     background: var(--field);
     color: var(--ink);
-    font-size: 18px;
+    font-size: 1.125rem;
     font-weight: 600;
   }
   .q {
@@ -304,7 +304,7 @@
     min-height: clamp(110px, 20dvh, 180px);
     background: var(--primary);
     color: var(--on-primary);
-    font-size: clamp(32px, 6.4vmin, 56px);
+    font-size: clamp(2rem, 6.4vmin, 3.5rem);
   }
   .and {
     flex: 1 1 200px;
@@ -312,7 +312,7 @@
     padding: 0 20px;
     background: var(--field);
     color: var(--ink);
-    font-size: clamp(20px, 3vmin, 26px);
+    font-size: clamp(1.25rem, 3vmin, 1.625rem);
   }
   .go:active,
   .and:active {
@@ -332,14 +332,14 @@
     border-radius: var(--r-pill);
     background: none;
     color: var(--t2);
-    font-size: 17px;
+    font-size: 1.0625rem;
     font-weight: 500;
   }
   .bar {
     width: 100%;
   }
   .bar :global(small) {
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   dl {
     display: flex;
@@ -351,7 +351,7 @@
     color: var(--t2);
   }
   dd {
-    font-size: clamp(26px, 4.4vmin, 36px);
+    font-size: clamp(1.625rem, 4.4vmin, 2.25rem);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
@@ -362,7 +362,7 @@
   }
   .until-when b {
     min-width: 4.4ch;
-    font-size: clamp(52px, 11vmin, 92px);
+    font-size: clamp(3.25rem, 11vmin, 5.75rem);
     letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
   }
@@ -373,7 +373,7 @@
     border-radius: 50%;
     background: var(--field);
     color: var(--ink);
-    font-size: 24px;
+    font-size: 1.5rem;
     font-weight: 700;
   }
   .until-when button:disabled {

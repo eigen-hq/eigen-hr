@@ -69,8 +69,8 @@ func TestArchive(t *testing.T) {
 
 	_, b = get("rita.sommer", "company")
 	all := unzip(t, b)
-	if n := strings.Count(all["Tabellen/Angaben.csv"], "\r\n"); n != 17 {
-		t.Errorf("%d lines for sixteen people", n)
+	if n := strings.Count(all["Tabellen/Angaben.csv"], "\r\n"); n != 18 {
+		t.Errorf("%d lines for seventeen people", n)
 	}
 	for name, c := range all {
 		if strings.HasSuffix(name, ".csv") && !strings.HasPrefix(c, "\ufeff") {

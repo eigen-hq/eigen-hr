@@ -252,7 +252,12 @@ func (d *Do) Holding(id string) (Holding, error) {
 	if err != nil {
 		return out, err
 	}
-	shown := s.shown(p)
+	shown, told := s.shown(p), s.told(p)
+	left := p.Stage(d.today()) == "left"
+	if left { // nothing is asked of them any more, what is there stays to be seen
+		past := func(n Duty) bool { return n.ID == "" && n.On.IsZero() }
+		shown, told = slices.DeleteFunc(shown, past), slices.DeleteFunc(told, past)
+	}
 	if d.By.HR || p.ID == d.By.ID {
 		out.Proofs = shown
 	}
@@ -261,11 +266,11 @@ func (d *Do) Holding(id string) (Holding, error) {
 			out.May = append(out.May, m)
 		}
 	}
-	out.Briefs = s.told(p)
+	out.Briefs = told
 	if out.Things, err = list(d, scanThing, `SELECT `+thingCols+` FROM things WHERE person = ? ORDER BY back <> '', rid`, p.ID); err != nil {
 		return out, err
 	}
-	out.Used = !s.watch.Since.IsZero() || len(s.briefs) > 0 || len(shown) > 0 || len(out.Things) > 0
+	out.Used = !left && (!s.watch.Since.IsZero() || len(s.briefs) > 0) || len(shown)+len(told)+len(out.Things) > 0
 	return out, nil
 }
 

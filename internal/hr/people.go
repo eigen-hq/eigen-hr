@@ -629,13 +629,11 @@ func (d *Do) MayFile(id string) (bool, error) {
 	return n > 0, err
 }
 
-// MayAttach says whether the asker may put an uploaded file into an application: one they may open anyway, or one
-// that stands nowhere yet, as it does right after they uploaded it.
-func (d *Do) MayAttach(id string) (bool, error) {
-	if ok, err := d.MayFile(id); err != nil || ok {
-		return ok, err
-	}
-	n, _, err := one(d, count, `SELECT (SELECT count(*) FROM papers WHERE file = ?) + (SELECT count(*) FROM applicants a, json_each(a.files) f WHERE f.value ->> 'id' = ?)`, id, id)
+// Nowhere says that an upload belongs to nothing yet, as right after somebody brought it. From then on who may open
+// it is a matter of what it belongs to.
+func (d *Do) Nowhere(id string) (bool, error) {
+	n, _, err := one(d, count, `SELECT (SELECT count(*) FROM papers WHERE file = ?1) + (SELECT count(*) FROM payslips WHERE file = ?1) + (SELECT count(*) FROM proofs WHERE file = ?1) + (SELECT count(*) FROM courses WHERE file = ?1)
+		+ (SELECT count(*) FROM briefing_texts WHERE file = ?1) + (SELECT count(*) FROM applicants a, json_each(a.files) f WHERE f.value ->> 'id' = ?1)`, id)
 	return n == 0, err
 }
 

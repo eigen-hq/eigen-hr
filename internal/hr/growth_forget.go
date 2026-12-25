@@ -9,11 +9,11 @@ import "github.com/eigen-hq/eigen-hr/internal/civil"
 // they are deleted right here.
 func (d *Do) goneGrowth(g *Gone) error {
 	keep := civil.YearStart(d.today().Year() - 3)
-	const old = `absence IN (SELECT id FROM absences WHERE max(last, substr(asked, 1, 10)) < ?1) OR person IN (SELECT id FROM people WHERE end <> '' AND end < ?1)`
+	const old = `absence IN (SELECT id FROM absences WHERE max(last, substr(asked, 1, 10)) < ?1)`
 	if err := d.exec(`DELETE FROM x_thoughts WHERE talk IN (SELECT id FROM x_talks WHERE coalesce(nullif(day, ''), substr(made, 1, 10)) < ?)`, d.today().AddMonths(-12)); err != nil {
 		return err
 	}
-	if err := d.exec(`DELETE FROM x_talks WHERE coalesce(nullif(day, ''), substr(made, 1, 10)) < ?1 OR person IN (SELECT id FROM people WHERE end <> '' AND end < ?1)`, keep); err != nil {
+	if err := d.exec(`DELETE FROM x_talks WHERE coalesce(nullif(day, ''), substr(made, 1, 10)) < ?`, keep); err != nil {
 		return err
 	}
 	files, err := list(d, text, `SELECT file FROM courses WHERE file <> '' AND (`+old+`)`, keep)

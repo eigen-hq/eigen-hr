@@ -162,6 +162,7 @@ func (x *example) fill() error {
 	x.projects(back)
 	x.proofs(today)
 	x.comings(today)
+	x.goodbye(today)
 	x.absences(today)
 	x.law(today)
 	x.family(today)
@@ -279,6 +280,38 @@ func (x *example) comings(today civil.Date) {
 		_, _, x.err = x.as("rita", 4).Contract(f.Person.ID)
 	}
 	did[hr.Paper](x)(x.as("rita", 200).KeepPaper(hr.Paper{Person: x.id["rita"], Kind: "certificate", Title: "Ersthelferin im Betrieb", Words: "Rita Sommer hat am Lehrgang für Ersthelfer im Betrieb teilgenommen (9 Stunden). Die Auffrischung ist nach zwei Jahren fällig.", Seen: true}))
+}
+
+// goodbye is somebody who left in the summer: some of what there is about them may go, some has to stay.
+func (x *example) goodbye(today civil.Date) {
+	last, start := today.AddMonths(-4).MonthEnd(), today.AddMonths(-76).MonthStart()
+	ago := func(d civil.Date) int { return today.Sub(d) }
+	f := did[hr.File](x)(x.as("rita", ago(last)+60).Hire(hr.Hire{NewTerms: hr.NewTerms{Hours: 40, Days: 5, Pay: ptr(int64(312000))}, Name: "Uwe Lorenz", OwnMail: "uwe@post.example", Title: "Bäcker", Team: "Backstube", Lead: x.id["lena"], Start: start, Street: "Alte Gasse 2", Town: "12043 Berlin", Born: civil.Must("1963-02-11")}))
+	id := f.Person.ID
+	did[hr.Person](x)(x.as("", ago(last)+55).ChangePerson(hr.Change{ID: id, IBAN: ptr("DE02 1203 0000 0000 2020 51"), TaxID: ptr("00000000000"), SocialNo: ptr("00000000A000"), Insurer: ptr("Beispielkasse")}))
+	for _, p := range []hr.Paper{
+		{Kind: "contract", Title: "Arbeitsvertrag", Words: "Arbeitsvertrag mit Uwe Lorenz, geschlossen auf Papier.", OnPaper: true},
+		{Kind: "letter", Title: "Glückwunsch zu fünf Jahren", Words: "Lieber Uwe,\n\nfünf Jahre stehst du jetzt mit uns in der Backstube. Danke dafür!", Seen: true},
+		{Kind: "letter", Title: "Abmahnung wegen Verspätung", Words: "Lieber Uwe,\n\nam Montag hast du ohne Bescheid zwei Stunden später angefangen. Das darf nicht noch einmal vorkommen.", Seen: true},
+	} {
+		p.Person = id
+		d := x.as("rita", ago(last)+50)
+		k := did[hr.Paper](x)(d.KeepPaper(p))
+		if x.err == nil && p.Kind == "contract" {
+			did[hr.Paper](x)(d.SendPaper(k.ID))
+			did[hr.Paper](x)(d.AgreePaper(k.ID))
+		} else if x.err == nil {
+			did[hr.Paper](x)(d.SendPaper(k.ID))
+		}
+	}
+	sick := last.AddMonths(-2).Monday()
+	did[hr.SickState](x)(x.as("rita", ago(sick)).SaySick(hr.Sick{Person: id, First: sick, Last: sick.Add(3), DoctorTo: sick.Add(3)}))
+	left := did[hr.File](x)(x.as("rita", ago(last)+40).End(hr.Leaving{Person: id, Last: last}))
+	for _, s := range left.Steps {
+		if s.Plan == "out" && s.Done == "" {
+			did[hr.Step](x)(x.as("rita", ago(last)).TickStep(s.ID, "", false))
+		}
+	}
 }
 
 func (x *example) hiring() {

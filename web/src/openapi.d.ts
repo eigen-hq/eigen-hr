@@ -824,26 +824,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/deleteApplicant": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Deleted an application
-         * @description Deletes an application and everything about it for good, when the applicant asks for it. Old ones go by themselves eight months after a no.
-         */
-        post: operations["deleteApplicant"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/draftBriefing": {
         parameters: {
             query?: never;
@@ -1144,6 +1124,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exportPerson": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Data to take along
+         * @description What someone can take along: everything the app knows about them as one file, with a page to read, the papers, and all of it again for programs. It answers a request for access under Art. 15 GDPR, also for who has left and, with applicant, for who applied. With company: everything about everyone as tables and files, so a company can leave with its data. Says what is in it and gives the address; the person downloads it themselves.
+         */
+        post: operations["exportPerson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/findCover": {
         parameters: {
             query?: never;
@@ -1178,6 +1178,46 @@ export interface paths {
          * @description Finds good times to meet an applicant in the next working days: inside the hours or shifts of who meets them, not on time off, holidays or over another interview, spread over days and over morning and afternoon. Answers with the recommended ones, others that work, and the mail as it is ready to go. Send them with offerInterview.
          */
         post: operations["findInterviewTimes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/forgetPaper": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deleted a paper
+         * @description Deletes one paper of a file for good, with its file and what the history says about it: a warning that has had its time, a draft nobody needs, one that got into the wrong file. The contract somebody works by stays.
+         */
+        post: operations["forgetPaper"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/forgetPerson": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deleted somebody's data
+         * @description Deletes for good what nobody needs any more about somebody who left, who applied, or who was entered by mistake, when they ask for it (article 17 GDPR), from the history, the cards and the talks too. What a law asks for stays, and goes by itself on the day the answer names. Old applications go by themselves eight months after a no, files three years after the year somebody left. Call lookAtForgetting first.
+         */
+        post: operations["forgetPerson"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1238,26 +1278,6 @@ export interface paths {
          * @description One application with its words, files, notes and what it says to each need.
          */
         post: operations["getApplicant"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/getArchive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Data to take along
-         * @description What someone can take along: everything the app knows about them as one file, with a page to read, the papers, and all of it again for programs. It answers a request for access under Art. 15 GDPR, also for who has left. With company: everything about everyone as tables and files, so a company can leave with its data. Says what is in it and gives the address; the person downloads it themselves.
-         */
-        post: operations["getArchive"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2704,6 +2724,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/listLooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Who looked into a file
+         * @description The days on which who looks after people opened somebody's file, a paper, a payslip or an accident of theirs, for the last year. Without a person: the asker's own. The person reads the day and what was opened; the names of colleagues only who looks after people reads.
+         */
+        post: operations["listLooks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/listOpenBalances": {
         parameters: {
             query?: never;
@@ -2758,6 +2798,26 @@ export interface paths {
          * @description The company's own people who may open this app, not its customers.
          */
         post: operations["listPeople"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listPeriods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * How long things stay
+         * @description How long the app keeps what it knows about people, by which law, before it deletes it by itself every night. For anyone who asks how long something stays.
+         */
+        post: operations["listPeriods"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2958,6 +3018,26 @@ export interface paths {
          * @description Writes a confirmation of employment, of pay or of leave from someone's file and shows it, without asking for it: for a landlord, a bank, a visa, a nursery, the next employer. facts lists what it can say and what is switched on. Show the person the words before you ask for it.
          */
         post: operations["lookAtConfirmation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lookAtForgetting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See what can be deleted
+         * @description What forgetPerson would do for somebody who left or applied: what goes for good, what has to stay by which law and until when, which loose papers go with it, and what is better done before (first). It changes nothing. Read it out before you ask for the yes. Somebody who still works here cannot be deleted; the answer says so and why.
+         */
+        post: operations["lookAtForgetting"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7644,43 +7724,6 @@ export interface operations {
             };
         };
     };
-    deleteApplicant: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    id: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Done. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        done: boolean;
-                    };
-                };
-            };
-            /** @description It did not work: what happened, why and what helps. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Fault"];
-                };
-            };
-        };
-    };
     draftBriefing: {
         parameters: {
             query?: never;
@@ -8801,6 +8844,55 @@ export interface operations {
             };
         };
     };
+    exportPerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description whose data; left out: the asker's own */
+                    person?: string;
+                    /** @description instead of person: somebody who applied, the id of the application */
+                    applicant?: string;
+                    /** @description everything about everyone, only for who looks after people */
+                    company?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description where the person downloads it, signed in; give it as a link */
+                        url: string;
+                        name?: string;
+                        items: {
+                            title: string;
+                            count: number;
+                        }[];
+                        files: number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     findCover: {
         parameters: {
             query?: never;
@@ -8917,6 +9009,114 @@ export interface operations {
                         subject: string;
                         /** @description how the mail begins; the times, the link and the goodbye follow by themselves */
                         words: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    forgetPaper: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        done: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    forgetPerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description somebody who has left, or who was entered by mistake: their id from listStaff */
+                    person?: string;
+                    /** @description instead of person: somebody who applied, the id of the application */
+                    applicant?: string;
+                    /** @description ids of loose papers that are still needed for a claim and stay with the file */
+                    keep?: string[];
+                    /** @description write to them what was deleted, what stays, why and until when: the law wants them to get an answer within a month */
+                    tell?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @description what is deleted for good */
+                        goes: {
+                            what: string;
+                            count?: number;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            until?: string;
+                            why?: null | string;
+                        }[];
+                        /** @description what has to stay for now, with the reason and the day it goes by itself */
+                        stays: {
+                            what: string;
+                            count?: number;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            until?: string;
+                            why?: null | string;
+                        }[];
+                        /** @description letters and uploaded papers that go as well, unless one of them is named in keep because it is needed for a claim: a warning, for example, has to go once somebody has left */
+                        loose: {
+                            id: string;
+                            title: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            made: string;
+                        }[];
+                        /** @description what is better done before */
+                        first: string[];
+                        /** @description where the answer goes with tell; the address is deleted afterwards */
+                        mail?: string;
                     };
                 };
             };
@@ -9195,53 +9395,6 @@ export interface operations {
                             reminded?: string;
                             zone: string;
                         };
-                    };
-                };
-            };
-            /** @description It did not work: what happened, why and what helps. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Fault"];
-                };
-            };
-        };
-    };
-    getArchive: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @description whose data; left out: the asker's own */
-                    person?: string;
-                    /** @description everything about everyone, only for who looks after people */
-                    company?: boolean;
-                };
-            };
-        };
-        responses: {
-            /** @description Done. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description where the person downloads it, signed in; give it as a link */
-                        url: string;
-                        name?: string;
-                        items: {
-                            title: string;
-                            count: number;
-                        }[];
-                        files: number;
                     };
                 };
             };
@@ -15312,6 +15465,50 @@ export interface operations {
             };
         };
     };
+    listLooks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description their id from listStaff; left out: the person asking */
+                    person?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        looks: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            /** @description the name, only for who looks after people */
+                            by?: string;
+                            what: string[];
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     listOpenBalances: {
         parameters: {
             query?: never;
@@ -15437,6 +15634,45 @@ export interface operations {
                             name: string;
                             email: string;
                             admin: boolean;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    listPeriods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        periods: {
+                            what: string;
+                            until: string;
+                            why: string;
                         }[];
                     };
                 };
@@ -16040,6 +16276,77 @@ export interface operations {
                         answer?: string;
                         paper?: string;
                         mine?: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    lookAtForgetting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description somebody who has left, or who was entered by mistake: their id from listStaff */
+                    person?: string;
+                    /** @description instead of person: somebody who applied, the id of the application */
+                    applicant?: string;
+                    /** @description ids of loose papers that are still needed for a claim and stay with the file */
+                    keep?: string[];
+                    /** @description write to them what was deleted, what stays, why and until when: the law wants them to get an answer within a month */
+                    tell?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @description what is deleted for good */
+                        goes: {
+                            what: string;
+                            count?: number;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            until?: string;
+                            why?: null | string;
+                        }[];
+                        /** @description what has to stay for now, with the reason and the day it goes by itself */
+                        stays: {
+                            what: string;
+                            count?: number;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            until?: string;
+                            why?: null | string;
+                        }[];
+                        /** @description letters and uploaded papers that go as well, unless one of them is named in keep because it is needed for a claim: a warning, for example, has to go once somebody has left */
+                        loose: {
+                            id: string;
+                            title: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            made: string;
+                        }[];
+                        /** @description what is better done before */
+                        first: string[];
+                        /** @description where the answer goes with tell; the address is deleted afterwards */
+                        mail?: string;
                     };
                 };
             };

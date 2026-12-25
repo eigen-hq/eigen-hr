@@ -66,7 +66,7 @@ func TestATalkStaysBetweenTwo(t *testing.T) {
 	for _, c := range []struct {
 		op string
 		in m
-	}{{"listLog", m{}}, {"getToday", m{}}, {"getPerson", m{"person": carla}}, {"getOneOnOnes", m{"person": carla}}, {"getArchive", m{"person": carla}}} {
+	}{{"listLog", m{}}, {"getToday", m{}}, {"getPerson", m{"person": carla}}, {"getOneOnOnes", m{"person": carla}}, {"exportPerson", m{"person": carla}}} {
 		if code, body := s.as("rita.sommer", c.op, c.in, nil); code != http.StatusOK || strings.Contains(body, secret) || strings.Contains(body, x.ID) || strings.Contains(body, "möchte mit dir sprechen") || strings.Contains(body, "OneOnOne\"") && c.op == "listLog" {
 			t.Errorf("Rita reads too much in %s: %d %.1500s", c.op, code, body)
 		}

@@ -105,6 +105,8 @@ spec:
     platformApi: [createUser, inviteUser, setLeave, createSharedMailbox, setSharedMailboxApp]
   mcp:
     path: /mcp
+    # What waits for a person, for the one list the platform shows of all their apps.
+    waiting: listWaiting
   health:
     path: /healthz
     timeoutSeconds: 120

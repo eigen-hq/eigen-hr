@@ -78,7 +78,7 @@
   }
   .months {
     position: relative;
-    height: 18px;
+    height: 1.125rem;
     margin-top: 10px;
     overflow: hidden;
   }

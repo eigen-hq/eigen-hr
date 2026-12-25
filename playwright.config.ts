@@ -16,5 +16,5 @@ export default defineConfig({
   use: { locale: "de-DE", timezoneId: "Europe/Berlin", contextOptions: { reducedMotion: "reduce" }, launchOptions: { executablePath: process.env.CHROMIUM || undefined } },
   projects: files.map((f, i) => ({ name: f.replace(".spec.ts", ""), testMatch: f, use: { baseURL: at(i) } })),
   // `npm run e2e` builds the program first.
-  webServer: files.map((_, i) => ({ command: `node_modules/.cache/hr demo --port ${from + i}`, url: `${at(i)}/healthz`, reuseExistingServer: false, timeout: 60_000 })),
+  webServer: files.map((_, i) => ({ command: `node_modules/.cache/hr demo --port ${from + i}`, url: `${at(i)}/healthz`, reuseExistingServer: false, timeout: 60_000, env: { PORT: String(from + i) } })),
 });

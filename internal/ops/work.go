@@ -140,7 +140,10 @@ func (h *HR) work() {
 		if err != nil {
 			return err
 		}
-		return h.drop(ctx, g)
+		if err := h.drop(ctx, g); err != nil {
+			return err
+		}
+		return h.k.DB.Age(ctx, store.Keep{})
 	})
 	h.accounts()
 }
@@ -269,7 +272,7 @@ func (h *HR) drop(ctx context.Context, g hr.Gone) error {
 	if g.Empty() {
 		return nil
 	}
-	if err := h.k.DB.Forget(ctx, g.Rows, g.Refs...); err != nil {
+	if _, err := h.k.DB.Erase(ctx, store.Gone{Rows: g.Rows, Refs: g.Refs, Words: g.Words}); err != nil {
 		return err
 	}
 	for _, a := range g.Mails {
@@ -280,7 +283,8 @@ func (h *HR) drop(ctx context.Context, g hr.Gone) error {
 	if err := h.k.DB.Silence(ctx, g.Quiet); err != nil {
 		return err
 	}
-	for _, f := range g.Files {
+	slices.Sort(g.Files)
+	for _, f := range slices.Compact(g.Files) {
 		if id, err := strconv.ParseInt(f, 10, 64); err == nil {
 			if err := h.k.Files.Forget(ctx, id); err != nil {
 				return err
@@ -589,12 +593,35 @@ func (h *HR) tellNamed(d *hr.Do, was []string, s hr.Settings) error {
 	return nil
 }
 
+// theirs lets nobody use a file that is not theirs: one they brought that belongs to nothing yet, or one that what it
+// belongs to opens for them. Who looks after people leaves a trace.
+func (h *HR) theirs(d *hr.Do, file int64) error {
+	id, n := strconv.FormatInt(file, 10), 0
+	if err := d.DB.QueryRowContext(d.Ctx, `SELECT count(*) FROM kit_file WHERE id = ? AND by_sub = ? AND by_sub <> ''`, file, who.From(d.Ctx).Sub).Scan(&n); err != nil {
+		return err
+	}
+	if n > 0 {
+		if ok, err := d.Nowhere(id); err != nil || ok {
+			return err
+		}
+	}
+	ok, err := d.MayFile(id)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return fault.Missing("Diese Datei", "This file")
+	}
+	person, what, err := d.WhoseFile(id)
+	if err != nil {
+		return err
+	}
+	return h.looked(d, person, what)
+}
+
 // MayFile and MayAct keep files and the log with those they concern.
 func (h *HR) MayFile(ctx context.Context, f files.File) error {
-	ok, err := Look(ctx, h, func(d *hr.Do) (bool, error) { return d.MayFile(strconv.FormatInt(f.ID, 10)) })
-	if err == nil && !ok {
-		err = fault.Missing("Diese Datei", "This file")
-	}
+	_, err := Look(ctx, h, func(d *hr.Do) (none, error) { return none{}, h.theirs(d, f.ID) })
 	return err
 }
 
@@ -700,7 +727,7 @@ func (h *HR) accounts() {
 			}
 			// The step stays open until the password is handed over.
 			out := opened{Username: name, Handover: true}
-			if who.From(ctx).Via == who.Page {
+			if who.From(ctx).Via == who.Page && !op.Yes(ctx) { // a card keeps its answer, and an assistant may read it
 				out.Password = invite.Password
 			}
 			return out, nil

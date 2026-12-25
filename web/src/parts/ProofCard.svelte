@@ -10,7 +10,7 @@
   import ProofSheet from "./ProofSheet.svelte";
   import { stand, tables } from "./proofs.ts";
   import ThingsSheet from "./ThingsSheet.svelte";
-  let { me, id, name }: { me: Me; id: string; name: string } = $props();
+  let { me, id, name, gone = false }: { me: Me; id: string; name: string; gone?: boolean } = $props();
   const own = data(() => api.getPersonProofs({ person: id }), tables);
   const v = $derived(own.value);
   const mine = $derived(id === me.more.id), hr = $derived(!!me.more.hr);
@@ -39,9 +39,9 @@
 </script>
 
 {#if own.fault}<section class="card"><Fault fault={own.fault} again={own.again} small /></section>
-{:else if v && (v.used || me.more.proofs)}
+{:else if v && (v.used || (me.more.proofs && !gone))}
   <section class="card" id="proofs">
-    <h2 class="ct"><Icon name="shield" />{t("Nachweise und Ausgegebenes", "Proofs and things handed out")}{#if hr || mine}<button class="lk end" onclick={() => enter()}>{t("Nachweis dazu", "Add a proof")}</button>{/if}</h2>
+    <h2 class="ct"><Icon name="shield" />{t("Nachweise und Ausgegebenes", "Proofs and things handed out")}{#if (hr || mine) && !gone}<button class="lk end" onclick={() => enter()}>{t("Nachweis dazu", "Add a proof")}</button>{/if}</h2>
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
     {#if !hr && !mine && v.may.length}<div class="acts tags">{#each v.may as x (x)}<span class="tag"><Icon name="check" size={12} />{x}</span>{/each}</div>{/if}
     {#if v.proofs.length}
@@ -63,11 +63,12 @@
         <ul>{#each texts as n (n.topic)}<li class="t"><span class="mid"><a href="/read/{n.topic}">{n.title}</a><small>{stand(n)}</small></span></li>{/each}</ul>
       </details>
     {/if}
-    <h3>{t("Ausgegeben", "Handed out")}{#if !mine || hr}<button class="lk" onclick={() => (hand = true)}>{t("Etwas ausgeben", "Hand something out")}</button>{/if}</h3>
+    {#if !gone || have.length}<h3>{t("Ausgegeben", "Handed out")}{#if (!mine || hr) && !gone}<button class="lk" onclick={() => (hand = true)}>{t("Etwas ausgeben", "Hand something out")}</button>{/if}</h3>
+    {/if}
     {#if lost}<p class="says small">{t(`${first(name)} schreibt: „${lost.wrong}“`, `${first(name)} writes: “${lost.wrong}”`)}</p>{/if}
     {#each have as x (x.id)}
       <div class="thing"><Icon name="key" size={15} /><span class="mid"><b>{x.name}</b><small>{t(`seit ${longDay(x.given)}`, `since ${longDay(x.given)}`)}{x.said ? "" : x.wrong ? "" : t(", noch nicht bestätigt", ", not confirmed yet")}</small></span>{#if !mine || hr}<button class="b" disabled={doing.now} aria-label={t(`${x.name} ist zurück`, `${x.name} is back`)} onclick={() => run(() => api.takeThingsBack({ person: id, ids: [x.id] }), t(`${x.name} ist zurück.`, `${x.name} is back.`))}>{t("Ist zurück", "Is back")}</button>{/if}</div>
-    {:else}<p class="mute small">{t("Schlüssel, Kleidung, Handy: Was jemand bekommt, steht hier, und beim Abschied fehlt nichts.", "Keys, clothes, a phone: what someone gets stands here, and nothing is missing at the farewell.")}</p>{/each}
+    {:else}{#if !gone}<p class="mute small">{t("Schlüssel, Kleidung, Handy: Was jemand bekommt, steht hier, und beim Abschied fehlt nichts.", "Keys, clothes, a phone: what someone gets stands here, and nothing is missing at the farewell.")}</p>{/if}{/each}
     {#if mine && !hr && have.some((x) => !x.said && !x.wrong)}<div class="acts yes"><button class="b p" disabled={doing.now} onclick={() => run(() => api.confirmThings({}), t("Danke.", "Thank you."))}>{t("Ja, habe ich bekommen", "Yes, I got it")}</button></div>{/if}
   </section>
 {/if}

@@ -214,7 +214,10 @@ func TestMeet(t *testing.T) {
 	if _, err := guest("Kim").Guest(kim); code(err) != "no-link" {
 		t.Errorf("the link after a no: %v", err)
 	}
-	gone := must(as("rita").DropApplicant(ina))(t)
+	_, gone, err := as("rita").ForgetApplicant(ina)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(gone.Rows["meets"]) != 1 || len(gone.Rows["notes"]) != 0 && len(gone.Rows["remarks"]) != 0 {
 		t.Errorf("what goes with Ina: %+v", gone.Rows)
 	}

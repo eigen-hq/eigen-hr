@@ -151,6 +151,9 @@ func (h *HR) payslips() {
 			if err == nil && d.NewToMe(s) && who.From(d.Ctx).Via == who.Page {
 				err = Quiet(d.Ctx, h, func(q *hr.Do) error { q.By = d.By; return q.OpenPayslip(s.ID) })
 			}
+			if err == nil {
+				err = h.looked(d, s.Person, "payslip")
+			}
 			return s, err
 		})
 	type ask struct {

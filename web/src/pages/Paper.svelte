@@ -8,6 +8,7 @@
   import Prose from "@cell/app/Prose.svelte";
   import { api, type Paper } from "../api.ts";
   import Letterhead from "../parts/Letterhead.svelte";
+  import PaperGone from "../parts/PaperGone.svelte";
   import { missing, papers, part } from "../words.ts";
   let { me }: { me: Me } = $props();
   const id = part(1);
@@ -22,6 +23,7 @@
   $effect(() => {
     if (hr && p?.state === "draft" && p.kind === "contract") void api.getPerson({ person: p.person }).then((f) => (lacks = f.missing.filter((m) => ["address", "title", "pay", "until", "terms", "start", "born"].includes(m)))).catch(() => {});
   });
+  let away = $state(false);
   let editing = $state(false), words = $state(""), title = $state("");
   const doing = new Doing();
   const save = () => doing.do(async () => (paper.set(await api.keepPaper({ id, title, words })), (editing = false), tell(t("Gespeichert.", "Saved."), { undo: true })), true);
@@ -114,12 +116,15 @@
         <section class="card"><div class="acts">
           {#if p.words}<a class="b l" class:p={p.kind === "certificate"} href="/api/papers/{id}.pdf" target="_blank" rel="noreferrer">{t("Als PDF öffnen und drucken", "Open as PDF and print")}</a>{/if}
           {#if p.file}<a class="b l" href={fileURL(+p.file)} target="_blank" rel="noreferrer"><Icon name="open" size={14} />{t("Datei öffnen", "Open the file")}</a>{/if}
+          {#if hr && (p.state === "draft" || !contract)}<button class="b q l" onclick={() => (away = true)}>{t("Löschen", "Delete")}</button>{/if}
         </div>
         {#if hr && !p.seen}<p class="says small gap">{t(`${first(name)} sieht dieses Dokument nicht.`, `${first(name)} does not see this paper.`)}</p>{/if}</section>
       </div>
     </div>
   {/if}
 </div>
+
+{#if away && p}<PaperGone paper={p} onclose={() => (away = false)} ondone={() => go(mine ? "/me" : `/people/${p.person}`, true)} />{/if}
 
 <style>
   .tall {
