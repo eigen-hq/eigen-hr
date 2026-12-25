@@ -2,7 +2,7 @@
   // Something for others to read: a text the app has ready, one's own words,
   // or a file. Changing one that is there asks everyone again.
   import Icon from "@cell/ui/Icon.svelte";
-  import { data, Doing, t, tell, upload, type Me } from "@cell/app";
+  import { data, Doing, fileURL, t, tell, upload, type Me } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import Prose from "@cell/app/Prose.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
@@ -35,6 +35,7 @@
     void doing.do(async () => {
       const b = await api.getBriefing({ id });
       (key = b.key ?? ""), (title = b.title), (words = b.words ?? ""), (held = b.held), (yearly = b.every ?? 0);
+      if (b.file) file = { id: +b.file, name: b.title };
       if (b.aim.teams?.length) (to = "teams"), (some = b.aim.teams);
       else if (b.aim.titles?.length) (to = "titles"), (some = b.aim.titles);
       step = "write";
@@ -69,7 +70,7 @@
     {#if step === "pick"}
       {#if doing.now && (id || start)}<div class="wait tall"></div>
       {:else}
-        <p class="says">{t("Jeder bestätigt es nach dem Lesen mit einem Klick. Wer es vergisst, wird freundlich erinnert.", "Everyone confirms it with one press after reading. Whoever forgets gets a kind reminder.")}</p>
+        <p class="says">{t("Alle bestätigen es nach dem Lesen selbst. Wer es vergisst, wird freundlich erinnert.", "Everyone confirms it with one press after reading. Whoever forgets gets a kind reminder.")}</p>
         <div class="rows">
           {#each drafts.filter(([k]) => !there.includes(k) && (hr || k === "house" || k === "safety")) as [k, name, why] (k)}<button class="row" disabled={doing.now} onclick={() => open(k)}><Icon name="files" size={16} /><span class="mid"><b>{name}</b><small>{why}</small></span><Icon name="arrow" size={13} /></button>{/each}
           <button class="row" onclick={() => open("")}><Icon name="write" size={16} /><span class="mid"><b>{t("Eigener Text", "Your own text")}</b><small>{t("Zum Beispiel, was sich nächste Woche ändert.", "Such as what changes next week.")}</small></span><Icon name="arrow" size={13} /></button>
@@ -84,10 +85,10 @@
         <article><Prose text={words} /></article>
         <button class="b q" onclick={() => (writing = true)}><Icon name="write" size={14} />{t("Selbst ändern", "Change it yourself")}</button>
         {#if me.model && (key === "safety" || key === "house")}
-          <form class="fit" onsubmit={(e) => (e.preventDefault(), wish.trim() && fit())}><label class="field"><span>{t("Was ist bei euch besonders?", "What is special at your place?")}</span><input bind:value={wish} placeholder={t("Wir haben zwei Hunde im Laden", "We have two dogs in the shop")} /></label><button class="b" disabled={doing.now || !wish.trim()}>{doing.now ? t("Moment", "One moment") : t("Einarbeiten", "Work it in")}</button></form>
+          <form class="fit" onsubmit={(e) => (e.preventDefault(), wish.trim() && fit())}><label class="field"><span>{t("Was ist bei euch besonders?", "What is special at your place?")}</span><input bind:value={wish} placeholder={t("Im Hof fahren morgens Lieferwagen", "Vans drive through the yard in the morning")} /></label><button class="b" disabled={doing.now || !wish.trim()}>{doing.now ? t("Moment", "One moment") : t("Einarbeiten", "Work it in")}</button></form>
         {/if}
       {/if}
-      {#if file}<p class="chip"><Icon name="clip" size={14} />{file.name}</p>{#if !writing}<label class="field"><span>{t("Titel", "Title")}</span><input bind:value={title} /></label>{/if}{/if}
+      {#if file}<div class="acts"><a class="chip" href={fileURL(file.id)} target="_blank" rel="noreferrer"><Icon name="clip" size={14} />{file.name}</a><label class="lk up">{t("Andere Datei nehmen", "Take another file")}<input type="file" class="vh" onchange={take} /></label></div>{#if !writing}<label class="field"><span>{t("Titel", "Title")}</span><input bind:value={title} /></label>{/if}{/if}
       <div class="field"><span>{t("Für wen?", "For whom?")}</span>
         <div><div class="seg" role="radiogroup" aria-label={t("Für wen?", "For whom?")}>
           <button role="radio" aria-checked={to === "all"} onclick={() => (to = "all")}>{hr ? t("Alle", "Everyone") : t("Mein Team", "My team")}</button>
@@ -136,8 +137,10 @@
     background: var(--field);
     line-height: 1.55;
   }
-  .stack > .b,
-  .stack > .chip {
+  textarea {
+    min-height: 220px;
+  }
+  .stack > .b {
     justify-self: start;
   }
   .chip[aria-pressed="true"] {

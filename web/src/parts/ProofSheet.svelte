@@ -57,6 +57,7 @@
     {:else if !mine}<p class="who"><Avatar {name} size={32} /><b>{name}</b></p>{/if}
 
     {#if step === "pick" && !seen}
+      {#if mine && kind === "right"}<p class="says">{t("Die Verlängerung beantragst du vor dem letzten Tag. Dann gilt die alte Erlaubnis weiter, bis das Amt entschieden hat, und ein Foto der Bescheinigung darüber reicht hier. Brauchst du dafür etwas von uns, sag Bescheid.", "Apply for the extension before the last day. Then the old permit goes on until the office has decided, and a photo of the paper about it is enough here. If you need anything from us for it, say so.")}</p>{/if}
       <label class="drop" class:off={!who && !mine}>
         <Icon name="clip" size={22} />
         <b>{t("Foto machen oder Datei wählen", "Take a photo or choose a file")}</b>

@@ -159,6 +159,7 @@
         {/if}
       </section>
 
+      <div class:stack={hr || mine} class:apart={!hr && !mine}>
       <section class="card">
         <h2 class="ct"><Icon name="bk" />{t("Dokumente", "Papers")}{#if hr}<span class="end pa"><label class="lk">{t("Ablegen", "File one")}<input type="file" class="vh" bind:this={box} onchange={add} /></label><button class="lk" onclick={() => (sheet = "paper")}>{t("Schreiben", "Write one")}</button></span>{/if}</h2>
         <div class="rows">
@@ -168,8 +169,8 @@
           {:else}<p class="mute pad">{t("Noch nichts abgelegt.", "Nothing filed yet.")}</p>{/each}
         </div>
       </section>
-
       <ProofCard {me} {id} name={p.name} />
+      </div>
 
       {#if hr || mine}
         <section class="card">
@@ -210,6 +211,9 @@
 {/if}
 
 <style>
+  .apart {
+    display: contents;
+  }
   .open {
     margin: 14px 0 12px;
   }

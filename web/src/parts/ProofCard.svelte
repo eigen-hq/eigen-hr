@@ -31,7 +31,7 @@
   };
   const doing = new Doing();
   const run = (f: () => Promise<unknown>, says: string) => doing.do(async () => (await f(), tell(says, { undo: true }), own.again()), true);
-  const enter = (n?: Need) => (sheet = n ? { kind: n.topic === "own" || n.topic === "training" ? n.topic : n.topic, title: n.title } : { kind: "" });
+  const enter = (n?: Need) => (sheet = n ? { kind: n.topic, title: n.title } : { kind: "" });
   const more = (n: Need) => [
     ...(n.seen && !hr ? [] : [{ label: n.seen ? t("Noch einmal gesehen", "Seen once more") : t("Neuer ist da", "There is a new one"), press: () => enter(n) }]),
     ...(n.id ? [{ label: t("Löschen", "Delete"), press: () => void run(() => api.dropProof({ id: n.id! }), t("Gelöscht.", "Deleted.")), hint: t("Wenn es ein Versehen war", "If it was a mistake") }] : []),

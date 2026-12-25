@@ -14,6 +14,7 @@
   // svelte-ignore state_referenced_locally
   let there = $state.raw(topic.people.filter((m) => !["ok", "said"].includes(m.state) && !m.starts).map((m) => m.person));
   let day = $state(today), paper = $state(false);
+  const who = $derived(there.length === 1 ? first(topic.people.find((m) => m.person === there[0])?.name ?? "") : t(`${there.length} Leuten`, `${there.length} people`));
   const flip = (id: string) => (there = there.includes(id) ? there.filter((x) => x !== id) : [...there, id]);
   const doing = new Doing();
   const held = () =>
@@ -30,6 +31,7 @@
     {#if text.fault}<Fault fault={text.fault} again={text.again} small />
     {:else if !text.value}<div class="wait tall"></div>
     {:else}
+      <p class="says">{t("Zehn Minuten reichen, am besten dort, wo ihr arbeitet. Zeig, was du sagst, und frag am Ende nach.", "Ten minutes are enough, best where you work. Show what you say, and ask at the end.")}</p>
       {#if text.value.words}<article><Prose text={text.value.words} /></article>{/if}
       <h3>{t("Wer war dabei?", "Who was there?")}</h3>
       <div class="acts" role="group" aria-label={t("Wer war dabei?", "Who was there?")}>
@@ -43,7 +45,7 @@
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </div>
   {#snippet foot()}
-    <button class="b p l" disabled={doing.now || !there.length} onclick={held}>{day === today ? t("Heute besprochen", "Talked about today") : t(`Am ${longDay(day)} besprochen`, `Talked about on ${longDay(day)}`)}</button>
+    <button class="b p l" disabled={doing.now || !there.length} onclick={held}>{!there.length ? t("Wähle, wer dabei war", "Choose who was there") : day === today ? t(`Heute mit ${who} besprochen`, `Talked about with ${who} today`) : t(`Am ${longDay(day)} mit ${who} besprochen`, `Talked about with ${who} on ${longDay(day)}`)}</button>
     <a class="b l" href="/read/{topic.id}">{t("Zum Ausdrucken", "To print")}</a>
   {/snippet}
 </Sheet>

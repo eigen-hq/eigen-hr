@@ -13,6 +13,7 @@ export const done = (n: Need) => n.state === "ok";
 export function stand(n: Need): string {
   const proof = n.sort === "proof";
   if (n.asks) return t("hat eine Frage dazu", "has a question about it");
+  if (n.seen && n.state !== "ok" && !n.until) return t("bitte einmal anschauen", "please have a look"); // a lead is told no days
   switch (n.state) {
     case "ok":
       if (n.seen) return n.on ? t(`gesehen am ${longDay(n.on)}`, `seen on ${longDay(n.on)}`) : t("gesehen", "seen");
@@ -33,7 +34,10 @@ export function stand(n: Need): string {
 /** Who a topic still waits for, as one sentence. */
 export function waiting(x: Topic): string {
   const l = x.people.filter((m) => !done(m));
-  if (!l.length) return x.people.length === 1 ? t(`${first(x.people[0]!.name)} hat es`, `${first(x.people[0]!.name)} has it`) : t(`Von allen ${x.people.length} da`, `There from all ${x.people.length}`);
+  if (!l.length) return x.people.length < 5 ? list(x.people.map((m) => first(m.name))) : t(`Von allen ${x.people.length} da`, `There from all ${x.people.length}`);
+  const asks = l.filter((m) => m.asks);
+  if (asks.length === 1) return t(`${first(asks[0]!.name)} hat eine Frage dazu`, `${first(asks[0]!.name)} has a question about it`);
+  if (asks.length) return t(`${list(asks.map((m) => first(m.name)))} haben Fragen dazu`, `${list(asks.map((m) => first(m.name)))} have questions about it`);
   if (l.length === 1) return `${first(l[0]!.name)}: ${stand(l[0]!)}`;
   const n = l.map((m) => first(m.name));
   const who = n.length > 4 ? t(`${n.slice(0, 3).join(", ")} und ${n.length - 3} weitere`, `${n.slice(0, 3).join(", ")} and ${n.length - 3} more`) : list(n);

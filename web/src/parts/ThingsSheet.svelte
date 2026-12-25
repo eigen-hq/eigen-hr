@@ -17,7 +17,7 @@
   const give = () =>
     doing.do(async () => {
       await api.handOutThings({ person, things: picked });
-      tell(t(`Eingetragen. ${first(name)} bestätigt es mit einem Klick.`, `Entered. ${first(name)} confirms it with one press.`), { undo: true });
+      tell(t(`Eingetragen. ${first(name)} bestätigt es mit einem Druck.`, `Entered. ${first(name)} confirms it with one press.`), { undo: true });
       ondone?.();
       onclose();
     }, true);

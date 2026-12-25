@@ -6,6 +6,7 @@
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type Topic } from "../api.ts";
+  import { longDay } from "../words.ts";
   import { done, stand } from "./proofs.ts";
   type Mark = Topic["people"][number];
   let { topic, hr, onclose, ondone, onhold, onenter, onchange }: { topic: Topic; hr: boolean; onclose: () => void; ondone: () => void; onhold: () => void; onenter: (m?: Mark) => void; onchange: () => void } = $props();
@@ -20,7 +21,7 @@
       tell(l.length ? t(`Erinnert: ${l.map(first).join(", ")}.`, `Reminded: ${l.map(first).join(", ")}.`) : t("Heute ging schon eine Mail raus. Oder sie sind gerade nicht da.", "A mail went out today already. Or they are away right now."));
       onclose();
     }, true);
-  const hold = $derived(topic.sort === "held" && topic.people.some((m) => !done(m) && m.state !== "said"));
+  const hold = $derived(topic.sort === "held" && topic.people.some((m) => !done(m) && m.state !== "said" && !m.starts));
 </script>
 
 <Sheet title={topic.title} {onclose}>
@@ -30,11 +31,11 @@
       {#each topic.people as m (m.person)}
         <li>
           <Avatar name={m.name} size={34} />
-          <span class="mid"><a href="/people/{m.person}"><b>{m.name}</b></a><small class:late={m.state === "late"}>{m.starts ? t(`fängt bald an, ${stand(m)}`, `starts soon, ${stand(m)}`) : stand(m)}</small></span>
+          <span class="mid"><a href="/people/{m.person}"><b>{m.name}</b></a><small class:late={m.state === "late"}>{m.asks ? t(`fragt: ${m.asks}`, `asks: ${m.asks}`) : m.starts && !done(m) ? t(`fängt am ${longDay(m.starts)} an`, `starts on ${longDay(m.starts)}`) : stand(m)}</small></span>
           {#if m.asks}<button class="b" disabled={doing.now} onclick={() => run(() => api.answerBriefing({ id: topic.id, person: m.person }), t(`Gut. ${first(m.name)} kann es jetzt bestätigen.`, `Good. ${first(m.name)} can confirm it now.`))}>{t("Geklärt", "Cleared up")}</button>
           {:else if !done(m) && m.seen}<button class="b" disabled={doing.now} onclick={() => run(() => api.keepProof({ person: m.person, kind: topic.id }), t("Eingetragen. In sechs Monaten melde ich mich wieder.", "Entered. I get in touch again in six months."))}>{t("Gesehen", "Seen")}</button>
           {:else if !done(m) && proof && hr}<button class="b" onclick={() => onenter(m)}>{t("Eintragen", "Enter it")}</button>
-          {:else if !done(m) && !proof && !m.starts && (m.noAccount || m.key === "idcard" || topic.sort === "held")}<button class="b" disabled={doing.now} onclick={() => run(() => api.holdBriefing({ id: topic.id, people: [m.person], paper: true }), t("Eingetragen. Heb das unterschriebene Blatt auf.", "Entered. Keep the signed sheet."))}>{t("Auf Papier", "On paper")}</button>{/if}
+          {:else if !done(m) && !proof && !m.starts && (m.noAccount || m.key === "idcard")}<button class="b" disabled={doing.now} onclick={() => run(() => api.holdBriefing({ id: topic.id, people: [m.person], paper: true }), t("Eingetragen. Heb das unterschriebene Blatt auf.", "Entered. Keep the signed sheet."))}>{t("Auf Papier", "On paper")}</button>{/if}
         </li>
       {/each}
     </ul>
@@ -57,6 +58,7 @@
     align-items: center;
     gap: 12px;
     min-height: 56px;
+    padding: 6px 0;
   }
   .mid {
     display: grid;

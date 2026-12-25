@@ -3,12 +3,12 @@
   // the one step that helps, what is there is one line, and one press makes
   // the list to show.
   import Icon from "@cell/ui/Icon.svelte";
-  import { at, data, day, Doing, first, go, list, num, t, tell, type Me } from "@cell/app";
+  import { at, data, Doing, first, go, list, num, t, tell, type Me } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import { api, type Topic } from "../api.ts";
-  import { iso, longDay } from "../words.ts";
+  import { iso } from "../words.ts";
   import GiveSheet from "../parts/GiveSheet.svelte";
   import HeldSheet from "../parts/HeldSheet.svelte";
   import PeopleBeads from "../parts/People.svelte";
@@ -39,14 +39,22 @@
   /** The step that helps most with a topic, if there is one for everybody at once. */
   const step = (x: Topic): { label: string; press: () => unknown } | undefined => {
     const l = x.people.filter((m) => !done(m));
-    if (x.sort === "held" && l.some((m) => m.state !== "said" && !m.starts)) return { label: t("Stichpunkte", "The points"), press: () => go("/proofs?hold=" + x.id, true) };
     if (l.some((m) => m.seen || m.asks)) return { label: t("Ansehen", "Have a look"), press: () => (picked = key(x)) };
+    if (x.sort === "held" && l.some((m) => m.state !== "said" && !m.starts)) return { label: t("Stichpunkte", "The points"), press: () => go("/proofs?hold=" + x.id, true) };
     if (l.some((m) => m.state !== "open" && !m.noAccount) && (hr || x.sort !== "proof")) return { label: t("Erinnern", "Remind"), press: () => remind(x) };
   };
-  const headline = $derived(!v ? " " : fresh ? t("Was braucht ihr, wenn jemand prüft?", "What do you need when someone checks?") : !v.topics.length ? t("Hier steht noch nichts.", "Nothing here yet.") : !open.length ? t("Alles da.", "All there.") : open.length === 1 ? t(`Fast alles da. Offen ist noch: ${open[0]!.title}.`, `Nearly all there. Still open: ${open[0]!.title}.`) : t(`${there.length} von ${v.topics.length} Themen sind vollständig.`, `${there.length} of ${v.topics.length} topics are complete.`));
+  /** Somebody has to do something: it is late, asked about, to be looked at or to be held. */
+  const needs = (x: Topic) => x.people.some((m) => m.state === "late" || m.asks || (!done(m) && (m.seen || (x.sort === "held" && m.state !== "said" && !m.starts))));
+  const stuck = $derived(open.filter(needs));
+  const groups = $derived([
+    { icon: "todo" as const, name: t("Hier hängt es", "Here it is stuck"), topics: stuck, steps: true },
+    { icon: "clock" as const, name: t("Läuft von selbst", "Runs by itself"), topics: open.filter((x) => !needs(x)), steps: false },
+  ].filter((g) => g.topics.length));
+  const headline = $derived(!v ? " " : fresh ? t("Was braucht ihr, wenn jemand prüft?", "What do you need when someone checks?") : !v.topics.length ? t("Hier steht noch nichts.", "Nothing here yet.") : !open.length ? t("Alles da.", "All there.") : !stuck.length ? t("Alles läuft.", "All is running.") : stuck.length === 1 ? t(`Eins hängt: ${stuck[0]!.title}.`, `One is stuck: ${stuck[0]!.title}.`) : t(`Bei ${stuck.length} Themen hängt es.`, `${stuck.length} topics are stuck.`));
 
   // The list to show: every proof on a line. What is about health or where
   // someone is from is left out until somebody asks for exactly that.
+  const exact = (d: string) => new Date(d + "T12:00").toLocaleDateString(t("de-DE", "en-GB"), { day: "numeric", month: "long", year: "numeric" });
   let extra = $state.raw<string[]>([]);
   const shown = $derived(v?.topics.filter((x) => !x.quiet || extra.includes(key(x))) ?? []);
   const quiet = $derived(v?.topics.filter((x) => x.quiet) ?? []);
@@ -57,7 +65,7 @@
     <header class="head headrow">
       <div>
         <p class="eyebrow">{t("Nachweise", "Proofs")}{me.company ? `, ${me.company}` : ""}</p>
-        <h1 class="headline">{t(`Stand vom ${longDay(iso(new Date()))}`, `As of ${longDay(iso(new Date()))}`)}</h1>
+        <h1 class="headline">{t(`Stand vom ${exact(iso(new Date()))}`, `As of ${exact(iso(new Date()))}`)}</h1>
       </div>
       <div class="acts off">
         <button class="b p l" onclick={() => print()}>{t("Drucken oder als PDF sichern", "Print, or save as PDF")}</button>
@@ -70,7 +78,7 @@
         <h2 class="t-title">{x.title}</h2>
         <table>
           <thead><tr><th>{t("Name", "Name")}</th><th>{x.sort === "proof" ? (x.seen ? t("Gesehen am", "Seen on") : t("Vom", "From")) : t("Bestätigt am", "Confirmed on")}</th><th>{x.sort === "proof" && !x.seen ? t("Gilt bis", "Holds until") : t("Wieder dran", "Due again")}</th><th>{t("Stand", "State")}</th></tr></thead>
-          <tbody>{#each x.people.toSorted((a, b) => a.name.localeCompare(b.name)) as m (m.person)}<tr><td>{m.name}</td><td>{m.on ? day(m.on) : ""}</td><td>{m.until ? day(m.until) : x.sort === "proof" && m.state === "ok" ? t("unbegrenzt", "no end") : ""}</td><td>{done(m) ? t("in Ordnung", "in order") : m.starts ? t(`fängt am ${day(m.starts)} an`, `starts on ${day(m.starts)}`) : stand(m)}</td></tr>{/each}</tbody>
+          <tbody>{#each x.people.toSorted((a, b) => a.name.localeCompare(b.name)) as m (m.person)}<tr><td>{m.name}</td><td>{m.on ? exact(m.on) : ""}</td><td>{m.until ? exact(m.until) : x.sort === "proof" && m.state === "ok" ? t("unbegrenzt", "no end") : ""}</td><td>{done(m) ? t("in Ordnung", "in order") : m.starts ? t(`fängt am ${exact(m.starts)} an`, `starts on ${exact(m.starts)}`) : m.asks ? t("noch nicht bestätigt", "not confirmed yet") : stand(m)}</td></tr>{/each}</tbody>
         </table>
       </section>
     {/each}
@@ -79,7 +87,7 @@
       <div>
         <p class="eyebrow">{t("Nachweise", "Proofs")}</p>
         <h1 class="headline">{headline}</h1>
-        {#if v && !fresh}<p class="lead">{hr ? t("Ich frage alle rechtzeitig selbst. Hier siehst du, wo es hängt.", "I ask everyone in time by myself. Here you see where it is stuck.") : t("So steht es um dein Team. Papiere sehen nur die Menschen selbst und wer sich um Personal kümmert.", "This is how your team stands. The papers are seen only by the people themselves and who looks after people.")}</p>{/if}
+        {#if v && !fresh}<p class="lead">{hr ? t("Ich frage alle rechtzeitig selbst. Was hängt, steht oben.", "I ask everyone in time by myself. What is stuck stands at the top.") : t("So steht es um dein Team. Papiere sehen nur die Menschen selbst und wer sich um Personal kümmert.", "This is how your team stands. The papers are seen only by the people themselves and who looks after people.")}</p>{/if}
       </div>
       {#if v && !fresh}<div class="acts">
         {#if hr && v.topics.length}<button class="b l" onclick={() => go("/proofs?list=1")}><Icon name="list" size={14} />{t("Liste zum Vorzeigen", "List to show")}</button>{/if}
@@ -96,19 +104,21 @@
       </Empty></section>
     {:else}
       {#if open.length}
-        <section class="card">
-          <h2 class="ct"><Icon name="todo" />{t("Hier fehlt noch etwas", "Something is missing here")}</h2>
-          <ul class="topics">
-            {#each open as x (key(x))}
-              {@const s = step(x)}
-              <li>
-                <button class="row" onclick={() => (picked = key(x))}><span class="mid"><b>{x.title}</b><small>{waiting(x)}</small></span><PeopleBeads {x} /></button>
-                {#if s}<button class="b" disabled={doing.now} aria-label="{s.label}: {x.title}" onclick={s.press}>{s.label}</button>{/if}
-              </li>
-            {/each}
-          </ul>
-          <p class="key" aria-hidden="true"><span><i class="ok"></i>{t("da", "there")}</span><span><i></i>{t("hat noch Zeit", "has time")}</span><span><i class="late"></i>{t("überfällig", "overdue")}</span></p>
-        </section>
+        {#each groups as g (g.name)}
+          <section class="card">
+            <h2 class="ct"><Icon name={g.icon} />{g.name}</h2>
+            <ul class="topics">
+              {#each g.topics as x (key(x))}
+                {@const s = g.steps ? step(x) : undefined}
+                <li>
+                  <button class="row" onclick={() => (picked = key(x))}><span class="mid"><b>{x.title}</b><small>{waiting(x)}</small></span><PeopleBeads {x} /></button>
+                  {#if s}<button class="b" disabled={doing.now} aria-label="{s.label}: {x.title}" onclick={s.press}>{s.label}</button>{/if}
+                </li>
+              {/each}
+            </ul>
+            {#if g === groups.at(-1)}<p class="key" aria-hidden="true"><span><i class="ok"></i>{t("da", "there")}</span><span><i></i>{t("hat noch Zeit", "has time")}</span><span><i class="late"></i>{t("überfällig", "overdue")}</span></p>{/if}
+          </section>
+        {/each}
       {:else if v.topics.length}
         <section class="card"><Empty mood="happy" title={t("Alles da, für alle", "All there, for everyone")} text={t("Kommt jemand zur Kontrolle, zeig einfach die Liste. Ich melde mich, bevor etwas abläuft.", "If someone comes to check, just show the list. I get in touch before something runs out.")} /></section>
       {/if}
