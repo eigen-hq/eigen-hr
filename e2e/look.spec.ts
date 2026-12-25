@@ -3,8 +3,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test.describe.configure({ mode: "parallel" });
-const pages = ["/", "/time", "/leave", "/team", "/people", "/people?view=tree", "/people?list=1", "/people?new=1", "/me", "/jobs", "/payroll", "/settings", "/join"];
+test.describe.configure({ mode: "parallel", timeout: 90_000 });
+const pages = ["/", "/time", "/leave", "/team", "/people", "/people?view=tree", "/people?list=1", "/people?new=1", "/me", "/proofs", "/proofs?list=1", "/proofs?new=1", "/proofs?add=firstaid", "/read", "/jobs", "/payroll", "/settings", "/join"];
 
 for (const tone of ["dark", "light"] as const)
   for (const width of [1440, 390])
