@@ -1855,7 +1855,7 @@ export interface paths {
         put?: never;
         /**
          * Look at the shift plan
-         * @description A team's shifts in a week: who works when, what is open (a shift without a name), and for who plans the team also why somebody stands there, hours planned against hours due, who does not know yet what changed (tell), and whom it cannot reach (says). A week that is not out (state draft) wrote itself from what the team needs, hours, time off, rest and fairness; only its lead sees it, and the team reads in says when it comes; what they cannot do then is keepTimes with day. State none: nobody has said yet what the team needs, see getNeed.
+         * @description A team's shifts in a week: who works when, what is open (a shift without a name), and for who plans the team also why somebody stands there, hours planned against hours due, who does not know yet what changed (tell), whom it cannot reach (says), and where it gets tight in the weeks to come (ahead), so one call is enough for that. A week that is not out (state draft) wrote itself from what the team needs, hours, time off, rest and fairness; only its lead sees it, and the team reads in says when it comes; what they cannot do then is keepTimes with day. State none: nobody has said yet what the team needs, see getNeed.
          */
         post: operations["getPlan"];
         delete?: never;
@@ -5299,6 +5299,21 @@ export interface operations {
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         last: string;
+                        /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
+                        ahead?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            monday: string;
+                            state: string;
+                            open: number;
+                            /** @description when the open shifts are, the first six */
+                            gaps?: string[];
+                            /** @description who is four hours or more over or under what is agreed */
+                            off?: {
+                                name: string;
+                                planned: number;
+                                due: number;
+                            }[];
+                        }[];
                     };
                 };
             };
@@ -5957,6 +5972,21 @@ export interface operations {
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         last: string;
+                        /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
+                        ahead?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            monday: string;
+                            state: string;
+                            open: number;
+                            /** @description when the open shifts are, the first six */
+                            gaps?: string[];
+                            /** @description who is four hours or more over or under what is agreed */
+                            off?: {
+                                name: string;
+                                planned: number;
+                                due: number;
+                            }[];
+                        }[];
                     };
                 };
             };
@@ -8195,6 +8225,21 @@ export interface operations {
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         last: string;
+                        /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
+                        ahead?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            monday: string;
+                            state: string;
+                            open: number;
+                            /** @description when the open shifts are, the first six */
+                            gaps?: string[];
+                            /** @description who is four hours or more over or under what is agreed */
+                            off?: {
+                                name: string;
+                                planned: number;
+                                due: number;
+                            }[];
+                        }[];
                     };
                 };
             };
@@ -9105,6 +9150,21 @@ export interface operations {
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         last: string;
+                        /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
+                        ahead?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            monday: string;
+                            state: string;
+                            open: number;
+                            /** @description when the open shifts are, the first six */
+                            gaps?: string[];
+                            /** @description who is four hours or more over or under what is agreed */
+                            off?: {
+                                name: string;
+                                planned: number;
+                                due: number;
+                            }[];
+                        }[];
                     };
                 };
             };
@@ -12466,6 +12526,21 @@ export interface operations {
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         last: string;
+                        /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
+                        ahead?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            monday: string;
+                            state: string;
+                            open: number;
+                            /** @description when the open shifts are, the first six */
+                            gaps?: string[];
+                            /** @description who is four hours or more over or under what is agreed */
+                            off?: {
+                                name: string;
+                                planned: number;
+                                due: number;
+                            }[];
+                        }[];
                     };
                 };
             };
@@ -19013,6 +19088,21 @@ export interface operations {
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         last: string;
+                        /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
+                        ahead?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            monday: string;
+                            state: string;
+                            open: number;
+                            /** @description when the open shifts are, the first six */
+                            gaps?: string[];
+                            /** @description who is four hours or more over or under what is agreed */
+                            off?: {
+                                name: string;
+                                planned: number;
+                                due: number;
+                            }[];
+                        }[];
                     };
                 };
             };
@@ -20381,6 +20471,21 @@ export interface operations {
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         last: string;
+                        /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
+                        ahead?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            monday: string;
+                            state: string;
+                            open: number;
+                            /** @description when the open shifts are, the first six */
+                            gaps?: string[];
+                            /** @description who is four hours or more over or under what is agreed */
+                            off?: {
+                                name: string;
+                                planned: number;
+                                due: number;
+                            }[];
+                        }[];
                     };
                 };
             };
@@ -21498,6 +21603,21 @@ export interface operations {
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         last: string;
+                        /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
+                        ahead?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            monday: string;
+                            state: string;
+                            open: number;
+                            /** @description when the open shifts are, the first six */
+                            gaps?: string[];
+                            /** @description who is four hours or more over or under what is agreed */
+                            off?: {
+                                name: string;
+                                planned: number;
+                                due: number;
+                            }[];
+                        }[];
                     };
                 };
             };

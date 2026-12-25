@@ -36,6 +36,50 @@ type Plan struct {
 	Left   *Text        `json:"left,omitempty" jsonschema:"askForCover: who was named and is not asked, and why"`
 	First  civil.Date   `json:"first"` // the weeks there are to look at
 	Last   civil.Date   `json:"last"`
+	Ahead  []PlanWeek   `json:"ahead,omitempty" jsonschema:"for who plans the team: this week and the ones to come in short, to see where it gets tight"`
+}
+
+// PlanWeek is a week in short: what is open, and who is half a day or more
+// off the hours agreed.
+type PlanWeek struct {
+	Monday civil.Date `json:"monday"`
+	State  string     `json:"state"`
+	Open   int        `json:"open"`
+	Gaps   []Text     `json:"gaps,omitempty" jsonschema:"when the open shifts are, the first six"`
+	Off    []PlanOff  `json:"off,omitempty" jsonschema:"who is four hours or more over or under what is agreed"`
+}
+
+// PlanOff is somebody whose week is far from the hours agreed, in minutes.
+type PlanOff struct {
+	Name    string `json:"name"`
+	Planned int    `json:"planned"`
+	Due     int    `json:"due"`
+}
+
+// ahead is this week and the ones to come in short.
+func (r *crew) ahead() (out []PlanWeek) {
+	this := r.today().Monday()
+	for mon := this; !mon.After(this.Add(7 * (planWeeks - 1))); mon = mon.Add(7) {
+		w := PlanWeek{Monday: mon, State: "draft"}
+		if _, isOut := r.out[mon]; isOut {
+			w.State = "out"
+		}
+		for _, s := range r.week(mon) {
+			if s.Person != "" || s.vacant() || s.Day.Before(r.today()) {
+				continue
+			}
+			if w.Open++; w.Open <= 6 {
+				w.Gaps = append(w.Gaps, s.When())
+			}
+		}
+		for _, p := range r.people {
+			if is, due := r.put.Planned(p.ID, mon), r.wants(p, mon); is-due >= 240 || due-is >= 240 {
+				w.Off = append(w.Off, PlanOff{p.Name, is, due})
+			}
+		}
+		out = append(out, w)
+	}
+	return out
 }
 
 // PlanTeam is a team one may look at.
@@ -187,6 +231,9 @@ func (r *crew) show(t PlanTeam, all []PlanTeam, mon civil.Date) Plan {
 	shifts := r.week(mon)
 	if out && t.Lead {
 		p.Says = r.unreached(shifts)
+	}
+	if t.Lead && len(r.needs) > 0 {
+		p.Ahead = r.ahead()
 	}
 	if !out && !t.Lead {
 		shifts = nil // a plan in the making is nobody's plan yet

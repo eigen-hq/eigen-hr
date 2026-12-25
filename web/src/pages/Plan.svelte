@@ -2,7 +2,7 @@
   // The shift plan. For who leads a team: the week it wrote, its gaps, and
   // one press to send it. For everybody else: their own shifts, and the team's.
   import Icon from "@cell/ui/Icon.svelte";
-  import { at, data, Doing, go, t, talk, tell, type Me } from "@cell/app";
+  import { at, data, Doing, go, shortDay, t, talk, tell, type Me } from "@cell/app";
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import { api, type Plan, type PlanPerson, type Shift } from "../api.ts";
@@ -103,6 +103,7 @@
     {#if no}
       <section class="card need"><Fault fault={no.fault} small><div class="acts">{#if no.anyway}<button class="b p" disabled={doing.now} onclick={() => doing.do(no!.anyway!)}>{t("Trotzdem", "Do it anyway")}</button>{/if}<button class="b" onclick={() => (no = undefined)}>{t("So lassen", "Leave it as it is")}</button></div></Fault></section>
     {/if}
+    {@render ahead(v)}
     <section class="card">
       <WeekPlan plan={v} {me} onpick={(s) => (picked = s)} onperson={(p) => (person = p)} onadd={(day, p) => (adding = { day, person: p })} onmove={move} />
       <div class="acts under">
@@ -127,6 +128,14 @@
   {/if}
 </div>
 
+{#snippet ahead(p: Plan)}
+  {#if p.ahead?.length}
+    <nav class="ahead" aria-label={t("Die nächsten Wochen", "The weeks to come")}>
+      {#each p.ahead as w (w.monday)}<a href={link(w.monday)} class:tight={w.open > 0} aria-current={w.monday === p.monday ? "true" : undefined}><b>{shortDay(w.monday)}</b><small>{w.open ? t(`${w.open} offen`, `${w.open} open`) : w.state === "out" ? t("verschickt", "sent") : t("besetzt", "filled")}</small></a>{/each}
+    </nav>
+  {/if}
+{/snippet}
+
 {#snippet weeks(p: Plan)}
   <nav class="acts" aria-label={t("Woche", "Week")}>
     {#if p.monday > p.first}<a class="b round" href={link(add(p.monday, -7))} aria-label={t("Woche davor", "Week before")}><Icon name="back" size={14} /></a>{/if}
@@ -142,6 +151,32 @@
 {#if needs && need.value}<NeedSheet needs={need.value} onclose={() => (needs = false)} ondone={() => (plan.again(), need.again())} />{/if}
 
 <style>
+  .ahead {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ahead a {
+    display: grid;
+    flex: 1 0 5.5rem;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--t2);
+  }
+  .ahead b {
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .ahead .tight small {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .ahead a[aria-current] {
+    outline: 1.5px solid var(--ink);
+    outline-offset: -1.5px;
+  }
   .tall {
     height: 420px;
   }

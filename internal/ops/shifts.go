@@ -41,7 +41,7 @@ func (h *HR) planLetters(d *hr.Do, about string, l []hr.Letter) error {
 // shiftplan, who may do what in hr.
 func (h *HR) shifts() {
 	add(h, op.Op{Name: "getPlan", Kind: op.Read, Brief: op.Short(briefPlan), Title: t("Schichtplan ansehen", "Look at the shift plan"),
-		About: "A team's shifts in a week: who works when, what is open (a shift without a name), and for who plans the team also why somebody stands there, hours planned against hours due, who does not know yet what changed (tell), and whom it cannot reach (says). A week that is not out (state draft) wrote itself from what the team needs, hours, time off, rest and fairness; only its lead sees it, and the team reads in says when it comes; what they cannot do then is keepTimes with day. State none: nobody has said yet what the team needs, see getNeed."},
+		About: "A team's shifts in a week: who works when, what is open (a shift without a name), and for who plans the team also why somebody stands there, hours planned against hours due, who does not know yet what changed (tell), whom it cannot reach (says), and where it gets tight in the weeks to come (ahead), so one call is enough for that. A week that is not out (state draft) wrote itself from what the team needs, hours, time off, rest and fairness; only its lead sees it, and the team reads in says when it comes; what they cannot do then is keepTimes with day. State none: nobody has said yet what the team needs, see getNeed."},
 		func(d *hr.Do, in byWeek) (hr.Plan, error) { return d.Plan(in.Team, in.Week) })
 	type ownShifts struct {
 		Person string `json:"person,omitempty" jsonschema:"left out: the person asking"`

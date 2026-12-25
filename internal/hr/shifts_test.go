@@ -85,6 +85,9 @@ func TestPlanFromTheFirstYes(t *testing.T) {
 	if of(p, o.id["mia"], "2027-01-20") != nil || of(p, "", "2027-01-20") == nil || !strings.Contains(of(p, "", "2027-01-20").Why.DE, "mia ist an dem Tag nicht da") {
 		t.Errorf("Mia is off on Wednesday: %+v", p.Shifts)
 	}
+	if a := p.Ahead; len(a) != planWeeks || a[1].Open != 1 || a[1].State != "draft" || a[1].Gaps[0].DE != "Mittwoch, 20.1., 4:00 bis 12:30" || a[2].Open != 0 || must(tom.Plan("", day("2027-01-18")))(t).Ahead != nil {
+		t.Errorf("the weeks to come in short, for who plans: %+v", a)
+	}
 	_, letters, err := lena.PublishPlan("", day("2027-01-18"))
 	if err != nil || !slices.Equal(to(letters), []string{"ali", "mia", "tom"}) || !strings.Contains(letters[0].Body.DE, "Montag, 18.1., 4:00 bis 12:30") {
 		t.Fatalf("everyone hears of it once: %v %v", to(letters), err)
