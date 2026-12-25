@@ -83,7 +83,7 @@ test("other hours: asked with one press on a day, answered with a better one", a
   await expect(sheet.getByText("So arbeitest du jetzt.")).toBeVisible();
   await sheet.getByRole("button", { name: "Montag" }).click();
   for (let i = 0; i < 6; i++) await sheet.getByRole("button", { name: "Eine Stunde weniger" }).click();
-  await expect(sheet.getByText(/entscheidet und antwortet dir bis zum/)).toBeVisible();
+  await expect(sheet.getByText(/Yusuf entscheidet und antwortet bis zum/)).toBeVisible();
   await sheet.getByRole("button", { name: "Fragen" }).click();
   await expect(klara.getByText(/Stunden in der Woche, montags frei/)).toBeVisible();
 });
@@ -94,7 +94,8 @@ test("a sick child in two presses, and the lead reads only that someone is away"
   await sofia.getByRole("button", { name: "Ich bin krank" }).click();
   await sofia.getByRole("dialog").getByRole("radio", { name: "Mein Kind" }).click();
   await sofia.getByRole("dialog").getByRole("button", { name: "Ich bleibe zu Hause" }).click();
-  await expect(sofia.getByText(/Gute Besserung an dein Kind/)).toBeVisible();
+  // On a day that is free anyway there is nothing to tell, and it says so.
+  await expect(sofia.getByText(/Gute Besserung an dein Kind/).or(sofia.getByRole("alert").getByText("Du musst nichts melden."))).toBeVisible();
 });
 
 test("nobody can be given notice while the law protects them", async ({ as }) => {
