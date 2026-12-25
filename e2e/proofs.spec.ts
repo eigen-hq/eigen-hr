@@ -67,7 +67,7 @@ test("a paper is read, looked at and kept, and nobody is asked any more", async 
   await expect(sheet.getByText("Das steht darauf. Stimmt es?")).toBeVisible();
   await expect(sheet.getByLabel("Ausgestellt am")).toHaveValue(`${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`);
   await sheet.getByRole("button", { name: "Stimmt so" }).click();
-  await expect(ben.getByText("Bescheinigung vom Gesundheitsamt")).toBeVisible();
+  await expect(ben.locator("#proofs").getByText("Bescheinigung vom Gesundheitsamt")).toBeVisible();
   await expect(ben.getByRole("link", { name: "Bescheinigung vom Gesundheitsamt öffnen" })).toBeVisible();
   const rita = await as("rita.sommer");
   await rita.goto("/proofs");

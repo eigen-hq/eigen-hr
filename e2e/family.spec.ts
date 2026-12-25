@@ -42,7 +42,7 @@ test("a child is coming, only who has to know knows, and one press takes it all 
   sheet = klara.getByRole("dialog", { name: "Es tut uns so leid" });
   await sheet.getByRole("button", { name: "Ja, bitte" }).click();
   await expect(sheet.getByText(/Du bist bis zum .* zu Hause\./)).toBeVisible();
-  await sheet.locator("footer").getByRole("button", { name: "Schließen" }).click();
+  await sheet.getByRole("button", { name: "Schließen" }).last().click();
   await expect(klara.getByText(/Mutterschutz|dein Kind/)).toHaveCount(0);
   await expect(klara.getByText("Zu Hause").first()).toBeVisible();
 });

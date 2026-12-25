@@ -98,9 +98,10 @@ test("a course costs no leave: a photo, the law's day for an answer, and a yes",
   await date.click();
   await expect(sheet.getByText("kein Tag Urlaub weg")).toBeVisible();
   await expect(sheet.getByText(/Es fehlt nur noch die Anerkennung/)).toBeVisible();
-  const read = tom.waitForResponse("**/api/readProof");
+  const reads = tom.waitForRequest("**/api/readProof"), read = tom.waitForResponse("**/api/readProof");
   await sheet.locator("input[type=file]").setInputFiles({ name: "anerkennung.png", mimeType: "image/png", buffer: await tom.screenshot() });
   // Typed while the photo is still being read: what is typed stays.
+  await reads;
   await sheet.getByLabel("Wie heißt der Kurs?").fill("Sauerteig für Fortgeschrittene");
   await expect(sheet.getByText(/Kommt bis dahin nichts, gilt es als Ja/)).toBeVisible();
   await read;
