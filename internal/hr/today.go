@@ -331,6 +331,14 @@ func (d *Do) adviseLeave(p Person, a Absence) (Wait, error) {
 		w.Other = []Act{yes}
 		return w, nil
 	}
+	if f, ok := has("few-hours"); ok && look.Says != nil {
+		w.Why = Text{look.Says.DE + " Die fehlenden " + clock(f.Lack) + " müsste " + first(p.Name) + " nacharbeiten.", look.Says.EN + " " + first(p.Name) + " would have to make up for the missing " + clock(f.Lack) + "."}
+		w.Do = &Act{Op: "decideLeave", Label: Text{"Nein, mit Erklärung", "No, with the reason"}, In: map[string]any{"id": a.ID, "yes": false,
+			"answer": fmt.Sprintf("Für so viele Tage reichen deine Überstunden nicht, es fehlen %s. Magst du es kürzer planen oder für den Rest Urlaub nehmen?", clock(f.Lack))}}
+		yes.Label = Text{"Trotzdem zusagen", "Say yes anyway"}
+		w.Other = []Act{yes}
+		return w, nil
+	}
 	w.Do, w.Other = &yes, []Act{no}
 	if _, ok := has("soon"); ok {
 		w.Why = Text{"Das ist kurzfristig, aber die Tage sind da und das Team ist besetzt. Ich würde zusagen.", "It is short notice, but the days are there and enough of the team stays. I would say yes."}

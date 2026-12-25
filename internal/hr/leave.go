@@ -41,8 +41,9 @@ type Absence struct {
 
 // Snag is something that keeps a leave from being agreed on by itself.
 type Snag struct {
-	Code string  `json:"code"` // few-days, unsure, team, soon, ask
+	Code string  `json:"code"` // few-days, few-hours, unsure, team, soon, ask
 	Left float64 `json:"left,omitempty"`
+	Lack int     `json:"lack,omitempty"` // with few-hours: the minutes the hours account is short
 	// Who else is away then, by name.
 	Who []string   `json:"who,omitempty"`
 	Day civil.Date `json:"day,omitzero"`
@@ -202,8 +203,8 @@ func (d *Do) leaveAtEnd(p Person) (LeaveYear, error) {
 }
 
 // leaveWithout works the account out as if nothing were known of sickness that
-// was over before a day.
-func (d *Do) leaveWithout(p Person, year int, sick civil.Date) (out LeaveYear, err error) {
+// was over before a day, with everything gone that has lapsed by the day on.
+func (d *Do) leaveWithout(p Person, year int, sick, on civil.Date) (out LeaveYear, err error) {
 	out.Year = year
 	if p.Start.IsZero() || p.Start.Year() > year {
 		return out, nil
@@ -336,13 +337,18 @@ type Ask struct {
 
 	again Absence // looks at this request once more, as if it were not there
 	along string  // a kind of absence that may already be there and goes on
+	have  *int    // the minutes there are for time in lieu, once they are counted
 }
 
 // Look says what would become of a wish without asking for it: what it
 // costs, whether it is clear, and which days close by would be.
 type Look struct {
-	Days   float64      `json:"days"`
-	Left   float64      `json:"left"` // after it
+	Days float64  `json:"days"`
+	Left *float64 `json:"left,omitempty" jsonschema:"days of leave left after it; only where it costs leave"`
+	// Costs and Holds are for overtime taken as time off, in minutes.
+	Costs  int          `json:"costs,omitempty" jsonschema:"minutes it takes off the hours account, for time in lieu"`
+	Holds  *int         `json:"holds,omitempty" jsonschema:"minutes the hours account holds after it and all other time in lieu to come, below zero: more than is there"`
+	Says   *Text        `json:"says,omitempty"`
 	Snags  []Snag       `json:"snags"`
 	Better []civil.Span `json:"better,omitempty"`
 	// Gives is how many days off the company gives for this occasion.
@@ -404,6 +410,11 @@ func (d *Do) LookAtLeave(k Ask) (Look, error) {
 	p, c, err := d.check(k)
 	if err != nil {
 		return Look{}, err
+	}
+	if k.Kind == "comp" {
+		if k.have, err = d.inLieu(p, c, k.again.ID); err != nil {
+			return Look{}, err
+		}
 	}
 	l, err := d.look(p, c, k)
 	if err != nil || len(l.Snags) == 0 {
@@ -471,11 +482,29 @@ func (d *Do) look(p Person, c calendar, k Ask) (Look, error) {
 				out.Snags = append(out.Snags, Snag{Code: "unsure", Day: civil.YearStart(y)})
 			}
 			had := acc.Left - acc.Asked - min(less, max(0, acc.Carried-acc.Lapsed))
-			out.Left = had - c.days(Absence{Half: k.Half}, cut)
-			if out.Left < 0 {
+			left := had - c.days(Absence{Half: k.Half}, cut)
+			if out.Left = &left; left < 0 {
 				out.Snags = append(out.Snags, Snag{Code: "few-days", Left: had, Day: civil.YearStart(y)})
 			}
-			less = max(0, acc.Left) - max(0, out.Left)
+			less = max(0, acc.Left) - max(0, left)
+		}
+	}
+	if k.Kind == "comp" {
+		// Only what is there is taken without a word: whoever leads decides on
+		// more, as the person would owe the hours.
+		if k.have == nil {
+			if k.have, err = d.inLieu(p, c, k.again.ID); err != nil {
+				return out, err
+			}
+		}
+		out.Costs = c.costs(Absence{First: k.First, Last: k.Last, Half: k.Half}, k.First)
+		holds := *k.have - out.Costs
+		out.Holds = &holds
+		if holds < 0 {
+			out.Snags = append(out.Snags, Snag{Code: "few-hours", Lack: -holds})
+			out.Says = &Text{fmt.Sprintf("Das kostet %s vom Stundenkonto, da sind aber nur %s.", clock(out.Costs), clock(max(0, *k.have))), fmt.Sprintf("It takes %s off the hours account, which holds only %s.", clock(out.Costs), clock(max(0, *k.have)))}
+		} else {
+			out.Says = &Text{fmt.Sprintf("Das kostet %s vom Stundenkonto. Danach sind noch %s darauf.", clock(out.Costs), clock(holds)), fmt.Sprintf("It takes %s off the hours account. After that %s are left on it.", clock(out.Costs), clock(holds))}
 		}
 	}
 	snag, err := d.crowded(p, c, s, k)
@@ -559,7 +588,7 @@ func (d *Do) AskLeave(k Ask) (Absence, error) {
 	if err != nil {
 		return a, err
 	}
-	few := slices.ContainsFunc(l.Snags, func(s Snag) bool { return s.Code == "few-days" })
+	few := slices.ContainsFunc(l.Snags, func(s Snag) bool { return s.Code == "few-days" || s.Code == "few-hours" })
 	switch {
 	case len(l.Snags) == 0:
 		a.State, a.Decided, a.DecidedBy = "yes", d.stamp(), "rule"

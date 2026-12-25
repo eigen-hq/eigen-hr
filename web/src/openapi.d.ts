@@ -5346,6 +5346,7 @@ export interface operations {
                         waits?: {
                             code: string;
                             left?: number;
+                            lack?: number;
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
@@ -5959,6 +5960,7 @@ export interface operations {
                         waits?: {
                             code: string;
                             left?: number;
+                            lack?: number;
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
@@ -6079,6 +6081,7 @@ export interface operations {
                         waits?: {
                             code: string;
                             left?: number;
+                            lack?: number;
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
@@ -6345,6 +6348,7 @@ export interface operations {
                         waits?: {
                             code: string;
                             left?: number;
+                            lack?: number;
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
@@ -7526,6 +7530,7 @@ export interface operations {
                         waits?: {
                             code: string;
                             left?: number;
+                            lack?: number;
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
@@ -8710,6 +8715,7 @@ export interface operations {
                             waits?: {
                                 code: string;
                                 left?: number;
+                                lack?: number;
                                 who?: string[];
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 day?: string;
@@ -11318,6 +11324,7 @@ export interface operations {
                             waits?: {
                                 code: string;
                                 left?: number;
+                                lack?: number;
                                 who?: string[];
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 day?: string;
@@ -12313,6 +12320,7 @@ export interface operations {
                             waits?: {
                                 code: string;
                                 left?: number;
+                                lack?: number;
                                 who?: string[];
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 day?: string;
@@ -12370,6 +12378,7 @@ export interface operations {
                             waits?: {
                                 code: string;
                                 left?: number;
+                                lack?: number;
                                 who?: string[];
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 day?: string;
@@ -13055,6 +13064,7 @@ export interface operations {
                             waits?: {
                                 code: string;
                                 left?: number;
+                                lack?: number;
                                 who?: string[];
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 day?: string;
@@ -13304,6 +13314,7 @@ export interface operations {
                             waits?: {
                                 code: string;
                                 left?: number;
+                                lack?: number;
                                 who?: string[];
                                 /** @description a day, such as 2026-12-24; empty: none */
                                 day?: string;
@@ -16711,10 +16722,17 @@ export interface operations {
                 content: {
                     "application/json": {
                         days: number;
-                        left: number;
+                        /** @description days of leave left after it; only where it costs leave */
+                        left?: null | number;
+                        /** @description minutes it takes off the hours account, for time in lieu */
+                        costs?: number;
+                        /** @description minutes the hours account holds after it and all other time in lieu to come, below zero: more than is there */
+                        holds?: null | number;
+                        says?: null | string;
                         snags: {
                             code: string;
                             left?: number;
+                            lack?: number;
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
@@ -16786,9 +16804,13 @@ export interface operations {
                     "application/json": {
                         /** @description a day, such as 2026-12-24; empty: none */
                         last: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
+                        /** @description only when the company gives notice: the last day to go to court about it */
                         court?: string;
                         leave: number;
+                        /** @description days more that lapse before the last day unless they are taken by lapses; not in leave and never paid out */
+                        going?: number;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        lapses?: string;
                         payOut?: number;
                     };
                 };
@@ -19522,6 +19544,7 @@ export interface operations {
                         waits?: {
                             code: string;
                             left?: number;
+                            lack?: number;
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
@@ -20143,6 +20166,7 @@ export interface operations {
                         waits?: {
                             code: string;
                             left?: number;
+                            lack?: number;
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
@@ -20462,6 +20486,7 @@ export interface operations {
                         waits?: {
                             code: string;
                             left?: number;
+                            lack?: number;
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
@@ -20540,6 +20565,7 @@ export interface operations {
                         waits?: {
                             code: string;
                             left?: number;
+                            lack?: number;
                             who?: string[];
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;

@@ -167,12 +167,11 @@ func (d *Do) fill(c Closing, p Person, x ClosedFor, cal calendar) (string, error
 	if f := c.Fill[p.ID]; f == "comp" || f == "unpaid" || f == "paid" {
 		return f, nil
 	}
-	today := d.today()
-	s, err := d.Days(p.ID, civil.Span{From: today, To: today}, nil)
+	have, err := d.inLieu(p, cal, "")
 	if err != nil {
 		return "", err
 	}
-	if t, _ := cal.job.At(civil.Max(c.First, p.Start)); t.Pattern.Days() > 0 && float64(s.Balance) >= x.Short*float64(t.Pattern.Weekly()/t.Pattern.Days()) {
+	if t, _ := cal.job.At(civil.Max(c.First, p.Start)); t.Pattern.Days() > 0 && float64(*have) >= x.Short*float64(t.Pattern.Weekly()/t.Pattern.Days()) {
 		return "comp", nil
 	}
 	return "unpaid", nil

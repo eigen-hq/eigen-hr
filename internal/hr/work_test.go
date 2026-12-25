@@ -386,7 +386,31 @@ func TestTimeInLieu(t *testing.T) {
 	o := newOffice(t)
 	tom := o.as("tom")
 	must(tom.TellDay(Tell{Day: day("2027-01-13"), Work: []law.Stretch{{From: 420, To: 960}}, Break: 0}))(t)
-	must(tom.AskLeave(Ask{Kind: "comp", First: day("2027-01-18")}))(t)
+	// An hour is there and the day takes eight: the rule does not say yes to
+	// that, whoever leads does, and reads what it means.
+	wish := Ask{Kind: "comp", First: day("2027-01-18")}
+	l := must(tom.LookAtLeave(wish))(t)
+	if l.Costs != 480 || l.Holds == nil || *l.Holds != 60-480 || l.Left != nil || len(l.Snags) != 1 || l.Snags[0].Code != "few-hours" || !strings.Contains(l.Says.DE, "8:00 h") {
+		t.Errorf("a day of eight hours with one on the account: %+v", l)
+	}
+	a := must(tom.AskLeave(wish))(t)
+	if a.State != "asked" || snags(a) != "few-hours " {
+		t.Fatalf("overtime that is not there: %+v", a)
+	}
+	w := must(o.as("lena").waitLeave())(t)
+	if len(w) != 1 || !strings.Contains(w[0].Why.DE, "da sind aber nur 1:00 h") || w[0].Do.In["yes"] != false {
+		t.Errorf("Lena reads: %+v", w)
+	}
+	must(o.as("lena").DecideLeave(a.ID, true, ""))(t)
+	// What is planned already is not there a second time.
+	must(o.as("rita").CorrectHours(Correct{Person: o.id["tom"], Minutes: 660, Why: "Übertrag fehlte."}))(t)
+	if l = must(tom.LookAtLeave(Ask{Kind: "comp", First: day("2027-01-20")}))(t); *l.Holds != 720-960 {
+		t.Errorf("two days with hours for one and a half: %+v", l)
+	}
+	if l = must(tom.LookAtLeave(Ask{Kind: "comp", First: day("2027-01-20"), Half: true}))(t); *l.Holds != 0 || len(l.Snags) != 0 {
+		t.Errorf("half a day is there: %+v", l)
+	}
+	must(o.as("rita").CorrectHours(Correct{Person: o.id["tom"], Minutes: -660, Why: "Doch nicht."}))(t)
 	o.at = o.at.AddDate(0, 0, 6)
 	s := must(o.as("tom").Days("me", civil.Span{From: day("2027-01-18"), To: day("2027-01-18")}, nil))(t)
 	if s.Days[0].State != "away" || s.Balance != 60-480 {

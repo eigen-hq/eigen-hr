@@ -193,18 +193,8 @@ func (d *Do) advise(p Person, a *HoursAccount) error {
 	if a.Limit == 0 || p.Stage(today) != "here" {
 		return nil
 	}
-	off, err := list(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND kind = 'comp' AND state IN ('yes', 'asked') AND last > ?`, p.ID, today)
-	if err != nil {
+	if a.Planned, err = d.inLieuAhead(p, c, ""); err != nil {
 		return err
-	}
-	for _, x := range off {
-		for day := range (civil.Span{From: civil.Max(x.First, today.Add(1)), To: x.Last}).Each {
-			n := c.due(day)
-			if x.Half {
-				n /= 2
-			}
-			a.Planned += n
-		}
 	}
 	over := a.Balance - a.Planned
 	why, old := Text{}, 0
@@ -246,6 +236,40 @@ func (d *Do) advise(p Person, a *HoursAccount) error {
 			Why: Text{"Gab es an manchen Tagen nichts zu tun, sind das keine Minusstunden. Dann stellt die Personalstelle das Konto richtig.", "If there was nothing to do on some days, those are no missing hours. Who looks after people then puts the account right."}}
 	}
 	return nil
+}
+
+// inLieuAhead are the minutes that days off in lieu from tomorrow on will take,
+// but for one request.
+func (d *Do) inLieuAhead(p Person, c calendar, but string) (n int, err error) {
+	l, err := list(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND kind = 'comp' AND state IN ('yes', 'asked') AND last > ? AND id <> ?`, p.ID, d.today(), but)
+	for _, a := range l {
+		n += c.costs(a, d.today().Add(1))
+	}
+	return n, err
+}
+
+// inLieu are the minutes there are to take as time off: what the account holds
+// less what is planned already.
+func (d *Do) inLieu(p Person, c calendar, but string) (*int, error) {
+	today := d.today()
+	s, err := d.sheet(p, civil.Span{From: today, To: today}, nil)
+	if err != nil {
+		return nil, err
+	}
+	n, err := d.inLieuAhead(p, c, but)
+	n = s.Balance - n
+	return &n, err
+}
+
+// costs is what time in lieu takes off the account from a day on.
+func (c calendar) costs(a Absence, from civil.Date) (n int) {
+	for day := range (civil.Span{From: civil.Max(a.First, from), To: a.Last}).Each {
+		n += c.due(day)
+	}
+	if a.Half {
+		n /= 2
+	}
+	return n
 }
 
 func also(a, b Text) Text {

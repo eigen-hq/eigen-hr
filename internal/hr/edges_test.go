@@ -69,7 +69,7 @@ func TestLeaveAtTheEdges(t *testing.T) {
 	// December 27 to January 21: five days of 2027, which are all there are,
 	// and fifteen of the twenty of 2028. What 2027 pays does not come along.
 	x := must(tom.LookAtLeave(Ask{Kind: "leave", First: day("2027-12-27"), Last: day("2028-01-21")}))(t)
-	if x.Days != 20 || len(x.Snags) != 0 || x.Left != 5 {
+	if x.Days != 20 || len(x.Snags) != 0 || *x.Left != 5 {
 		t.Errorf("five days of this year and fifteen of the next: %+v", x)
 	}
 	if x = must(tom.LookAtLeave(Ask{Kind: "leave", First: day("2027-12-23"), Last: day("2028-01-07")}))(t); x.Snags[0].Code != "few-days" || x.Snags[0].Left != 5 {
