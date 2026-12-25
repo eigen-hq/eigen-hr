@@ -90,6 +90,7 @@ test("a course costs no leave: a photo, the law's day for an answer, and a yes",
   await tom.goto("/leave");
   await tom.getByRole("button", { name: "Frei nehmen" }).first().click();
   const sheet = tom.getByRole("dialog");
+  await tom.route("**/api/readProof", async (r) => (await new Promise((go) => setTimeout(go, 1500)), r.continue()));
   await sheet.getByRole("radio", { name: "Anderes" }).click();
   await sheet.getByLabel("Was ist der Anlass?").first().selectOption("education");
   const date = sheet.locator(`button[data-d="${on}"]`);
@@ -97,9 +98,13 @@ test("a course costs no leave: a photo, the law's day for an answer, and a yes",
   await date.click();
   await expect(sheet.getByText("kein Tag Urlaub weg")).toBeVisible();
   await expect(sheet.getByText(/Es fehlt nur noch die Anerkennung/)).toBeVisible();
+  const read = tom.waitForResponse("**/api/readProof");
   await sheet.locator("input[type=file]").setInputFiles({ name: "anerkennung.png", mimeType: "image/png", buffer: await tom.screenshot() });
+  // Typed while the photo is still being read: what is typed stays.
   await sheet.getByLabel("Wie heißt der Kurs?").fill("Sauerteig für Fortgeschrittene");
   await expect(sheet.getByText(/Kommt bis dahin nichts, gilt es als Ja/)).toBeVisible();
+  await read;
+  await expect(sheet.getByLabel("Wie heißt der Kurs?")).toHaveValue("Sauerteig für Fortgeschrittene");
   await sheet.getByRole("button", { name: "Fragen", exact: true }).click();
   await expect(tom.getByText("Gefragt. Ich melde mich")).toBeVisible();
 

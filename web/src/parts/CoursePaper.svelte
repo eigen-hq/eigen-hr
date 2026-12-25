@@ -20,8 +20,10 @@
       const id = (await upload(x)).id;
       show(x);
       file = id;
-      // Nothing hangs on it: without a model the name is typed.
-      if (!title) title ||= (await api.readProof({ file: id, kind: "training" }).catch(() => undefined))?.title ?? "";
+      // Nothing hangs on it: without a model the name is typed. What somebody
+      // typed while it was read stays.
+      const read = title ? "" : (await api.readProof({ file: id, kind: "training" }).catch(() => undefined))?.title;
+      title ||= read ?? "";
       box.value = "";
     }, true);
   };
