@@ -176,6 +176,7 @@ func (h *HR) Setup(k *app.Kit) error {
 	h.away()
 	h.time()
 	h.hours()
+	h.clocks()
 	h.papers()
 	h.jobs()
 	h.mailboxes()

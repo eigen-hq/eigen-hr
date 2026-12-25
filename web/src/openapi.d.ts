@@ -204,6 +204,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/closeClock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Closed a clock
+         * @description Closes a clock for good: its link opens nothing from then on. Also right when a tablet is lost. What was pressed stays.
+         */
+        post: operations["closeClock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/closeJob": {
         parameters: {
             query?: never;
@@ -964,6 +984,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/listClocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See the clocks
+         * @description The clocks for people without a desk: tablets that stay open without a sign-in, on which people start and end their work with a PIN. Each with who uses it and who has a PIN. For who looks after people, and for leads of a whole team.
+         */
+        post: operations["listClocks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/listHoursAccounts": {
         parameters: {
             query?: never;
@@ -1304,6 +1344,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/newClockCode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Allowed a new PIN
+         * @description Lets someone pick a new PIN for the clock: a code, shown this once and good for three days, that they type there. Their PIN before stops. Not for an AI: Den Code sagt ein Mensch weiter. A person passes the code on.
+         */
+        post: operations["newClockCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/newClockLink": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Got a clock's link
+         * @description Makes the link that opens a clock, shown this once. The one before stops. Not for an AI: Der Link öffnet die Uhr ohne Anmeldung. The link opens the clock without a sign-in.
+         */
+        post: operations["newClockLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/noteApplicant": {
         parameters: {
             query?: never;
@@ -1358,6 +1438,26 @@ export interface paths {
          * @description Creates the account of someone who starts here on the platform and invites them at their private address, so every app is there on the first day. Calling it again sends a new invitation to someone who has not signed in yet.
          */
         post: operations["openAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/openClock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put up a clock
+         * @description Prepares a clock for people without a desk, for a team or everyone. It opens nothing yet: the person gets its link and QR code themself, in the settings under clock (/settings?clock=<id>).
+         */
+        post: operations["openClock"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2431,6 +2531,42 @@ export interface operations {
                         /** @description they signed in before, so there was nothing to invite them to */
                         in?: boolean;
                     };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    closeClock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the clock's id, from listClocks */
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -5781,6 +5917,54 @@ export interface operations {
             };
         };
     };
+    listClocks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        clocks: {
+                            id: string;
+                            name: string;
+                            team?: string;
+                            made: string;
+                            used?: string;
+                            people: {
+                                id: string;
+                                name: string;
+                                state: string;
+                            }[];
+                        }[];
+                        /** @description the teams the person may put one up for; empty: everyone together */
+                        teams: string[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     listHoursAccounts: {
         parameters: {
             query?: never;
@@ -6744,6 +6928,83 @@ export interface operations {
             };
         };
     };
+    newClockCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    person: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string;
+                        code: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    newClockLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the clock's id, from listClocks */
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string;
+                        url: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     noteApplicant: {
         parameters: {
             query?: never;
@@ -6872,6 +7133,55 @@ export interface operations {
                         asked?: boolean;
                         /** @description they signed in before, so there was nothing to invite them to */
                         in?: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    openClock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the place it hangs, such as Backstube; left out: the team's name */
+                    name?: string;
+                    /** @description who uses it, a team from listClocks; left out: everyone */
+                    team?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        team?: string;
+                        made: string;
+                        used?: string;
+                        people: {
+                            id: string;
+                            name: string;
+                            state: string;
+                        }[];
                     };
                 };
             };

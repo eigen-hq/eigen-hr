@@ -126,6 +126,10 @@ func TestWhoSeesWhat(t *testing.T) {
 		{"lena.vogt", "handOverMonth", m{"month": "2026-11"}, 403},
 		{"lena.vogt", "tellPayroll", m{"person": mia}, 403},
 		{"tom.brandt", "getMonthFiles", m{"month": "2026-11"}, 403},
+		{"tom.brandt", "getHoursAccount", m{"person": mia}, 403},
+		{"lena.vogt", "getHoursAccount", m{"person": mia}, 200},
+		{"lena.vogt", "getHoursAccount", m{"person": s.id("Paul Winter")}, 403},
+		{"lena.vogt", "correctHours", m{"person": mia, "minutes": 60, "why": "x"}, 403},
 		{"rita.sommer", "getPerson", m{"person": mia}, 200},
 	} {
 		if got, body := s.as(c.user, c.op, c.in, nil); got != c.want {
