@@ -555,7 +555,7 @@ export interface paths {
         put?: never;
         /**
          * Change a file
-         * @description Corrects someone's file; only what is given changes. Everyone changes their own address, phone, tax and social security number and health insurance; a bank account goes over payTo; name, title, team, lead, region, first day, and personnel number only who looks after people. A new first day takes the trial period, the plan and the draft of the contract along; says names what is left to do. For hours, pay and leave days use setTerms.
+         * @description Corrects someone's file; only what is given changes. Everyone changes their own address, phone, tax and social security number and health insurance; a bank account goes over payTo; name, title, team, lead, region, first day, and personnel number only who looks after people. A new first day takes the trial period, the plan and the draft of the contract along; says names what is left to do. What starts on a day to come, a move or another lead, takes from: until then the old one holds, and coming in the file says what comes. For hours, pay and leave days use setTerms.
          */
         post: operations["changePerson"];
         delete?: never;
@@ -7094,7 +7094,10 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    id: string;
+                    /** @description their id; left out: the person asking */
+                    id?: string;
+                    /** @description for what starts on a day to come, such as a move or another lead: until then the old one holds. Only name, address, phone, private mail, health insurance, title, team, lead and region */
+                    from?: string;
                     name?: null | string;
                     ownMail?: null | string;
                     phone?: null | string;
@@ -7104,7 +7107,10 @@ export interface operations {
                     town?: null | string;
                     title?: null | string;
                     team?: null | string;
+                    /** @description the id of who leads them */
                     lead?: null | string;
+                    /** @description for a lead who stays here: the id of who leads everybody they lead instead */
+                    teamTo?: null | string;
                     /** @enum {null|string} */
                     region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH" | null;
                     /** @description a day, such as 2026-12-24; empty: none */
@@ -9490,6 +9496,15 @@ export interface operations {
                         }[];
                         /** @description what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise */
                         missing?: string[];
+                        /** @description details that change on a day to come; until then the ones in person hold */
+                        coming?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            /** @description as changePerson has it; with from this day and the value of today it is called off */
+                            field: string;
+                            value: string;
+                            says: string;
+                        }[];
                         /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
                         hidden?: string;
                         ends: {
@@ -12336,6 +12351,15 @@ export interface operations {
                         }[];
                         /** @description what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise */
                         missing?: string[];
+                        /** @description details that change on a day to come; until then the ones in person hold */
+                        coming?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            /** @description as changePerson has it; with from this day and the value of today it is called off */
+                            field: string;
+                            value: string;
+                            says: string;
+                        }[];
                         /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
                         hidden?: string;
                         ends: {
@@ -14346,6 +14370,15 @@ export interface operations {
                         }[];
                         /** @description what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise */
                         missing?: string[];
+                        /** @description details that change on a day to come; until then the ones in person hold */
+                        coming?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            /** @description as changePerson has it; with from this day and the value of today it is called off */
+                            field: string;
+                            value: string;
+                            says: string;
+                        }[];
                         /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
                         hidden?: string;
                         ends: {
@@ -14628,6 +14661,15 @@ export interface operations {
                         }[];
                         /** @description what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise */
                         missing?: string[];
+                        /** @description details that change on a day to come; until then the ones in person hold */
+                        coming?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            /** @description as changePerson has it; with from this day and the value of today it is called off */
+                            field: string;
+                            value: string;
+                            says: string;
+                        }[];
                         /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
                         hidden?: string;
                         ends: {

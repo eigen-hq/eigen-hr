@@ -307,6 +307,7 @@ type File struct {
 	Papers   []Paper   `json:"papers"`
 	Steps    []Step    `json:"steps"`
 	Missing  []string  `json:"missing,omitempty" jsonschema:"what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise"`
+	Coming   []Coming  `json:"coming,omitempty" jsonschema:"details that change on a day to come; until then the ones in person hold"`
 	Hidden   Text      `json:"hidden,omitzero" jsonschema:"what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing"`
 	// Ends are the days something about the job ends by itself.
 	Ends []End `json:"ends"`
@@ -369,6 +370,9 @@ func (d *Do) File(id string) (File, error) {
 		return f, err
 	}
 	if full {
+		if f.Coming, err = d.comingOf(p.ID); err != nil {
+			return f, err
+		}
 		f.PayFacts = &facts
 		f.Missing = missing(p, f.Terms, facts)
 		if s, err := d.severe(p.ID); err != nil {
@@ -449,7 +453,8 @@ func missing(p Person, t []Terms, f PayFacts) []string {
 
 // Change of a person: only what is given changes.
 type Change struct {
-	ID             string       `json:"id"`
+	ID             string       `json:"id,omitempty" jsonschema:"their id; left out: the person asking"`
+	From           civil.Date   `json:"from,omitzero" jsonschema:"for what starts on a day to come, such as a move or another lead: until then the old one holds. Only name, address, phone, private mail, health insurance, title, team, lead and region"`
 	Name           *string      `json:"name,omitempty"`
 	OwnMail        *string      `json:"ownMail,omitempty"`
 	Phone          *string      `json:"phone,omitempty"`
@@ -458,7 +463,8 @@ type Change struct {
 	Town           *string      `json:"town,omitempty"`
 	Title          *string      `json:"title,omitempty"`
 	Team           *string      `json:"team,omitempty"`
-	Lead           *string      `json:"lead,omitempty"`
+	Lead           *string      `json:"lead,omitempty" jsonschema:"the id of who leads them"`
+	TeamTo         *string      `json:"teamTo,omitempty" jsonschema:"for a lead who stays here: the id of who leads everybody they lead instead"`
 	Region         *civil.State `json:"region,omitempty"`
 	Start          *civil.Date  `json:"start,omitempty"`
 	Number         *string      `json:"number,omitempty"`
@@ -469,6 +475,8 @@ type Change struct {
 	PrivateInsured *bool        `json:"privateInsured,omitempty"`
 }
 
+var errNoName = bad("no-name", Text{"Ohne Namen geht es nicht.", "It needs a name."}, Text{"Jeder Mensch hat hier einen.", "Everyone has one here."}, Text{"Trag den Namen ein.", "Enter the name."})
+
 // ChangePerson corrects someone's file. Everyone keeps their own address,
 // phone, bank account and numbers up to date; the rest is for who looks after
 // people.
@@ -477,11 +485,11 @@ func (d *Do) ChangePerson(c Change) (Person, error) {
 	if err != nil {
 		return p, err
 	}
-	own, was := p.ID == d.By.ID, p.Lead
+	own := p.ID == d.By.ID
 	if !own && !d.By.HR {
 		return p, errNotYours
 	}
-	company := c.Name != nil || c.Title != nil || c.Team != nil || c.Lead != nil || c.Region != nil || c.Start != nil || c.Number != nil
+	company := c.Name != nil || c.Title != nil || c.Team != nil || c.Lead != nil || c.TeamTo != nil || c.Region != nil || c.Start != nil || c.Number != nil
 	if company && !d.By.HR {
 		return p, fault(403, "people-only", Text{"Das ändert, wer sich um Personal kümmert.", "Who looks after people changes this."},
 			Text{"Deine Anschrift, Telefonnummer, Bankverbindung und Nummern kannst du selbst ändern, Stelle, Team und Beginn nicht.", "You can change your address, phone, bank account and numbers yourself, not your job, team or start."},
@@ -490,12 +498,24 @@ func (d *Do) ChangePerson(c Change) (Person, error) {
 	if c.Lead != nil && *c.Lead != "" {
 		if l, err := d.person(*c.Lead); err != nil {
 			return p, err
-		} else if err := d.leftBy(l, d.today(), Text{}, ""); err != nil {
+		} else if err := d.leftBy(l, civil.Max(d.today(), c.From), Text{}, ""); err != nil {
 			return p, err
 		}
-		if err := d.checkLead(p.ID, *c.Lead); err != nil {
+		// Who leads whom on a day to come shows on that day.
+		if err := d.checkLead(p.ID, *c.Lead); err != nil && (*c.Lead == p.ID || !c.From.After(d.today())) {
 			return p, err
 		}
+	}
+	if c.TeamTo != nil {
+		if err := d.handTeam(p, *c.TeamTo, c.From); err != nil {
+			return p, err
+		}
+		if p, err = d.person(p.ID); err != nil {
+			return p, err
+		}
+	}
+	if c.From.After(d.today()) {
+		return p, d.comeLater(p, c)
 	}
 	if c.IBAN != nil && *c.IBAN != "" {
 		v, ok := IBAN(*c.IBAN)
@@ -504,6 +524,15 @@ func (d *Do) ChangePerson(c Change) (Person, error) {
 		}
 		c.IBAN = &v
 	}
+	if p, err = d.set(p, c); err != nil {
+		return p, err
+	}
+	return p, d.stillComes(p, c)
+}
+
+// set puts a change into somebody's file.
+func (d *Do) set(p Person, c Change) (Person, error) {
+	was := p.Lead
 	set := func(dst *string, v *string) {
 		if v != nil {
 			*dst = strings.TrimSpace(*v)
@@ -530,7 +559,7 @@ func (d *Do) ChangePerson(c Change) (Person, error) {
 		}
 	}
 	if p.Name == "" {
-		return p, bad("no-name", Text{"Ohne Namen geht es nicht.", "It needs a name."}, Text{"Jeder Mensch hat hier einen.", "Everyone has one here."}, Text{"Trag den Namen ein.", "Enter the name."})
+		return p, errNoName
 	}
 	if err := d.savePerson(p); err != nil {
 		return p, err

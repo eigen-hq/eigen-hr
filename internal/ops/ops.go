@@ -273,7 +273,7 @@ func (h *HR) people() {
 		Says hr.Text `json:"says,omitzero" jsonschema:"what came with it, and what it leaves to do"`
 	}
 	add(h, op.Op{Name: "changePerson", Kind: op.Write, Title: t("Akte geändert", "Changed a file"), Does: t("Akte ändern", "Change a file"),
-		About: "Corrects someone's file; only what is given changes. Everyone changes their own address, phone, tax and social security number and health insurance; a bank account goes over payTo; name, title, team, lead, region, first day, and personnel number only who looks after people. A new first day takes the trial period, the plan and the draft of the contract along; says names what is left to do. For hours, pay and leave days use setTerms."},
+		About: "Corrects someone's file; only what is given changes. Everyone changes their own address, phone, tax and social security number and health insurance; a bank account goes over payTo; name, title, team, lead, region, first day, and personnel number only who looks after people. A new first day takes the trial period, the plan and the draft of the contract along; says names what is left to do. What starts on a day to come, a move or another lead, takes from: until then the old one holds, and coming in the file says what comes. For hours, pay and leave days use setTerms."},
 		func(d *hr.Do, in change) (changed, error) {
 			if v := who.From(d.Ctx).Via; in.IBAN != nil && (v == who.Chat || v == who.Assistant || v == who.Auto) {
 				return changed{}, needsYes("payTo", t("Auf dieses Konto geht danach das Gehalt.", "From then on the pay goes to this account."))

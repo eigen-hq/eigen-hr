@@ -373,7 +373,7 @@ func (r *round) heirs() error {
 			}
 			team = append(team, q)
 		}
-		var l []string
+		var moved []Person
 		for _, q := range team {
 			q.Lead = x.ID
 			if err := r.checkLead(q.ID, x.ID); err != nil {
@@ -382,24 +382,13 @@ func (r *round) heirs() error {
 			if err := r.savePerson(q); err != nil {
 				return err
 			}
-			l = append(l, first(q.Name))
-			if err := r.once(Note{Key: "heir-" + p.ID + "-" + q.ID, Person: q.ID, About: q.ID, Kind: "team", Words: Text{"Deine Leitung ist jetzt " + x.Name, x.Name + " leads you now"}},
-				&Letter{To: q, Page: "/people", Button: Text{"Wer ist wer", "Who is who"}, Subject: Text{first(x.Name) + " ist jetzt deine Leitung", first(x.Name) + " leads you now"},
-					Body: Text{"Hallo " + first(q.Name) + ",\n\n" + p.Name + " ist nicht mehr bei uns. Ab heute ist " + x.Name + " deine Leitung. Urlaub, Zeiten und Fragen gehen von selbst dorthin.", "Hello " + first(q.Name) + ",\n\n" + p.Name + " is not with us any more. From today on " + x.Name + " leads you. Leave, hours and questions go there by themselves."}}); err != nil {
-				return err
-			}
+			moved = append(moved, q)
 		}
 		r.answer = nil
-		if len(l) == 0 {
+		if len(moved) == 0 {
 			continue
 		}
-		who := names(l)
-		if err := r.once(Note{Key: "heir-" + p.ID, Person: x.ID, About: x.ID, Kind: "team", Words: Text{"Du leitest jetzt " + who.DE, "You lead " + who.EN + " now"}},
-			&Letter{To: x, Page: "/", Button: Text{"Ansehen", "Have a look"}, Subject: Text{"Du leitest jetzt " + who.DE, "You lead " + who.EN + " now"},
-				Body: Text{"Hallo " + first(x.Name) + ",\n\n" + p.Name + " ist nicht mehr bei uns. Ab heute leitest du " + who.DE + ": Urlaub, Zeiten und Fragen kommen zu dir.\n\nPasst das nicht, sag der Personalstelle kurz Bescheid.", "Hello " + first(x.Name) + ",\n\n" + p.Name + " is not with us any more. From today on you lead " + who.EN + ": leave, hours and questions come to you.\n\nIf that does not fit, tell who looks after people."}}); err != nil {
-			return err
-		}
-		if err := r.note(Note{Key: "heir-" + p.ID + "-hr", About: p.ID, Kind: "team", Words: Text{who.DE + ": die Leitung ist jetzt " + x.Name, who.EN + ": led by " + x.Name + " now"}}); err != nil {
+		if err := r.newLead("heir-"+p.ID, x, moved, Text{p.Name + " ist nicht mehr bei uns.", p.Name + " is not with us any more."}); err != nil {
 			return err
 		}
 		if err := r.stepDone(p.ID, "team", "rule", x.ID); err != nil {

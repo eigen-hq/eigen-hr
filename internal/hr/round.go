@@ -44,7 +44,7 @@ type Letter struct {
 // round can run again at any time. What has to go is in Due.
 func (d *Do) Round() ([]Letter, error) {
 	r := &round{Do: d, day: d.today()}
-	for _, f := range []func() error{r.leaveWord, r.closings, r.cleared, r.waiting, r.wishes, r.courses, r.talks, r.openDays, r.jobSeeking, r.hello, r.heirs, r.farewell, r.adsOver, r.meets, r.steps, r.proofs, r.far, r.shifts, r.accidents} {
+	for _, f := range []func() error{r.comes, r.leaveWord, r.closings, r.cleared, r.waiting, r.wishes, r.courses, r.talks, r.openDays, r.jobSeeking, r.hello, r.heirs, r.farewell, r.adsOver, r.meets, r.steps, r.proofs, r.far, r.shifts, r.accidents} {
 		if err := f(); err != nil {
 			return r.out, err
 		}

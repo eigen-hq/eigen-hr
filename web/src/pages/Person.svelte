@@ -8,7 +8,7 @@
   import Log from "@cell/app/Log.svelte";
   import Menu, { type Item } from "@cell/app/Menu.svelte";
   import { openAccount, type Handover } from "../account.ts";
-  import { api, type Absence, type FreeDay, type Paper, type Step } from "../api.ts";
+  import { api, type Absence, type File as Folder, type FreeDay, type Paper, type Step } from "../api.ts";
   import AccidentCard from "../parts/accident/AccidentCard.svelte";
   import AccidentSheet from "../parts/accident/AccidentSheet.svelte";
   import AccountSheet from "../parts/AccountSheet.svelte";
@@ -62,6 +62,8 @@
   };
   const doing = new Doing();
   const tick = (s: Step) => doing.do(async () => (await api.tickStep({ id: s.id, undo: !!s.done || undefined }), file.again()));
+  /** What was to change stays as it is today. */
+  const stay = (c: NonNullable<Folder["coming"]>[number]) => doing.do(async () => (await api.changePerson({ id, from: c.day, [c.field]: c.field === "insurer" ? (f!.payFacts?.insurer ?? "") : (((p as Record<string, unknown>)[c.field] as string) ?? "") }), tell(t("Dann bleibt es, wie es ist.", "Then it stays as it is."), { undo: true }), file.again()), true);
   const whose = (s: Step) => (s.who === "app" ? t("mache ich", "I do it") : s.who === "it" ? "IT" : s.who === "lead" ? (lead ? first(lead.name) : t("Leitung", "Lead")) : s.who === "person" ? (p ? first(p.name) : "") : t("Personal", "HR"));
   // The end of a fixed term is known from the first day on: only a plan for leaving says that they go.
   const leaves = $derived(f?.stage === "left" || !!f?.steps.some((s) => s.plan === "out"));
@@ -230,6 +232,7 @@
               {#if p.born}<dt>{t("Geboren", "Born")}</dt><dd>{longDay(p.born)}</dd>{/if}
               {#if p.number}<dt>{t("Personalnummer", "Staff number")}</dt><dd>{p.number}</dd>{/if}
             </dl>
+            {#if f.coming?.length}<ul class="soon">{#each f.coming as c (c.field)}<li><span>{c.says}</span><button class="lk" disabled={doing.now} aria-label={t(`Doch nicht: ${c.says}`, `Call it off: ${c.says}`)} onclick={() => stay(c)}>{t("Doch nicht", "Call it off")}</button></li>{/each}</ul>{/if}
             {#if f.payFacts}
               <h3>{t("Für den Lohn", "For the payroll")}<button class="lk" onclick={() => (sheet = "facts")}>{t("Ändern", "Change")}</button></h3>
               <dl class="kv">
@@ -269,6 +272,19 @@
 {/if}
 
 <style>
+  .soon {
+    display: grid;
+    gap: 6px;
+    margin-top: 12px;
+    color: var(--t2);
+    font-size: var(--t-sm);
+  }
+  .soon li {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    justify-content: space-between;
+  }
   .fi {
     display: flex;
     align-items: center;
