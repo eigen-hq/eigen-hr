@@ -464,7 +464,7 @@ func (d *Do) waitClosing() ([]Wait, error) {
 		at, n := stretch(a.First, a.Last), daysText(c.days(a, a.span(d.today())))
 		out = append(out, Wait{ID: "closing-" + a.ID, Kind: "leave", Person: p.ID, Page: "/leave",
 			Title: Text{"Nimmst du " + n.DE + " unbezahlt frei?", "Do you take " + n.EN + " off without pay?"},
-			Why:   Text{"Wir haben zu, und " + at.DE + " reicht dein Urlaub nicht mehr. Unbezahlt ist es nur mit deinem Ja. Sagst du Nein oder nichts, wird die Zeit bezahlt.", "We are closed, and your leave no longer covers " + at.EN + ". It is only unpaid with your yes. If you say no, or nothing, the time is paid."},
+			Why:   Text{"Wir haben zu, und " + at.DE + " reicht dein Urlaub nicht mehr. Unbezahlt ist es nur mit deinem Ja. Sagst du Nein oder nichts, wird die Zeit bezahlt.", "We are closed, and your leave does not cover it " + at.EN + ". It is only unpaid with your yes. If you say no, or nothing, the time is paid."},
 			Do:    &Act{Op: "answerClosing", Label: Text{"Ja, unbezahlt", "Yes, without pay"}, In: map[string]any{"id": a.ID, "yes": true}},
 			Other: []Act{{Op: "answerClosing", Label: Text{"Nein, bezahlt", "No, with pay"}, In: map[string]any{"id": a.ID, "yes": false}}}})
 	}
