@@ -176,7 +176,12 @@ func TestAccidentOfSomeone(t *testing.T) {
 	if b = must(o.as("mia").LinkAccident(Link{ID: b.ID, Yes: true}))(t); b.Due != day("2027-01-16") {
 		t.Errorf("due %s", b.Due)
 	}
-	if w := accidentCards(must(o.as("lena").Waits())(t)); len(w) != 1 || w[0].Person != o.id["tom"] {
-		t.Errorf("a way to work has no lesson for the bakehouse: %+v", w)
+	must(o.as("ali").SaySick(Sick{}))(t)
+	if x := must(o.as("ali").NoteAccident(say("Heute früh in den Finger geschnitten")))(t); len(x.Away) != 1 {
+		t.Errorf("sick first, told of the accident after it: %+v", x)
+	}
+	must(o.as("ali").Recovered("", day("2027-01-12")))(t)
+	if w := accidentCards(must(o.as("lena").Waits())(t)); len(w) != 1 || w[0].Person != o.id["ali"] {
+		t.Errorf("one at a time, the newest first, and none for the way to work: %+v", w)
 	}
 }

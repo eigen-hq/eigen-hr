@@ -325,7 +325,7 @@ func (d *Do) waitAccidents() ([]Wait, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := []Wait{}
+	out, asked := []Wait{}, false
 	for _, a := range l {
 		w := Wait{ID: "accident-" + a.ID, Kind: "accident", Person: a.Person, Name: a.Name}
 		name, on, mine := first(a.Name), onDay(a.Day, today), a.Person == d.By.ID
@@ -358,7 +358,8 @@ func (d *Do) waitAccidents() ([]Wait, error) {
 			w.Other = []Act{{Op: "accidentReported", Label: Text{"Ist schon gemeldet", "It is reported already"}, In: map[string]any{"id": a.ID}}}
 			out = append(out, w)
 		}
-		if a.Learned == "" && !a.Way && !mine && !a.Day.Before(today.Add(-askLesson)) && (a.lead == d.By.ID || a.lead == "" && d.By.HR) {
+		if !asked && a.Learned == "" && !a.Way && !mine && !a.Day.Before(today.Add(-askLesson)) && (a.lead == d.By.ID || a.lead == "" && d.By.HR) {
+			asked = true // one is enough at a time
 			at := Text{}
 			if a.Place != "" {
 				at = Text{": " + a.Place, ": " + a.Place}

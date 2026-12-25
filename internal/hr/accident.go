@@ -54,9 +54,9 @@ type AccidentAway struct {
 	to, long civil.Date
 }
 
-// Stamped days, how far behind an accident may lie when somebody is asked
-// whether a sickness comes from it, and how long what can be changed is asked.
-const soonAfter, askLesson = 14, 30
+// How many days an accident may lie back when somebody is asked whether a
+// sickness comes from it, and when their lead is asked what helps.
+const soonAfter, askLesson = 14, 14
 
 // accidents reads them with the days away, newest first. What the asker may
 // not see is still in them: show takes it out.
@@ -295,7 +295,7 @@ func (d *Do) NoteAccident(in AccidentIn) (Accident, error) {
 		a.ID, a.Person, a.Day, minute, a.Way, a.Place, a.What, a.Injury, a.Aid, a.Witness, a.by, a.At, a.openTo, a.Doctor, a.Stopped, strings.Join(a.Traits, " ")); err != nil {
 		return Accident{}, err
 	}
-	if a.Day != was.Day {
+	if in.ID == "" || a.Day != was.Day {
 		if err := d.tie(a.Person); err != nil {
 			return Accident{}, err
 		}
