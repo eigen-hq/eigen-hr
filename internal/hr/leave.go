@@ -616,9 +616,12 @@ func (d *Do) CancelAbsence(b Back) (Absence, error) {
 		}
 		b.First = civil.Max(b.First, today)
 	}
-	if b.First.IsZero() || a.Kind == "sick" {
+	if a.Kind == "sick" || a.Last.IsZero() {
 		a.State = "off"
 		return a, d.saveAbsence(a)
+	}
+	if b.First.IsZero() {
+		b.First, b.Last = a.First, a.Last
 	}
 	if b.Last.IsZero() {
 		b.Last = b.First
@@ -627,7 +630,9 @@ func (d *Do) CancelAbsence(b Back) (Absence, error) {
 	if !ok || back.To.Before(back.From) {
 		return a, bad("days", Text{"Diese Tage gehören nicht dazu.", "These days are not part of it."}, Text{"Frei ist " + stretch(a.First, a.Last).DE + ".", "The time off is " + stretch(a.First, a.Last).EN + "."}, Text{"Wähle Tage daraus.", "Pick days from it."})
 	}
-	err = d.cut(&a, back)
+	if err = d.cut(&a, back); err == nil && a.Closing == "" {
+		err = d.stillShut(a.Person, back)
+	}
 	return a, err
 }
 

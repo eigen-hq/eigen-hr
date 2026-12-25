@@ -102,17 +102,52 @@ func TestClosing(t *testing.T) {
 		t.Error(got)
 	}
 
+	// Who gives back a leave in it is off all the same, as everyone else.
+	lena := o.as("lena")
+	for _, x := range must(lena.File("me"))(t).Absences {
+		if x.Closing == "" && x.State == "yes" {
+			must(lena.CancelAbsence(Back{ID: x.ID}))(t)
+		}
+	}
+	if got := o.lines("lena"); got != "leave 12-24..12-28 yes, leave 12-29..01-01 yes" {
+		t.Error(got)
+	}
+
 	// Taken back with one press, all of it.
 	hr = o.as("rita")
 	if _, letters, err = hr.CancelClosing(done.Closing.ID); err != nil || len(letters) != 6 {
 		t.Fatal(len(letters), err)
 	}
-	for user, want := range map[string]string{"tom": "", "ali": "", "nele": "", "mia": "", "lena": "leave 12-29..01-05 yes"} {
+	for user, want := range map[string]string{"tom": "", "ali": "", "nele": "", "mia": "", "lena": ""} {
 		if got := o.lines(user); got != want {
 			t.Errorf("%s: %s", user, got)
 		}
 	}
 	if y := must(hr.LeaveOf(o.id["tom"], 2027))(t); y.Left != 30 {
 		t.Errorf("the days are back: %+v", y)
+	}
+}
+
+// The old year has two days left for its four, the new one enough for its
+// three: only the old one is short, and only its days wait for a yes.
+func TestClosingOverNewYear(t *testing.T) {
+	o := newOffice(t)
+	hr := o.as("rita")
+	must(0, hr.KeepBalance(Balance{Person: o.id["mia"], Left: ptr(2.0)}))(t)
+	must(o.as("tom").AskLeave(Ask{Kind: "leave", First: day("2027-12-28"), Half: true, Part: "morning"}))(t)
+	shut := Closing{First: day("2027-12-27"), Last: day("2028-01-05")}
+	for _, x := range must(hr.LookAtClosing(shut))(t).People {
+		if x.Name == "mia" && (x.Days != 8 || x.Short != 3) {
+			t.Errorf("%+v", x)
+		}
+	}
+	if _, _, err := hr.KeepClosing(shut); err != nil {
+		t.Fatal(err)
+	}
+	if got := o.lines("mia"); got != "leave 12-27..12-28 yes, unpaid 12-29..12-31 asked, leave 01-01..01-05 yes" {
+		t.Error(got)
+	}
+	if got := o.lines("tom"); got != "leave 12-27..01-05 yes" {
+		t.Errorf("half a day is part of the whole one: %s", got)
 	}
 }

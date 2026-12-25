@@ -89,9 +89,16 @@ func (d *Do) closed(c Closing) ([]Person, error) {
 	return slices.DeleteFunc(l, func(p Person) bool { return len(c.Teams) > 0 && !slices.Contains(c.Teams, p.Team) }), err
 }
 
-// shut works out what closing days mean for somebody: the stretches they are
-// not away anyway, and how many of the days their leave covers.
-func (d *Do) shut(c Closing, p Person) (x ClosedFor, free []civil.Span, cal calendar, err error) {
+// yearly is what closing days take out of one year for somebody.
+type yearly struct {
+	free  []civil.Span // the stretches they are not away anyway
+	days  float64      // how many working days that is
+	short float64      // and how many of those no leave is left for
+}
+
+// shut works out what closing days mean for somebody, year by year: each one
+// pays for its own days.
+func (d *Do) shut(c Closing, p Person) (x ClosedFor, years []yearly, cal calendar, err error) {
 	x = ClosedFor{Person: p.ID, Name: p.Name}
 	span := civil.Span{From: civil.Max(c.First, p.Start), To: c.Last}
 	if !p.End.IsZero() {
@@ -101,7 +108,7 @@ func (d *Do) shut(c Closing, p Person) (x ClosedFor, free []civil.Span, cal cale
 	if err != nil {
 		return
 	}
-	at := span.From
+	free, at := []civil.Span{}, span.From
 	for _, a := range away {
 		s := a.span(d.today())
 		if s.From.After(at) {
@@ -122,26 +129,27 @@ func (d *Do) shut(c Closing, p Person) (x ClosedFor, free []civil.Span, cal cale
 	if x.Days == 0 {
 		return
 	}
-	// Each year pays for its own days, and what it pays does not come along.
-	less, said := 0.0, false
+	less, said := 0.0, false // what one year pays does not come along into the next
 	for y := span.From.Year(); y <= span.To.Year(); y++ {
 		acc, e := d.leaveOf(p, y)
 		if e != nil {
-			return x, free, cal, e
+			return x, years, cal, e
 		}
-		n := 0.0
+		part := yearly{}
 		for _, s := range free {
 			if cut, ok := s.Cut(civil.Span{From: civil.YearStart(y), To: civil.YearEnd(y)}); ok {
-				n += cal.job.WorkDays(cal.state, cut, cal.free)
+				part.free = append(part.free, cut)
+				part.days += cal.job.WorkDays(cal.state, cut, cal.free)
 			}
 		}
+		n := part.days
 		had := acc.Left - acc.Asked - min(less, max(0, acc.Carried-acc.Lapsed))
 		if acc.Unsure {
 			had = max(had, n) // nobody knows yet, so nothing is held against them
 		}
 		// Whole days only: half a day of leave does not cover a day off.
-		x.Short += n - min(n, float64(int(max(0, had))))
-		less = n
+		part.short = n - min(n, float64(int(max(0, had))))
+		years, x.Short, less = append(years, part), x.Short+part.short, n-part.short
 		if n > 0 && !said {
 			x.Left, said = max(0, had-n), true // of the year it begins in
 		}
@@ -249,54 +257,86 @@ func (d *Do) KeepClosing(c Closing) (Closed, []Letter, error) {
 	return out, letters, d.exec(`INSERT INTO closings (`+closingCols+`, said, said_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, c.ID, c.Name, c.First, c.Last, asJSON(c.Teams), asJSON(fills), d.stamp(), d.By.ID)
 }
 
-// shutFor enters the days for one person: leave as far as it goes, the rest as
-// agreed on. Days without pay wait for the person's yes.
+// shutFor enters the days for one person: in each year leave as far as it
+// goes, the rest as agreed on. Days without pay wait for the person's yes.
 func (d *Do) shutFor(c Closing, p Person) (ClosedFor, Letter, error) {
-	x, free, cal, err := d.shut(c, p)
+	x, years, cal, err := d.shut(c, p)
 	if err != nil || x.Days == 0 {
 		return x, Letter{}, err
 	}
 	if x.Fill, err = d.fill(c, p, x, cal); err != nil {
 		return x, Letter{}, err
 	}
-	paid := x.Days - x.Short // the first days are leave, the last ones are not
-	add := func(kind string, s civil.Span) error {
-		if cal.job.WorkDays(cal.state, s, cal.free) == 0 {
-			return nil
+	by := d.By.ID
+	if d.By.App || !d.By.HR {
+		by = "rule"
+	}
+	var out []Absence
+	add := func(kind string, s civil.Span) {
+		n, i := cal.job.WorkDays(cal.state, s, cal.free), len(out)-1
+		if i >= 0 && out[i].Last.Add(1) == s.From && (n == 0 || out[i].Kind == kind) {
+			out[i].Last = s.To
+			return
 		}
-		a := Absence{ID: newID("a"), Person: p.ID, Kind: kind, First: s.From, Last: s.To, State: "yes", Note: c.Name, Asked: d.stamp(), Decided: d.stamp(), DecidedBy: d.By.ID, Closing: c.ID}
-		if d.By.App {
-			a.DecidedBy = "rule"
+		if n > 0 {
+			out = append(out, Absence{ID: newID("a"), Person: p.ID, Kind: kind, First: s.From, Last: s.To, State: "yes", Note: c.Name, Asked: d.stamp(), Decided: d.stamp(), DecidedBy: by, Closing: c.ID})
 		}
-		if kind == "unpaid" {
-			a.State, a.Decided, a.DecidedBy = "asked", "", ""
-		}
-		return d.saveAbsence(a)
 	}
 	rest := map[string]string{"comp": "comp", "unpaid": "unpaid", "paid": "special"}[x.Fill]
-	for _, s := range free {
-		n := cal.job.WorkDays(cal.state, s, cal.free)
-		if n <= paid {
-			paid -= n
-			if err := add("leave", s); err != nil {
-				return x, Letter{}, err
+	for _, y := range years {
+		leave := y.days - y.short // the first days are leave, the last ones are not
+		for _, s := range y.free {
+			to := s.To.Add(1) // the first day the leave does not cover
+			if n := cal.job.WorkDays(cal.state, s, cal.free); n <= leave {
+				leave -= n
+			} else {
+				for to = s.From; leave > 0; to = to.Add(1) {
+					leave -= cal.job.WorkDays(cal.state, civil.Span{From: to, To: to}, cal.free)
+				}
 			}
-			continue
-		}
-		to := s.From // the first day the leave does not cover
-		for ; paid > 0; to = to.Add(1) {
-			paid -= cal.job.WorkDays(cal.state, civil.Span{From: to, To: to}, cal.free)
-		}
-		if to.After(s.From) {
-			if err := add("leave", civil.Span{From: s.From, To: to.Add(-1)}); err != nil {
-				return x, Letter{}, err
+			if to.After(s.From) {
+				add("leave", civil.Span{From: s.From, To: to.Add(-1)})
+			}
+			if !to.After(s.To) {
+				add(rest, civil.Span{From: to, To: s.To})
 			}
 		}
-		if err := add(rest, civil.Span{From: to, To: s.To}); err != nil {
+	}
+	// Half a day off becomes part of the whole one.
+	if err := d.exec(`UPDATE absences SET state = 'off' WHERE person = ? AND half = 1 AND kind <> 'sick' AND state IN ('yes', 'asked') AND first >= ? AND first <= ?`, p.ID, c.First, c.Last); err != nil {
+		return x, Letter{}, err
+	}
+	for _, a := range out {
+		if a.Kind == "unpaid" {
+			a.State, a.Decided, a.DecidedBy = "asked", "", ""
+		}
+		if err := d.saveAbsence(a); err != nil {
 			return x, Letter{}, err
 		}
 	}
 	return x, closingLetter(c, p, x), nil
+}
+
+// stillShut enters closing days for somebody who gives back a leave that lay
+// in them: the company is closed all the same.
+func (d *Do) stillShut(person string, back civil.Span) error {
+	l, err := list(d, scanClosing, `SELECT `+closingCols+` FROM closings WHERE first <= ? AND last >= ?`, back.To, civil.Max(back.From, d.today()))
+	if err != nil || len(l) == 0 {
+		return err
+	}
+	p, err := d.person(person)
+	if err != nil {
+		return err
+	}
+	for _, c := range l {
+		c.First, c.Last = civil.Max(c.First, civil.Max(back.From, d.today())), civil.Min(c.Last, back.To)
+		if len(c.Teams) == 0 || slices.Contains(c.Teams, p.Team) {
+			if _, _, err := d.shutFor(c, p); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func closingLetter(c Closing, p Person, x ClosedFor) Letter {
