@@ -5,11 +5,13 @@
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type LeaveLook } from "../api.ts";
-  import { add, days, holiday, iso, kinds, snag, span } from "../words.ts";
+  import { add, days, holiday, iso, kinds, occasion, snag, span } from "../words.ts";
   import Pick from "./Pick.svelte";
   let { person, me, name = "", from = "", to = "", kind: k = "leave", onclose, ondone }: { person?: string; /** Whose wish it is. */ me: string; name?: string; from?: string; to?: string; kind?: string; onclose: () => void; ondone?: () => void } = $props();
   // svelte-ignore state_referenced_locally
-  let kind = $state(k), first = $state(from), last = $state(to), half = $state(false), note = $state("");
+  let kind = $state(k), first = $state(from), last = $state(to), half = $state(false), part = $state("morning"), what = $state(""), note = $state("");
+  const rules = data(() => api.getRules({}), ["settings"]);
+  const gifts = $derived(rules.value?.settings.special ?? []);
   let range = $state.raw<[string, string]>();
   const off = data(async () => (range ? api.listAway({ from: range[0], to: range[1] }) : undefined), ["absences"]);
   const staff = data(() => api.listStaff({}), ["people"]);
@@ -27,10 +29,11 @@
     return out;
   });
   const end = $derived(last || first);
+  const wish = $derived({ person, kind, first, last: end, half: half && first === end, part: half && first === end ? part : undefined, occasion: kind === "special" ? what || undefined : undefined });
   let seen = $state.raw<LeaveLook>(), n = 0;
   const looking = new Doing(), doing = new Doing();
   $effect(() => {
-    const ask = { person, kind, first, last: end, half: half && first === end };
+    const ask = wish;
     if (!first) return void (seen = undefined);
     const mine = ++n;
     const wait = setTimeout(async () => {
@@ -47,7 +50,7 @@
   const clear = $derived(!!seen && !seen.snags.length);
   const save = () =>
     doing.do(async () => {
-      const a = await api.askLeave({ person, kind, first, last: end, half: half && first === end, note: note.trim() || undefined });
+      const a = await api.askLeave({ ...wish, note: note.trim() || undefined });
       tell(a.state === "yes" ? t("Steht. Schöne freie Tage!", "Done. Enjoy the time off!") : t("Gefragt. Ich melde mich, sobald es eine Antwort gibt.", "Asked. I will tell you as soon as there is an answer."), { undo: true });
       ondone?.();
       onclose();
@@ -67,18 +70,25 @@
         <select class="in" bind:value={kind} aria-label={t("Was ist der Anlass?", "What is it for?")}>{#each others.filter(([x]) => x !== "comp") as [x, w] (x)}<option value={x}>{t(w.de, w.en)}</option>{/each}</select>
       {/if}
     </div>
+    {#if kind === "special" && gifts.length}
+      <div class="acts" role="radiogroup" aria-label={t("Was ist der Anlass?", "What is it for?")}>{#each gifts as g (g.id)}<button type="button" class="chip" role="radio" aria-checked={what === g.id} class:on={what === g.id} onclick={() => (what = what === g.id ? "" : g.id)}>{occasion(g)}</button>{/each}</div>
+    {/if}
     <Pick bind:first bind:last min={person ? "" : iso(new Date())} {marks} onmonth={(a, b) => (range = [a, b])} />
     <div class="out" aria-live="polite">
       {#if looking.fault}<Fault fault={looking.fault} small />
       {:else if !first}<p class="mute">{t("Tipp den ersten und den letzten Tag an. Punkte zeigen, wer aus dem Team weg ist.", "Press the first and the last day. Dots show who of the team is away.")}</p>
       {:else if seen}
         <p class="t-title">{seen.days ? days(seen.days) : t("Kostet nichts", "Costs nothing")}{#if kind === "leave" && seen.days}<span class="t2">, {seen.left >= 0 ? t(`danach bleiben ${days(seen.left)}`, `${days(seen.left)} left after`) : t("mehr, als übrig ist", "more than is left")}</span>{/if}</p>
-        {#if clear}<p class="says">{t("Passt für alle. Sobald du ja sagst, steht es fest.", "Fine for everyone. Once you say yes, it is settled.")}</p>
-        {:else}<p class="says">{seen.snags.map(snag).join(" ")} {t("Dann entscheidet ein Mensch.", "A person decides then.")}</p>{/if}
+        {#if clear && seen.gives}<p class="says">{t(`Dafür gibt es bei euch ${days(seen.gives)}. Es steht fest, sobald du ja sagst.`, `You get ${days(seen.gives)} for this here. It is settled once you say yes.`)}</p>
+        {:else if clear}<p class="says">{t("Passt für alle. Sobald du ja sagst, steht es fest.", "Fine for everyone. Once you say yes, it is settled.")}</p>
+        {:else if seen.gives}<p class="says">{t(`Dafür gibt es bei euch ${days(seen.gives)}. Über mehr entscheidet ${seen.answers || "ein Mensch"}.`, `You get ${days(seen.gives)} for this here. ${seen.answers || "A person"} decides on more.`)}</p>
+        {:else}<p class="says">{seen.snags.filter((s) => s.code !== "ask" || seen!.snags.length === 1).map(snag).join(" ")} {seen.answers ? t(`${seen.answers} entscheidet darüber.`, `${seen.answers} decides on it.`) : t("Dann entscheidet ein Mensch.", "A person decides then.")}</p>{/if}
         {#if seen.better?.length}
           <div class="acts"><span class="small t2">{t("Ginge sofort:", "Possible right away:")}</span>{#each seen.better as b (b.from)}<button type="button" class="chip" onclick={() => ((first = b.from), (last = b.to))}>{span(b.from, b.to)}</button>{/each}</div>
         {/if}
-        {#if first === end}<label class="check"><input type="checkbox" bind:checked={half} /><span>{t("Nur den halben Tag", "Only half the day")}</span></label>{/if}
+        {#if first === end}<label class="check"><input type="checkbox" bind:checked={half} /><span>{t("Nur den halben Tag", "Only half the day")}</span></label>
+          {#if half}<div class="seg" role="radiogroup" aria-label={t("Welche Hälfte?", "Which half?")}><button type="button" role="radio" aria-checked={part === "morning"} onclick={() => (part = "morning")}>{t("Vormittag frei", "Morning off")}</button><button type="button" role="radio" aria-checked={part === "afternoon"} onclick={() => (part = "afternoon")}>{t("Nachmittag frei", "Afternoon off")}</button></div>{/if}
+        {/if}
         {#if !clear}<input class="in" bind:value={note} placeholder={t("Warum gerade dann? Hilft bei der Entscheidung.", "Why just then? It helps with the decision.")} aria-label={t("Warum gerade dann?", "Why just then?")} />{/if}
       {/if}
       {#if doing.fault}<Fault fault={doing.fault} small />{/if}

@@ -7,6 +7,7 @@
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type Away, type Mate } from "../api.ts";
+  import Closings from "../parts/Closings.svelte";
   import LeaveSheet from "../parts/LeaveSheet.svelte";
   import SickSheet from "../parts/SickSheet.svelte";
   import { add, between, holiday, iso, kind, longDay, monday, monthName, span, weekday, weekLetters } from "../words.ts";
@@ -69,7 +70,7 @@
               {#each days as d, i (d)}<i class="c" class:rest={weekday(d) === 0 || weekday(d) === 6 || free.has(d)} class:now={d === today} style:grid-column={i + 2}></i>{/each}
               {#if p.stage === "coming"}<span class="bar first" style:grid-column="{between(from, p.start!) + 2} / span 4">{t("fängt an", "starts")}</span>{/if}
               {#each of.get(p.id) ?? [] as a, i (a.id ?? i)}
-                {#if a.last >= from && a.first <= to}<span class="bar {a.kind ?? ''}" class:asked={a.state === "asked"} class:open={a.open} style:grid-column={place(a)} title={`${a.kind ? kind(a.kind) : t("Nicht da", "Away")}, ${a.open ? t(`seit ${longDay(a.first)}`, `since ${longDay(a.first)}`) : span(a.first, a.last)}${a.state === "asked" ? t(", noch nicht entschieden", ", not decided yet") : ""}`}></span>{/if}
+                {#if a.last >= from && a.first <= to}<span class="bar {a.kind ?? ''}" class:asked={a.state === "asked"} class:open={a.open} class:am={a.part === "morning"} class:pm={a.part === "afternoon"} style:grid-column={place(a)} title={`${a.kind ? kind(a.kind) : t("Nicht da", "Away")}${a.part === "morning" ? t(" am Vormittag", " in the morning") : a.part === "afternoon" ? t(" am Nachmittag", " in the afternoon") : ""}, ${a.open ? t(`seit ${longDay(a.first)}`, `since ${longDay(a.first)}`) : span(a.first, a.last)}${a.state === "asked" ? t(", noch nicht entschieden", ", not decided yet") : ""}`}></span>{/if}
               {/each}
             </div>
           {/each}
@@ -82,6 +83,7 @@
         {#each off.value.holidays as h (h.day)}<span class="mute">{longDay(h.day)}: {holiday(h.name)}</span>{/each}
       </p>
     </section>
+    <Closings hr={!!me.more.hr} teams={[...new Set(here.map((p) => p.team).filter(Boolean))].sort() as string[]} ondone={off.again} />
   {/if}
 </div>
 
@@ -211,6 +213,13 @@
   .asked {
     background: none;
     box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .am,
+  .pm {
+    width: calc(50% - 2px);
+  }
+  .pm {
+    justify-self: end;
   }
   .bar.open {
     border-radius: 99px 0 0 99px;

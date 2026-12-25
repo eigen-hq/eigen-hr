@@ -49,6 +49,17 @@ export const kinds: Record<string, T> = {
   maternity: { de: "Mutterschutz", en: "Maternity leave" },
 };
 export const kind = (k?: string) => (k && kinds[k] ? kinds[k][lang] : t("Nicht da", "Away"));
+/** What the company gives paid days off for, beside its own ones. */
+export const occasions: Record<string, T> = {
+  wedding: { de: "Eigene Hochzeit", en: "Your own wedding" },
+  birth: { de: "Geburt eines Kindes", en: "Birth of a child" },
+  death: { de: "Todesfall in der Familie", en: "A death in the family" },
+  move: { de: "Umzug", en: "Moving house" },
+};
+export const occasion = (o: { id: string; name?: string }) => o.name || (occasions[o.id] ? occasions[o.id]![lang] : o.id);
+/** A time off in a word: what it is, and which half of a day. */
+export const off = (a: { kind: string; closing?: string; note?: string; part?: string; half?: boolean }) =>
+  (a.closing ? a.note || t("Betriebsferien", "Closing days") : kind(a.kind)) + (a.part === "morning" ? t(", vormittags", ", morning") : a.part === "afternoon" ? t(", nachmittags", ", afternoon") : a.half ? t(", halber Tag", ", half a day") : "");
 
 export const contracts: Record<string, T> = {
   open: { de: "Unbefristet", en: "Open ended" },
@@ -146,6 +157,8 @@ export function finding(f: { code: string; is: number; must: number; until?: str
       return t("Unter 18 geht Arbeit nur zwischen 6 und 20 Uhr.", "Under 18, work is only possible between 6 am and 8 pm.");
     case "week-long":
       return t(`${hours(f.is)} in der Woche. Unter 18 sind höchstens ${hours(f.must)} erlaubt.`, `${hours(f.is)} in the week. Under 18 the limit is ${hours(f.must)}.`);
+    case "six-days":
+      return t("Der sechste Arbeitstag in dieser Woche. Unter 18 sind fünf erlaubt.", "The sixth working day this week. Under 18 five are allowed.");
     case "average-long":
       return t(`Im Schnitt der letzten 24 Wochen ${hours(f.is)} am Tag. Erlaubt sind acht Stunden.`, `${hours(f.is)} a day on average over the last 24 weeks. Eight hours are allowed.`);
     default:
