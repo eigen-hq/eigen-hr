@@ -28,6 +28,8 @@
     askLeave: { ...plain, yes: { de: "Ja, eintragen", en: "Yes, enter it" } },
     decideLeave: plain,
     saySick: { ...plain, yes: { de: "Krank melden", en: "Say I am ill" } },
+    ...Object.fromEntries(["tellChild", "childBorn", "childLost", "takeParentalLeave", "moveReturn", "sickChild", "careForRelative", "askHours", "decideWish"].map((op) => [op, plain])),
+    tellPayrollOfChild: { ...plain, yes: { de: "Schicken", en: "Send" }, did: { de: "Ist unterwegs.", en: "On its way." } },
     hirePerson: { ...plain, yes: { de: "Einstellen", en: "Hire" } },
     hireApplicant: { ...plain, yes: { de: "Einstellen", en: "Hire" } },
     changePerson: plain,

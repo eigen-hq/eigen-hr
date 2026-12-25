@@ -87,7 +87,7 @@
               <div class="acts"><button class="b p l" disabled={doing.now} onclick={() => run(() => api.recovered({}), t("Schön, dass du wieder da bist.", "Good to have you back."))}>{t("Ich bin wieder da", "I am back")}</button></div>
             {:else if d.away}
               <p class="t-title">{kind(d.away)}</p>
-              <p class="says">{v.next ? t(`Bis ${longDay(v.next.last || v.next.first)}. Genieß es, hier läuft alles weiter.`, `Until ${longDay(v.next.last || v.next.first)}. Enjoy it, everything goes on here.`) : t("Hier läuft alles weiter.", "Everything goes on here.")}</p>
+              <p class="says">{v.next ? t(`Bis ${longDay(v.next.last || v.next.first)}. ${["leave", "special", "comp"].includes(d.away) ? "Genieß es, hier" : "Hier"} läuft alles weiter.`, `Until ${longDay(v.next.last || v.next.first)}. ${["leave", "special", "comp"].includes(d.away) ? "Enjoy it, everything" : "Everything"} goes on here.`) : t("Hier läuft alles weiter.", "Everything goes on here.")}</p>
             {:else if d.state === "free" && !d.work.length}
               <p class="t-title">{holiday(d.holiday) || t("Heute hast du frei", "You are off today")}</p>
               <p class="says">{t("Falls du trotzdem arbeitest, sag mir kurz Bescheid.", "Should you work anyway, just tell me.")}</p>

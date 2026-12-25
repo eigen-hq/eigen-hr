@@ -5,6 +5,7 @@
   import Fault from "@cell/app/Fault.svelte";
   import { api, type Absence } from "../api.ts";
   import Beads from "../parts/Beads.svelte";
+  import Family, { type Sheets } from "../parts/family/Family.svelte";
   import LeaveSheet from "../parts/LeaveSheet.svelte";
   import SickSheet from "../parts/SickSheet.svelte";
   import Year from "../parts/Year.svelte";
@@ -23,6 +24,11 @@
   const next = $derived(all.filter((a) => ((a.state === "yes" || a.state === "asked") && (a.last || today) >= today) || open(a)).sort((a, b) => a.first.localeCompare(b.first)));
   const past = $derived(all.filter((a) => !next.includes(a) && a.state !== "gone" && a.first.slice(0, 4) === String(year)));
   let sheet = $state<"leave" | "sick">(), from = $state(""), to = $state("");
+  // A reminder leads right to the sheet it is about.
+  const plan = at.query.get("plan");
+  let big = $state<Sheets | undefined>(plan === "parental" || plan === "hours" ? plan : undefined);
+  const again = () => (leave.again(), file.again());
+  const rested = () => doing.do(async () => (await api.childLost({ works: true }), again()));
   const doing = new Doing();
   const drop = (id: string) => doing.do(async () => (await api.cancelAbsence({ id }), tell(t("Zurückgenommen. Die Tage sind wieder frei.", "Taken back. The days are free again."), { undo: true }), file.again(), leave.again()));
   const left = $derived(y ? Math.max(0, y.left - y.asked) : 0);
@@ -41,11 +47,13 @@
     <div class="acts">
       <a class="b round" href="/leave?year={year - 1}" aria-label={t("Jahr davor", "Year before")}><Icon name="back" size={14} /></a>
       <a class="b round" href="/leave?year={year + 1}" aria-label={t("Jahr danach", "Year after")}><Icon name="arrow" size={14} /></a>
+      <button class="b q l" onclick={() => (big = "pick")}>{t("Familie und Stunden", "Family and hours")}</button>
       <button class="b l" onclick={() => (sheet = "sick")}>{t("Ich bin krank", "I am ill")}</button>
       <button class="b p l" disabled={y && !y.days} onclick={() => ((from = to = ""), (sheet = "leave"))}>{t("Frei nehmen", "Take time off")}</button>
     </div>
   </header>
 
+  <Family bind:open={big} ondone={again} />
   {#if leave.fault}<Fault fault={leave.fault} again={leave.again} />
   {:else if !y}<div class="wait tall"></div>
   {:else}
@@ -64,7 +72,8 @@
               {:else if a.state === "no"}<p class="says small">{t("Das geht leider nicht.", "Sadly this does not work.")} {a.answer ?? ""}</p>{/if}
             </div>
             {#if a.state === "no"}<button class="b" onclick={() => ((from = to = ""), (sheet = "leave"))}>{t("Andere Tage", "Other days")}</button>
-            {:else if a.kind !== "sick"}<button class="b" disabled={doing.now} onclick={() => drop(a.id)}>{a.state === "asked" ? t("Zurückziehen", "Withdraw") : t("Doch nicht", "Cancel it")}</button>{/if}
+            {:else if a.kind === "rest"}<button class="b" disabled={doing.now} onclick={rested}>{t("Wieder arbeiten", "Work again")}</button>
+            {:else if !["sick", "maternity", "parental"].includes(a.kind)}<button class="b" disabled={doing.now} onclick={() => drop(a.id)}>{a.state === "asked" ? t("Zurückziehen", "Withdraw") : t("Doch nicht", "Cancel it")}</button>{/if}
           </div>
         {:else}<p class="mute">{t("Noch nichts geplant. Pausen tun gut, such dir etwas aus.", "Nothing planned yet. Breaks do you good, pick something.")}</p>{/each}
       </section>
@@ -77,7 +86,7 @@
     </div>
   {/if}
 </div>
-{#if sheet === "leave"}<LeaveSheet me={me.more.id} {from} {to} onclose={() => (sheet = undefined)} ondone={() => (leave.again(), file.again())} />
+{#if sheet === "leave"}<LeaveSheet me={me.more.id} {from} {to} onclose={() => (sheet = undefined)} ondone={again} />
 {:else if sheet === "sick"}<SickSheet onclose={() => (sheet = undefined)} ondone={file.again} />{/if}
 
 <style>

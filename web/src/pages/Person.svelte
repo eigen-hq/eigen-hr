@@ -12,6 +12,7 @@
   import AccountSheet from "../parts/AccountSheet.svelte";
   import Beads from "../parts/Beads.svelte";
   import EditSheet from "../parts/EditSheet.svelte";
+  import Family, { type Sheets } from "../parts/family/Family.svelte";
   import EndSheet from "../parts/EndSheet.svelte";
   import LeaveSheet from "../parts/LeaveSheet.svelte";
   import LeftSheet from "../parts/LeftSheet.svelte";
@@ -30,7 +31,7 @@
   const later = $derived(f?.terms.filter((x) => x !== now && daysTo(x.since) > 0) ?? []);
   const past = $derived(f?.terms.filter((x) => x !== now && daysTo(x.since) <= 0).reverse() ?? []);
   type What = "edit" | "left" | "facts" | "terms" | "end" | "leave" | "sick" | "paper";
-  let given = $state.raw<Handover>();
+  let given = $state.raw<Handover>(), big = $state<Sheets>();
   // svelte-ignore state_referenced_locally
   let sheet = $state<What | undefined>(view === "pay" ? "facts" : view === "terms" && hr ? "terms" : undefined);
   const close = () => {
@@ -67,6 +68,7 @@
   const account = $derived(f?.steps.find((s) => s.plan === "in" && s.key === "account"));
   const items = $derived<Item[]>([
     ...(hr || mine ? [{ label: t("Angaben ändern", "Change details"), press: () => (sheet = "edit") }] : []),
+    ...(hr || mine ? [{ label: t("Familie und Stunden", "Family and hours"), press: () => (big = "pick"), hint: t("Kind, Elternzeit, Pflege, andere Stunden", "Child, parental leave, care, other hours") }] : []),
     ...(!mine ? [{ label: t("Freie Tage eintragen", "Enter time off"), press: () => (sheet = "leave") }, { label: t("Krank melden", "Report ill"), press: () => (sheet = "sick") }, { label: t("Arbeitszeit ansehen", "See working time"), press: () => go("/time?person=" + id) }] : []),
     ...(hr && !p?.end && account?.done && daysTo(p?.start ?? "") > -60 ? [{ label: t("Noch einmal einladen", "Invite again"), press: () => doing.do(async () => (given = await openAccount(id, p!.name))), hint: t("Wenn die Einladung nicht ankam", "If the invitation did not arrive") }] : []),
     ...(hr && !p?.end ? (["-", { label: t("Verlässt uns", "Is leaving"), press: () => (sheet = "end"), hint: t("Letzten Tag ausrechnen und alles planen", "Work out the last day and plan everything") }] as Item[]) : []),
@@ -131,6 +133,8 @@
         </ol>
       </section>
     {/if}
+
+    {#if f.stage !== "left"}<Family person={mine ? undefined : id} name={mine ? "" : p.name} may={hr || mine} plan={hr ? f.steps : []} bind:open={big} ondone={file.again} />{/if}
 
     <div class="grid2">
       <section class="card">

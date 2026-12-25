@@ -17,7 +17,7 @@
   /** The step that still wants a word or a day from the person. */
   let asks = $state.raw<Act>(), word = $state(""), all = $state(false);
   let given = $state.raw<Handover & { step: string }>();
-  const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", doctor: "files", term: "calendar", letter: "mail", reference: "write", setup: "set" };
+  const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", doctor: "files", term: "calendar", letter: "mail", reference: "write", setup: "set", family: "home", away: "calendar", wish: "clock" };
   const shown = $derived(all ? waits : waits.slice(0, 6));
 
   const did: Record<string, () => string> = {
@@ -27,6 +27,9 @@
     tickStep: () => t("Abgehakt.", "Ticked off."),
     recovered: () => t("Schön, dass du wieder da bist.", "Good to have you back."),
     tellPayroll: () => t("Die Mail ans Lohnbüro ist unterwegs.", "The mail to the payroll office is on its way."),
+    tellChild: () => t("Gesagt.", "Said."),
+    tellPayrollOfChild: () => t("Die Mail ans Lohnbüro ist unterwegs.", "The mail to the payroll office is on its way."),
+    decideWish: () => t("Gesagt. Die Antwort ist unterwegs.", "Said. The answer is on its way."),
     closeAccount: () => t("Das Konto schließt am letzten Tag von selbst.", "The account closes by itself on the last day."),
   };
   async function press(a: Act, w: Wait, value?: string) {
@@ -69,7 +72,7 @@
               <label class="field"><span>{t("Krankgeschrieben bis", "Signed off until")}</span><input type="date" bind:value={word} required /></label>
             {:else}
               <!-- svelte-ignore a11y_autofocus -->
-              <input class="in" bind:value={word} autofocus placeholder={t("Ein Satz dazu, wenn du magst", "A sentence with it, if you like")} aria-label={t("Ein Satz dazu", "A sentence with it")} />
+              <input class="in" bind:value={word} autofocus placeholder={asks.op === "decideWish" ? t("Der Grund, am besten mit einem Vorschlag", "The reason, best with a suggestion") : t("Ein Satz dazu, wenn du magst", "A sentence with it, if you like")} required={asks.op === "decideWish"} aria-label={t("Ein Satz dazu", "A sentence with it")} />
             {/if}
             <button class="b p l" disabled={doing.now}>{asks.label}</button>
             <button type="button" class="b q l" onclick={() => (asks = undefined)}>{t("Zurück", "Back")}</button>

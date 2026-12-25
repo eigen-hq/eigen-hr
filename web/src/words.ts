@@ -27,6 +27,10 @@ export const longDay = full;
 // Days as the server writes them, counted without a clock in the way.
 export const iso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60e3).toISOString().slice(0, 10);
 export const add = (d: string, n: number) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+export const addMonths = (d: string, n: number) => {
+  const m = new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1 + n, 1)), last = new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + 1, 0)).getUTCDate();
+  return `${m.toISOString().slice(0, 8)}${String(Math.min(+d.slice(8), last)).padStart(2, "0")}`;
+};
 export const weekday = (d: string) => new Date(d + "T12:00:00Z").getUTCDay();
 export const monday = (d: string) => add(d, -((weekday(d) + 6) % 7));
 export const between = (a: string, b: string) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
@@ -47,6 +51,8 @@ export const kinds: Record<string, T> = {
   training: { de: "Weiterbildung", en: "Training" },
   parental: { de: "Elternzeit", en: "Parental leave" },
   maternity: { de: "Mutterschutz", en: "Maternity leave" },
+  care: { de: "Pflege", en: "Care for a relative" },
+  rest: { de: "Zu Hause", en: "At home" },
 };
 export const kind = (k?: string) => (k && kinds[k] ? kinds[k][lang] : t("Nicht da", "Away"));
 
@@ -65,6 +71,7 @@ export const papers: Record<string, T> = {
   reference: { de: "Zeugnis", en: "Reference" },
   notice: { de: "Kündigung", en: "Notice" },
   letter: { de: "Brief", en: "Letter" },
+  office: { de: "Brief an die Behörde", en: "Letter to the authority" },
   other: { de: "Sonstiges", en: "Other" },
 };
 export const steps: Record<string, T> = {
@@ -83,6 +90,13 @@ export const steps: Record<string, T> = {
   "out/reference": { de: "Zeugnis schreiben", en: "Write the reference" },
   "out/computer": { de: "Computer und Schlüssel zurücknehmen", en: "Take back computer and keys" },
   "out/payroll": { de: "Bei der Lohnabrechnung abmelden", en: "Sign off with the payroll" },
+  "family/authority": { de: "Der Behörde Bescheid sagen", en: "Tell the authority" },
+  "family/place": { de: "Arbeitsplatz prüfen, Gespräch anbieten", en: "Check the workplace, offer a talk" },
+  "family/payroll": { de: "Dem Lohnbüro den Mutterschutz melden", en: "Tell the payroll office of the protection" },
+  "family/born": { de: "Dem Lohnbüro die Geburt melden", en: "Tell the payroll office of the birth" },
+  "family/cover": { de: "Vertretung planen", en: "Plan who stands in" },
+  "family/return": { de: "Über die Rückkehr sprechen", en: "Talk about coming back" },
+  "family/first": { de: "Den ersten Tag zurück planen", en: "Plan the first day back" },
 };
 const holidays: Record<string, string> = {
   Neujahr: "New Year's Day", "Heilige Drei Könige": "Epiphany", Frauentag: "Women's Day", Karfreitag: "Good Friday", Ostersonntag: "Easter Sunday", Ostermontag: "Easter Monday", "Tag der Arbeit": "Labour Day", "Christi Himmelfahrt": "Ascension Day", Pfingstsonntag: "Whit Sunday",

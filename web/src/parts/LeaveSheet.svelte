@@ -52,7 +52,7 @@
       ondone?.();
       onclose();
     }, true);
-  const others = Object.entries(kinds).filter(([x]) => x !== "leave" && x !== "sick");
+  const others = Object.entries(kinds).filter(([x]) => !["leave", "sick", "child", "parental", "maternity", "care", "rest"].includes(x));
 </script>
 
 <Sheet title={person ? t(`Freie Tage für ${firstName(name)}`, `Time off for ${firstName(name)}`) : t("Wann möchtest du frei haben?", "When would you like time off?")} {onclose}>

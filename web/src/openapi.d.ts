@@ -84,6 +84,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/askHours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Asked for other hours
+         * @description Asks for other working hours, such as 30 hours from March on with Fridays off (then give week), also part-time during parental leave. The app finds the right behind it and lays it before who decides, with the last day for an answer. Say what says in lookAtHours answered.
+         */
+        post: operations["askHours"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/askLeave": {
         parameters: {
             query?: never;
@@ -124,6 +144,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/careForRelative": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Took time for care
+         * @description Somebody needs time for a close relative who needs care or is dying. Up to ten working days at once, without a yes; a longer time is a right in larger companies and a wish in small ones (wish: it waits for an answer). Do not ask what happened. The care insurer of the relative pays an allowance for the ten days when they apply for it.
+         */
+        post: operations["careForRelative"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/changeApplicant": {
         parameters: {
             query?: never;
@@ -158,6 +198,46 @@ export interface paths {
          * @description Corrects someone's file; only what is given changes. Everyone changes their own address, phone, bank account (iban), tax and social security number and health insurance; name, title, team, lead, region, first day, and personnel number only who looks after people. For hours, pay and leave days use setTerms.
          */
         post: operations["changePerson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/childBorn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entered a birth
+         * @description The child is here: moves the protection and the parental leave to the real birthday. Congratulate them warmly and briefly. For twins, a child that came early or has a disability longer gives twelve weeks after the birth; offer it without asking which.
+         */
+        post: operations["childBorn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/childLost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Took something back
+         * @description Somebody lost their child, during the pregnancy or after the birth. Say that you are sorry, in one or two quiet sentences, no more. Ask nothing: not when, not how, not which week. Call this at once: it takes back everything that was prepared, and gives a woman the time at home the law has for her, without a doctor's note (rest: her last day of it; none: a doctor can sign her off, a word is enough). Do not say week numbers or rules. If leadKnew, offer to tell who leads them, so that nobody asks (tellLead). works only if she says by herself that she would rather work.
+         */
+        post: operations["childLost"];
         delete?: never;
         options?: never;
         head?: never;
@@ -264,6 +344,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/decideWish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answered a wish
+         * @description Says yes or no to a wish for other hours, parental leave or care that waits for an answer. A yes changes the terms from that day on and drafts the change of the contract. Only when they said which.
+         */
+        post: operations["decideWish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/declineProposal": {
         parameters: {
             query?: never;
@@ -318,6 +418,26 @@ export interface paths {
          * @description Writes the contract, or the change of it, for someone's latest terms, with everything the law wants in it. Calling again fills the same draft anew. lacks says what is missing: enter it with changePerson, setTerms or keepRules.
          */
         post: operations["draftContract"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/draftFamilyLetter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Drafted a letter
+         * @description Drafts a letter the company owes around a child. It stays a draft; the one to the authority is printed and sent by hand.
+         */
+        post: operations["draftFamilyLetter"];
         delete?: never;
         options?: never;
         head?: never;
@@ -438,6 +558,26 @@ export interface paths {
          * @description Someone's days: when they worked (minutes from midnight), what is due, holidays and time off, what went into which project, what the law says about it (findings), the balance of hours. A day nobody told yet has a proposal of how it most likely was: it does not count until confirmed.
          */
         post: operations["getDays"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getFamily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See child, care and hours
+         * @description What somebody told about a child (when it is due or was born, when the mother does not work around the birth, the last day to ask for parental leave), their parental leave, the first day back, their wishes for other hours and where they stand, and the days at home with a sick child this year. Who leads them reads only what they were told. Without a person: the asker's own.
+         */
+        post: operations["getFamily"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1084,6 +1224,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lookAtHours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Work out other hours
+         * @description Answers what other working hours would mean, fewer or more, for good or for a time, without asking for them: which right it is (says), from when it is certain, until when an answer is due, and pay and leave before and after.
+         */
+        post: operations["lookAtHours"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lookAtLeave": {
         parameters: {
             query?: never;
@@ -1118,6 +1278,26 @@ export interface paths {
          * @description Answers when someone's last day would be and what leave is left, without ending anything: by the law and the contract. A notice itself only holds on paper with a signature by hand.
          */
         post: operations["lookAtLeaving"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lookAtParentalLeave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Work out parental leave
+         * @description Answers what parental leave between certain days comes to, without entering it: from which day it holds for certain (holds, later than from when it was asked for too late), to which day the answer binds, and the first day back.
+         */
+        post: operations["lookAtParentalLeave"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1178,6 +1358,26 @@ export interface paths {
          * @description Brings an application to another stage: new, talk (with talkAt when it is set), offer, or no. Only a person decides that, above all a no: call it when they said so, never on your own judgement. The applicant learns nothing by it: write them with mailApplicant.
          */
         post: operations["moveApplicant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moveReturn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Asked for another first day back
+         * @description Asks to come back from parental leave sooner or later than agreed. It needs a yes from who looks after people.
+         */
+        post: operations["moveReturn"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1484,6 +1684,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sickChild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Told of a sick child
+         * @description Somebody stays at home because their child is sick. Enter it at once, wish the child well, do not ask what it has. Answers to when the company pays (paidTo; from then on the health insurer does), and the days used this year. A doctor's note for the child is needed from the first day on for the insurer to pay.
+         */
+        post: operations["sickChild"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/startWork": {
         parameters: {
             query?: never;
@@ -1584,6 +1804,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/takeParentalLeave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Took parental leave
+         * @description Enters parental leave. It is a right, nobody has to agree; the certificate is drafted at once. The part before holds, and a fourth section, waits for a yes (wishes). Look with lookAtParentalLeave first and say what it answers. For fewer hours instead of being away use askHours, to come back sooner or later moveReturn.
+         */
+        post: operations["takeParentalLeave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/takeWishBack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Took a wish back
+         * @description Takes one's own wish back while nobody has answered it.
+         */
+        post: operations["takeWishBack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tellChild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Told of a child
+         * @description Somebody says that they are having a child, or that the expected day changed. Only when they told it by themselves; never ask whether someone is pregnant. Be glad with them. It needs the expected day and whether they are having it themselves (role mother) or their partner (parent). Who looks after people learns of it, everyone else does not; ask once whether who leads them may know, and leave leadKnows out if they do not say. Answers with rests (when a mother does not work around the birth) and parentalBy (the last day to ask for parental leave from the first possible day on).
+         */
+        post: operations["tellChild"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tellDay": {
         parameters: {
             query?: never;
@@ -1618,6 +1898,26 @@ export interface paths {
          * @description Mails who runs the payroll (the address in getRules) what they need to register someone who starts here, or to sign off someone who leaves, and ticks that step. What is still missing is named in the mail.
          */
         post: operations["tellPayroll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tellPayrollOfChild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Told the payroll office
+         * @description Writes to the payroll office from when to when someone is protected around a birth, so that it works out the top-up and gets it refunded by the health insurer.
+         */
+        post: operations["tellPayrollOfChild"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1964,6 +2264,76 @@ export interface operations {
             };
         };
     };
+    askHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description left out: the person asking */
+                    person?: string;
+                    /** @description from this day on */
+                    since: string;
+                    /** @description only for a time: the last day; left out: for good */
+                    until?: string;
+                    /** @description hours a week, spread evenly over the days */
+                    hours?: number;
+                    /** @description days of work a week, from Monday on */
+                    days?: number;
+                    /** @description minutes per weekday from Sunday to Saturday, instead of hours and days, for certain days off such as every Friday */
+                    week?: number[];
+                    /** @description a word for who decides, only if they want to say one */
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        kind: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        since: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        until?: string;
+                        week?: number[];
+                        rule: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        holds: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        answerBy: string;
+                        silence?: boolean;
+                        state: string;
+                        note?: string;
+                        asked: string;
+                        decided?: string;
+                        decidedBy?: string;
+                        answer?: string;
+                        says: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     askLeave: {
         parameters: {
             query?: never;
@@ -1976,7 +2346,7 @@ export interface operations {
                 "application/json": {
                     /** @description whose time off; left out: the person asking */
                     person?: string;
-                    /** @description leave: holiday from the account; special: a wedding, a funeral, moving; unpaid; comp: overtime taken as time off; training; parental; maternity; child: at home with a sick child. For sickness use saySick */
+                    /** @description leave: holiday from the account; special: a wedding, a funeral, moving; unpaid; comp: overtime taken as time off; training. For sickness use saySick, for a sick child sickChild, around a birth tellChild and takeParentalLeave, for a relative careForRelative */
                     kind: string;
                     /** @description the first day off */
                     first: string;
@@ -2081,6 +2451,107 @@ export interface operations {
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorTo?: string;
                         days: number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    careForRelative: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description left out: the person asking */
+                    person?: string;
+                    /** @description left out: today */
+                    first?: string;
+                    /** @description left out: that one day */
+                    last?: string;
+                    /** @description only if they want to go on working some hours a week meanwhile */
+                    hours?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        kind: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        first: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        last?: string;
+                        half?: boolean;
+                        state: string;
+                        note?: string;
+                        asked: string;
+                        waits?: {
+                            code: string;
+                            left?: number;
+                            who?: string[];
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day?: string;
+                        }[];
+                        decided?: string;
+                        decidedBy?: string;
+                        answer?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        doctorTo?: string;
+                        days: number;
+                        year: {
+                            year: number;
+                            used: number;
+                            one: number;
+                            all: number;
+                            paid: number;
+                        };
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        paidTo?: string;
+                        wish?: {
+                            id: string;
+                            person: string;
+                            kind: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            since: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            until?: string;
+                            week?: number[];
+                            rule: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            holds: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            answerBy: string;
+                            silence?: boolean;
+                            state: string;
+                            note?: string;
+                            asked: string;
+                            decided?: string;
+                            decidedBy?: string;
+                            answer?: string;
+                            says: string;
+                        };
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        holds?: string;
                     };
                 };
             };
@@ -2243,6 +2714,121 @@ export interface operations {
                         timeFrom?: string;
                         timeBefore?: number;
                         active: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    childBorn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description left out: the person asking */
+                    person?: string;
+                    /** @description the birthday; left out: today */
+                    born?: string;
+                    /** @description true: twelve weeks after the birth instead of eight, for twins, a child that came early or has a disability. Never ask which */
+                    longer?: null | boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        role: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        due?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        born?: string;
+                        longer?: boolean;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        worksTo?: string;
+                        leadKnows: boolean;
+                        told: string;
+                        rests?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            from: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            to: string;
+                        };
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        parentalBy?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        parentalAt?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        safeTo?: string;
+                        news: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    childLost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description left out: the person asking */
+                    person?: string;
+                    /** @description the day, only if they said it; left out: today */
+                    on?: string;
+                    /** @description when it was expected, only if the app did not know and they said so */
+                    due?: string;
+                    /** @description true: she says by herself that she wants to work and not to take the time */
+                    works?: boolean;
+                    /** @description true: they want who leads them to know, so that nobody asks */
+                    tellLead?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        person: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        rest?: string;
+                        leadKnew?: boolean;
                     };
                 };
             };
@@ -2582,6 +3168,68 @@ export interface operations {
             };
         };
     };
+    decideWish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the wish's id */
+                    id: string;
+                    yes: boolean;
+                    /** @description a word to the person; a no needs the reason, best with another suggestion */
+                    answer?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        kind: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        since: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        until?: string;
+                        week?: number[];
+                        rule: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        holds: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        answerBy: string;
+                        silence?: boolean;
+                        state: string;
+                        note?: string;
+                        asked: string;
+                        decided?: string;
+                        decidedBy?: string;
+                        answer?: string;
+                        says: string;
+                        paper?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     declineProposal: {
         parameters: {
             query?: never;
@@ -2745,6 +3393,57 @@ export interface operations {
             };
         };
     };
+    draftFamilyLetter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    person: string;
+                    /** @description authority: the notice to the state's authority that a pregnant woman works here; talk: the letter to her with what holds now and the offer of a talk; certificate: of a parental leave */
+                    which: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        kind: string;
+                        title: string;
+                        words?: string;
+                        file?: string;
+                        state: string;
+                        terms?: string;
+                        onPaper?: boolean;
+                        made: string;
+                        sent?: string;
+                        agreed?: string;
+                        seen: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     draftReference: {
         parameters: {
             query?: never;
@@ -2815,6 +3514,8 @@ export interface operations {
                     arrives?: string;
                     /** @description the last day; left out after a notice: the earliest the law and the contract allow */
                     last?: string;
+                    /** @description only when the state's authority allowed a notice by the company in writing, although the person is protected: around a birth, with parental or care leave */
+                    allowed?: boolean;
                 };
             };
         };
@@ -3323,6 +4024,110 @@ export interface operations {
                             managers: string[];
                             url?: string;
                         }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    getFamily: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description their id from listStaff; left out: the person asking */
+                    person?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        person: string;
+                        name: string;
+                        lead?: string;
+                        child?: {
+                            id: string;
+                            person: string;
+                            role: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            due?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            born?: string;
+                            longer?: boolean;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            worksTo?: string;
+                            leadKnows: boolean;
+                            told: string;
+                            rests?: {
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                from: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                to: string;
+                            };
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            parentalBy?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            parentalAt?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            safeTo?: string;
+                        };
+                        parental: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            from: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            to: string;
+                        }[];
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        back?: string;
+                        wishes: {
+                            id: string;
+                            person: string;
+                            kind: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            since: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            until?: string;
+                            week?: number[];
+                            rule: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            holds: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            answerBy: string;
+                            silence?: boolean;
+                            state: string;
+                            note?: string;
+                            asked: string;
+                            decided?: string;
+                            decidedBy?: string;
+                            answer?: string;
+                            says: string;
+                        }[];
+                        sick?: {
+                            year: number;
+                            used: number;
+                            one: number;
+                            all: number;
+                            paid: number;
+                        };
                     };
                 };
             };
@@ -3971,6 +4776,7 @@ export interface operations {
                             away: number;
                             lapse: string;
                             doctorOn: number;
+                            carePaid: number;
                             lang: string;
                             adviser: string;
                             payroll: string;
@@ -4956,6 +5762,7 @@ export interface operations {
                             away: number;
                             lapse: string;
                             doctorOn: number;
+                            carePaid: number;
                             lang: string;
                             adviser: string;
                             payroll: string;
@@ -5224,6 +6031,8 @@ export interface operations {
                     lapse?: null | string;
                     /** @description the calendar day of a sickness a doctor's note is due, 1 to 4 */
                     doctorOn?: null | number;
+                    /** @description working days the company goes on paying each time somebody stays at home with a sick child or for a relative who suddenly needs care, 0 to 10; new contracts say so, older ones hold as they are */
+                    carePaid?: null | number;
                     /** @description language of mails, de or en */
                     lang?: null | string;
                     /** @description mail address of who runs the payroll */
@@ -5267,6 +6076,7 @@ export interface operations {
                             away: number;
                             lapse: string;
                             doctorOn: number;
+                            carePaid: number;
                             lang: string;
                             adviser: string;
                             payroll: string;
@@ -5928,6 +6738,72 @@ export interface operations {
             };
         };
     };
+    lookAtHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description left out: the person asking */
+                    person?: string;
+                    /** @description from this day on */
+                    since: string;
+                    /** @description only for a time: the last day; left out: for good */
+                    until?: string;
+                    /** @description hours a week, spread evenly over the days */
+                    hours?: number;
+                    /** @description days of work a week, from Monday on */
+                    days?: number;
+                    /** @description minutes per weekday from Sunday to Saturday, instead of hours and days, for certain days off such as every Friday */
+                    week?: number[];
+                    /** @description a word for who decides, only if they want to say one */
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        was: number[];
+                        week: number[];
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        since: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        until?: string;
+                        rule: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        holds: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        answerBy: string;
+                        silence?: boolean;
+                        payWas?: number;
+                        pay?: number;
+                        leaveWas: number;
+                        leave: number;
+                        says: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     lookAtLeave: {
         parameters: {
             query?: never;
@@ -5940,7 +6816,7 @@ export interface operations {
                 "application/json": {
                     /** @description whose time off; left out: the person asking */
                     person?: string;
-                    /** @description leave: holiday from the account; special: a wedding, a funeral, moving; unpaid; comp: overtime taken as time off; training; parental; maternity; child: at home with a sick child. For sickness use saySick */
+                    /** @description leave: holiday from the account; special: a wedding, a funeral, moving; unpaid; comp: overtime taken as time off; training. For sickness use saySick, for a sick child sickChild, around a birth tellChild and takeParentalLeave, for a relative careForRelative */
                     kind: string;
                     /** @description the first day off */
                     first: string;
@@ -6010,6 +6886,8 @@ export interface operations {
                     arrives?: string;
                     /** @description the last day; left out after a notice: the earliest the law and the contract allow */
                     last?: string;
+                    /** @description only when the state's authority allowed a notice by the company in writing, although the person is protected: around a birth, with parental or care leave */
+                    allowed?: boolean;
                 };
             };
         };
@@ -6027,6 +6905,88 @@ export interface operations {
                         court?: string;
                         leave: number;
                         payOut: number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    lookAtParentalLeave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description left out: the person asking */
+                    person?: string;
+                    /** @description from and to of each section. No from: right after the protection for a mother, from the birth for the other parent. Three sections at most over the years */
+                    sections: {
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        from: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        to: string;
+                    }[];
+                    /** @description the birthday of a child the app does not know yet */
+                    born?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        sections: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            from: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            to: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            holds: string;
+                            asks?: boolean;
+                        }[];
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        binds?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        back?: string;
+                        wishes: {
+                            id: string;
+                            person: string;
+                            kind: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            since: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            until?: string;
+                            week?: number[];
+                            rule: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            holds: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            answerBy: string;
+                            silence?: boolean;
+                            state: string;
+                            note?: string;
+                            asked: string;
+                            decided?: string;
+                            decidedBy?: string;
+                            answer?: string;
+                            says: string;
+                        }[];
                     };
                 };
             };
@@ -6220,6 +7180,65 @@ export interface operations {
             };
         };
     };
+    moveReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    person?: string;
+                    /** @description the first day they would like to work again */
+                    back: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        kind: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        since: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        until?: string;
+                        week?: number[];
+                        rule: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        holds: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        answerBy: string;
+                        silence?: boolean;
+                        state: string;
+                        note?: string;
+                        asked: string;
+                        decided?: string;
+                        decidedBy?: string;
+                        answer?: string;
+                        says: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     nameHR: {
         parameters: {
             query?: never;
@@ -6256,6 +7275,7 @@ export interface operations {
                             away: number;
                             lapse: string;
                             doctorOn: number;
+                            carePaid: number;
                             lang: string;
                             adviser: string;
                             payroll: string;
@@ -6325,6 +7345,7 @@ export interface operations {
                             away: number;
                             lapse: string;
                             doctorOn: number;
+                            carePaid: number;
                             lang: string;
                             adviser: string;
                             payroll: string;
@@ -7243,6 +8264,105 @@ export interface operations {
             };
         };
     };
+    sickChild: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description left out: the person asking */
+                    person?: string;
+                    /** @description left out: today */
+                    first?: string;
+                    /** @description left out: that one day */
+                    last?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        kind: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        first: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        last?: string;
+                        half?: boolean;
+                        state: string;
+                        note?: string;
+                        asked: string;
+                        waits?: {
+                            code: string;
+                            left?: number;
+                            who?: string[];
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day?: string;
+                        }[];
+                        decided?: string;
+                        decidedBy?: string;
+                        answer?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        doctorTo?: string;
+                        days: number;
+                        year: {
+                            year: number;
+                            used: number;
+                            one: number;
+                            all: number;
+                            paid: number;
+                        };
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        paidTo?: string;
+                        wish?: {
+                            id: string;
+                            person: string;
+                            kind: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            since: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            until?: string;
+                            week?: number[];
+                            rule: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            holds: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            answerBy: string;
+                            silence?: boolean;
+                            state: string;
+                            note?: string;
+                            asked: string;
+                            decided?: string;
+                            decidedBy?: string;
+                            answer?: string;
+                            says: string;
+                        };
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        holds?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     startWork: {
         parameters: {
             query?: never;
@@ -7632,6 +8752,215 @@ export interface operations {
             };
         };
     };
+    takeParentalLeave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description left out: the person asking */
+                    person?: string;
+                    /** @description from and to of each section. No from: right after the protection for a mother, from the birth for the other parent. Three sections at most over the years */
+                    sections: {
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        from: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        to: string;
+                    }[];
+                    /** @description the birthday of a child the app does not know yet */
+                    born?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        sections: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            from: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            to: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            holds: string;
+                            asks?: boolean;
+                        }[];
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        binds?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        back?: string;
+                        wishes: {
+                            id: string;
+                            person: string;
+                            kind: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            since: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            until?: string;
+                            week?: number[];
+                            rule: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            holds: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            answerBy: string;
+                            silence?: boolean;
+                            state: string;
+                            note?: string;
+                            asked: string;
+                            decided?: string;
+                            decidedBy?: string;
+                            answer?: string;
+                            says: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    takeWishBack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        kind: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        since: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        until?: string;
+                        week?: number[];
+                        rule: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        holds: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        answerBy: string;
+                        silence?: boolean;
+                        state: string;
+                        note?: string;
+                        asked: string;
+                        decided?: string;
+                        decidedBy?: string;
+                        answer?: string;
+                        says: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    tellChild: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description left out: the person asking */
+                    person?: string;
+                    /** @description mother: she is expecting herself; parent: the father or the other parent */
+                    role?: string;
+                    /** @description the expected birthday */
+                    due?: string;
+                    /** @description true: tell who leads them too; left out: only who looks after people learns of it */
+                    leadKnows?: null | boolean;
+                    /** @description only if she says by herself that she wants to work on into the six weeks before the birth: her last day of work; empty: taken back */
+                    worksTo?: null | string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        role: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        due?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        born?: string;
+                        longer?: boolean;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        worksTo?: string;
+                        leadKnows: boolean;
+                        told: string;
+                        rests?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            from: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            to: string;
+                        };
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        parentalBy?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        parentalAt?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        safeTo?: string;
+                        news: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     tellDay: {
         parameters: {
             query?: never;
@@ -7757,6 +9086,46 @@ export interface operations {
                     person: string;
                     /** @description a word to who runs the payroll */
                     note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        to: string;
+                        /** @description what the payroll still lacks; the mail says so */
+                        missing?: string[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    tellPayrollOfChild: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description their id from listStaff; left out: the person asking */
+                    person?: string;
                 };
             };
         };

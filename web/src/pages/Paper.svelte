@@ -54,7 +54,11 @@
           <section class="card need"><div class="acts"><button class="b p l" disabled={doing.now} onclick={save}>{t("Speichern", "Save")}</button><button class="b q l" onclick={() => (editing = false)}>{t("Abbrechen", "Cancel")}</button></div></section>
         {:else if p.state === "draft" && hr}
           <section class="card need">
-            {#if lacks.length}
+            {#if p.kind === "office"}
+              <p class="t-title">{t("Nur die Anschrift fehlt noch", "Only the address is missing")}</p>
+              <p class="says">{t("Welche Behörde zuständig ist, regelt jedes Land für sich. Such nach „Mutterschutz Mitteilung“ und dem Namen eures Landes. Dort steht die Anschrift, und oft geht es gleich online.", "Each state has an authority of its own for this. Search for “Mutterschutz Mitteilung” and the name of your state. It gives the address, and often you can do it online right there.")}</p>
+              <div class="acts"><button class="b p l" onclick={() => print()}>{t("Drucken", "Print")}</button><button class="b l" disabled={doing.now} onclick={() => run(() => api.sendPaper({ id }), t("Abgehakt. Danke.", "Ticked off. Thank you."))}>{t("Ist abgeschickt", "It is sent")}</button></div>
+            {:else if lacks.length}
               <p class="t-title">{t("Etwas fehlt noch", "Something is still missing")}</p>
               <p class="says">{t(`Im Vertrag ist Platz gelassen für: ${list(lacks.map((k) => missing[k]?.de ?? k))}. Trag es in der Akte ein, dann fülle ich ihn neu aus.`, `The contract leaves room for: ${list(lacks.map((k) => missing[k]?.en ?? k))}. Enter it in the file and I fill it in again.`)}</p>
               <div class="acts"><a class="b p l" href="/people/{p.person}">{t("Zur Akte", "To the file")}</a><button class="b l" disabled={doing.now} onclick={again}>{t("Neu ausfüllen", "Fill in again")}</button></div>
