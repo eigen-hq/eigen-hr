@@ -559,6 +559,19 @@ func TestTheMinimumWageRises(t *testing.T) {
 	if card("lena") != nil {
 		t.Error("a lead reads who earns too little")
 	}
+	// In the last two weeks its day puts it before what has none.
+	must(o.as("mia").AskHR("Gibt es Jobräder?"))(t)
+	before := func() bool {
+		l := must(o.as("rita").Waits())(t)
+		return slices.IndexFunc(l, func(w Wait) bool { return strings.HasPrefix(w.ID, "wage-") }) < slices.IndexFunc(l, func(w Wait) bool { return strings.HasPrefix(w.Title.DE, "mia fragt") })
+	}
+	if before() {
+		t.Error("six weeks ahead it stands before a question")
+	}
+	o.at = time.Date(2026, 12, 20, 9, 0, 0, 0, time.UTC)
+	if !before() {
+		t.Error("two weeks ahead it stands behind a question")
+	}
 	if l := must(hr.RaiseToMinimum())(t); len(l) != 2 {
 		t.Errorf("%+v", l)
 	}

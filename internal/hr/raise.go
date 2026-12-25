@@ -386,7 +386,7 @@ func (d *Do) waitRaise() ([]Wait, error) {
 	if err != nil || x.n == 0 {
 		return nil, err
 	}
-	w := Wait{ID: "raise-" + x.since.String(), Kind: "month", Due: x.since, Title: Text{fmt.Sprintf("%d Briefe zum neuen Gehalt liegen bereit", x.n), fmt.Sprintf("%d letters about the new pay are ready", x.n)},
+	w := Wait{ID: "raise-" + x.since.String(), Kind: "month", Due: x.since, law: true, Title: Text{fmt.Sprintf("%d Briefe zum neuen Gehalt liegen bereit", x.n), fmt.Sprintf("%d letters about the new pay are ready", x.n)},
 		Why: Text{"Es gilt ab " + short(x.since).DE + " Bis dahin soll es jeder schriftlich haben.", "It holds from " + short(x.since).EN + ". Everyone should have it in writing by then."},
 		Do:  &Act{Op: "handOutRaises", Label: Text{"Alle austeilen", "Hand them all out"}}, Page: "/payroll/raise"}
 	if x.n == 1 {

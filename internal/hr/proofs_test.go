@@ -223,7 +223,11 @@ func TestBriefings(t *testing.T) {
 		}
 	}
 	o.on("2027-01-15")
-	if says := must(o.as("lena").File(nele.Person.ID))(t).Says.DE; !strings.Contains(says, "Bei anderen überfällig: Vertrag schicken (Personalstelle), ") || !strings.Contains(says, "(überfällig seit 13.1.)") {
+	her = must(o.as("lena").File(nele.Person.ID))(t)
+	if i := slices.IndexFunc(her.Steps, func(s Step) bool { return s.Key == "contract" }); her.Steps[i].State != "open" || her.Steps[i].Due != day("2027-01-18") {
+		t.Errorf("the contract is late before the first day: %+v", her.Steps[i])
+	}
+	if says := her.Says.DE; !strings.Contains(says, "Bei anderen fehlt noch: Vertrag schicken (Personalstelle), ") || !strings.Contains(says, "(überfällig seit 13.1.)") {
 		t.Error(says)
 	}
 	o.on("2027-01-13")
@@ -375,7 +379,7 @@ func TestReminders(t *testing.T) {
 		}
 	}
 	w, ok := o.waits("rita", "stuck-hygiene")
-	if !ok || w.Do.Op != "remindAbout" {
+	if !ok || w.Do.Op != "remindAbout" || w.ID != "stuck-hygiene-bescheinigung-vom-gesundheitsamt" {
 		t.Fatalf("%+v", w)
 	}
 	_, err := o.as("lena").Remind("hygiene", o.id["tom"])

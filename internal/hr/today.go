@@ -56,6 +56,7 @@ type Wait struct {
 	// Urgent is what cannot wait until the next morning; Due is the day it has to be done, where there is one.
 	Urgent bool       `json:"urgent,omitempty"`
 	Due    civil.Date `json:"due,omitzero"`
+	law    bool       // a law wants it done by the day in Due, or at once where there is none
 	later  bool       // it has days to spare, so everything else comes first
 }
 
@@ -193,7 +194,7 @@ func (d *Do) Waits() ([]Wait, error) {
 		}
 		out = append(out, w...)
 	}
-	slices.SortStableFunc(out, laterLast)
+	slices.SortStableFunc(out, pressing(d.today()))
 	return out, nil
 }
 
@@ -218,7 +219,7 @@ func (d *Do) waitSick() ([]Wait, error) {
 	if f.PrivateInsured {
 		why = Text{"Geh zur Ärztin oder zum Arzt und gib die Bescheinigung ab. Bei privat Versicherten kann die Firma sie nicht selbst abrufen.", "See a doctor and hand in the note. For people with private insurance the company cannot get it itself."}
 	}
-	return []Wait{{ID: "doctor-" + a.ID, Kind: "doctor", Person: p.ID, Name: p.Name, Due: s.DoctorBy,
+	return []Wait{{ID: "doctor-" + a.ID, Kind: "doctor", Person: p.ID, Name: p.Name, Due: s.DoctorBy, law: true,
 		Title: Text{"Ab " + short(s.DoctorBy).DE + " brauchst du eine Krankschreibung", "From " + short(s.DoctorBy).EN + " you need a doctor's note"}, Why: why,
 		Do:    &Act{Op: "saySick", Label: Text{"Ich bin krankgeschrieben", "I have a doctor's note"}, In: map[string]any{"first": a.First}, Asks: "doctorTo"},
 		Other: []Act{{Op: "recovered", Label: Text{"Ich bin wieder da", "I am back"}}}}}, nil
@@ -459,7 +460,7 @@ func (d *Do) waitSteps() ([]Wait, error) {
 		if !d.mine(s, p) || s.Said == asked && !d.By.Admin || s.Key == "account" && s.Plan == "in" && p.Sub != "" {
 			continue
 		}
-		w := Wait{ID: s.ID, Kind: "step", Person: p.ID, Name: p.Name, Due: s.Due, Page: "/people/" + p.ID}
+		w := Wait{ID: s.ID, Kind: "step", Person: p.ID, Name: p.Name, Due: s.Due, law: s.Key == "chamber" || s.Key == "health", Page: "/people/" + p.ID}
 		done := Act{Op: "tickStep", Label: Text{"Erledigt", "Done"}, In: map[string]any{"id": s.ID}}
 		w.Title, w.Why = s.words()
 		if s.Who != "person" {
@@ -468,7 +469,7 @@ func (d *Do) waitSteps() ([]Wait, error) {
 		switch s.Plan + "/" + s.Key {
 		case "in/contract":
 			w.Do = &Act{Op: "draftContract", Label: Text{"Entwurf ansehen", "See the draft"}, In: map[string]any{"person": p.ID}}
-			w.Other, w.Due = []Act{done}, p.Start // sending it may wait, having it may not
+			w.Other, w.Due, w.law = []Act{done}, p.Start, true // sending it may wait, having it may not
 			c, sent, err := one(d, scanPaper, `SELECT `+paperCols+` FROM papers WHERE person = ? AND kind = 'contract' AND state = 'sent' ORDER BY sent DESC LIMIT 1`, p.ID)
 			if err != nil {
 				return nil, err

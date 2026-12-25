@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"maps"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -1220,7 +1221,7 @@ func (r *crew) waitLead() (out []Wait) {
 	this := today.Monday()
 	for mon := this; mon.Sub(today) <= 14; mon = mon.Add(7) {
 		at := stretch(mon, mon.Add(6))
-		page := "/plan?team=" + r.team + "&week=" + mon.String()
+		page := "/plan?team=" + url.QueryEscape(r.team) + "&week=" + mon.String()
 		send := Act{Op: "publishPlan", In: map[string]any{"team": r.team, "week": mon}}
 		if _, ok := r.out[mon]; ok {
 			var names []string
@@ -1233,7 +1234,7 @@ func (r *crew) waitLead() (out []Wait) {
 				if len(names) > 1 {
 					k = Text{" wissen", " do not know"}
 				}
-				out = append(out, Wait{ID: "told-" + r.team + mon.String(), Kind: "plan", Page: page, Title: Text{and(names, "und") + k.DE + " noch nicht, was sich im Plan geändert hat", and(names, "and") + k.EN + " yet what changed in the plan"},
+				out = append(out, Wait{ID: "told-" + slug(r.team) + "-" + mon.String(), Kind: "plan", Page: page, Title: Text{and(names, "und") + k.DE + " noch nicht, was sich im Plan geändert hat", and(names, "and") + k.EN + " yet what changed in the plan"},
 					Why: Text{"Jeder bekommt eine Mail mit dem, was neu ist. Bis dahin rechnet niemand damit.", "Everyone gets a mail with what is new. Until then nobody counts on it."}, Do: &send})
 			}
 			continue
@@ -1251,7 +1252,7 @@ func (r *crew) waitLead() (out []Wait) {
 		by := shiftplan.NoticeBy(mon, law.NoticeDays)
 		look := Act{Label: Text{"Ansehen", "Look at it"}, Page: page}
 		send.Label = Text{"Dem Team schicken", "Send to the team"}
-		w := Wait{ID: "plan-" + r.team + mon.String(), Kind: "plan", Due: by, later: by.Sub(today) > 1, Title: Text{"Der Plan " + at.DE + " ist fertig", "The plan " + at.EN + " is ready"}, Do: &send, Other: []Act{look},
+		w := Wait{ID: "plan-" + slug(r.team) + "-" + mon.String(), Kind: "plan", Due: by, later: by.Sub(today) > 1, Title: Text{"Der Plan " + at.DE + " ist fertig", "The plan " + at.EN + " is ready"}, Do: &send, Other: []Act{look},
 			Why: Text{"Alles ist besetzt.", "Everything is filled."}}
 		if gaps > 0 {
 			open := Text{fmt.Sprintf("sind %d Schichten", gaps), fmt.Sprintf("%d shifts are", gaps)}
@@ -1276,15 +1277,22 @@ func (r *crew) waitLead() (out []Wait) {
 	return out
 }
 
-// laterLast puts what has days to spare behind everything else.
-func laterLast(a, b Wait) int {
-	switch {
-	case a.later == b.later:
-		return 0
-	case a.later:
-		return 1
+// pressing orders what waits by what happens when: first what cannot wait
+// until tomorrow, then what a law wants done by a day in the next two weeks,
+// the nearest first, then the rest as it came, and last what has days to spare.
+func pressing(today civil.Date) func(a, b Wait) int {
+	rank := func(w Wait) int {
+		switch {
+		case w.Urgent:
+			return -1
+		case w.later:
+			return 16
+		case w.law && w.Due.Sub(today) <= 14:
+			return max(0, w.Due.Sub(today)) // what is overdue is for today
+		}
+		return 15
 	}
-	return -1
+	return func(a, b Wait) int { return cmp.Compare(rank(a), rank(b)) }
 }
 
 // waitOpen is one card for the open shifts of one person, or of nobody. While
@@ -1315,8 +1323,8 @@ func (r *crew) waitOpen(who string, l []Shift) (Wait, bool) {
 		}
 	}
 	s, p := l[0], Person{}
-	look := Act{Label: Text{"Im Plan ansehen", "See it in the plan"}, Page: "/plan?team=" + r.team + "&week=" + s.Day.Monday().String()}
-	w := Wait{ID: "open-" + r.team + who + s.ID, Kind: "shift", Due: s.Day, Urgent: s.Day.Sub(r.today()) < 2, Do: &look}
+	look := Act{Label: Text{"Im Plan ansehen", "See it in the plan"}, Page: "/plan?team=" + url.QueryEscape(r.team) + "&week=" + s.Day.Monday().String()}
+	w := Wait{ID: "open-" + slug(r.team) + "-" + who + s.ID, Kind: "shift", Due: s.Day, Urgent: s.Day.Sub(r.today()) < 2, Do: &look}
 	at, h := r.soon(s.Day), Text{" von " + hhmm(s.From) + " bis " + hhmm(s.To), " from " + hhmm(s.From) + " to " + hhmm(s.To)}
 	w.Title = Text{"Für die Schicht " + at.DE + h.DE + " fehlt noch jemand", "Somebody is missing for the shift " + at.EN + h.EN}
 	if who != "" {

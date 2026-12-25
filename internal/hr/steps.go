@@ -45,6 +45,9 @@ func (d *Do) stepsOf(p Person) ([]Step, error) {
 
 // stands says how far a step is, and whether it is the asker's.
 func (d *Do) stands(s Step, p Person) Step {
+	if s.Plan == "in" && s.Key == "contract" {
+		s.Due = p.Start // asked for from three weeks before, needed on the first day
+	}
 	switch {
 	case s.Done != "":
 		s.State = "done"

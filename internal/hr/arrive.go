@@ -2,6 +2,7 @@ package hr
 
 import (
 	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -25,7 +26,7 @@ func (d *Do) ahead(p Person, steps []Step, but string) (out []Text, err error) {
 			at = Text{}
 		case s.State == "late":
 			at = Text{" (überfällig seit " + short(s.Due).DE + ")", " (due since " + short(s.Due).EN + ")"}
-		case s.Due == p.Start:
+		case s.Due == p.Start && s.Key != "contract": // it is there on the first day, so it goes out before
 			at = Text{" (am ersten Tag)", " (on the first day)"}
 		}
 		out = append(out, Text{s.Title.DE + at.DE, s.Title.EN + at.EN})
@@ -46,7 +47,7 @@ func (d *Do) ahead(p Person, steps []Step, but string) (out []Text, err error) {
 }
 
 // arrival says what is still to do before somebody's first day: the asker's own
-// part, what is late with others, and whether who leads them is there.
+// part, what is missing with others, and whether who leads them is there.
 func (d *Do) arrival(f *File) error {
 	p := f.Person
 	own, name, at := p.ID == d.By.ID, first(p.Name), OnDay(p.Start)
@@ -70,12 +71,12 @@ func (d *Do) arrival(f *File) error {
 	who := map[string]Text{"people": {"Personalstelle", "who looks after people"}, "it": {"IT", "IT"}, "person": {name, name}, "lead": {first(d.Name(p.Lead)), first(d.Name(p.Lead))}}
 	var late []Text
 	for _, s := range f.Steps {
-		if s.Plan == "in" && s.State == "late" && !s.Yours && s.Who != "app" {
+		if s.Plan == "in" && (s.State == "late" || s.Key == "contract" && s.Done == "" && p.Start.Sub(d.today()) < 4) && !s.Yours && s.Who != "app" {
 			late = append(late, Text{s.Title.DE + " (" + who[s.Who].DE + ")", s.Title.EN + " (" + who[s.Who].EN + ")"})
 		}
 	}
 	if len(late) > 0 {
-		out = also(out, Text{"Bei anderen überfällig: " + listed(late).DE + ".", "Late with others: " + listed(late).EN + "."})
+		out = also(out, Text{"Bei anderen fehlt noch: " + listed(late).DE + ".", "Still missing with others: " + listed(late).EN + "."})
 	}
 	f.Says = out
 	why, _, err := d.missed(p)
@@ -139,7 +140,7 @@ func (d *Do) missed(p Person) (why Text, page string, err error) {
 			default:
 				return why, "", nil
 			}
-			page = "/plan?team=" + r.team + "&week=" + day.Monday().String()
+			page = "/plan?team=" + url.QueryEscape(r.team) + "&week=" + day.Monday().String()
 			way = Text{"Teil dich da ein, am einfachsten statt an einem anderen Tag, oder bitte jemanden, " + first(p.Name) + " in Empfang zu nehmen.", "Put yourself on that day, easiest instead of another one, or ask somebody to welcome " + first(p.Name) + "."}
 		} else {
 			c, err := d.calendar(lead)

@@ -70,7 +70,7 @@ func (d *Do) waitPay() ([]Wait, error) {
 		return nil, err
 	}
 	wage, _ := law.MinWage(from)
-	w := Wait{ID: "wage-" + from.String(), Kind: "month", Other: []Act{}}
+	w := Wait{ID: "wage-" + from.String(), Kind: "month", law: true, Other: []Act{}}
 	now := !from.After(d.today())
 	names := make([]string, len(l))
 	for i, x := range l {
