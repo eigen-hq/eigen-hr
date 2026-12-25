@@ -3215,7 +3215,7 @@ export interface paths {
         put?: never;
         /**
          * Write to an applicant
-         * @description Mails an applicant: a question, an offer or a no; for an interview use offerInterview. A no is kind, thanks them and gives no reason that touches age, sex, origin, belief, disability or family.
+         * @description Mails an applicant: a question, an offer or a no; for an interview use offerInterview. With no it is one step: the mail, the end of the application, and a set date called off. A no is kind, thanks them and gives no reason that touches age, sex, origin, belief, disability or family.
          */
         post: operations["mailApplicant"];
         delete?: never;
@@ -3255,7 +3255,7 @@ export interface paths {
         put?: never;
         /**
          * Move an application on
-         * @description Brings an application to another stage: new, talk, offer, or no. To meet someone use offerInterview. Only a person decides that, above all a no: call it when they said so, never on your own judgement. The applicant learns nothing by it: write them with mailApplicant.
+         * @description Brings an application to another stage: new, talk, offer, or no. To meet someone use offerInterview. Only a person decides that, above all a no: call it when they said so, never on your own judgement. The applicant learns nothing by it. For a no by mail use mailApplicant with no instead: it does both.
          */
         post: operations["moveApplicant"];
         delete?: never;
@@ -4863,6 +4863,8 @@ export interface operations {
                         mail: string;
                         phone?: string;
                         words?: string;
+                        /** @description set when they were looked for across jobs */
+                        jobTitle?: string;
                         files: {
                             /** @description the number of the uploaded file */
                             id?: string;
@@ -4879,6 +4881,8 @@ export interface operations {
                         read: {
                             need: string;
                             quote?: string;
+                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
+                            other?: boolean;
                             from?: string;
                         }[];
                         /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
@@ -6255,6 +6259,8 @@ export interface operations {
                         mail: string;
                         phone?: string;
                         words?: string;
+                        /** @description set when they were looked for across jobs */
+                        jobTitle?: string;
                         files: {
                             /** @description the number of the uploaded file */
                             id?: string;
@@ -6271,6 +6277,8 @@ export interface operations {
                         read: {
                             need: string;
                             quote?: string;
+                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
+                            other?: boolean;
                             from?: string;
                         }[];
                         /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
@@ -6491,6 +6499,8 @@ export interface operations {
                         mail: string;
                         phone?: string;
                         words?: string;
+                        /** @description set when they were looked for across jobs */
+                        jobTitle?: string;
                         files: {
                             /** @description the number of the uploaded file */
                             id?: string;
@@ -6507,6 +6517,8 @@ export interface operations {
                         read: {
                             need: string;
                             quote?: string;
+                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
+                            other?: boolean;
                             from?: string;
                         }[];
                         /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
@@ -9522,6 +9534,8 @@ export interface operations {
                         mail: string;
                         phone?: string;
                         words?: string;
+                        /** @description set when they were looked for across jobs */
+                        jobTitle?: string;
                         files: {
                             /** @description the number of the uploaded file */
                             id?: string;
@@ -9538,6 +9552,8 @@ export interface operations {
                         read: {
                             need: string;
                             quote?: string;
+                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
+                            other?: boolean;
                             from?: string;
                         }[];
                         /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
@@ -15266,7 +15282,10 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    job: string;
+                    /** @description the job's id; left out: every job, closed ones too */
+                    job?: string;
+                    /** @description instead of a job: a name, how it begins, or a mail address, looked for in every job, closed ones too */
+                    find?: string;
                 };
             };
         };
@@ -15285,6 +15304,8 @@ export interface operations {
                             mail: string;
                             phone?: string;
                             words?: string;
+                            /** @description set when they were looked for across jobs */
+                            jobTitle?: string;
                             files: {
                                 /** @description the number of the uploaded file */
                                 id?: string;
@@ -15301,6 +15322,8 @@ export interface operations {
                             read: {
                                 need: string;
                                 quote?: string;
+                                /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
+                                other?: boolean;
                                 from?: string;
                             }[];
                             /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
@@ -15363,6 +15386,18 @@ export interface operations {
                                 zone: string;
                             };
                         }[];
+                        /** @description mails of the last weeks from somebody of that name that were taken for no application */
+                        mails?: {
+                            id: string;
+                            address: string;
+                            name: string;
+                            mail: string;
+                            subject: string;
+                            at: string;
+                        }[];
+                        says?: string;
+                        /** @description a text for somebody who asks what is stored about them when nothing is: for the person to copy, nothing sends it */
+                        reply?: string;
                     };
                 };
             };
@@ -17205,6 +17240,10 @@ export interface operations {
                     subject: string;
                     /** @description the whole mail, ready to send, in the language they applied in */
                     words: string;
+                    /** @description this mail is a no, and a person said so: the application is closed with it, and a date that is set or times that are open are called off in the same mail */
+                    no?: boolean;
+                    /** @description with no: a note for the file, not for them */
+                    why?: string;
                 };
             };
         };
@@ -17223,6 +17262,7 @@ export interface operations {
                         words: string;
                         /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
                         unsure?: string;
+                        says?: string;
                     };
                 };
             };
@@ -17315,6 +17355,8 @@ export interface operations {
                         mail: string;
                         phone?: string;
                         words?: string;
+                        /** @description set when they were looked for across jobs */
+                        jobTitle?: string;
                         files: {
                             /** @description the number of the uploaded file */
                             id?: string;
@@ -17331,6 +17373,8 @@ export interface operations {
                         read: {
                             need: string;
                             quote?: string;
+                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
+                            other?: boolean;
                             from?: string;
                         }[];
                         /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
@@ -18157,6 +18201,8 @@ export interface operations {
                         mail: string;
                         phone?: string;
                         words?: string;
+                        /** @description set when they were looked for across jobs */
+                        jobTitle?: string;
                         files: {
                             /** @description the number of the uploaded file */
                             id?: string;
@@ -18173,6 +18219,8 @@ export interface operations {
                         read: {
                             need: string;
                             quote?: string;
+                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
+                            other?: boolean;
                             from?: string;
                         }[];
                         /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
@@ -19291,6 +19339,8 @@ export interface operations {
                         mail: string;
                         phone?: string;
                         words?: string;
+                        /** @description set when they were looked for across jobs */
+                        jobTitle?: string;
                         files: {
                             /** @description the number of the uploaded file */
                             id?: string;
@@ -19307,6 +19357,8 @@ export interface operations {
                         read: {
                             need: string;
                             quote?: string;
+                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
+                            other?: boolean;
                             from?: string;
                         }[];
                         /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
@@ -19817,6 +19869,8 @@ export interface operations {
                         mail: string;
                         phone?: string;
                         words?: string;
+                        /** @description set when they were looked for across jobs */
+                        jobTitle?: string;
                         files: {
                             /** @description the number of the uploaded file */
                             id?: string;
@@ -19833,6 +19887,8 @@ export interface operations {
                         read: {
                             need: string;
                             quote?: string;
+                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
+                            other?: boolean;
                             from?: string;
                         }[];
                         /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
@@ -21166,6 +21222,8 @@ export interface operations {
                         mail: string;
                         phone?: string;
                         words?: string;
+                        /** @description set when they were looked for across jobs */
+                        jobTitle?: string;
                         files: {
                             /** @description the number of the uploaded file */
                             id?: string;
@@ -21182,6 +21240,8 @@ export interface operations {
                         read: {
                             need: string;
                             quote?: string;
+                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
+                            other?: boolean;
                             from?: string;
                         }[];
                         /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */

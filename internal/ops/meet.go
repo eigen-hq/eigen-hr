@@ -99,6 +99,9 @@ func (h *HR) interviews() {
 					return a, err
 				}
 			}
+			if in.Told {
+				silent(d, a)
+			}
 			if in.Agreed {
 				if err := h.meetSet(d, a, hr.Text{DE: a.Name + ": Termin steht", EN: a.Name + ": the date is set"}); err != nil || in.Told {
 					return a, err
@@ -106,7 +109,7 @@ func (h *HR) interviews() {
 				return a, h.confirmMeet(d, a, in.Words)
 			}
 			if in.Told {
-				return a, nil
+				return h.andSaid(d, a, nil)
 			}
 			lang := h.tongueOf(d, a)
 			subject, words, err := h.meetWords(d, before, a.Meet.Kind, a.Meet.Minutes)
@@ -122,7 +125,7 @@ func (h *HR) interviews() {
 				e.off, e.seq = true, e.seq+1
 				o.enclose(e.ics())
 			}
-			return a, h.toKnown(d, a, "meet-"+a.Meet.ID, o)
+			return h.andSaid(d, a, h.toKnown(d, a, "meet-"+a.Meet.ID, o))
 		}, op.Card(func(ctx context.Context, in offerIn) (string, string) {
 			n := name(ctx, in.ID)
 			if in.Agreed {
@@ -163,8 +166,8 @@ func (h *HR) interviews() {
 			store.Note(d.Ctx, ref("applicant", a.ID), a.Name)
 			lang := h.tongueOf(d, a)
 			words := cmp.Or(strings.TrimSpace(in.Words), words1(lang, "Hallo "+hr.First(a.Name)+",\n\nvielleicht ist unsere Mail untergegangen: Wir möchten dich gern kennenlernen.", "Hello "+hr.First(a.Name)+",\n\nperhaps our mail got lost among others: we would like to meet you."))
-			return a, h.toKnown(d, a, "meet-again-"+a.Meet.ID, mailOut{Subject: words1(lang, "Magst du dir noch eine Zeit aussuchen?", "Would you still like to pick a time?"),
-				Text: words + h.meetTimes(d, a, a.Meet.Still, lang) + h.meetBye(d, lang)})
+			return h.andSaid(d, a, h.toKnown(d, a, "meet-again-"+a.Meet.ID, mailOut{Subject: words1(lang, "Magst du dir noch eine Zeit aussuchen?", "Would you still like to pick a time?"),
+				Text: words + h.meetTimes(d, a, a.Meet.Still, lang) + h.meetBye(d, lang)}))
 		}, op.Card(func(ctx context.Context, in remind) (string, string) {
 			n := whom(ctx, in.ID)
 			return t(n+" freundlich an die Zeiten erinnern", "Kindly remind "+n+" of the times").In(who.From(ctx).Lang), ref("applicant", in.ID)
@@ -186,6 +189,7 @@ func (h *HR) interviews() {
 				}
 			}
 			if in.Told || a.Mail == "" {
+				silent(d, a)
 				return a, nil
 			}
 			if err := h.canMail(d.Ctx); err != nil {
@@ -204,7 +208,7 @@ func (h *HR) interviews() {
 				e.off, e.seq = true, e.seq+1
 				o.enclose(e.ics())
 			}
-			return a, h.toKnown(d, a, "meet-off-"+was.ID, o)
+			return h.andSaid(d, a, h.toKnown(d, a, "meet-off-"+was.ID, o))
 		}, op.Card(func(ctx context.Context, in cancelIn) (string, string) {
 			n := name(ctx, in.ID)
 			if !in.Told {
@@ -212,6 +216,56 @@ func (h *HR) interviews() {
 			}
 			return t("Gespräch mit "+n+" absagen", "Call off the interview with "+n).In(who.From(ctx).Lang), ref("applicant", in.ID)
 		}))
+}
+
+// silent says before the yes that an applicant hears of it from a person and not from here.
+func silent(d *hr.Do, a hr.Applicant) {
+	n := hr.First(a.Name)
+	mind(d, hr.Text{DE: "An " + n + " geht keine Mail.", EN: n + " gets no mail."})
+}
+
+// andSaid reads an application once more after a mail, so that the answer shows it and which times are free now.
+func (h *HR) andSaid(d *hr.Do, a hr.Applicant, err error) (hr.Applicant, error) {
+	if err != nil {
+		return a, err
+	}
+	return d.Applicant(a.ID)
+}
+
+// turnDown closes an application with a no. A date that is set leaves both calendars: off is the entry for theirs.
+func (h *HR) turnDown(d *hr.Do, a hr.Applicant, why string) (off *calEntry, says hr.Text, err error) {
+	if err := h.byPerson(d); err != nil {
+		return nil, says, err
+	}
+	n := hr.First(a.Name)
+	says = hr.Text{DE: "Damit ist " + n + " abgesagt.", EN: "This turns " + n + " down."}
+	if a.Meet != nil && !a.Meet.Over {
+		_, was, err := d.CancelMeet(a.ID)
+		if err != nil {
+			return nil, says, err
+		}
+		if was.State == "set" {
+			if err := h.freeMeeter(d, a, was); err != nil {
+				return nil, says, err
+			}
+			e, err := h.meetEntry(d, a, was, h.tongueOf(d, a), false)
+			if err != nil {
+				return nil, says, err
+			}
+			e.off, e.seq = true, e.seq+1
+			off = &e
+			at := d.Moment(was.At)
+			says = hr.Text{DE: says.DE + " Der Termin fällt weg, auch in beiden Kalendern: " + at.DE + ".", EN: says.EN + " The date is off, in both calendars too: " + at.EN + "."}
+		} else {
+			says = hr.Text{DE: says.DE + " Die Zeiten zum Aussuchen sind nicht mehr offen.", EN: says.EN + " The times to pick are no longer open."}
+		}
+	}
+	moved, err := d.MoveApplicant(hr.Move{ID: a.ID, Stage: "no", Why: why})
+	if err != nil {
+		return nil, says, err
+	}
+	gone := hr.Long(moved.GoneOn)
+	return off, hr.Text{DE: says.DE + " Die Bewerbung löscht sich am " + gone.DE + " von selbst.", EN: says.EN + " The application deletes itself on " + gone.EN + "."}, nil
 }
 
 // tongueOf is the language an applicant wrote in, else the company's.
@@ -262,6 +316,9 @@ func (h *HR) meetTimes(d *hr.Do, a hr.Applicant, times []string, lang string) st
 	}
 	if p := a.Meet.Place; p != "" && a.Meet.Kind != "video" {
 		b.WriteString(words1(lang, "Ort: ", "Place: ") + p + "\n")
+	}
+	if n := a.Meet.Name; n != "" && n != d.By.Name { // who writes is who they meet, else they are told
+		b.WriteString(words1(lang, "Mit: ", "With: ") + n + "\n")
 	}
 	b.WriteString(words1(lang, "\nHier suchst du dir eine aus, ein Klick genügt:\n", "\nPick one here, one click is enough:\n") + h.meetURL(a))
 	b.WriteString(words1(lang, "\n\nPasst keine, sag uns dort, wann es besser geht. Der Link gehört nur dir.", "\n\nIf none fits, tell us there when would be better. The link is yours alone."))

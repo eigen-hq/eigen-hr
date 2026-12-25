@@ -65,8 +65,12 @@ func TestInterview(t *testing.T) {
 	if len(look.Times) != 4 || look.Place == "" || look.Zone != "Europe/Berlin" || !strings.HasPrefix(look.Words, "Hallo Kim,") {
 		t.Fatalf("the proposal: %+v", look)
 	}
-	s.as("lena.vogt", "offerInterview", m{"id": kim.ID}, &kim)
+	s.as("rita.sommer", "offerInterview", m{"id": kim.ID}, &kim)
 	first := out.next(t)
+	// The answer shows what went out and which times are free, and the mail says whom Kim meets.
+	if len(kim.Meet.Still) != 4 || !strings.Contains(kim.Said[len(kim.Said)-1].Words, "Diese Zeiten haben wir") || !strings.Contains(first.Text, "Mit: Lena Vogt\n") {
+		t.Fatalf("the answer: %+v %+v\n%s", kim.Meet, kim.Said, first.Text)
+	}
 	link := meetLink.FindStringSubmatch(first.Text)
 	if link == nil || strings.Count(first.Text, "\n- ") != 4 || first.To[0].Address != "kim@post.test" || len(first.Invites) != 0 {
 		t.Fatalf("the offer: %+v", first)
@@ -113,7 +117,7 @@ func TestInterview(t *testing.T) {
 	if code, _ := s.as("lena.vogt", "offerInterview", m{"id": uma.ID, "times": look.Times[:1]}, nil); code != 409 {
 		t.Fatalf("a taken time is offered: %d", code)
 	}
-	if code, b := s.as("lena.vogt", "moveApplicant", m{"id": kim.ID, "stage": "no"}, nil); code != 409 || !strings.Contains(b, "cancelInterview") {
+	if code, b := s.as("lena.vogt", "moveApplicant", m{"id": kim.ID, "stage": "no"}, nil); code != 409 || !strings.Contains(b, "mailApplicant") {
 		t.Fatalf("a no while Kim is on the way: %d %s", code, b)
 	}
 
@@ -189,8 +193,20 @@ func TestInterview(t *testing.T) {
 	if got = mails(1); !strings.Contains(got["lena"].Text, "0151 2345678") || read(leo.ID).Meet.State != "set" {
 		t.Fatalf("Leo's date: %+v", got)
 	}
+	// A no is one step: the mail, the date out of both calendars, and the application closed.
+	s.as("lena.vogt", "offerInterview", m{"id": kim.ID, "times": look.Times[1:2], "agreed": true}, nil)
+	mails(2)
+	var no struct{ Says string }
+	if s.as("lena.vogt", "mailApplicant", m{"id": kim.ID, "subject": "Deine Bewerbung", "words": "Danke, Kim.", "no": true}, &no); !strings.Contains(no.Says, "Der Termin fällt weg") {
+		t.Fatalf("a no: %+v", no)
+	}
+	if got = mails(2); got["kim"].Subject != "Deine Bewerbung" || got["kim"].Invites[0].Method != "CANCEL" || got["lena"].Invites[0].Method != "CANCEL" {
+		t.Fatalf("a no in one mail: %+v", got)
+	}
+	if a := read(kim.ID); a.Stage != "no" || a.Meet != nil || a.GoneOn.IsZero() {
+		t.Fatalf("closed with it: %+v", a)
+	}
 	// Once it is decided the link is dead.
-	s.as("lena.vogt", "moveApplicant", m{"id": kim.ID, "stage": "no"}, &kim)
 	if code, b := page(link[1], nil); code != 404 || strings.Contains(b, "Kim") {
 		t.Fatalf("the page after the decision: %d %s", code, b)
 	}

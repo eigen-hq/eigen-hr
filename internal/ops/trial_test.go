@@ -60,6 +60,8 @@ func TestWhatGoesOutIsReadBeforeTheYes(t *testing.T) {
 		{"mailApplicant", m{"id": applicant("new"), "subject": "Eine Frage", "words": "Hallo,\n\nkannst du auch samstags?"}, []string{"An: ", "Betreff: Eine Frage", "kannst du auch samstags?"}, ""},
 		{"offerInterview", m{"id": applicant("new")}, []string{"Diese Zeiten haben wir für dich frei", "/meet/…", "Rita Sommer"}, ""},
 		{"cancelInterview", m{"id": applicant("talk"), "words": "Der Ofen streikt."}, []string{"Der Ofen streikt."}, ""},
+		{"cancelInterview", m{"id": applicant("talk"), "told": true}, []string{"geht keine Mail."}, "Der Ofen"},
+		{"mailApplicant", m{"id": applicant("talk"), "subject": "Deine Bewerbung", "words": "Danke dir.", "no": true}, []string{"Der Termin fällt weg, auch in beiden Kalendern: ", "löscht sich am ", "Danke dir."}, ""},
 		{"openJob", m{"id": draft}, []string{"Freude am Umgang mit Gästen", "30 Stunden"}, ""},
 		{"tellPayroll", m{"person": mia}, []string{"Betreff: Anmeldung: Mia Novak", "IBAN: …2051"}, "DE02"},
 		{"keepClosing", m{"first": "2027-08-02", "last": "2027-08-06"}, []string{"Mails gehen hinaus, an: Ali Demir", "Eine davon:", "bleiben dir noch"}, ""},

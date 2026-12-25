@@ -335,24 +335,25 @@ func (j Job) at(s Settings) Job {
 
 // Applicant is someone who wants to work here.
 type Applicant struct {
-	ID     string     `json:"id"`
-	Job    string     `json:"job"`
-	Name   string     `json:"name"`
-	Mail   string     `json:"mail"`
-	Phone  string     `json:"phone,omitempty"`
-	Words  string     `json:"words,omitempty"`
-	Files  []Attached `json:"files"`
-	Read   []NeedMet  `json:"read"`
-	Unread string     `json:"unread,omitempty" jsonschema:"why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it)"`
-	Stage  string     `json:"stage"`
-	Came   string     `json:"came"`
-	Moved  string     `json:"moved"`
-	By     string     `json:"by,omitempty"` // who moved them there
-	TalkAt string     `json:"talkAt,omitempty"`
-	Keep   bool       `json:"keep,omitempty"`
-	GoneOn civil.Date `json:"goneOn,omitzero"` // everything about them is deleted then
-	Source string     `json:"source,omitempty"`
-	Person string     `json:"person,omitempty"` // the file, once they are hired
+	ID       string     `json:"id"`
+	Job      string     `json:"job"`
+	Name     string     `json:"name"`
+	Mail     string     `json:"mail"`
+	Phone    string     `json:"phone,omitempty"`
+	Words    string     `json:"words,omitempty"`
+	JobTitle string     `json:"jobTitle,omitempty" jsonschema:"set when they were looked for across jobs"`
+	Files    []Attached `json:"files"`
+	Read     []NeedMet  `json:"read"`
+	Unread   string     `json:"unread,omitempty" jsonschema:"why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it)"`
+	Stage    string     `json:"stage"`
+	Came     string     `json:"came"`
+	Moved    string     `json:"moved"`
+	By       string     `json:"by,omitempty"` // who moved them there
+	TalkAt   string     `json:"talkAt,omitempty"`
+	Keep     bool       `json:"keep,omitempty"`
+	GoneOn   civil.Date `json:"goneOn,omitzero"` // everything about them is deleted then
+	Source   string     `json:"source,omitempty"`
+	Person   string     `json:"person,omitempty"` // the file, once they are hired
 	// Address is the mailbox of ours they wrote to, Wrote when they answered
 	// last, until someone here saw to it. Letter is their last Message-ID.
 	Address string `json:"address,omitempty"`
@@ -389,7 +390,8 @@ type Attached struct {
 type NeedMet struct {
 	Need  string `json:"need"`
 	Quote string `json:"quote,omitempty"` // empty: nothing in it
-	From  string `json:"from,omitempty"`  // letter, or a file's name
+	Other bool   `json:"other,omitempty" jsonschema:"the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them"`
+	From  string `json:"from,omitempty"` // letter, or a file's name
 }
 
 // Remark is a note, or a mail to or from the applicant.
@@ -447,6 +449,73 @@ func (d *Do) Applicants(job string) ([]Applicant, error) {
 		}
 	}
 	return l, cmp.Or(err, d.meets(l))
+}
+
+// Found are applications somebody looked for, and what to say when there is none.
+type Found struct {
+	Applicants []Applicant `json:"applicants"`
+	Mails      []Post      `json:"mails,omitempty" jsonschema:"mails of the last weeks from somebody of that name that were taken for no application"`
+	Says       Text        `json:"says,omitzero"`
+	Reply      string      `json:"reply,omitempty" jsonschema:"a text for somebody who asks what is stored about them when nothing is: for the person to copy, nothing sends it"`
+}
+
+// FindApplicants looks in every job the asker chooses for, closed ones too, by the beginning of a name or by an address.
+func (d *Do) FindApplicants(who string) (out Found, err error) {
+	jobs, err := list(d, scanJob, `SELECT `+jobCols+` FROM jobs ORDER BY rowid`)
+	if err != nil {
+		return out, err
+	}
+	out.Applicants = []Applicant{}
+	words, may := strings.Fields(fold(who)), d.By.HR
+	is := func(name, mail string) bool {
+		if len(who) > 2 && strings.Contains(strings.ToLower(mail), strings.ToLower(strings.TrimSpace(who))) {
+			return true
+		}
+		have := strings.Fields(fold(name))
+		return !slices.ContainsFunc(words, func(w string) bool {
+			return !slices.ContainsFunc(have, func(h string) bool { return strings.HasPrefix(h, w) })
+		})
+	}
+	for _, j := range jobs {
+		if !d.fills(j) {
+			continue
+		}
+		may = true
+		l, err := d.Applicants(j.ID)
+		if err != nil {
+			return out, err
+		}
+		for _, a := range l {
+			if is(a.Name, a.Mail) {
+				a.JobTitle = j.Title
+				out.Applicants = append(out.Applicants, a)
+			}
+		}
+	}
+	if !may {
+		return out, errNotYours
+	}
+	if who = strings.TrimSpace(who); len(out.Applicants) > 0 || who == "" {
+		return out, nil
+	}
+	if !d.By.HR {
+		out.Says = Text{"Zu „" + who + "“ finde ich bei deinen Stellen keine Bewerbung. Andere Stellen siehst du nicht.", "I find no application by “" + who + "” for your jobs. You do not see other jobs."}
+		return out, nil
+	}
+	if out.Mails, err = list(d, scanPost, `SELECT `+postCols+` FROM x_post WHERE kind = 'other' ORDER BY at DESC`); err != nil {
+		return out, err
+	}
+	if out.Mails = slices.DeleteFunc(out.Mails, func(p Post) bool { return !is(p.Name, p.Mail) }); len(out.Mails) > 0 {
+		out.Says = Text{"Eine Bewerbung von „" + who + "“ finde ich nicht, aber eine Mail, die ich für keine Bewerbung gehalten habe.", "I find no application by “" + who + "”, but a mail that I took for none."}
+		return out, nil
+	}
+	s, err := d.Settings()
+	out.Says = Text{"Zu „" + who + "“ finde ich keine Bewerbung, auch nicht bei geschlossenen Stellen. Nach einer Absage lösche ich Bewerbungen nach acht Monaten, mit Einwilligung nach 24. Wer wissen will, was ihr speichert, oder es löschen lässt, braucht trotzdem innerhalb eines Monats eine Antwort. Ein Text dafür liegt bereit. Schau vorher in euren Mails und Ordnern nach, die kenne ich nicht.",
+		"I find no application by “" + who + "”, not for closed jobs either. After a no I delete applications after eight months, with their consent after 24. Whoever asks what you store, or to have it deleted, still needs an answer within a month. A text for it is ready. Look in your mails and folders first, I do not know those."}
+	bye := strings.Trim(d.By.Name+"\n"+s.Company, "\n")
+	out.Reply = Text{"Hallo,\n\ndanke für deine Nachricht. Wir haben nachgesehen: Von dir ist bei uns nichts mehr gespeichert, auch keine Bewerbung. Es gibt also nichts mehr zu löschen.\n\nViele Grüße\n" + bye,
+		"Hello,\n\nthank you for writing. We have looked: nothing about you is stored with us any more, and no application either. So there is nothing left to delete.\n\nKind regards\n" + bye}.In(d.Lang())
+	return out, err
 }
 
 func (d *Do) fair(a Applicant) *FairNotice {
@@ -585,7 +654,7 @@ func (d *Do) KeepReading(id string, read []NeedMet) (Applicant, error) {
 			if q := plain(r.Quote); r.Need == need && len(q) >= 3 {
 				for _, s := range sources {
 					if strings.Contains(" "+plain(s.Text)+" ", " "+q+" ") {
-						a.Read[i].Quote, a.Read[i].From = strings.TrimSpace(r.Quote), s.Name
+						a.Read[i].Quote, a.Read[i].From, a.Read[i].Other = strings.TrimSpace(r.Quote), s.Name, r.Other
 						break
 					}
 				}
@@ -641,7 +710,11 @@ func (d *Do) MoveApplicant(m Move) (Applicant, error) {
 		a.Job, a.Read, a.Unread = j.ID, []NeedMet{}, ""
 	}
 	if x := a.Meet; x != nil && x.State == "set" && !x.Over && (m.Stage == "no" || m.Stage == "new") {
-		return a, fault(409, "meet-set", Text{first(a.Name) + " kommt noch zum Gespräch: " + d.when(x.At).DE + ".", first(a.Name) + " still comes for the interview: " + d.when(x.At).EN + "."}, Text{"Den Termin haben beide im Kalender.", "Both have the date in their calendar."}, Text{"Sag ihn zuerst ab, dann weiß " + first(a.Name) + " Bescheid.", "Call it off first, so " + first(a.Name) + " knows."}, "cancelInterview")
+		next, op := Text{"Sag ihn zuerst ab, dann weiß " + first(a.Name) + " Bescheid.", "Call it off first, so " + first(a.Name) + " knows."}, "cancelInterview"
+		if m.Stage == "no" && a.Mail != "" { // one mail says both
+			next, op = Text{"Schreib " + first(a.Name) + " die Absage, dann fällt der Termin in einem Zug mit weg.", "Write " + first(a.Name) + " the no, then the date goes with it in one step."}, "mailApplicant"
+		}
+		return a, fault(409, "meet-set", Text{first(a.Name) + " kommt noch zum Gespräch: " + d.when(x.At).DE + ".", first(a.Name) + " still comes for the interview: " + d.when(x.At).EN + "."}, Text{"Den Termin haben beide im Kalender.", "Both have the date in their calendar."}, next, op)
 	}
 	if m.Stage != "talk" { // decided one way or the other: no date is waited for
 		if err := d.endMeet(&a); err != nil {

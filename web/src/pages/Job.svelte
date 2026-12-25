@@ -96,7 +96,7 @@
                   <Avatar name={a.name} size={40} />
                   <span class="mid">
                     <b>{a.name}</b><small>{waits(a)}</small>
-                    {#if g.k === "new"}{@const q = a.read.find((r) => r.quote)}{#if q}<span class="q">{quoted(q.quote!)}</span>{/if}{/if}
+                    {#if g.k === "new"}{@const q = a.read.find((r) => r.quote && !r.other)}{#if q}<span class="q">{quoted(q.quote!)}</span>{/if}{/if}
                   </span>
                   <Icon name="arrow" size={13} />
                 </a>

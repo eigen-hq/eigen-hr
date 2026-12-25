@@ -1108,16 +1108,17 @@ func (h *HR) jobs() {
 		})
 	h.ads()
 	type ofJob struct {
-		Job string `json:"job"`
-	}
-	type applicants struct {
-		Applicants []hr.Applicant `json:"applicants"`
+		Job  string `json:"job,omitempty" jsonschema:"the job's id; left out: every job, closed ones too"`
+		Find string `json:"find,omitempty" jsonschema:"instead of a job: a name, how it begins, or a mail address, looked for in every job, closed ones too"`
 	}
 	add(h, op.Op{Name: "listApplicants", Kind: op.Read, Title: t("Bewerbungen ansehen", "See applications"),
 		About: "The applications for a job in the order they came, each with what it says to what the job needs, in the applicant's words. Never rank people, give no grades and recommend nobody for a no: say what is in there and what to ask in a talk."},
-		func(d *hr.Do, in ofJob) (applicants, error) {
+		func(d *hr.Do, in ofJob) (hr.Found, error) {
+			if in.Job == "" || in.Find != "" {
+				return d.FindApplicants(in.Find)
+			}
 			l, err := d.Applicants(in.Job)
-			return applicants{l}, err
+			return hr.Found{Applicants: l}, err
 		})
 	add(h, op.Op{Name: "getApplicant", Kind: op.Read, Title: t("Bewerbung lesen", "Read an application"), About: "One application with its words, files, notes and what it says to each need."},
 		func(d *hr.Do, in byID) (hr.Applicant, error) { return d.Applicant(in.ID) })
@@ -1159,7 +1160,7 @@ func (h *HR) jobs() {
 			return a, h.k.Jobs.Add(d.Ctx, "read-application", a.ID, byID{a.ID}, time.Time{})
 		})
 	add(h, op.Op{Name: "moveApplicant", Kind: op.Write, Decides: true, Title: t("Bewerbung weitergegeben", "Moved an application on"), Does: t("Bewerbung weitergeben", "Move an application on"),
-		About: "Brings an application to another stage: new, talk, offer, or no. To meet someone use offerInterview. Only a person decides that, above all a no: call it when they said so, never on your own judgement. The applicant learns nothing by it: write them with mailApplicant."},
+		About: "Brings an application to another stage: new, talk, offer, or no. To meet someone use offerInterview. Only a person decides that, above all a no: call it when they said so, never on your own judgement. The applicant learns nothing by it. For a no by mail use mailApplicant with no instead: it does both."},
 		func(d *hr.Do, in hr.Move) (hr.Applicant, error) {
 			if err := h.byPerson(d); err != nil {
 				return hr.Applicant{}, err
@@ -1203,37 +1204,59 @@ func (h *HR) jobs() {
 		ID      string `json:"id"`
 		Subject string `json:"subject"`
 		Words   string `json:"words" jsonschema:"the whole mail, ready to send, in the language they applied in"`
+		No      bool   `json:"no,omitempty" jsonschema:"this mail is a no, and a person said so: the application is closed with it, and a date that is set or times that are open are called off in the same mail"`
+		Why     string `json:"why,omitempty" jsonschema:"with no: a note for the file, not for them"`
+	}
+	type wrote struct {
+		hr.Remark
+		Says hr.Text `json:"says,omitzero"`
 	}
 	add(h, op.Op{Name: "mailApplicant", Kind: op.Reach, Title: t("Bewerber geschrieben", "Wrote to an applicant"), Does: t("Bewerber schreiben", "Write to an applicant"), Lasting: t("Die Mail ist verschickt.", "The mail is out.").Both(),
-		About: "Mails an applicant: a question, an offer or a no; for an interview use offerInterview. A no is kind, thanks them and gives no reason that touches age, sex, origin, belief, disability or family."},
-		func(d *hr.Do, in letter) (hr.Remark, error) {
+		About: "Mails an applicant: a question, an offer or a no; for an interview use offerInterview. With no it is one step: the mail, the end of the application, and a set date called off. A no is kind, thanks them and gives no reason that touches age, sex, origin, belief, disability or family."},
+		func(d *hr.Do, in letter) (out wrote, err error) {
 			if err := h.canMail(d.Ctx); err != nil {
-				return hr.Remark{}, err
+				return out, err
 			}
 			if strings.Contains(in.Words, gapFrom) {
-				return hr.Remark{}, errGap
+				return out, errGap
 			}
 			a, err := d.Applicant(in.ID)
 			if err != nil {
-				return hr.Remark{}, err
+				return out, err
 			}
 			store.Note(d.Ctx, ref("applicant", a.ID), a.Name)
-			m, err := d.Remark(in.ID, in.Subject+"\n\n"+in.Words, true)
-			if err != nil {
-				return m, err
-			}
 			set, err := d.Settings()
 			if err != nil {
-				return m, err
+				return out, err
+			}
+			var off *calEntry // the date in their calendar, which goes with a no
+			if in.No {
+				if off, out.Says, err = h.turnDown(d, a, in.Why); err != nil {
+					return out, err
+				}
+			} else if m := a.Meet; m != nil && m.State == "set" && !m.Over {
+				at := d.Moment(m.At)
+				out.Says = hr.Text{DE: "Der Termin mit " + hr.First(a.Name) + " bleibt: " + at.DE + ".", EN: "The date with " + hr.First(a.Name) + " stays: " + at.EN + "."}
+			}
+			mind(d, out.Says)
+			m, err := d.Remark(in.ID, in.Subject+"\n\n"+in.Words, true)
+			if out.Remark = m; err != nil {
+				return out, err
 			}
 			p, company := who.From(d.Ctx), cmp.Or(set.Company, h.k.Company(d.Ctx))
 			o := mailOut{Subject: in.Subject, Text: in.Words, As: cmp.Or(asked(d.Ctx, company), company), ReplyTo: mail.Who{Name: p.Name, Address: p.Email}}
-			if err := h.k.Desk.Drop(d.Ctx, ref("applicant", a.ID), answerCard); err != nil {
-				return m, err
+			if off != nil {
+				o.enclose(off.ics())
 			}
-			return m, h.toApplicant(d, "applicant-"+m.ID, a, o)
+			if err := h.k.Desk.Drop(d.Ctx, ref("applicant", a.ID), answerCard); err != nil {
+				return out, err
+			}
+			return out, h.toApplicant(d, "applicant-"+m.ID, a, o)
 		}, op.Card(func(ctx context.Context, in letter) (string, string) {
 			a, _ := Look(ctx, h, func(d *hr.Do) (hr.Applicant, error) { return d.Applicant(in.ID) })
+			if in.No {
+				return t(a.Name+" ("+a.Mail+") absagen: "+in.Subject, "Turn down "+a.Name+" ("+a.Mail+"): "+in.Subject).In(who.From(ctx).Lang), ref("applicant", in.ID)
+			}
 			return t("Mail an "+a.Name+" ("+a.Mail+") schicken: "+in.Subject, "Send a mail to "+a.Name+" ("+a.Mail+"): "+in.Subject).In(who.From(ctx).Lang), ref("applicant", in.ID)
 		}))
 	type hire struct {
