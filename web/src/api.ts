@@ -30,4 +30,6 @@ export type Rules = Out<"/api/getRules">;
 export type Entered = Out<"/api/readStaffList">["people"][number];
 export type AskLeave = In<"/api/askLeave">;
 export type LeaveLook = Out<"/api/lookAtLeave">;
+export type Clock = Out<"/api/listClocks">["clocks"][number];
+export type HoursAccount = Out<"/api/getHoursAccount">;
 export type { S as Schemas };

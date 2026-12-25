@@ -8,6 +8,7 @@
   import Log from "@cell/app/Log.svelte";
   import Look from "@cell/app/Look.svelte";
   import { api, type Rules } from "../api.ts";
+  import Clocks from "../parts/Clocks.svelte";
   import { dayName, longDay, regions } from "../words.ts";
   let { me }: { me: Me } = $props();
   const may = $derived(!!me.more.hr || me.person.admin);
@@ -69,6 +70,7 @@
             <label class="field"><span>{t("Urlaubstage im Jahr", "Days of leave a year")}</span><input type="number" min="20" max="60" value={s.leave} onchange={(e) => keep({ leave: +e.currentTarget.value })} /></label>
             <label class="field"><span>{t("Resturlaub verfällt am", "Left-over leave lapses on")}</span><select value={s.lapse} onchange={set("lapse")}><option value="03-31">{t("31. März", "31 March")}</option><option value="06-30">{t("30. Juni", "30 June")}</option><option value="12-31">{t("31. Dezember", "31 December")}</option></select></label>
             <label class="field"><span>{t("Krankschreibung ab dem", "Doctor's note from the")}</span><select value={s.doctorOn} onchange={(e) => keep({ doctorOn: +e.currentTarget.value })}>{#each [1, 2, 3, 4] as n (n)}<option value={n}>{t(`${n}. Tag`, ["first", "second", "third", "fourth"][n - 1] + " day")}</option>{/each}</select></label>
+            <label class="field"><span>{t("Zeitkonto: Vorschlag ab Stunden", "Time account: suggest from hours")}</span><input type="number" min="0" max="400" value={s.hours} onchange={(e) => keep({ hours: +e.currentTarget.value })} /></label>
             <label class="field"><span>{t("Volle Woche in Stunden", "Full week in hours")}</span><input type="number" min="1" max="48" step="0.5" value={s.weekly / 60} onchange={(e) => keep({ weekly: Math.round(+e.currentTarget.value * 60) })} /></label>
           </div>
         </div>
@@ -96,6 +98,7 @@
         </div>
       </section>
     {/if}
+    {#if me.more.hr || me.more.lead}<Clocks />{/if}
     <section class="card">
       <h2 class="ct"><Icon name="palette" />{t("Wie es für dich aussieht", "How it looks to you")}</h2>
       <Look />
