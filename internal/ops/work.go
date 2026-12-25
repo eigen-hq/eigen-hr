@@ -93,7 +93,7 @@ func (h *HR) work() {
 			m.Files[i].Data = m.Data[i]
 		}
 		if k.Cell.Post == nil {
-			k.Log.Info("there is no mail here, so this one stays unsent", "subject", m.Subject)
+			k.Log.Info("there is no mail here, so one stays unsent") // not what it is about: more people read a log than a mail
 			return nil
 		}
 		return h.send(ctx, m)
