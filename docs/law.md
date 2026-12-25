@@ -17,6 +17,16 @@ collective agreement has rules of its own on top, which the app does not know.
 | Minimum wage | 14.60 € an hour from 2027 (MiLoG 1), by the month for 52 weeks over twelve months. The app says ten weeks ahead who falls below it and raises them with one press. Not for apprentices, interns and people under 18, who have rules of their own (MiLoG 22): look at those yourself | `law/pay.go`, `hr/pay.go` |
 | Notice | By how long the job has lasted (BGB 622), only on paper with a signature by hand (BGB 623). The app enters a last day, it never gives notice | `law/notice.go` |
 | End of a job | Who leaves is told to register as looking for work, three months before or at once (SGB III 38) | `hr/round.go` |
+| Trades with extra duties | Building, hospitality, haulage and logistics, cleaning, security, events, and from 30 December 2025 hairdressing and beauty (SchwarzArbG 2a): new people are registered before their first hour (SGB IV 28a (4)), the terms of work are on paper (NachwG 2 (1) sentence 6), everyone carries an ID and is told so in writing, and hours are noted within seven days (MiLoG 17), as for every minijob anywhere. One switch for all of it | `law/proofs.go`, `hr/trade.go` |
+| Work with open food | The health office's instruction before the first day, at the first job no older than three months; it does not run out. The company repeats it every two years and keeps the proof at the place of work (IfSG 42, 43) | `law/proofs.go` |
+| First aid | One person from two people on; over twenty 5 percent in shops and offices, 10 percent elsewhere. Again after two years (DGUV Vorschrift 1, 26) | `law/proofs.go` |
+| Safety briefing | Before the first work and yearly (ArbSchG 12, DGUV Vorschrift 1, 4), under 18 every half year (JArbSchG 29). Held in person; who was there says that they understood it | `hr/briefings.go` |
+| Permission to work | Everyone new hears the same question. A copy stays while the job lasts; if the job ends before the permit does, the immigration office hears of it within four weeks (AufenthG 4a (5)). An extension applied for in time keeps the old permit alive (AufenthG 81 (4)) | `law/proofs.go`, `hr/proofs_today.go` |
+| Under 18 | The doctor's paper before the first day and a second one within the first year (JArbSchG 32, 33) | `law/proofs.go` |
+| Practices, homes, day nurseries | Proof of measles protection from who was born after 1970 (IfSG 20 (8), (9)) | `law/proofs.go` |
+| Drivers | Who lets someone drive answers for their licence (StVG 21). A look at the original twice a year is custom, not law. Code 95 every five years (BKrFQG 5) | `law/proofs.go` |
+| Telling people | The privacy notice (GDPR 13) and who takes complaints (AGG 12, 13), as texts to read and confirm | `hr/drafts.go` |
+| Headcounts | More than 10: protection against dismissal, part time counts in part (KSchG 23). More than 15: fewer hours, in parental leave too (TzBfG 8, BEEG 15). 20 jobs: one for someone with a severe disability (SGB IX 154 to 163). More than 45: fewer hours for a while (TzBfG 9a). 50: a place for reports (HinSchG 12) and a safety officer (SGB VII 22 as of 29 May 2026). Said once, when a company comes near | `law/proofs.go` |
 | Applicants | No grades, no ranking, no automatic no (EU AI Act annex III, GDPR article 22). Duties for such systems apply from 2 December 2027 | `ops/read.go` |
 
 ## How long it keeps what
@@ -26,6 +36,8 @@ collective agreement has rules of its own on top, which the app does not know.
 | An application after a no | Six months (AGG 15, ArbGG 61b); 24 months if the applicant agreed |
 | Working time | The end of the second year after (ArbZG 16) |
 | The file of someone who left | The end of the third year after (BGB 195, 199); what the payroll rests on six years (EStG 41) |
+| Permission to work, measles, the doctor's paper of someone young | Four weeks after the last day, the last one at 18 (AufenthG 4a (5), JArbSchG 41) |
+| A photo of a proof nobody said yes to | Two days |
 | An uploaded list of staff | Until everyone is entered, at most until the next night |
 
 When something goes, it goes from the history too. Mails with applications stay in the mailbox they
@@ -38,6 +50,7 @@ came to: that is the company's mailbox, and the app deletes nothing there.
 | Electronic recording of working time (draft of June 2026) | Nothing: the app does it already |
 | A doctor's word from the first day | The default of `doctorOn` in the settings |
 | Fixed terms in text form, up to four years (draft of 18 November 2026) | `hr/papers.go` asks for paper; `hr/today.go` says why |
+| First aid again after three years instead of two: the new DGUV Vorschrift 1, from about April 2027, one accident insurer after the other | `firstaid` in `law/proofs.go`, once yours has it |
 
 ## Numbers that change every year
 
