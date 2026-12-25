@@ -92,6 +92,24 @@ func Trial(from, to civil.Date, trainee bool) civil.Date {
 	return civil.Date{}
 }
 
+// MoveTrial takes a trial period along when the first day moves: one by the rule follows the rule, an agreed one keeps
+// its months, or its days.
+func MoveTrial(from, to, until, ends civil.Date, trainee bool) civil.Date {
+	if ends.IsZero() {
+		return ends
+	}
+	if ends == Trial(from, until, trainee) {
+		return Trial(to, until, trainee)
+	}
+	moved := to.Add(ends.Sub(from))
+	for m := 1; m <= 6; m++ {
+		if from.AddMonths(m).Add(-1) == ends {
+			moved = to.AddMonths(m).Add(-1)
+		}
+	}
+	return FitTrial(to, moved, trainee)
+}
+
 // FitTrial keeps an agreed trial period inside what the law allows.
 func FitTrial(from, agreed civil.Date, trainee bool) civil.Date {
 	if trainee {

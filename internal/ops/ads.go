@@ -68,6 +68,15 @@ func (h *HR) posting(company string, j hr.PublicJob) map[string]any {
 	if j.Hours != "" {
 		out["workHours"] = j.Hours
 	}
+	switch {
+	case j.Start.After(civil.On(h.Clock().In(h.k.Config.Zone))):
+		out["jobStartDate"] = j.Start
+	case !j.Start.IsZero():
+		out["jobImmediateStart"] = true
+	}
+	if j.Seats > 1 {
+		out["totalJobOpenings"] = j.Seats
+	}
 	if j.From > 0 {
 		v := map[string]any{"@type": "QuantitativeValue", "unitText": strings.ToUpper(j.Per)}
 		if from, to := float64(j.From)/100, float64(j.To)/100; j.To > j.From {

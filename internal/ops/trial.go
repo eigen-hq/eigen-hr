@@ -66,10 +66,21 @@ func checks[I, O any](h *HR, f func(d *hr.Do, in I) (O, error)) op.Option[I] {
 	})
 }
 
-// tray holds the mails of a call that is only tried.
-type tray struct{ mails []mailOut }
+// tray holds what a call that is only tried would send, and what a person has to know before their yes.
+type tray struct {
+	mails []mailOut
+	lines []hr.Text
+}
 
 type trayKey struct{}
+
+// mind says something a person has to know before their yes, such as what a mail lacks. It stands on the card,
+// above what goes out.
+func mind(d *hr.Do, x hr.Text) {
+	if box, _ := d.Ctx.Value(trayKey{}).(*tray); box != nil && x.DE != "" {
+		box.lines = append(box.lines, x)
+	}
+}
 
 // sends shows a person, before their yes, the mails that would go out with it. They are the real ones: the call
 // is tried and taken back.
@@ -79,7 +90,12 @@ func sends[I, O any](h *HR, f func(d *hr.Do, in I) (O, error)) op.Option[I] {
 		if h.trial(context.WithValue(ctx, trayKey{}, &box), func(d *hr.Do) error { _, err := f(d, in); return err }) != nil {
 			return ""
 		}
-		return h.preview(box.mails, who.From(ctx).Lang)
+		lang := who.From(ctx).Lang
+		all := []string{}
+		for _, x := range box.lines {
+			all = append(all, x.In(lang))
+		}
+		return strings.TrimSpace(strings.Join(all, "\n") + "\n\n" + h.preview(box.mails, lang))
 	})
 }
 
@@ -153,4 +169,24 @@ func (h *HR) veil(s string) string {
 func (h *HR) fileToRead(id string) hr.Text {
 	at := h.url("/api/files/" + id)
 	return hr.Text{DE: "Es ist eine Datei. Sieh sie dir vorher an: " + at, EN: "It is a file. Please look at it first: " + at}
+}
+
+// cards lets the page show on a card what the person's own assistant would read to them: the mail as it goes out and
+// what is still missing.
+func (h *HR) cards() {
+	type in struct {
+		ID int64 `json:"id" jsonschema:"the card's number, from listProposals"`
+	}
+	type out struct {
+		Text string `json:"text" jsonschema:"empty: the card's title says it all, or it is decided"`
+	}
+	op.Add(h.k.R, op.Op{Name: "readCard", Kind: op.Read, Rare: true, Title: t("Karte gelesen", "Read a card"),
+		About: "What a person reads before they say yes to a card: the mail as it would go out, and what is missing or follows from it."},
+		func(ctx context.Context, in in) (out, error) {
+			p, err := h.k.Desk.Get(ctx, in.ID)
+			if err != nil || p.State != "open" && p.State != "later" && p.State != "failed" {
+				return out{}, err
+			}
+			return out{h.k.R.Get(p.Op).Text(ctx, p.Input)}, nil
+		})
 }

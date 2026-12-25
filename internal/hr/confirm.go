@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"math"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -67,6 +68,16 @@ var uses = map[string]struct {
 	"reference": {Text{"ein Zwischenzeugnis", "an interim reference"}, nil},
 }
 
+// useWords is what people call them: whatever the question names is understood.
+var useWords = map[string]string{
+	"vermieter": "home", "vermieterin": "home", "wohnung": "home", "miete": "home", "landlord": "home", "rent": "home", "flat": "home",
+	"kredit": "bank", "loan": "bank", "mortgage": "bank", "visum": "visa", "kita": "nursery", "kindergarten": "nursery", "schule": "nursery", "school": "nursery",
+	"nächste stelle": "job", "arbeitgeber": "job", "employer": "job", "next employer": "job",
+	"etwas anderes": "other", "andere": "other", "something else": "other", "urlaub": "leave", "zwischenzeugnis": "reference",
+}
+
+var article = regexp.MustCompile(`^(?:an?|the|der|die|das|den|einen?) `)
+
 // factWords is each fact the way one says it in a sentence.
 var factWords = map[string]Text{
 	"job":     {"die Aufgabe", "the job"},
@@ -129,6 +140,8 @@ func (d *Do) LookAtConfirmation(w WantConfirmation) (Confirmation, error) {
 	if err != nil {
 		return Confirmation{}, err
 	}
+	w.For = article.ReplaceAllString(strings.ToLower(strings.TrimSpace(w.For)), "")
+	w.For = cmp.Or(useWords[w.For], w.For)
 	u, ok := uses[w.For]
 	if !ok {
 		return Confirmation{}, bad("for", Text{"Für wen ist die Bescheinigung?", "Who is the confirmation for?"}, Text{"Danach richtet sich, was darin steht.", "What it says depends on that."}, Text{"Nenn Vermieter, Bank, Visum, Kita, die nächste Stelle oder etwas anderes.", "Name a landlord, a bank, a visa, a nursery, the next employer or something else."})
@@ -281,12 +294,23 @@ func (d *Do) write(c *Confirmation, p Person) error {
 		}
 	}
 	if c.For == "home" || c.For == "bank" {
-		n, _, err := one(d, count, `SELECT count(*) FROM payslips WHERE person = ? AND given <> ''`, p.ID)
+		l, err := list(d, func(r scanner) (m civil.Date, err error) { return m, r.Scan(&m) }, `SELECT DISTINCT month FROM payslips WHERE person = ? AND given <> '' ORDER BY month DESC LIMIT 3`, p.ID)
 		if err != nil {
 			return err
 		}
-		if n > 0 && p.ID == d.By.ID {
-			c.Hints = append(c.Hints, Text{"Oft werden auch die letzten drei Abrechnungen gewünscht. Die liegen in deiner Akte.", "Often the last three payslips are wanted too. They are in your file."})
+		if len(l) > 0 && p.ID == d.By.ID {
+			de, en := []string{}, []string{}
+			for _, m := range slices.Backward(l) {
+				de, en = append(de, monthName(m).DE), append(en, monthName(m).EN)
+			}
+			h := Text{"Oft werden auch die letzten drei Abrechnungen gewünscht. In deiner Akte liegen die für " + and(de, "und") + ".", "Often the last three payslips are wanted too. Those for " + and(en, "and") + " are in your file."}
+			if len(l) < 3 {
+				h = Text{"Oft werden auch die letzten drei Abrechnungen gewünscht. In deiner Akte liegt bisher nur die für " + de[0] + ".", "Often the last three payslips are wanted too. So far only the one for " + en[0] + " is in your file."}
+				if len(l) == 2 {
+					h = Text{"Oft werden auch die letzten drei Abrechnungen gewünscht. In deiner Akte liegen bisher nur die für " + and(de, "und") + ".", "Often the last three payslips are wanted too. So far only those for " + and(en, "and") + " are in your file."}
+				}
+			}
+			c.Hints = append(c.Hints, h)
 		}
 	}
 	c.Title = Text{"Arbeitsbescheinigung", "Confirmation of employment"}.In(c.Lang)

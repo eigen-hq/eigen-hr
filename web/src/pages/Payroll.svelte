@@ -60,7 +60,7 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   const lack: Record<string, string> = { adviser: t("Beraternummer", "adviser number"), client: t("Mandantennummer", "client number"), hours: t("Lohnart für Stunden", "wage type for hours") };
-  const totals = $derived(m ? { hours: m.rows.reduce((a, r) => a + r.worked, 0), sick: m.rows.reduce((a, r) => a + r.sick + r.sickNo, 0), leave: m.rows.reduce((a, r) => a + r.leave, 0) } : undefined);
+  const totals = $derived(m && (m.rows.length || !m.unknown?.length) ? { hours: m.rows.reduce((a, r) => a + r.worked, 0), sick: m.rows.reduce((a, r) => a + r.sick + r.sickNo, 0), leave: m.rows.reduce((a, r) => a + r.leave, 0) } : undefined);
 </script>
 
 <div class="page">
@@ -123,12 +123,13 @@
 
     <section class="card">
       <h2 class="ct"><Icon name="team" />{t("Alle im Überblick", "Everyone at a glance")}</h2>
-      <div class="scroll">
+      {#if m.unknown?.length}<p class="says small gap">{t(`Vor dieser App liegt der Monat für ${m.unknown.join(", ")}. Von ihren Stunden und Fehltagen steht hier nichts.`, `The month was before this app for ${m.unknown.join(", ")}. Their hours and days away are not in here.`)}</p>{/if}
+      {#if m.rows.length}<div class="scroll">
         <table>
           <thead><tr><th>{t("Wer", "Who")}</th>{#each shown as [k, w] (k)}<th>{w}</th>{/each}</tr></thead>
           <tbody>{#each m.rows as r (r.person)}<tr><th scope="row"><a href="/people/{r.person}"><Avatar name={r.name} size={24} />{r.name}</a></th>{#each shown as [k, , f] (k)}<td class:zero={!r[k]}>{r[k] ? f(r[k] as number) : "–"}</td>{/each}</tr>{/each}</tbody>
         </table>
-      </div>
+      </div>{/if}
     </section>
 
     <div class="grid2">
@@ -160,8 +161,8 @@
         <p class="says">{t("Es ist noch keine Adresse für das Lohnbüro eingetragen. Du kannst den Monat trotzdem schließen und die Dateien selbst weitergeben.", "There is no address for the payroll office yet. You can close the month anyway and pass on the files yourself.")}</p>
         <p><a class="lk" href="/settings#payroll">{t("Adresse eintragen", "Enter the address")}</a></p>
       {/if}
-      {#if m.open.length}<p class="says">{t(`Offen ist noch etwas bei ${gaps.map(([, g]) => g[0]!.name).join(", ")}. Das steht dabei.`, `Something is still open for ${gaps.map(([, g]) => g[0]!.name).join(", ")}. It says so in the mail.`)}</p>{/if}
-      {#if running}<p class="says">{t("Der Monat ist noch nicht vorbei. Übergib ihn am besten erst danach.", "The month is not over yet. Best hand it over after it is.")}</p>{/if}
+      {#if m.says}<p class="says">{m.says}</p>{/if}
+      {#if running}<p class="says">{t("Übergib ihn am besten erst, wenn er vorbei ist.", "Best hand it over once it is over.")}</p>{/if}
       {#if doing.fault}<Fault fault={doing.fault} small />{/if}
     </div>
     {#snippet foot()}<button class="b p l" disabled={doing.now} onclick={hand}>{to ? t("Schicken und schließen", "Send and close") : t("Monat schließen", "Close the month")}</button><button class="b q l" onclick={() => (handing = false)}>{t("Abbrechen", "Cancel")}</button>{/snippet}

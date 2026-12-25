@@ -69,7 +69,7 @@ func TestAdviceOnTerms(t *testing.T) {
 		// 724 euros in 2026 and 18 percent more in the second year.
 		"too little for the third year": {NewTerms{Person: learned, Since: day("2026-08-01"), Pay: ptr(int64(80000))}, "trainee-pay", "Auf 876,00 Euro anheben"},
 	} {
-		look := must(hr.LookAtTerms(c.in))(t)
+		look := must(hr.LookAtTerms(c.in, civil.Date{}))(t)
 		codes := []string{}
 		for _, a := range look.Advice {
 			codes = append(codes, a.Code)
@@ -101,7 +101,7 @@ func TestAdviceOnTerms(t *testing.T) {
 			if fix.Week != nil {
 				in.Week, in.Hours, in.Days = fix.Week, 0, 0
 			}
-			if l := must(hr.LookAtTerms(in))(t); len(l.Advice) > 0 {
+			if l := must(hr.LookAtTerms(in, civil.Date{}))(t); len(l.Advice) > 0 {
 				t.Errorf("%s: still wrong after the change: %+v", name, l.Advice)
 			}
 		}
@@ -148,11 +148,20 @@ func TestWaitForTerms(t *testing.T) {
 func TestTermsOfTheYoung(t *testing.T) {
 	o := newOffice(t)
 	hr := o.as("rita")
+	// Before there is a file the same can be asked for somebody new.
+	if x := must(hr.LookAtTerms(NewTerms{Kind: "trainee", Hours: 40, Days: 5, Since: day("2027-08-01"), Until: day("2030-07-31"), Pay: ptr(int64(50000))}, day("2010-05-01")))(t); x.Terms.TrialTo != day("2027-11-30") ||
+		x.Terms.Leave < 22.5 || len(x.Advice) != 1 || x.Advice[0].Do.Op != "hirePerson" || x.Advice[0].Do.In["person"] != nil {
+		t.Errorf("terms for somebody new: %+v", x)
+	}
+	_, err := hr.SetTerms(NewTerms{Hours: 30})
+	refused(t, err, "whom")
+	_, err = hr.End(Leaving{Last: day("2027-08-01")})
+	refused(t, err, "whom")
 	f := must(hr.Hire(Hire{NewTerms: NewTerms{Kind: "trainee", Hours: 40, Days: 5, Until: day("2030-07-31"), Leave: ptr(27.0)}, Name: "Kim Klein", Title: "Bäckerin", Start: day("2027-08-01"), Born: day("2010-05-01")}))(t)
 	if x := f.Terms[0]; x.TrialTo != day("2027-11-30") || x.Leave != 27 {
 		t.Errorf("four months of trial and 27 days: %+v", x)
 	}
-	_, err := hr.SetTerms(NewTerms{Person: f.Person.ID, Leave: ptr(22.0)})
+	_, err = hr.SetTerms(NewTerms{Person: f.Person.ID, Leave: ptr(22.0)})
 	refused(t, err, "leave") // 16 on January 1, 2027: 27 workdays, 22.5 days in a week of five
 	_, err = hr.SetTerms(NewTerms{Person: f.Person.ID, Hours: 42})
 	refused(t, err, "minor-hours")

@@ -9,6 +9,7 @@ import (
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/law"
+	kf "github.com/eigen-hq/eigen-kit/fault"
 )
 
 func TestContract(t *testing.T) {
@@ -29,6 +30,9 @@ func TestContract(t *testing.T) {
 	}
 	_, err = hr.SendPaper(c.ID)
 	refused(t, err, "gaps")
+	if x := kf.Of(err); x.Op != "keepRules" || !strings.Contains(x.Error(), "the address of your company") {
+		t.Errorf("which fact is missing, and where does it go: %v, %s", err, x.Op)
+	}
 	s := must(hr.Settings())(t)
 	s.Street, s.Town = "Ofenweg 3", "10117 Berlin"
 	must(hr.KeepSettings(s))(t)
@@ -107,6 +111,105 @@ func TestContract(t *testing.T) {
 			}
 		}
 		must(hr.SendPaper(c.ID))(t)
+	}
+}
+
+// More pay is one sentence, and a reference with nobody's word in it stays here.
+func TestPapersSayWhatIsNewAndNoMore(t *testing.T) {
+	o := newOffice(t)
+	hr, tom := o.as("rita"), o.id["tom"]
+	for _, x := range []struct {
+		in    NewTerms
+		words string
+		not   []string
+	}{
+		{NewTerms{Pay: ptr(int64(335000))}, "Ab dem 01.02.2027 gilt: Du bekommst 3.350,00 Euro brutto im Monat. Bisher waren es 3.200,00 Euro im Monat.\n\nAlles andere bleibt, wie es vereinbart ist.", []string{"§", "Überstunden", "Urlaub", "____"}},
+		{NewTerms{Hours: 32, Days: 4}, "## § 1 Arbeitszeit\n\nDie Arbeitszeit beträgt 32 Stunden in der Woche, verteilt auf 4 Tage", []string{"Vergütung", "Überstunden", "____"}},
+	} {
+		x.in.Person, x.in.Since = tom, day("2027-02-01")
+		must(hr.SetTerms(x.in))(t)
+		c, lacks, err := hr.Contract(tom)
+		if err != nil || len(lacks) > 0 || !strings.Contains(c.Words, x.words) || slices.ContainsFunc(x.not, func(s string) bool { return strings.Contains(c.Words, s) }) {
+			t.Errorf("%v, lacks %v:\n%s", err, lacks, c.Words)
+		}
+		must(0, hr.exec(`DELETE FROM terms WHERE since = '2027-02-01'`))(t)
+	}
+	must(0, hr.exec(`UPDATE people SET title = 'Filialleitung' WHERE id = ?`, tom))(t)
+	r := must(hr.Reference(tom))(t)
+	if !strings.Contains(r.Words, "bei Bäckerei Krume als Filialleitung beschäftigt") {
+		t.Error(r.Words)
+	}
+	_, err := hr.SendPaper(r.ID)
+	refused(t, err, "gaps")
+	must(hr.KeepPaper(Paper{ID: r.ID, Words: strings.Replace(r.Words, noTasks, "Er führte die Filiale.", 1)}))(t)
+	if _, err := hr.SendPaper(r.ID); !strings.Contains(kf.Of(err).Error(), "the judgement") || strings.Contains(kf.Of(err).Error(), "tasks") {
+		t.Error(err)
+	}
+	must(hr.KeepPaper(Paper{ID: r.ID, Words: "Er führte die Filiale stets sehr gut."}))(t)
+	if x := must(hr.SendPaper(r.ID))(t); !strings.Contains(x.Says.DE, "unterschreib es von Hand") {
+		t.Errorf("%+v", x.Says)
+	}
+	ask := func(who string) (l []string) {
+		for _, w := range must(o.as(who).Waits())(t) {
+			if w.ID == r.ID {
+				l = append(l, w.Title.DE)
+			}
+		}
+		return l
+	}
+	if got := strings.Join(append(ask("rita"), ask("tom")...), " | "); got != "Hat tom das Zeugnis auf Papier? | Dein Zeugnis ist zum Lesen da" {
+		t.Error(got)
+	}
+	if x := must(o.as("tom").AgreePaper(r.ID))(t); x.State != "agreed" {
+		t.Error(x)
+	}
+}
+
+// Who leads a team and needs somebody writes the ad; whether it goes out is up to who looks after people.
+func TestALeadNeedsSomebody(t *testing.T) {
+	o := newOffice(t)
+	_, err := o.as("tom").KeepJob(Job{Title: "Bäcker (m/w/d)", Words: "Komm."})
+	refused(t, err, "not-yours")
+	must(o.as("rita").KeepSettings(func() Settings {
+		s := must(o.as("rita").Settings())(t)
+		s.Street, s.Town = "Beispielweg 1", "10999 Berlin"
+		return s
+	}()))(t)
+	running := must(o.as("rita").KeepJob(Job{Title: "Bäcker (w/m/d)", Words: "Komm."}))(t)
+	must(o.as("rita").OpenJob(running.ID))(t)
+	ad := Job{Title: "Bäcker (m/w/d)", Words: "Komm in die Backstube.", Hours: "Vollzeit, 40 Stunden", Start: day("2027-03-01"), Seats: 2, Lead: o.id["tom"]}
+	j := must(o.as("lena").KeepJob(ad))(t)
+	if j.State != "draft" || j.Lead != o.id["lena"] || len(j.Notes) != 0 || j.Asks != "lena" || j.Team == "" || j.Says.DE != "Der Entwurf liegt jetzt bei rita. Das Gehalt kommt dort dazu. Im Internet steht er erst mit einem Ja von dort. Du bekommst dann Bescheid. Für Bäcker läuft schon eine Anzeige." {
+		t.Fatalf("%+v", j)
+	}
+	_, err = o.as("lena").OpenJob(j.ID)
+	refused(t, err, "needs-hr")
+	w, _ := o.waits("rita", "wanted-")
+	if w.Title.DE != "lena sucht jemanden: Bäcker" || w.Do.Op != "" || !strings.HasPrefix(w.Why.DE, "2 Stellen, ab 1. März 2027, Vollzeit, 40 Stunden. Für Bäcker läuft schon eine Anzeige, noch ohne Bewerbung. Ohne Gehalt bewerben sich deutlich weniger") {
+		t.Errorf("%+v", w)
+	}
+	// With the pay in it, one yes is enough.
+	j.Pay = "3.000 bis 3.400 Euro im Monat"
+	must(o.as("rita").KeepJob(j))(t)
+	if w, _ := o.waits("rita", "wanted-"); w.Do.Op != "openJob" || w.Other[1].Op != "closeJob" || w.Due != ad.Start {
+		t.Errorf("%+v", w)
+	}
+	// After a no it is still not the lead's to publish.
+	must(o.as("rita").CloseJob(j.ID))(t)
+	_, err = o.as("lena").OpenJob(j.ID)
+	refused(t, err, "needs-hr")
+	must(o.as("rita").OpenJob(j.ID))(t)
+	must(o.as("lena").CloseJob(j.ID))(t) // from here on it is a job like any other
+	must(o.as("lena").OpenJob(j.ID))(t)
+	out := o.as("rita")
+	out.By = Actor{}
+	p := must(out.PublicJobs())(t)
+	i := slices.IndexFunc(p, func(p PublicJob) bool { return p.Slug == j.Slug })
+	if i < 0 || p[i].Seats != 2 || p[i].Begins.DE != "1. März 2027" {
+		t.Errorf("%+v", p)
+	}
+	if ad := must(o.as("lena").JobText(j.ID, "https://hr.test/join/"))(t); !strings.Contains(ad, "Beginn: 1. März 2027") || !strings.Contains(ad, "Offene Stellen: 2") {
+		t.Error(ad)
 	}
 }
 
@@ -202,6 +305,10 @@ func TestMonth(t *testing.T) {
 	hr, tom := o.as("rita"), o.as("tom")
 	_, err := tom.Month(day("2027-02-01"))
 	refused(t, err, "not-yours")
+	// Of a month before this app nothing is known, and no row says 0 hours.
+	if m := must(hr.Month(day("2026-12-01")))(t); len(m.Rows) != 0 || len(m.Unknown) != 5 || !strings.Contains(m.Says.DE, "weiß ich nichts") {
+		t.Errorf("before the app: %d rows, unknown %v, %q", len(m.Rows), m.Unknown, m.Says.DE)
+	}
 	must(tom.ConfirmDays("me", civil.Span{From: day("2027-02-01")}, nil))(t)
 	must(hr.SetTerms(NewTerms{Person: o.id["ali"], Since: day("2027-02-15"), Pay: ptr(int64(350000))}))(t)
 	must(hr.KeepExtra(Extra{Person: o.id["mia"], Month: day("2027-02-01"), Title: "Prämie", Cents: 50000}))(t)
@@ -222,13 +329,16 @@ func TestMonth(t *testing.T) {
 	if len(m.News) != 1 || m.News[0].Pay != 350000 {
 		t.Errorf("news %+v", m.News)
 	}
+	if !strings.Contains(m.Says.DE, "Februar läuft noch bis zum 28. Februar 2027. ") || !strings.Contains(m.Says.DE, " Arbeitstage sind noch nicht bestätigt: ") || strings.Count(m.Says.DE, "Für den Lohn fehlt bei ") != 1 {
+		t.Errorf("says %q", m.Says.DE)
+	}
 	files, lacks, err := hr.PayrollFiles(m)
 	if err != nil || len(files) != 1 || len(lacks) != 0 || !strings.Contains(string(files[0].Data), "tom") {
 		t.Fatal(files, lacks, err)
 	}
 	m = must(hr.HandOver(day("2027-02-01"), "buero@steuer.test"))(t)
-	if m.Sent == "" || len(m.Late) != 0 {
-		t.Errorf("sent %q late %v", m.Sent, m.Late)
+	if m.Sent == "" || len(m.Late) != 0 || m.Says.DE == "" {
+		t.Errorf("sent %q late %v says %q", m.Sent, m.Late, m.Says.DE)
 	}
 	_, err = tom.TellDay(Tell{Day: day("2027-02-26"), Work: []law.Stretch{{From: 480, To: 960}}})
 	refused(t, err, "handed-over")
@@ -443,7 +553,7 @@ func TestTheMinimumWageRises(t *testing.T) {
 		return nil
 	}
 	w := card("rita")
-	if w == nil || w.Title.DE != "Ab 1.1. bekommen 2 Menschen zu wenig" || !strings.Contains(w.Why.DE, "14,60 Euro") || !strings.Contains(w.Why.DE, "ali, mia") {
+	if w == nil || w.Title.DE != "Ab 1.1. bekommen 2 Menschen zu wenig" || !strings.Contains(w.Why.DE, "14,60 Euro") || !strings.Contains(w.Why.DE, "ali, mia") || w.Due != day("2027-01-01") {
 		t.Fatalf("%+v", w)
 	}
 	if card("lena") != nil {

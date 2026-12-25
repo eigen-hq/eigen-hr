@@ -6,16 +6,17 @@
   import { api, type Applicant } from "../api.ts";
   import Leaf from "./Leaf.svelte";
   let { input, change, done }: CardProps = $props();
-  let v = $state.raw<{ to: Applicant; zone: string; note?: string | null }>();
+  let v = $state.raw<{ to: Applicant; zone: string; note?: string | null; who?: string }>();
   onMount(async () => {
     const [to, l] = await Promise.all([api.getApplicant({ id: input.id }), api.findInterviewTimes({ id: input.id, kind: input.kind, minutes: input.minutes, with: input.with, part: input.part, from: input.from }).catch(() => undefined)]);
     if (l && !done) change({ times: input.times?.length ? input.times : l.times, minutes: l.minutes, kind: l.kind, with: l.with, place: input.place ?? l.place, ...(input.agreed ? {} : { subject: input.subject ?? l.subject, words: input.words ?? l.words }) });
-    v = { to, zone: l?.zone ?? to.meet?.zone ?? "UTC", note: l?.note };
+    v = { to, zone: l?.zone ?? to.meet?.zone ?? "UTC", note: l?.note, who: l?.name };
   });
 </script>
 
 <div class="m">
-  {#if v}<p class="small t2">{t("An", "To")} {v.to.name}{v.to.mail ? `, ${v.to.mail}` : ""}</p>
+  {#if v}<p class="small t2">{t("An", "To")} {v.to.name}{v.to.mail ? `, ${v.to.mail}` : ""}{#if v.who}. {t(`Das Gespräch führt ${v.who}.`, `${v.who} meets them.`)}{/if}</p>
+    {#if input.told}<p class="says small">{t("Es geht keine Mail hinaus.", "No mail goes out.")}</p>{/if}
     <div class="times">{#each input.times ?? [] as x (x)}<Leaf at={x} minutes={input.minutes ?? 60} zone={v.zone} on press={done || input.times.length < 2 ? undefined : () => change({ times: input.times.filter((y: string) => y !== x) })} />{/each}</div>
     {#if v.note}<p class="says small">{v.note}</p>{/if}
   {/if}

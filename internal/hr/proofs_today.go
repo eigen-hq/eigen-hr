@@ -1,6 +1,7 @@
 package hr
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -138,7 +139,7 @@ func askFor(p Person, n Duty) Wait {
 	if n.ID != "" {
 		page += "&for=" + n.ID
 	}
-	w := Wait{ID: "proof-" + n.Topic + n.ID, Kind: "proof", Person: p.ID, Page: page, Why: x.Ask, Do: &Act{Label: Text{"Foto oder Datei schicken", "Send a photo or file"}, Page: page}}
+	w := Wait{ID: "proof-" + n.Topic + n.ID, Kind: "proof", Person: p.ID, Due: n.Due, Page: page, Why: x.Ask, Do: &Act{Label: Text{"Foto oder Datei schicken", "Send a photo or file"}, Page: page}}
 	at := full(n.Until)
 	switch {
 	case n.Seen:
@@ -197,7 +198,7 @@ func (d *Do) waitTeam(s *shelf) []Wait {
 		}
 		for _, n := range s.shown(p) {
 			if n.Seen && n.due() && !s.away[p.ID] {
-				out = append(out, Wait{ID: "see-" + n.Topic + p.ID, Kind: "proof", Person: p.ID, Name: p.Name, Title: Text{"Lass dir den Führerschein von " + p.Name + " zeigen", "Have " + p.Name + " show you their driving licence"},
+				out = append(out, Wait{ID: "see-" + n.Topic + p.ID, Kind: "proof", Person: p.ID, Name: p.Name, Due: n.Due, Title: Text{"Lass dir den Führerschein von " + p.Name + " zeigen", "Have " + p.Name + " show you their driving licence"},
 					Why: Text{"Zweimal im Jahr genügt ein kurzer Blick auf das Original. Fährt jemand ohne Führerschein für euch, haftet auch die Firma.", "A short look at the original twice a year is enough. If someone drives for you without a licence, the company is liable too."},
 					Do:  &Act{Op: "keepProof", Label: Text{"Gesehen, ist gültig", "Seen, it is valid"}, In: map[string]any{"person": p.ID, "kind": n.Topic}}, Page: "/people/" + p.ID})
 			}
@@ -253,7 +254,7 @@ func (d *Do) waitStuck(s *shelf) []Wait {
 	for _, key := range order {
 		g := by[key]
 		who := names(g.names)
-		w := Wait{ID: "stuck-" + key, Kind: "proof", Page: "/proofs", Title: Text{g.title.DE + ": es fehlt noch von " + who.DE, g.title.EN + ": still missing from " + who.EN},
+		w := Wait{ID: "stuck-" + key, Kind: "proof", Due: g.first.Due, Page: "/proofs", Title: Text{g.title.DE + ": es fehlt noch von " + who.DE, g.title.EN + ": still missing from " + who.EN},
 			Why: Text{proofText[g.first.Topic].Why.DE + " Ich habe schon darum gebeten.", proofText[g.first.Topic].Why.EN + " I have asked for it already."},
 			Do:  &Act{Op: "remindAbout", Label: Text{"Noch einmal erinnern", "Remind once more"}, In: map[string]any{"topic": g.first.Topic}}}
 		if len(g.names) == 1 {
@@ -309,7 +310,7 @@ func lostText(kind, name string) Text {
 // stuckRight says it kindly, and what holds: an extension asked for in time
 // keeps the old permit alive (section 81 (4) AufenthG).
 func stuckRight(p Person, n Duty) Wait {
-	w := Wait{ID: "right-" + p.ID, Kind: "proof", Person: p.ID, Name: p.Name, Page: "/people/" + p.ID,
+	w := Wait{ID: "right-" + p.ID, Kind: "proof", Person: p.ID, Name: p.Name, Due: n.Due, Page: "/people/" + p.ID,
 		Do: &Act{Op: "remindAbout", Label: Text{"Freundlich nachfragen", "Ask kindly"}, In: map[string]any{"topic": "right", "person": p.ID}}}
 	name := first(p.Name)
 	switch {
@@ -346,7 +347,7 @@ func (d *Do) lateHours(s *shelf) ([]Wait, error) {
 	var l []string
 	one := Person{}
 	for _, p := range who {
-		days, err := d.untold(p)
+		days, err := d.untold(p, 14)
 		if err != nil {
 			return nil, err
 		}
@@ -363,6 +364,7 @@ func (d *Do) lateHours(s *shelf) ([]Wait, error) {
 		Do:  &Act{Op: "remindAbout", Label: Text{"Noch einmal erinnern", "Remind once more"}, In: map[string]any{"topic": "hours"}}}
 	if len(l) == 1 {
 		w.Person, w.Name = one.ID, one.Name
+		w.Do.In["person"] = one.ID
 	}
 	return []Wait{w}, nil
 }
@@ -568,7 +570,7 @@ func (r *round) asking(p Person, n Duty, now bool) error {
 // hours reminds somebody on the fifth day of hours that have to be noted by
 // the seventh (section 17 (1) MiLoG).
 func (r *round) hours(p Person) error {
-	days, err := r.untold(p)
+	days, err := r.untold(p, 14)
 	if err != nil {
 		return err
 	}
@@ -582,67 +584,95 @@ func (r *round) hours(p Person) error {
 			Body: Text{"Hallo " + first(p.Name) + ",\n\nwie lange hast du am " + short(x).DE + " gearbeitet? Das Gesetz will deine Stunden nach spätestens sieben Tagen aufgeschrieben haben, also bis zum " + short(law.NotedBy(x)).DE + ". Es ist ein Klick.", "Hello " + first(p.Name) + ",\n\nhow long did you work on " + short(x).EN + "? The law wants your hours noted after seven days at the latest, so by " + short(law.NotedBy(x)).EN + ". It is one press."}})
 }
 
+// Reminded is who got a mail now, and why the others whom it concerns did not.
+type Reminded struct {
+	People  []string `json:"people" jsonschema:"who got a mail now"`
+	Says    Text     `json:"says,omitzero" jsonschema:"who else it is missing from and why they got none"`
+	Letters []Letter `json:"-"`
+}
+
 // Remind asks once more, now: about a kind of proof, a text, or hours, one
 // person or everyone who is missing. Who is ill or off is left alone.
-func (d *Do) Remind(topic, person string) ([]Letter, []string, error) {
+func (d *Do) Remind(topic, person string) (x Reminded, err error) {
 	if _, paper := proofText[topic]; paper && !d.By.HR && !law.ProofOf(topic).Seen {
-		return nil, nil, errNotYours // said before looking, so the answer tells a lead nothing
+		return x, errNotYours // said before looking, so the answer tells a lead nothing
 	}
 	s, err := d.shelf(person)
 	if err != nil {
-		return nil, nil, err
+		return x, err
 	}
 	r := &round{Do: d, day: d.today()}
-	note := []Person{}
-	if topic == "hours" {
-		if note, err = d.noters(s); err != nil {
-			return nil, nil, err
-		}
-	}
-	asked := []string{}
+	x.People = []string{}
+	var away, today, mail []string
 	for _, p := range s.people {
 		if !d.By.HR && !s.leads(d.By.ID, p) {
 			if person != "" {
-				return nil, nil, errNotYours
+				return x, errNotYours
 			}
 			continue
 		}
-		if s.away[p.ID] || p.ID == d.By.ID {
+		if p.ID == d.By.ID {
+			continue
+		}
+		read := slices.DeleteFunc(slices.Clone(s.told(p)), func(n Duty) bool { return n.Topic != topic || !n.yours() })
+		show := slices.DeleteFunc(slices.Clone(s.shown(p)), func(n Duty) bool { return n.Topic != topic || !n.due() })
+		var hours []civil.Date
+		if topic == "hours" && p.Stage(s.day) == "here" {
+			if hours, err = d.untold(p, 62); err != nil {
+				return x, err
+			}
+		}
+		switch {
+		case len(read)+len(show)+len(hours) == 0:
+			continue
+		case s.away[p.ID]:
+			away = append(away, p.Name)
+			continue
+		case p.Mail == "" && p.OwnMail == "", len(read) > 0 && p.Sub == "":
+			mail = append(mail, p.Name)
 			continue
 		}
 		before := len(r.out)
-		for _, n := range s.told(p) {
-			if n.Topic == topic && n.yours() {
-				err = r.reading(p, []Duty{n}, true)
-			}
+		for _, n := range read {
+			err = errors.Join(err, r.reading(p, []Duty{n}, true))
 		}
-		for _, n := range s.shown(p) {
-			if n.Topic != topic || err != nil {
-				continue
-			}
-			err = r.asking(p, n, true)
+		for _, n := range show {
+			err = errors.Join(err, r.asking(p, n, true))
 		}
-		if slices.ContainsFunc(note, func(x Person) bool { return x.ID == p.ID }) && err == nil {
-			err = r.hoursNow(p)
+		if len(hours) > 0 {
+			err = errors.Join(err, r.hoursNow(p, hours[0]))
 		}
 		if err != nil {
-			return nil, nil, err
+			return x, err
 		}
 		if len(r.out) > before {
-			asked = append(asked, p.Name)
+			x.People = append(x.People, p.Name)
+		} else {
+			today = append(today, p.Name)
 		}
 	}
-	return r.out, asked, nil
+	x.Letters = r.out
+	why := func(l []string, one, many Text) {
+		if len(l) == 0 {
+			return
+		}
+		v := many
+		if len(l) == 1 {
+			v = one
+		}
+		x.Says.DE, x.Says.EN = strings.TrimSpace(x.Says.DE+" "+and(l, "und")+v.DE), strings.TrimSpace(x.Says.EN+" "+and(l, "and")+v.EN)
+	}
+	why(today, Text{" hat heute schon eine Mail bekommen.", " got a mail today already."}, Text{" haben heute schon eine Mail bekommen.", " got a mail today already."})
+	why(away, Text{" ist heute nicht da.", " is not here today."}, Text{" sind heute nicht da.", " are not here today."})
+	why(mail, Text{" hat noch kein Konto oder keine Mailadresse.", " has no account or no mail address yet."}, Text{" haben noch kein Konto oder keine Mailadresse.", " have no account or no mail address yet."})
+	return x, nil
 }
 
-func (r *round) hoursNow(p Person) error {
-	days, err := r.untold(p)
-	if err != nil || len(days) == 0 || !law.NotedBy(days[0]).Before(r.day) {
-		return err
-	}
+// hoursNow reminds of every day somebody has not told yet: a person asked for it.
+func (r *round) hoursNow(p Person, since civil.Date) error {
 	return r.once(Note{Key: "hours-now-" + p.ID + "-" + r.day.String(), Person: p.ID, About: p.ID, Kind: "days", Words: Text{"An deine offenen Stunden erinnert", "Reminded you of your open hours"}},
 		&Letter{To: p, Subject: Text{"Deine Stunden fehlen noch", "Your hours are still missing"}, Page: "/time", Button: Text{"Eintragen", "Enter them"},
-			Body: Text{"Hallo " + first(p.Name) + ",\n\nseit dem " + short(days[0]).DE + " fehlen Stunden von dir. Schau bitte heute kurz drüber, es ist schon ausgefüllt, wie deine Tage sonst sind.", "Hello " + first(p.Name) + ",\n\nhours of yours have been missing since " + short(days[0]).EN + ". Please have a quick look today, they are filled in the way your days usually are."}})
+			Body: Text{"Hallo " + first(p.Name) + ",\n\nseit dem " + short(since).DE + " fehlen Stunden von dir. Schau bitte heute kurz drüber, es ist schon ausgefüllt, wie deine Tage sonst sind.", "Hello " + first(p.Name) + ",\n\nhours of yours have been missing since " + short(since).EN + ". Please have a quick look today, they are filled in the way your days usually are."}})
 }
 
 // Cleared says a question about a briefing was answered: the person can

@@ -15,9 +15,13 @@ import (
 // law is what the statutes ask of a company beside the daily business: terms
 // that hold, days on which it shuts, who answers while a lead is away.
 func (h *HR) law() {
+	type look struct {
+		hr.NewTerms
+		Born civil.Date `json:"born,omitzero" jsonschema:"for somebody new under 18: their birthday"`
+	}
 	add(h, op.Op{Name: "lookAtTerms", Kind: op.Read, Rare: true, Title: t("Bedingungen prüfen", "Check terms of work"),
-		About: "Answers what new terms of work would be before anyone agrees on them: the trial period and the leave that follow, the least the law lets them earn, and what does not hold like this (a fixed term that is too long, extended too often or after an earlier job here, a trial period too long for it, a Minijob over its limit, an apprentice who earns too little), each with the one change that mends it. Changes nothing. Use it before setTerms."},
-		func(d *hr.Do, in hr.NewTerms) (hr.TermsLook, error) { return d.LookAtTerms(in) })
+		About: "Answers what new terms of work would be before anyone agrees on them: the trial period and the leave that follow, the least the law lets them earn, and what does not hold like this (a fixed term that is too long, extended too often or after an earlier job here, a trial period too long for it, a Minijob over its limit, an apprentice who earns too little), each with the one change that mends it. Changes nothing. Use it before setTerms, and without a person before hirePerson."},
+		func(d *hr.Do, in look) (hr.TermsLook, error) { return d.LookAtTerms(in.NewTerms, in.Born) })
 	add(h, op.Op{Name: "keepSevereDisability", Kind: op.Write, Rare: true, Title: t("Schwerbehinderung eingetragen", "Entered a severe disability"), Does: t("Schwerbehinderung eintragen", "Enter a severe disability"),
 		About: "Notes since when somebody has a severe disability (a degree of 50 or more), and to when their card holds: the law then gives them a week more leave. Only they and who looks after people know it. Never ask anyone about it; only enter it when they brought it up. Answers their leave account."},
 		func(d *hr.Do, in hr.Severe) (hr.LeaveYear, error) { return d.KeepSevere(in) })
@@ -80,7 +84,7 @@ func (h *HR) law() {
 		About: "Answers what it would mean to close the company from a day to a day, for everyone or some teams: how many days of leave it costs each person, who has too few and what is best for them (comp: overtime covers it; unpaid: they are asked and it takes their yes; paid: a gift), who is away anyway, whether it is short notice (soon) and whether it takes more of the year's leave than courts allow (much). Changes nothing. Always show it before keepClosing."},
 		func(d *hr.Do, in hr.Closing) (hr.ClosingLook, error) { return d.LookAtClosing(in) })
 	title := func(ctx context.Context, c hr.Closing, people int, de, en string) string {
-		at := hr.Stretch(c.First, c.Last)
+		at, _ := Look(ctx, h, func(d *hr.Do) (hr.Text, error) { return d.Stretch(c.First, c.Last), nil })
 		return t(fmt.Sprintf(de, at.DE, people), fmt.Sprintf(en, at.EN, people)).In(who.From(ctx).Lang)
 	}
 	add(h, op.Op{Name: "keepClosing", Kind: op.Reach, Rare: true, Counter: "cancelClosing", Title: t("Betriebsferien eingetragen", "Entered closing days"), Does: t("Betriebsferien eintragen", "Enter closing days"),
@@ -90,7 +94,7 @@ func (h *HR) law() {
 			if err != nil {
 				return c, err
 			}
-			store.Note(d.Ctx, ref("closing", c.Closing.ID), hr.Stretch(in.First, c.Closing.Last).DE)
+			store.Note(d.Ctx, ref("closing", c.Closing.ID), d.Stretch(in.First, c.Closing.Last).DE)
 			return c, h.letters(d, "closing-"+c.Closing.ID, l)
 		}, op.Card(func(ctx context.Context, in hr.Closing) (string, string) {
 			x, err := Look(ctx, h, func(d *hr.Do) (hr.ClosingLook, error) { return d.LookAtClosing(in) })
@@ -106,14 +110,13 @@ func (h *HR) law() {
 			if err != nil {
 				return c, err
 			}
-			store.Note(d.Ctx, ref("closing", c.Closing.ID), hr.Stretch(c.Closing.First, c.Closing.Last).DE)
+			store.Note(d.Ctx, ref("closing", c.Closing.ID), d.Stretch(c.Closing.First, c.Closing.Last).DE)
 			return c, h.letters(d, "open-"+c.Closing.ID, l)
 		}, op.Card(func(ctx context.Context, in byID) (string, string) {
 			l, _ := Look(ctx, h, func(d *hr.Do) ([]hr.Closing, error) { return d.Closings() })
 			for _, c := range l {
 				if c.ID == in.ID {
-					at := hr.Stretch(c.First, c.Last)
-					return t("Betriebsferien "+at.DE+" zurücknehmen und allen schreiben", "Take back the closing days "+at.EN+" and write to everyone").In(who.From(ctx).Lang), ""
+					return title(ctx, c, 0, "Betriebsferien %[1]s zurücknehmen und allen schreiben", "Take back the closing days %[1]s and write to everyone"), ""
 				}
 			}
 			return "", ""

@@ -138,6 +138,17 @@ func TestFixed(t *testing.T) {
 			t.Errorf("trial for a job to %s: %v, want %s", c.to, got, c.want)
 		}
 	}
+	for _, c := range []struct{ until, ends, want string }{
+		{"", "2027-06-30", "2027-07-14"},           // six months by the rule
+		{"", "2027-03-31", "2027-04-14"},           // three agreed
+		{"", "2027-02-10", "2027-02-24"},           // a day of their own
+		{"2027-08-31", "2027-02-28", "2027-02-14"}, // a quarter of a fixed term, which got shorter
+	} {
+		until, _ := civil.Parse(c.until)
+		if got := MoveTrial(from, civil.Must("2027-01-15"), until, civil.Must(c.ends), false); got != civil.Must(c.want) {
+			t.Errorf("a trial to %s moves to %s, not %s", c.ends, got, c.want)
+		}
+	}
 	if got := FitTrial(from, civil.Must("2027-06-30"), true); got != civil.Must("2027-04-30") {
 		t.Errorf("an apprentice's trial: %v", got)
 	}

@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"maps"
-	"reflect"
 	"slices"
 	"strings"
 
@@ -15,11 +14,11 @@ import (
 	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
-	"github.com/eigen-hq/eigen-kit/who"
 )
 
 type staffList struct {
 	People []hr.Entered `json:"people"`
+	Says   hr.Text      `json:"says,omitzero" jsonschema:"what the list does not hold, such as pay, job, team or the leave left: tell the person"`
 	// Strange are columns nobody could make sense of, by name.
 	Strange []string `json:"strange,omitempty" jsonschema:"columns that were not understood and are left out"`
 	// ByEye: a model read it, from a picture or from running text.
@@ -67,6 +66,7 @@ func (h *HR) lists() {
 			}
 			out.Strange, out.ByEye = strange, byEye
 			out.People, err = Look(ctx, h, func(d *hr.Do) ([]hr.Entered, error) { return d.LookAtEntries(es) })
+			out.Says = hr.Gaps(out.People)
 			for i, x := range out.People {
 				if x.Skip != "" {
 					continue
@@ -82,7 +82,7 @@ func (h *HR) lists() {
 					}
 				}
 			}
-			speak(reflect.ValueOf(&out).Elem(), who.From(ctx).Lang)
+			speak(ctx, &out)
 			return out, err
 		})
 	type enter struct {

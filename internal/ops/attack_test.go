@@ -278,13 +278,13 @@ func fullHouse(t *testing.T) *full {
 		"saySick": {"person": ben, "first": "2026-03-11", "last": "2026-03-13"}, "recovered": {"person": ben, "last": "2026-03-11"}, "listAway": {"from": "2026-03-01", "to": "2026-06-30"}, "getLeave": {"person": ben},
 		"getDays": {"person": ben, "from": "2026-03-09", "to": "2026-03-11"}, "tellDay": {"person": ben, "day": "2026-03-09", "work": []m{{"from": 480, "to": 500}}}, "confirmDays": {"person": ben, "from": "2026-03-09", "to": "2026-03-10"},
 		"listProjectTime": {"project": pr.ID}, "keepProject": {"source": "erp", "externalId": "77", "name": "Mine", "managers": []string{"eve"}}, "markTimeBilled": {"ids": []string{booking}, "invoice": m{"number": "R1"}},
-		"getPaper": {"id": con.ID}, "draftContract": {"person": ben}, "draftReference": {"person": ben}, "keepPaper": {"person": ben, "kind": "other", "title": "x", "words": "y"}, "sendPaper": {"id": warn.ID}, "agreePaper": {"id": con.ID},
+		"getPaper": {"id": con.ID}, "draftContract": {"person": ben}, "draftReference": {"person": ben}, "keepPaper": {"person": ben, "kind": "other", "title": "x", "words": "y"}, "sendPaper": {"id": warn.ID}, "withdrawPaper": {"id": con.ID}, "agreePaper": {"id": con.ID},
 		"keepJob": {"id": draft.ID, "title": "Z (m/w/d)", "words": "z"}, "openJob": {"id": draft.ID}, "closeJob": {"id": z.job}, "listApplicants": {"job": z.job}, "getApplicant": {"id": z.applicant}, "readApplicant": {"id": z.applicant},
 		"addApplicant": {"job": z.job, "name": "N N"}, "moveApplicant": {"id": z.applicant, "stage": "talk"}, "noteApplicant": {"id": z.applicant, "words": "w"}, "changeApplicant": {"id": z.applicant, "phone": "9"}, "mailApplicant": {"id": z.applicant, "subject": "s", "words": "w"},
 		"findInterviewTimes": {"id": z.applicant}, "offerInterview": {"id": z.applicant}, "remindInterview": {"id": z.applicant}, "cancelInterview": {"id": z.applicant}, "getInterviewLink": {"id": z.applicant},
 		"hireApplicant": {"id": z.applicant, "start": "2026-04-01"}, "forgetPerson": {"applicant": z.applicant}, "getMonth": {"month": "2026-03"}, "getMonthFiles": {"month": "2026-03"}, "keepExtra": {"person": ben, "month": "2026-04", "title": "x", "cents": 1},
 		"handOverMonth": {"month": "2026-02"}, "tellPayroll": {"person": ben}, "takeMonthBack": {"month": "2026-02"}, "connectJobMail": {"address": "a@b.test"}, "takeMail": {"id": "x"}, "readStaffList": {"file": z.cv}, "enterStaff": {"people": []m{{"name": "Q", "start": "2026-04-01"}}},
-		"keepBalances": {"people": []m{{"person": ben, "left": 3}}}, "openAccount": {"person": ben, "username": "benny"}, "closeAccount": {"person": ben}, "getAct": {"act": z.last("setTerms")}, "undo": {"act": z.last("addStep")}, "getProposal": {"id": card},
+		"keepBalances": {"people": []m{{"person": ben, "left": 3}}}, "openAccount": {"person": ben, "username": "benny"}, "closeAccount": {"person": ben}, "getAct": {"act": z.last("setTerms")}, "undo": {"act": z.last("addStep")}, "getProposal": {"id": card}, "readCard": {"id": card},
 		"acceptProposal": {"id": card}, "declineProposal": {"id": card}, "postponeProposal": {"id": card, "until": "2026-04-01T00:00:00Z"}, "getTalk": {"talk": 1}, "say": {"text": "hello"},
 		"getStandIn": {"person": ben}, "keepStandIn": {"person": ben, "standIn": z.id["eve"]}, "keepSevereDisability": {"person": ben, "since": "2020-01-01"}, "lookAtTerms": {"person": ben, "pay": 1, "since": "2026-05-01"},
 		"getFamily": {"person": ben}, "lookAtChild": {"due": "2026-10-01", "role": "mother"}, "tellChild": {"person": ben, "role": "mother", "due": "2026-10-01"}, "childBorn": {"person": ben, "born": "2026-03-01"}, "childLost": {"person": ben}, "draftFamilyLetter": {"person": ben, "which": "authority"}, "tellPayrollOfChild": {"person": ben},
@@ -514,7 +514,8 @@ func TestWhoMayUseWhat(t *testing.T) {
 			}
 		}
 		for _, o := range z.Kit.R.Tools(ctx) {
-			if name != "jo" && slices.Contains(hr.ForHiring, o.Name) || name != "lea" && name != "jo" && slices.Contains(hr.ForLeads, o.Name) || slices.Contains(hr.ForHR, o.Name) {
+			// Whoever leads a team may ask for somebody.
+			if name != "jo" && slices.Contains(hr.ForHiring, o.Name) && (name != "lea" || o.Name != "keepJob") || name != "lea" && name != "jo" && slices.Contains(hr.ForLeads, o.Name) || slices.Contains(hr.ForHR, o.Name) {
 				t.Errorf("%s carries %s along", name, o.Name)
 			}
 		}
@@ -1023,7 +1024,10 @@ func TestAnAIMailsNothingOutAlone(t *testing.T) {
 // Where someone's pay goes, an AI changes only with a yes, as with the payroll's address.
 func TestAnAIRedirectsNoPayAlone(t *testing.T) {
 	z := newHouse(t)
-	n, _ := z.Assistant("hanna").Call("changePerson", m{"id": z.id["ben"], "iban": "GB82WEST12345698765432"})
+	n, b := z.Assistant("hanna").Call("changePerson", m{"id": z.id["ben"], "iban": "GB82WEST12345698765432"})
+	if f := no(b); f.Op != "payTo" || !strings.Contains(f.Detail, "nothing has changed") && !strings.Contains(f.Detail, "nichts geändert") {
+		t.Errorf("the refusal does not say that nothing happened and what does it: %s", b)
+	}
 	if f := z.file("ben").PayFacts; strings.HasPrefix(f.IBAN, "GB82") {
 		t.Errorf("an assistant changed where Ben's pay goes: answered %d, no card (%d), and neither Ben nor Hanna is told (%d mails)", n, len(z.cards()), len(z.mails("")))
 	}
@@ -1062,6 +1066,44 @@ func TestYesHoldsForTheWordsOneSaw(t *testing.T) {
 	n, _ = z.hanna.Call("acceptProposal", m{"id": c[0].ID})
 	if _, page := z.Nobody().Get("/join/" + j.Slug); n == 200 && strings.Contains(string(page), "CHANGED-SINCE") {
 		t.Error("the same with a job: published with other words than there were when the card was laid down")
+	}
+}
+
+// A lead who needs somebody asks with a finished ad: who looks after people hears of it, and the lead of the answer.
+func TestALeadAsksForSomebody(t *testing.T) {
+	z := newHouse(t)
+	about := func(to, words string) int {
+		return len(slices.DeleteFunc(z.sent(to), func(m mailOut) bool { return !strings.Contains(m.Subject, words) }))
+	}
+	hanna, lea := z.str(`SELECT mail FROM people WHERE id=?`, z.id["hanna"]), z.str(`SELECT mail FROM people WHERE id=?`, z.id["lea"])
+	var j, no hr.Job
+	z.lea.Must("keepJob", m{"title": "Driver (m/w/d)", "words": "We drive.", "seats": 2}, &j)
+	z.lea.Must("keepJob", m{"title": "Cook (m/w/d)", "words": "We cook."}, &no)
+	z.lea.Must("keepJob", m{"id": j.ID, "title": "Driver (m/w/d)", "words": "We drive at night.", "seats": 2}, nil)
+	if n, b := z.lea.Call("openJob", m{"id": j.ID}); n != 403 || !strings.Contains(string(b), "takes a yes from HR") || about(hanna, "sucht jemanden: Driver") != 1 {
+		t.Error(n, string(b), inJSON(z.sent(hanna)))
+	}
+	z.Assistant("hanna").Must("openJob", m{"id": j.ID}, nil)
+	c := z.cards()
+	if len(c) != 1 {
+		t.Fatal(inJSON(c))
+	}
+	_, reads := z.hanna.Call("readCard", m{"id": c[0].ID})
+	for _, w := range []string{"We drive at night.", "2 openings", "gets a mail that the ad is online"} {
+		if !strings.Contains(string(reads), w) {
+			t.Error(w, string(reads))
+		}
+	}
+	z.hanna.Must("acceptProposal", m{"id": c[0].ID}, nil)
+	z.hanna.Must("closeJob", m{"id": no.ID}, nil)
+	if about(lea, "Deine Anzeige ist online: Driver") != 1 || about(lea, "Gerade noch nicht: Cook") != 1 {
+		t.Error(inJSON(z.sent(lea)))
+	}
+	if n, b := z.lea.Call("recommendPay", m{"title": "Driver"}); n != 403 || strings.Contains(string(b), "their leads") {
+		t.Error(n, string(b))
+	}
+	if n, b := z.lea.Call("lookAtLeaving", m{"person": z.id["ben"], "by": "company"}); n != 403 || !strings.Contains(string(b), "sees to a notice here") {
+		t.Error(n, string(b))
 	}
 }
 

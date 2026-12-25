@@ -1,6 +1,7 @@
 package hr
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -213,7 +214,7 @@ func (d *Do) waitSick() ([]Wait, error) {
 	if f.PrivateInsured {
 		why = Text{"Geh zur Ärztin oder zum Arzt und gib die Bescheinigung ab. Bei privat Versicherten kann die Firma sie nicht selbst abrufen.", "See a doctor and hand in the note. For people with private insurance the company cannot get it itself."}
 	}
-	return []Wait{{ID: "doctor-" + a.ID, Kind: "doctor", Person: p.ID, Name: p.Name,
+	return []Wait{{ID: "doctor-" + a.ID, Kind: "doctor", Person: p.ID, Name: p.Name, Due: s.DoctorBy,
 		Title: Text{"Ab " + short(s.DoctorBy).DE + " brauchst du eine Krankschreibung", "From " + short(s.DoctorBy).EN + " you need a doctor's note"}, Why: why,
 		Do:    &Act{Op: "saySick", Label: Text{"Ich bin krankgeschrieben", "I have a doctor's note"}, In: map[string]any{"first": a.First}, Asks: "doctorTo"},
 		Other: []Act{{Op: "recovered", Label: Text{"Ich bin wieder da", "I am back"}}}}}, nil
@@ -282,7 +283,7 @@ func (d *Do) recommend(p Person, a Absence, opens bool) (Wait, error) {
 		return Wait{}, err
 	}
 	a.Days = c.days(a, a.span(d.today()))
-	n, at, kind := daysText(a.Days), stretch(a.First, a.Last), kindText[a.Kind]
+	n, at, kind := daysText(a.Days), d.Stretch(a.First, a.Last), kindText[a.Kind]
 	w := Wait{ID: a.ID, Kind: "leave", Person: p.ID, Name: p.Name, Page: "/people/" + p.ID}
 	w.Title = Text{fmt.Sprintf("%s möchte %s %s (%s)", first(p.Name), at.DE, "Urlaub", n.DE), fmt.Sprintf("%s would like leave %s (%s)", first(p.Name), at.EN, n.EN)}
 	if a.Kind != "leave" {
@@ -384,6 +385,14 @@ func (d *Do) waitPapers() ([]Wait, error) {
 		case x.Person == d.By.ID && x.Kind == "raise":
 			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Title: Text{"Du bekommst mehr Gehalt", "Your pay goes up"},
 				Why: Text{"Wie viel und ab wann, steht in deinem Brief.", "How much and from when is in your letter."}, Do: &Act{Label: Text{"Lesen", "Read it"}, Page: page}, Page: page})
+		case x.Kind == "reference" && x.Person == d.By.ID:
+			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Title: Text{"Dein Zeugnis ist zum Lesen da", "Your reference is here to read"},
+				Why: Text{"Das Original bekommst du auf Papier, von Hand unterschrieben. Stimmt etwas nicht, sag es vorher.", "You get the original on paper, signed by hand. If something is wrong, say so before."}, Do: &Act{Label: Text{"Lesen", "Read it"}, Page: page}, Page: page})
+		case x.Kind == "reference":
+			n := d.Name(x.Person)
+			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Name: n, Title: Text{"Hat " + n + " das Zeugnis auf Papier?", "Does " + n + " have the reference on paper?"},
+				Why: Text{"Es zählt erst ausgedruckt und von Hand unterschrieben.", "It only counts printed and signed by hand."},
+				Do:  &Act{Op: "agreePaper", Label: Text{"Ja, übergeben", "Yes, handed over"}, In: map[string]any{"id": x.ID}}, Page: page})
 		case x.Person == d.By.ID && !x.OnPaper:
 			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Title: Text{x.Title + " liegt für dich bereit", x.Title + " is ready for you"},
 				Why: Text{"Lies ihn in Ruhe. Mit deinem Ja gilt er, und du findest ihn immer in deiner Akte.", "Take your time to read it. Your yes makes it hold, and it stays in your file."}, Do: &Act{Label: Text{"Lesen", "Read it"}, Page: page}, Page: page})
@@ -395,7 +404,7 @@ func (d *Do) waitPapers() ([]Wait, error) {
 			if err != nil {
 				return nil, err
 			}
-			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Name: p.Name, Title: Text{"Ist der Vertrag mit " + p.Name + " unterschrieben?", "Is the contract with " + p.Name + " signed?"},
+			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Name: p.Name, Due: p.Start, Title: Text{"Ist der Vertrag mit " + p.Name + " unterschrieben?", "Is the contract with " + p.Name + " signed?"},
 				Why: d.HandWhy(x, false),
 				Do:  &Act{Op: "agreePaper", Label: Text{"Ja, von allen", "Yes, by everyone"}, In: map[string]any{"id": x.ID}}, Page: page})
 		}
@@ -444,16 +453,16 @@ func (d *Do) waitSteps() ([]Wait, error) {
 		if !d.mine(s, p) || s.Said == asked && !d.By.Admin || s.Key == "account" && s.Plan == "in" && p.Sub != "" {
 			continue
 		}
-		w := Wait{ID: s.ID, Kind: "step", Person: p.ID, Name: p.Name, Page: "/people/" + p.ID}
+		w := Wait{ID: s.ID, Kind: "step", Person: p.ID, Name: p.Name, Due: s.Due, Page: "/people/" + p.ID}
 		done := Act{Op: "tickStep", Label: Text{"Erledigt", "Done"}, In: map[string]any{"id": s.ID}}
-		w.Title, w.Why = s.Title, StepText[s.Plan+"/"+s.Key].Why
+		w.Title, w.Why = s.words()
 		if s.Who != "person" {
 			w.Title = Text{p.Name + ": " + w.Title.DE, p.Name + ": " + w.Title.EN}
 		}
 		switch s.Plan + "/" + s.Key {
 		case "in/contract":
 			w.Do = &Act{Op: "draftContract", Label: Text{"Entwurf ansehen", "See the draft"}, In: map[string]any{"person": p.ID}}
-			w.Other = []Act{done}
+			w.Other, w.Due = []Act{done}, p.Start // sending it may wait, having it may not
 			c, sent, err := one(d, scanPaper, `SELECT `+paperCols+` FROM papers WHERE person = ? AND kind = 'contract' AND state = 'sent' ORDER BY sent DESC LIMIT 1`, p.ID)
 			if err != nil {
 				return nil, err
@@ -533,6 +542,13 @@ func (d *Do) waitApplicants() ([]Wait, error) {
 		if !d.fills(j) {
 			continue
 		}
+		if j.State == "draft" && j.Asked != "" && d.By.HR {
+			w, err := d.waitJob(j)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, w)
+		}
 		l, err := d.Applicants(j.ID)
 		if err != nil {
 			return nil, err
@@ -565,7 +581,7 @@ func (d *Do) waitApplicants() ([]Wait, error) {
 				long++
 			}
 		}
-		title, page := strings.TrimSpace(strings.Split(j.Title, "(")[0]), "/jobs/"+j.ID
+		title, page := j.name(), "/jobs/"+j.ID
 		open := &Act{Label: Text{"Ansehen", "Look at them"}, Page: page}
 		if j.State == "closed" {
 			if waiting > 0 && !gone.IsZero() {
@@ -593,6 +609,35 @@ func (d *Do) waitApplicants() ([]Wait, error) {
 		}
 	}
 	return out, nil
+}
+
+// waitJob is a lead who needs somebody: the ad is written and waits for a yes.
+func (d *Do) waitJob(j Job) (Wait, error) {
+	w := Wait{ID: "wanted-" + j.ID, Kind: "applicants", Title: Text{cmp.Or(j.Asks, "Eine Leitung") + " sucht jemanden: " + j.name(), cmp.Or(j.Asks, "A lead") + " needs somebody: " + j.name()}, Page: "/jobs/" + j.ID, Due: j.Start,
+		Do: &Act{Op: "openJob", Label: Text{"Veröffentlichen", "Publish it"}, In: map[string]any{"id": j.ID}}, Other: []Act{{Label: Text{"Anzeige lesen", "Read the ad"}, Page: "/jobs/" + j.ID}, {Op: "closeJob", Label: Text{"Gerade nicht", "Not now"}, In: map[string]any{"id": j.ID}}}}
+	facts := j.Facts(d.today())
+	if facts.DE != "" {
+		w.Why = Text{strings.ToUpper(facts.DE[:1]) + facts.DE[1:] + ". ", strings.ToUpper(facts.EN[:1]) + facts.EN[1:] + ". "}
+	}
+	same, err := d.running(j)
+	if err != nil {
+		return w, err
+	}
+	if same.DE != "" {
+		w.Why.DE, w.Why.EN = w.Why.DE+same.DE+" ", w.Why.EN+same.EN+" "
+	}
+	if len(j.Notes) > 0 || strings.TrimSpace(j.Words) == "" { // first what is missing in it
+		w.Do, w.Other = &Act{Label: Text{"Ansehen", "Have a look"}, Page: w.Page}, w.Other[1:]
+		if len(j.Notes) > 0 {
+			w.Why.DE, w.Why.EN = w.Why.DE+j.Notes[0].Says.DE+" ", w.Why.EN+j.Notes[0].Says.EN+" "
+		}
+		w.Why.DE += "Danach kann die Anzeige ins Internet."
+		w.Why.EN += "After that the ad can go on the internet."
+		return w, nil
+	}
+	w.Why.DE += "Die Anzeige ist fertig. Mit deinem Ja steht sie im Internet, vorher sieht sie dort niemand."
+	w.Why.EN += "The ad is written. With your yes it is on the internet, before that nobody sees it there."
+	return w, nil
 }
 
 func (d *Do) waitDays() ([]Wait, error) {
@@ -682,7 +727,7 @@ func (d *Do) waitPeople() ([]Wait, error) {
 		return nil, err
 	}
 	for _, p := range ends {
-		out = append(out, Wait{ID: "term-" + p.ID, Kind: "term", Person: p.ID, Name: p.Name, Page: "/people/" + p.ID,
+		out = append(out, Wait{ID: "term-" + p.ID, Kind: "term", Person: p.ID, Name: p.Name, Due: p.End, Page: "/people/" + p.ID,
 			Title: Text{"Der Vertrag mit " + p.Name + " endet am " + german(p.End), "The contract with " + p.Name + " ends on " + short(p.End).EN},
 			Why:   Text{"Soll " + first(p.Name) + " bleiben, braucht es vorher einen neuen Vertrag auf Papier. Wer danach einfach weiterarbeitet, ist unbefristet angestellt.", "If " + first(p.Name) + " is to stay, there has to be a new contract on paper before. Whoever just keeps working is employed for good."},
 			Do:    &Act{Label: Text{"Verlängern oder unbefristet anstellen", "Extend, or make it permanent"}, Page: "/people/" + p.ID + "/terms"},
@@ -735,6 +780,12 @@ func (d *Do) OfferReturnTalk(person string) (Paper, error) {
 	return c, d.note(Note{Key: "bem-" + p.ID + "-" + l[i].Since.String()[:7], Kind: "return", About: p.ID, Words: Text{"Rückkehrgespräch für " + p.Name + " vorbereitet", "Prepared the talk with " + p.Name}})
 }
 
+// These stand in the draft of a reference until somebody who worked with them has written it.
+const (
+	noTasks = "(Hier stehen die Aufgaben.)"
+	noWord  = "(Hier steht dein Urteil. Es muss wahr und wohlwollend sein.)"
+)
+
 // Reference drafts a simple reference, the facts only: what someone did and
 // since when. How they did it is a person's word.
 func (d *Do) Reference(person string) (Paper, error) {
@@ -758,7 +809,11 @@ func (d *Do) Reference(person string) (Paper, error) {
 	if !p.Born.IsZero() {
 		born = ", geboren am " + german(p.Born) + ","
 	}
-	words := "# " + kind + "\n\n" + p.Name + born + " " + to + " bei " + s.Company + " als " + max(p.Title, "Mitarbeiter") + " beschäftigt.\n\n## Aufgaben\n\n(Hier stehen die Aufgaben.)\n\n## Leistung und Verhalten\n\n(Hier steht dein Urteil. Es muss wahr und wohlwollend sein.)\n\n" + s.Town + ", " + german(civil.Max(p.End, d.today())) + "\n"
+	as := ""
+	if p.Title != "" {
+		as = " als " + p.Title
+	}
+	words := "# " + kind + "\n\n" + p.Name + born + " " + to + " bei " + s.Company + as + " beschäftigt.\n\n## Aufgaben\n\n" + noTasks + "\n\n## Leistung und Verhalten\n\n" + noWord + "\n\n" + s.Town + ", " + german(civil.Max(p.End, d.today())) + "\n"
 	c, err := d.KeepPaper(Paper{Person: p.ID, Kind: "reference", Title: kind, Words: words})
 	if err != nil {
 		return c, err

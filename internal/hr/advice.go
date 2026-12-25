@@ -19,6 +19,7 @@ type Advice struct {
 	Why   Text   `json:"why"`
 	Do    Act    `json:"do" jsonschema:"the call that mends it, ready to go"`
 	Other *Act   `json:"other,omitempty"`
+	by    civil.Date
 }
 
 // TermsLook answers what new terms would be before they hold.
@@ -30,8 +31,19 @@ type TermsLook struct {
 
 // LookAtTerms works out what new terms would be and what the law says to them.
 // It changes nothing.
-func (d *Do) LookAtTerms(n NewTerms) (TermsLook, error) {
-	p, t, all, err := d.newTerms(n)
+// Without a person they are for somebody new.
+func (d *Do) LookAtTerms(n NewTerms, born civil.Date) (TermsLook, error) {
+	if !d.By.HR {
+		return TermsLook{}, errNotYours
+	}
+	p := Person{Born: born}
+	if n.Person != "" {
+		var err error
+		if p, err = d.person(n.Person); err != nil {
+			return TermsLook{}, err
+		}
+	}
+	p, t, all, err := d.newTerms(p, n)
 	if err != nil {
 		return TermsLook{}, err
 	}
@@ -122,9 +134,16 @@ func training(l []Terms) civil.Date {
 // advise holds the last of someone's terms against the law, as of a day.
 func advise(p Person, l []Terms, here bool, on civil.Date) []Advice {
 	t := l[len(l)-1]
-	who := First(p.Name)
+	who, whoEN := First(p.Name), First(p.Name)
+	if p.Name == "" {
+		who, whoEN = "Die neue Person", "The new person"
+	}
 	out := []Advice{}
 	set := func(since civil.Date, label Text, in map[string]any) Act {
+		if p.ID == "" {
+			in["start"] = since
+			return Act{Op: "hirePerson", Label: label, In: in}
+		}
 		in["person"], in["since"] = p.ID, since
 		return Act{Op: "setTerms", Label: label, In: in}
 	}
@@ -146,7 +165,7 @@ func advise(p Person, l []Terms, here bool, on civil.Date) []Advice {
 		for _, x := range law.CheckFixed(r.from, t.Until, r.times, r.before || here, r.changed) {
 			switch x {
 			case law.FixedBefore:
-				add("before", Text{who + " hat hier schon gearbeitet", who + " has worked here before"},
+				add("before", Text{who + " hat hier schon gearbeitet", whoEN + " has worked here before"},
 					Text{reason.DE + "hält eine Befristung dann nicht. Der Vertrag gilt als unbefristet.", reason.EN + "a fixed term does not hold then. The job counts as open ended."}, open())
 			case law.FixedTooLong:
 				do := open()
@@ -183,7 +202,7 @@ func advise(p Person, l []Terms, here bool, on civil.Date) []Advice {
 				in["pay"] = t.Pay * int64(fits) / int64(t.Week.Weekly())
 			}
 			add("minijob", Text{"Das ist mehr als ein Minijob", "That is more than a mini job"},
-				Text{fmt.Sprintf("%s kommt so auf %s im Monat. Erlaubt sind %s. Darüber werden Beiträge zur Sozialversicherung fällig.", who, euro(month), euro(most)), fmt.Sprintf("%s gets %s a month like this. The limit is %s. Above it, social security has to be paid.", who, pounds(month), pounds(most))},
+				Text{fmt.Sprintf("%s kommt so auf %s im Monat. Erlaubt sind %s. Darüber werden Beiträge zur Sozialversicherung fällig.", who, euro(month), euro(most)), fmt.Sprintf("%s gets %s a month like this. The limit is %s. Above it, social security has to be paid.", whoEN, pounds(month), pounds(most))},
 				set(on, Text{"Auf " + hours(fits).DE + " in der Woche gehen", "Go down to " + hours(fits).EN + " a week"}, in),
 				set(on, Text{"Kein Minijob mehr", "No mini job any more"}, map[string]any{"kind": "open"}))
 		}
@@ -255,7 +274,7 @@ func (d *Do) waitTerms() ([]Wait, error) {
 			continue
 		}
 		a, page := found[0], "/people/"+p.ID+"/terms"
-		w := Wait{ID: "terms-" + p.ID + "-" + a.Code, Kind: "term", Person: p.ID, Name: p.Name, Title: a.Title, Why: a.Why, Do: &a.Do, Page: page}
+		w := Wait{ID: "terms-" + p.ID + "-" + a.Code, Kind: "term", Person: p.ID, Name: p.Name, Due: a.by, Title: a.Title, Why: a.Why, Do: &a.Do, Page: page}
 		if !strings.Contains(a.Title.DE, First(p.Name)) {
 			w.Title = Text{p.Name + ": " + a.Title.DE, p.Name + ": " + a.Title.EN}
 		}
@@ -295,7 +314,7 @@ func (d *Do) adviseYear(p Person, l []Terms) ([]Advice, error) {
 			if !day.After(today) {
 				title = Text{p.Name + " ist im " + n.DE + "n Ausbildungsjahr", p.Name + " is in the " + n.EN + " year of the apprenticeship"}
 			}
-			return []Advice{{Code: "trainee-year", Title: title,
+			return []Advice{{Code: "trainee-year", by: day, Title: title,
 				Why: Text{fmt.Sprintf("Die Vergütung muss jedes Jahr steigen. Bisher sind es %s, mindestens nötig sind dann %s.", euro(t.Pay), euro(least)), fmt.Sprintf("The pay has to rise every year. It is %s so far, at least %s is needed then.", pounds(t.Pay), pounds(least))},
 				Do:  set(Text{"Auf " + euro(pay) + " anheben", "Raise to " + pounds(pay)}, day, map[string]any{"pay": pay})}}, nil
 		}

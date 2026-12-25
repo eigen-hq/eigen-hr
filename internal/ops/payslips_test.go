@@ -121,7 +121,14 @@ func TestPayslipsComeBack(t *testing.T) {
 	if !strings.Contains(waits("mia.novak"), "Deine Abrechnung für") {
 		t.Error("nobody told Mia")
 	}
-	s.as("mia.novak", "getPayslip", m{"id": hers.Slips[0].ID}, &m{})
+	var read struct {
+		Says, URL string
+		Lines     []hr.SlipLine
+	}
+	s.as("mia.novak", "getPayslip", m{"id": hers.Slips[0].ID}, &read)
+	if !strings.HasPrefix(read.Says, "Ausgezahlt werden ") || !strings.Contains(read.Says, " im "+hr.MonthName(run.AddMonths(-1)).DE+".") || !strings.HasSuffix(read.URL, "/payslips/"+hers.Slips[0].ID) || len(read.Lines) < 3 {
+		t.Errorf("%+v", read)
+	}
 	if strings.Contains(waits("mia.novak"), "Deine Abrechnung für") {
 		t.Error("she has read it and is still told")
 	}

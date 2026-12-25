@@ -1,6 +1,7 @@
 package hr
 
 import (
+	"maps"
 	"slices"
 	"strings"
 
@@ -24,6 +25,9 @@ type Month struct {
 	Lost int64 `json:"lost,omitempty" jsonschema:"set when the mail with it did not get out: its id for sendMailAgain"`
 	// Late names who has different numbers now than were handed over.
 	Late []string `json:"late,omitempty"`
+	// Unknown names whose month lies before this app: they have no row, because nobody told their hours and days here.
+	Unknown []string `json:"unknown,omitempty" jsonschema:"whose month was before this app was in use: nothing is known of it, which is not the same as nothing worked and nobody ill"`
+	Says    Text     `json:"says,omitzero" jsonschema:"what a person has to know before it goes out: the month is still on, what is open, what nobody knows"`
 }
 
 // News is something about a person the payroll has to know: they came, left,
@@ -172,10 +176,18 @@ func (d *Do) Month(first civil.Date) (Month, error) {
 	if m.Extras, err = list(d, scanExtra, `SELECT `+extraCols+` FROM extras WHERE month = ? ORDER BY title`, first); err != nil {
 		return m, err
 	}
+	partly := map[civil.Date][]string{} // whose hours are known only from a day in this month on
 	for _, p := range people {
 		row, open, asked, err := d.monthOf(p, in)
 		if err != nil {
 			return m, err
+		}
+		if known := p.TimeFrom; known.After(civil.Max(in.From, p.Start)) {
+			if known.After(in.To) && row.Worked == 0 && len(row.Away) == 0 {
+				m.Unknown = append(m.Unknown, p.Name)
+				continue
+			}
+			partly[known] = append(partly[known], First(p.Name))
 		}
 		for i, e := range m.Extras {
 			if e.Person == p.ID {
@@ -223,6 +235,7 @@ func (d *Do) Month(first civil.Date) (Month, error) {
 			m.News = append(m.News, News{Person: p.ID, Name: p.Name, Kind: "facts", Day: day})
 		}
 	}
+	m.Says = d.stillOpen(m, partly)
 	var was []payroll.Row
 	_, sent, err := one(d, func(r scanner) (struct{}, error) {
 		return struct{}{}, r.Scan(&m.Sent, &m.SentBy, &m.SentTo, js[[]payroll.Row]{&was})
@@ -425,6 +438,7 @@ func (d *Do) HandOver(first civil.Date, to string) (Month, error) {
 	if err := d.unsent(m.First); err != nil {
 		return m, err
 	}
+	says := m.Says
 	if err := d.exec(`INSERT INTO months (month, sent, sent_by, sent_to, rows) VALUES (?, ?, ?, ?, ?)`, m.First, d.stamp(), d.By.ID, to, asJSON(m.Rows)); err != nil {
 		return m, err
 	}
@@ -433,8 +447,59 @@ func (d *Do) HandOver(first civil.Date, to string) (Month, error) {
 		return m, err
 	}
 	m, err = d.Month(m.First)
-	m.News = append(m.News, late...)
+	m.News, m.Says = append(m.News, late...), says
 	return m, err
+}
+
+// stillOpen puts into words what a month lacks: it is not over, days and wishes are open, facts are missing, and of the
+// time before this app nothing is known.
+func (d *Do) stillOpen(m Month, partly map[civil.Date][]string) (out Text) {
+	add := func(de, en string) {
+		out = Text{strings.TrimSpace(out.DE + " " + de), strings.TrimSpace(out.EN + " " + en)}
+	}
+	name := monthName(m.First)
+	if end := m.First.MonthEnd(); !end.Before(d.today()) {
+		add(name.DE+" läuft noch bis zum "+long(end).DE+".", name.EN+" runs until "+long(end).EN+".")
+	}
+	var days, asked, who []string
+	n, lacks := 0, map[string][]string{}
+	for _, g := range m.Open {
+		switch g.Kind {
+		case "days":
+			n += g.Count
+			days = append(days, g.Name+" "+itoa(g.Count))
+		case "asked":
+			asked = append(asked, g.Name)
+		case "facts":
+			if lacks[g.Name] == nil {
+				who = append(who, g.Name)
+			}
+			lacks[g.Name] = append(lacks[g.Name], g.What)
+		}
+	}
+	switch {
+	case n == 1:
+		add("Ein Arbeitstag ist noch nicht bestätigt: "+days[0]+".", "One day of work is not confirmed yet: "+days[0]+".")
+	case n > 1:
+		add(itoa(n)+" Arbeitstage sind noch nicht bestätigt: "+join(days)+".", itoa(n)+" days of work are not confirmed yet: "+join(days)+".")
+	}
+	switch len(asked) {
+	case 0:
+	case 1:
+		add(asked[0]+" wartet auf eine Antwort zu freien Tagen.", asked[0]+" is waiting for an answer about time off.")
+	default:
+		add(and(asked, "und")+" warten auf eine Antwort zu freien Tagen.", and(asked, "and")+" are waiting for an answer about time off.")
+	}
+	alike(who, lacks, func(l []string, what Text) {
+		add("Für den Lohn fehlt bei "+and(l, "und")+": "+what.DE+".", "Missing for the pay of "+and(l, "and")+": "+what.EN+".")
+	})
+	for _, from := range slices.SortedFunc(maps.Keys(partly), func(a, b civil.Date) int { return a.Sub(b) }) {
+		add("Von "+and(partly[from], "und")+" kenne ich Stunden und freie Tage erst ab dem "+long(from).DE+".", "Of "+and(partly[from], "and")+" I only know hours and days off from "+long(from).EN+" on.")
+	}
+	if len(m.Unknown) > 0 {
+		add("Vor dieser App liegt der Monat für "+and(m.Unknown, "und")+": Von ihren Stunden und Fehltagen weiß ich nichts.", "The month was before this app for "+and(m.Unknown, "and")+": I know nothing of their hours and days away.")
+	}
+	return out
 }
 
 // TakeBack opens a month again that was handed over by mistake.

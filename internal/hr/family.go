@@ -130,6 +130,7 @@ type Family struct {
 	Back     civil.Date   `json:"back,omitzero"` // the first day of work after all that
 	Wishes   []Wish       `json:"wishes"`
 	Sick     *ChildDays   `json:"sick,omitempty"`
+	Hidden   Text         `json:"hidden,omitzero" jsonschema:"what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing"`
 }
 
 // Kid is a child with what follows from it.
@@ -169,6 +170,10 @@ func (d *Do) Family(id string) (Family, error) {
 	}
 	if ok && (full || c.LeadKnows) {
 		out.Child = kid(c)
+	}
+	if !full {
+		// the same for everyone, so it tells nothing
+		out.Hidden = Text{"Zu Familie und Pflege steht hier nur, was " + first(p.Name) + " dir sagen lässt. Das ist bei allen so.", "On family and care this shows only what " + first(p.Name) + " lets you know. It is so for everyone."}
 	}
 	if out.Wishes, err = d.wishesOf(p, full); err != nil || !full {
 		return out, err
@@ -309,6 +314,9 @@ func (d *Do) TellChild(t TellChild) (out Told, err error) {
 	}
 	if p.Start.IsZero() {
 		return out, noTerms(p, Text{"Ohne ihn weiß ich nicht, was für dich gilt.", "Without it I do not know what holds for you."})
+	}
+	if err := d.leftBy(p, d.today(), Text{}, ""); err != nil {
+		return out, err
 	}
 	c, ok, err := d.child(p.ID)
 	if err != nil {
@@ -713,7 +721,9 @@ func (d *Do) mayEnd(p Person, l Leaving) error {
 		return nil
 	}
 	if !d.By.HR && p.ID != d.By.ID {
-		return errNotYours // who leads someone does not give notice, and may not guess a reason here
+		// Who leads someone does not give notice, and may not guess a reason here: the same for everyone.
+		return fault(403, "not-yours", Text{"Eine Kündigung klärt hier, wer sich um Personal kümmert.", "Who looks after people sees to a notice here."},
+			Text{"Ob eine geht und bis wann, hängt an der ganzen Akte, und die ist nicht für dich offen.", "Whether one is possible and by when depends on the whole file, which is not open to you."}, d.askThem(), "")
 	}
 	s, err := d.protected(p, l.Arrives)
 	if err != nil || s == nil {

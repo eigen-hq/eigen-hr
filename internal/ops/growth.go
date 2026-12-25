@@ -3,7 +3,6 @@ package ops
 import (
 	"context"
 	"fmt"
-	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -50,7 +49,7 @@ func quiet[I any, O any](h *HR, o op.Op, f func(d *hr.Do, in I) (O, error), opts
 		if out, err = Work(ctx, h, func(d *hr.Do) (O, error) { return f(d, in) }); err == nil {
 			h.k.DB.Tell("talks")
 		}
-		speak(reflect.ValueOf(&out).Elem(), who.From(ctx).Lang)
+		speak(ctx, &out)
 		return out, err
 	}, opts...)
 }

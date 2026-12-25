@@ -14,7 +14,7 @@
   let { me, onclose }: { me: Me; onclose: () => void } = $props();
   type Entry = Entered["entry"];
   type Row = { e: Entry; notes: NonNullable<Entered["notes"]>; skip: string; out: boolean; first: boolean };
-  let rows = $state<Row[]>(), strange = $state.raw<string[]>([]), byEye = $state(false), pasted = $state(""), box = $state<HTMLElement>();
+  let rows = $state<Row[]>(), strange = $state.raw<string[]>([]), byEye = $state(false), says = $state(""), pasted = $state(""), box = $state<HTMLElement>();
   const doing = new Doing(), rules = data(() => api.getRules({}), ["settings"]);
   const full = $derived((rules.value?.settings.weekly ?? 2400) / 60);
 
@@ -23,6 +23,7 @@
       const l = await api.readStaffList(from.file ? { file: (await upload(from.file)).id } : { words: from.words });
       strange = l.strange ?? [];
       byEye = !!l.byEye;
+      says = l.says ?? "";
       // Who needs a word first stays on top, also once it is said.
       rows = l.people.map((x) => ({ e: x.entry, notes: x.notes ?? [], skip: x.skip ?? "", out: false, first: !!x.notes?.some((n) => n.stops) })).sort((a, b) => +b.first - +a.first);
     }, true);
@@ -31,7 +32,6 @@
   const here = $derived((rows ?? []).filter((r) => r.skip === "here")), gone = $derived((rows ?? []).filter((r) => r.skip === "gone"));
   const all = $derived((rows ?? []).filter((r) => !r.skip)), going = $derived(all.filter((r) => !r.out));
   const stops = $derived(going.filter((r) => r.notes.some((n) => n.stops)));
-  const noLeave = $derived(going.filter((r) => r.e.left === undefined && r.e.start && r.e.start.slice(0, 4) < String(new Date().getFullYear())).length);
 
   const dates = ["start", "end", "until", "born", "trialTo"], numbers = ["hours", "days", "leave", "left", "overtime"], asks = [...dates, ...numbers, "name", "pay"];
   const labels: Record<string, string> = { start: t("Erster Tag", "First day"), end: t("Letzter Tag", "Last day"), until: t("Befristet bis", "Fixed until"), born: t("Geburtstag", "Date of birth"), hours: t("Stunden in der Woche", "Hours a week"), days: t("Tage in der Woche", "Days a week"), leave: t("Urlaubstage im Jahr", "Days of leave a year"), left: t("Resturlaub heute", "Leave left today"), overtime: t("Stunden auf dem Zeitkonto", "Hours on the time account"), pay: t("Gehalt", "Pay"), name: t("Name", "Name") };
@@ -104,7 +104,7 @@
         {#if byEye}<p>{t("Das habe ich aus einem Bild oder Text abgeschrieben. Sieh die Zahlen bitte einmal durch.", "I copied this from a picture or text. Please look the numbers over once.")}</p>{/if}
         {#if stops.length}<p>{stops.length === 1 ? t("Bei einer Zeile brauche ich noch etwas von dir.", "One line still needs something from you.") : t(`Bei ${num(stops.length)} Zeilen brauche ich noch etwas von dir.`, `${num(stops.length)} lines still need something from you.`)}</p>
         {:else if going.length}<p>{t("Alles da, was ich brauche. Noch ist nichts eingetragen.", "Everything I need is there. Nothing is entered yet.")}</p>{/if}
-        {#if noLeave}<p>{noLeave === 1 ? t("Bei einer Person steht der Resturlaub nicht dabei, den frage ich danach.", "For one person the leave left is not given, I ask for it afterwards.") : t(`Bei ${num(noLeave)} steht der Resturlaub nicht dabei, den frage ich danach in einem Rutsch.`, `For ${num(noLeave)} the leave left is not given, I ask for it afterwards in one go.`)}</p>{/if}
+        {#if says}<p>{says}</p>{/if}
       </div>
       {#if all.length}<ul class="list">{#each all as r (r)}{@render person(r)}{/each}</ul>{/if}
       {#if here.length}<p class="small t2">{here.length === 1 ? t(`${here[0]!.e.name} hat schon eine Akte und bleibt, wie sie ist.`, `${here[0]!.e.name} has a file already, which stays as it is.`) : t(`${num(here.length)} haben schon eine Akte, die bleibt, wie sie ist: ${here.map((r) => r.e.name).join(", ")}.`, `${num(here.length)} have a file already, which stays as it is: ${here.map((r) => r.e.name).join(", ")}.`)}</p>{/if}

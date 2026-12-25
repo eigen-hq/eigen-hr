@@ -42,8 +42,8 @@
   const doing = new Doing();
   const save = () =>
     doing.do(async () => {
-      await api.setTerms({ ...ask, why: why.trim() || undefined });
-      tell(t("Eingetragen.", "Entered."), { undo: true });
+      const { says } = await api.setTerms({ ...ask, why: why.trim() || undefined });
+      tell(says || t("Eingetragen.", "Entered."), { undo: true });
       ondone();
       onclose();
       if (paper) void go("/papers/" + (await api.draftContract({ person: file.person.id })).id);

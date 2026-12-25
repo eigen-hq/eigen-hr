@@ -32,27 +32,49 @@ type NewTerms struct {
 // SetTerms says on what terms someone works from a day on. A change is a new
 // entry, so the past keeps its own hours, leave and pay.
 func (d *Do) SetTerms(n NewTerms) (Terms, error) {
-	p, t, _, err := d.newTerms(n)
+	if !d.By.HR {
+		return Terms{}, errNotYours
+	}
+	p, err := d.person(n.Person)
+	if err != nil {
+		return Terms{}, err
+	}
+	p, t, all, err := d.newTerms(p, n)
 	if err != nil {
 		return t, err
 	}
 	if err := d.savePerson(p); err != nil {
 		return t, err
 	}
-	return t, d.exec(`INSERT INTO terms (`+termsCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	if err := d.exec(`INSERT INTO terms (`+termsCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (person, since) DO UPDATE SET kind = excluded.kind, until = excluded.until, trial_to = excluded.trial_to, week = excluded.week, leave = excluded.leave, pay = excluded.pay, pay_per = excluded.pay_per, notice = excluded.notice, notice_same = excluded.notice_same, why = excluded.why, reason = excluded.reason`,
-		t.ID, t.Person, t.Since, t.Kind, t.Until, t.TrialTo, asJSON(t.Week), t.Leave, t.Pay, t.PayPer, t.Notice, t.NoticeSame, t.Why, t.Reason)
+		t.ID, t.Person, t.Since, t.Kind, t.Until, t.TrialTo, asJSON(t.Week), t.Leave, t.Pay, t.PayPer, t.Notice, t.NoticeSame, t.Why, t.Reason); err != nil {
+		return t, err
+	}
+	i := slices.IndexFunc(all, func(x Terms) bool { return x.ID == t.ID })
+	if i < 0 {
+		return t, nil
+	}
+	was := all[i]
+	was.Why = t.Why
+	if was == t {
+		return t, nil
+	}
+	if was.TrialTo != t.TrialTo {
+		if _, err := d.replan(p); err != nil {
+			return t, err
+		}
+	}
+	if err := d.outdated(p, t.ID); err != nil || !p.Start.After(d.today()) {
+		return t, err
+	}
+	return t, d.tellAgain(p.ID, "in") // later changes go out with the month
 }
 
 // newTerms works out what new terms would be, with the person as they would stand
-// then and the terms there are.
-func (d *Do) newTerms(n NewTerms) (p Person, t Terms, all []Terms, err error) {
-	if !d.By.HR {
-		return p, t, nil, errNotYours
-	}
-	if p, err = d.person(n.Person); err != nil {
-		return
-	}
+// then and the terms there are. Somebody who is not in here yet has none.
+func (d *Do) newTerms(was Person, n NewTerms) (p Person, t Terms, all []Terms, err error) {
+	p = was
 	if all, err = d.terms(p.ID); err != nil {
 		return
 	}
@@ -63,6 +85,11 @@ func (d *Do) newTerms(n NewTerms) (p Person, t Terms, all []Terms, err error) {
 	if n.Since.IsZero() {
 		if n.Since = p.Start; n.Since.IsZero() || len(all) > 0 {
 			n.Since = civil.Max(n.Since, d.today())
+		}
+	}
+	if p.Stage(d.today()) == "left" { // what held while they were here can still be put right, and a term that went on
+		if err = d.leftBy(p, n.Since.Add(-1), Text{"Fängt " + first(p.Name) + " wieder an, stell neu ein. Die alte Akte bleibt, wie sie ist.", "If " + first(p.Name) + " starts again, hire anew. The old file stays as it is."}, "hirePerson"); err != nil {
+			return
 		}
 	}
 	t = Terms{ID: newID("t"), Person: p.ID, Since: n.Since, Kind: "open", Week: law.Even(s.Weekly, 5), Leave: s.Leave, PayPer: "month", NoticeSame: true}
@@ -215,6 +242,9 @@ func (d *Do) Hire(h Hire) (File, error) {
 		if err != nil {
 			return File{}, err
 		}
+		if err := d.leftBy(was, d.today(), Text{"Fängt " + first(was.Name) + " wieder an, stell neu ein und lass die alte Akte dabei weg. Sie bleibt, wie sie ist.", "If " + first(was.Name) + " starts again, hire anew and leave the old file out. It stays as it is."}, "hirePerson"); err != nil {
+			return File{}, err
+		}
 		if !was.Start.IsZero() {
 			return File{}, fault(409, "here", Text{was.Name + " arbeitet schon hier.", was.Name + " works here already."}, Text{"Seit dem " + was.Start.Time().Format("2.1.2006") + ".", "Since " + was.Start.String() + "."}, Text{"Ändere den Vertrag, statt neu einzustellen.", "Change the terms instead."}, "setTerms")
 		}
@@ -250,7 +280,7 @@ func (d *Do) Hire(h Hire) (File, error) {
 
 // Leaving is an end of a job.
 type Leaving struct {
-	Person  string     `json:"person"`
+	Person  string     `json:"person,omitempty" jsonschema:"their id; left out when only looking: the person asking"`
 	By      law.Who    `json:"by,omitempty" jsonschema:"who gave notice: company or person; left out: both agreed, or a fixed term ends"`
 	Arrives civil.Date `json:"arrives,omitzero" jsonschema:"the day the notice arrived, left out: today"`
 	Last    civil.Date `json:"last,omitzero" jsonschema:"the last day; left out after a notice: the earliest the law and the contract allow"`
@@ -339,14 +369,15 @@ func (d *Do) End(l Leaving) (File, error) {
 	if !d.By.HR {
 		return File{}, errNotYours
 	}
-	x, err := d.LookAtLeaving(l)
-	if err != nil {
-		return File{}, err
-	}
 	p, err := d.person(l.Person)
 	if err != nil {
 		return File{}, err
 	}
+	x, err := d.LookAtLeaving(l)
+	if err != nil {
+		return File{}, err
+	}
+	moved := !p.End.IsZero() && p.End != x.Last
 	p.End = x.Last
 	if err := d.savePerson(p); err != nil {
 		return File{}, err
@@ -354,5 +385,14 @@ func (d *Do) End(l Leaving) (File, error) {
 	if err := d.planOut(p.ID); err != nil {
 		return File{}, err
 	}
-	return d.File(p.ID)
+	if moved {
+		if err := d.tellAgain(p.ID, "out"); err != nil {
+			return File{}, err
+		}
+	}
+	f, err := d.File(p.ID)
+	if x := d.Said(); x.DE != "" {
+		f.Says = x
+	}
+	return f, err
 }

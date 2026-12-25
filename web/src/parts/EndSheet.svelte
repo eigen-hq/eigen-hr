@@ -21,8 +21,8 @@
   });
   const save = () =>
     doing.do(async () => {
-      await api.endJob({ person: id, by: by || undefined, arrives: by ? arrives : undefined, last: last || undefined, allowed: allowed || undefined });
-      tell(t("Eingetragen. Was bis dahin zu tun ist, steht in der Akte.", "Entered. What to do until then stands in the file."), { undo: true });
+      const { says } = await api.endJob({ person: id, by: by || undefined, arrives: by ? arrives : undefined, last: last || undefined, allowed: allowed || undefined });
+      tell(says || t("Eingetragen. Was bis dahin zu tun ist, steht in der Akte.", "Entered. What to do until then stands in the file."), { undo: true });
       ondone();
       onclose();
     }, true);

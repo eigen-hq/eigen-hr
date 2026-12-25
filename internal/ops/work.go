@@ -24,6 +24,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/who"
+	"github.com/eigen-hq/eigen-kit/words"
 )
 
 // mailOut is a mail that waits to go. Kept is written before it goes, so
@@ -324,7 +325,7 @@ func (h *HR) tellAsked(d *hr.Do, a hr.Absence) error {
 	if err != nil {
 		return err
 	}
-	at := hr.Stretch(a.First, a.Last)
+	at := d.Stretch(a.First, a.Last)
 	return h.tellAll(d, "asked-"+a.ID, who, func(lead hr.Person) hr.Letter {
 		return hr.Letter{Page: "/", Button: hr.Text{DE: "Ansehen und antworten", EN: "Look and answer"},
 			Subject: hr.Text{DE: hr.First(p.Name) + " möchte " + at.DE + " frei", EN: hr.First(p.Name) + " would like time off " + at.EN},
@@ -342,7 +343,7 @@ func (h *HR) tellDecision(d *hr.Do, a hr.Absence) error {
 	if err != nil {
 		return err
 	}
-	at := hr.Stretch(a.First, a.Last)
+	at := d.Stretch(a.First, a.Last)
 	l := hr.Letter{To: p, Page: "/leave", Button: hr.Text{DE: "Mein Urlaub", EN: "My leave"},
 		Subject: hr.Text{DE: "Ja, du hast " + at.DE + " frei", EN: "Yes, you are off " + at.EN},
 		Body:    hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\n" + d.By.Name + " hat zugesagt: Du hast " + at.DE + " frei. Es steht schon im Kalender.", EN: "Hello " + hr.First(p.Name) + ",\n\n" + d.By.Name + " said yes: you are off " + at.EN + ". It is in the calendar already."}}
@@ -365,7 +366,7 @@ func (h *HR) tellSick(d *hr.Do, x hr.SickState) error {
 	}
 	de, en := "Wie lange, ist noch offen.", "How long is open."
 	if !x.Last.IsZero() {
-		at := hr.Stretch(x.First, x.Last)
+		at := d.Stretch(x.First, x.Last)
 		de, en = "Eingetragen ist "+hr.NoStop(at.DE)+".", "Entered is "+at.EN+"."
 	} else if len(x.Shifts) > 0 {
 		at := hr.OnDays(x.Shifts)
@@ -397,15 +398,57 @@ func (h *HR) tellPaper(d *hr.Do, x hr.Paper) error {
 		Subject: hr.Text{DE: "Für dich: " + x.Title, EN: "For you: " + x.Title},
 		Body:    hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\nda ist ein Dokument für dich: " + x.Title + ". Du kannst es hier lesen und behalten.", EN: "Hello " + hr.First(p.Name) + ",\n\nthere is a paper for you: " + x.Title + ". You can read and keep it here."}}
 	switch {
+	case x.Kind == "reference":
+		l.Subject = hr.Text{DE: "Zum Lesen: " + x.Title, EN: "To read: " + x.Title}
+		l.Body = hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\nhier ist dein Zeugnis zum Lesen. Stimmt etwas nicht, antworte einfach auf diese Mail. Das Original bekommst du auf Papier, von Hand unterschrieben.",
+			EN: "Hello " + hr.First(p.Name) + ",\n\nhere is your reference to read. If something is wrong, just answer this mail. You get the original on paper, signed by hand."}
 	case (x.Kind == "contract" || x.Kind == "change") && x.OnPaper:
 		why := d.HandWhy(x, true)
 		l.Body = hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\nhier ist dein Vertrag zum Lesen: " + x.Title + ". " + why.DE + " Lies ihn in Ruhe, unterschrieben wird bei uns.",
 			EN: "Hello " + hr.First(p.Name) + ",\n\nhere is your contract to read: " + x.Title + ". " + why.EN + " Read it in peace, it is signed at our place."}
-	case x.Kind == "contract" || x.Kind == "change":
+	case x.Kind == "change":
+		l.Body = hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\nhier steht, was sich an deinem Vertrag ändert: " + x.Title + ". Lies es in Ruhe durch. Wenn alles passt, sagst du dort mit einem Klick Ja. Stimmt etwas nicht, antworte einfach.",
+			EN: "Hello " + hr.First(p.Name) + ",\n\nhere is what changes in your contract: " + x.Title + ". Read it in peace. If all is well, say yes there with one click. If something is wrong, just answer."}
+	case x.Kind == "contract":
 		l.Body = hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\nwir freuen uns auf dich. Hier ist dein Vertrag: " + x.Title + ". Lies ihn in Ruhe durch. Wenn alles passt, sagst du dort mit einem Klick Ja. Stimmt etwas nicht, antworte einfach.",
 			EN: "Hello " + hr.First(p.Name) + ",\n\nwe are looking forward to you. Here is your contract: " + x.Title + ". Read it in peace. If all is well, say yes there with one click. If something is wrong, just answer."}
 	}
 	return h.letter(d, "paper-"+x.ID, s.Lang, l)
+}
+
+// tellBack tells somebody that a paper they were sent no longer holds.
+func (h *HR) tellBack(d *hr.Do, x hr.Paper) error {
+	p, _, err := d.Lead(x.Person)
+	if err != nil {
+		return err
+	}
+	if p.Sub == "" {
+		if err := h.canMail(d.Ctx); err != nil {
+			return err
+		}
+	}
+	return h.letter(d, "paper-back-"+x.ID, d.Lang(), hr.Letter{To: p, Page: "/papers/" + x.ID, Button: hr.Text{DE: "Ansehen", EN: "Have a look"},
+		Subject: hr.Text{DE: "Zurückgezogen: " + x.Title, EN: "Taken back: " + x.Title},
+		Body: hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\nwir ziehen ein Dokument zurück, das du von uns bekommen hast: " + x.Title + ". Es gilt nicht mehr, und du musst nichts tun. Entschuldige das Hin und Her. Hast du Fragen dazu, antworte einfach auf diese Mail.",
+			EN: "Hello " + hr.First(p.Name) + ",\n\nwe are taking back a paper you got from us: " + x.Title + ". It no longer holds, and there is nothing for you to do. We are sorry for the back and forth. If you have questions about it, just answer this mail."}})
+}
+
+// mayUndo says at once what an undo would refuse, before anybody is asked for a yes to it: what is out for good, with
+// the way that is left, and terms somebody holds a paper about.
+func (h *HR) mayUndo(ctx context.Context, e store.Entry) error {
+	counter := e.Counter
+	if o := h.k.R.Get(e.Op); o != nil && e.UndoOf == 0 {
+		counter = cmp.Or(counter, o.Counter) // it may be older than the way back
+	}
+	if e.Undone == 0 && (e.Lasting != "" || counter != "") {
+		why, next := t(words.Read(e.Lasting, "de"), words.Read(e.Lasting, "en")), t("Schreib am besten selbst kurz, was sich geändert hat.", "Best write a line yourself on what has changed.")
+		if o := h.k.R.Get(counter); o != nil {
+			next = t("Dafür gibt es einen eigenen Weg: "+o.Doing().De+".", "There is a way of its own: "+o.Doing().En+".")
+		}
+		return fault.New(409, "lasting", "Das lässt sich nicht zurücknehmen. | "+why.De+" | "+next.De, "This cannot be taken back. | "+why.En+" | "+next.En).Then(counter)
+	}
+	_, err := Look(ctx, h, func(d *hr.Do) (none, error) { return none{}, d.MayTakeBack(e.ID) })
+	return err
 }
 
 // mailMonth sends the month to who runs the payroll.
@@ -448,29 +491,31 @@ func (h *HR) tellPayroll(d *hr.Do, id, note string) (told, error) {
 	if err != nil {
 		return told{}, err
 	}
-	lines, lacks, err := d.PaySheet(id)
+	x, err := d.PaySheet(id)
 	if err != nil {
 		return told{}, err
 	}
 	if s.Adviser == "" {
-		return told{}, fault.New(409, "no-adviser", "Ich weiß noch nicht, wer euren Lohn abrechnet. | Es ist keine Mailadresse dafür eingetragen. | Trag sie in den Einstellungen ein, dann schicke ich alles dorthin.",
-			"I do not know yet who runs your payroll. | There is no mail address for it. | Enter it in the settings and I send everything there.").Then("keepRules")
+		return told{}, noAdviser()
 	}
 	if err := h.canMail(d.Ctx); err != nil {
 		return told{}, err
 	}
-	p, _, err := d.Lead(id)
-	if err != nil {
-		return told{}, err
-	}
-	step, subject, text := "in/payroll", t("Anmeldung: ", "New: "), t("Guten Tag,\n\nbitte melden Sie "+p.Name+" an:\n", "Hello,\n\nplease register "+p.Name+":\n")
-	if !p.End.IsZero() {
-		step, subject, text = "out/payroll", t("Abmeldung: ", "Leaving: "), t("Guten Tag,\n\n"+p.Name+" verlässt uns. Bitte melden Sie ab:\n", "Hello,\n\n"+p.Name+" is leaving us. Please sign them off:\n")
+	subject, text := t("Anmeldung: ", "New: "), t("Guten Tag,\n\nbitte melden Sie "+x.Name+" an:\n", "Hello,\n\nplease register "+x.Name+":\n")
+	switch out := x.Step == "out/payroll"; {
+	case out && x.Again:
+		subject, text = t("Abmeldung, neuer Stand: ", "Leaving, changed: "), t("Guten Tag,\n\nder letzte Tag von "+x.Name+" hat sich geändert. Bitte nehmen Sie diese Angaben:\n", "Hello,\n\nthe last day of "+x.Name+" has changed. Please take these details:\n")
+	case out:
+		subject, text = t("Abmeldung: ", "Leaving: "), t("Guten Tag,\n\n"+x.Name+" verlässt uns. Bitte melden Sie ab:\n", "Hello,\n\n"+x.Name+" is leaving us. Please sign them off:\n")
+	case x.Again:
+		subject, text = t("Anmeldung, neuer Stand: ", "New, changed: "), t("Guten Tag,\n\nbei "+x.Name+" hat sich seit unserer Anmeldung etwas geändert. Bitte nehmen Sie diese Angaben:\n", "Hello,\n\nsomething has changed for "+x.Name+" since we asked you to register them. Please take these details:\n")
 	}
 	var b strings.Builder
-	b.WriteString(text.In(s.Lang) + lines.In(s.Lang))
-	if len(lacks) > 0 {
-		b.WriteString(words1(s.Lang, "\n\nEinige Angaben fehlen noch, sie kommen nach.", "\n\nSome details are still missing and will follow."))
+	b.WriteString(text.In(s.Lang) + x.Lines.In(s.Lang))
+	lacks := hr.Missing(x.Lacks)
+	if lacks.DE != "" {
+		b.WriteString(words1(s.Lang, "\n\nEs fehlt noch: "+lacks.DE+". Das kommt nach.", "\n\nStill missing: "+lacks.EN+". It will follow."))
+		mind(d, hr.Text{DE: "Es fehlt noch: " + lacks.DE + ". Die Mail sagt, dass es nachkommt.", EN: "Still missing: " + lacks.EN + ". The mail says that it will follow."})
 	}
 	if note != "" {
 		b.WriteString("\n\n" + note)
@@ -479,10 +524,10 @@ func (h *HR) tellPayroll(d *hr.Do, id, note string) (told, error) {
 	if s.Company != "" {
 		b.WriteString("\n" + s.Company)
 	}
-	if err := h.post(d, "payroll-"+step+"-"+id, mailOut{To: s.Adviser, Subject: subject.In(s.Lang) + p.Name, Text: b.String()}); err != nil {
+	if err := h.post(d, "payroll-"+x.Step+"-"+id, mailOut{To: s.Adviser, Subject: subject.In(s.Lang) + x.Name, Text: b.String()}); err != nil {
 		return told{}, err
 	}
-	return told{To: s.Adviser, Missing: lacks}, d.StepDone(id, step, "")
+	return told{To: s.Adviser, Missing: x.Lacks}, d.StepDone(id, x.Step, "")
 }
 
 func words1(lang, de, en string) string { return t(de, en).In(lang) }
@@ -495,6 +540,10 @@ func (h *HR) payrollText(d *hr.Do, s hr.Settings, m hr.Month, note, back string)
 	fmt.Fprintf(&b, words1(s.Lang, ", %d Beschäftigte.", ", %d people."), len(m.Rows))
 	if note != "" {
 		b.WriteString("\n\n" + note)
+	}
+	if m.Says.DE != "" {
+		w("\n\nNoch nicht vollständig: ", "\n\nNot complete yet: ")
+		b.WriteString(m.Says.In(s.Lang))
 	}
 	if len(m.News) > 0 {
 		w("\n\nNeu in diesem Monat:", "\n\nNew this month:")
@@ -514,6 +563,16 @@ func (h *HR) payrollText(d *hr.Do, s hr.Settings, m hr.Month, note, back string)
 	return b.String()
 }
 
+// keeping runs a change to what contracts are written from. A yes to sending a draft that was written anew was to other
+// words.
+func (h *HR) keeping(d *hr.Do, change func() error) error {
+	anew, err := d.Keeping(change)
+	for _, id := range anew {
+		err = errors.Join(err, h.k.Desk.Drop(d.Ctx, ref("paper", id), ""))
+	}
+	return err
+}
+
 // change corrects someone's file. When their pay goes to another account from
 // now on, they hear of it: whoever it was, it does not happen unnoticed.
 func (h *HR) change(d *hr.Do, c hr.Change) (hr.Person, error) {
@@ -521,7 +580,8 @@ func (h *HR) change(d *hr.Do, c hr.Change) (hr.Person, error) {
 	if err != nil {
 		return hr.Person{}, err
 	}
-	p, err := d.ChangePerson(c)
+	var p hr.Person
+	err = h.keeping(d, func() (err error) { p, err = d.ChangePerson(c); return err })
 	store.Note(d.Ctx, ref("person", p.ID), p.Name)
 	if err != nil || c.IBAN == nil {
 		return p, err
@@ -698,11 +758,11 @@ type opened struct {
 // has is the platform's to say, and so is what becomes of a mailbox.
 func (h *HR) accounts() {
 	k := h.k
-	try := checks(h, func(d *hr.Do, in account) (hr.Person, error) { return d.ForAccount(in.Person) })
+	try := checks(h, func(d *hr.Do, in account) (hr.Person, error) { return d.ForNewAccount(in.Person) })
 	op.Add(k.R, op.Op{Name: "openAccount", Kind: op.Reach, Rare: true, Title: t("Konto angelegt", "Created an account"), Does: t("Konto anlegen", "Create an account"), Lasting: t("Das Konto lebt auf der Plattform weiter.", "The account lives on the platform.").Both(),
 		About: "Creates the account of someone who starts here on the platform and invites them at their private address, so every app is there on the first day. Calling it again sends a new invitation to someone who has not signed in yet."},
 		func(ctx context.Context, in account) (opened, error) {
-			p, err := Look(ctx, h, func(d *hr.Do) (hr.Person, error) { return d.ForAccount(in.Person) })
+			p, err := Look(ctx, h, func(d *hr.Do) (hr.Person, error) { return d.ForNewAccount(in.Person) })
 			if err != nil {
 				return opened{}, err
 			}

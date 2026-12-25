@@ -1,8 +1,10 @@
 package hr
 
 import (
+	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 )
@@ -26,6 +28,7 @@ type HomeDays struct {
 	Name     string    `json:"name"`
 	Weekdays []int     `json:"weekdays"` // every week, 0 is Sunday
 	Days     []HomeDay `json:"days"`     // single days that are different, from today on
+	Rule     string    `json:"rule,omitempty" jsonschema:"what a house rule says about working from home, word for word. Nobody counts it: when what was said goes past it, say so"`
 
 	who Person
 }
@@ -83,11 +86,24 @@ func (d *Do) HomeDays(person string) (HomeDays, error) {
 	if err != nil {
 		return HomeDays{}, err
 	}
-	if l, err := d.homes(p.ID); err != nil || len(l) > 0 {
-		return append(l, HomeDays{})[0], err
+	h := HomeDays{Person: p.ID, Name: p.Name, Weekdays: []int{}, Days: []HomeDay{}}
+	l, err := d.homes(p.ID)
+	if err != nil {
+		return h, err
 	}
-	return HomeDays{Person: p.ID, Name: p.Name, Weekdays: []int{}, Days: []HomeDay{}}, nil
+	if len(l) > 0 {
+		h = l[0]
+	}
+	rules, err := d.HouseRules()
+	for _, r := range rules {
+		if atHome.MatchString(r.Question + "\n" + r.Answer) {
+			h.Rule = strings.TrimSpace(h.Rule + "\n\n" + r.Answer)
+		}
+	}
+	return h, err
 }
+
+var atHome = regexp.MustCompile(`(?i)home.?office|(von|zu) ?hause .{0,40}arbeit|arbeit.{0,40} (von|zu) ?hause|remote|mobile\w* arbeit|work.{0,40} (from|at) home`)
 
 var noContract = bad("not-here", Text{"An dem Tag gibt es keinen Vertrag.", "There is no contract on that day."}, Text{"Der erste und der letzte Tag stehen in der Akte.", "The first and the last day are in the file."}, Text{"Prüf das Datum.", "Check the date."})
 
@@ -104,6 +120,9 @@ func (d *Do) WorkFromHome(s SayHome) (HomeDays, error) {
 	works := civil.Span{From: p.Start, To: p.End}
 	if p.Start.IsZero() {
 		return h, noContract
+	}
+	if err := d.leftBy(p, d.today(), Text{}, ""); err != nil {
+		return h, err
 	}
 	if s.Weekdays != nil {
 		h.Weekdays = []int{}

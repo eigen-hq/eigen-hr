@@ -234,7 +234,8 @@ func (s *shelf) stuck(n Duty) bool {
 
 // Holding is what the file of a person shows of all this.
 type Holding struct {
-	Proofs []Duty  `json:"proofs"`
+	Proofs []Duty  `json:"proofs,omitempty" jsonschema:"left out: none, unless hidden says otherwise"`
+	Hidden Text    `json:"hidden,omitzero" jsonschema:"what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing"`
 	Briefs []Duty  `json:"briefs"`
 	Things []Thing `json:"things"`
 	May    []Text  `json:"may" jsonschema:"what they may do, for who leads them: drive, lift with the forklift, first aid"`
@@ -244,7 +245,7 @@ type Holding struct {
 // Holding is one person's part. Who leads them sees what they may do, what
 // they were told and what they were handed, not the papers behind it.
 func (d *Do) Holding(id string) (Holding, error) {
-	out := Holding{Proofs: []Duty{}, Briefs: []Duty{}, Things: []Thing{}, May: []Text{}}
+	out := Holding{Briefs: []Duty{}, Things: []Thing{}, May: []Text{}}
 	p, err := d.may(id)
 	if err != nil {
 		return out, err
@@ -261,6 +262,8 @@ func (d *Do) Holding(id string) (Holding, error) {
 	}
 	if d.By.HR || p.ID == d.By.ID {
 		out.Proofs = shown
+	} else {
+		out.Hidden = onlyFor(p, Text{"Welche Nachweise da sind und welche fehlen", "Which proofs are there and which are missing"})
 	}
 	for _, n := range shown {
 		if m, ok := mayText[n.Topic]; ok && n.State != "late" {
@@ -321,6 +324,62 @@ type Overview struct {
 	AtOnce  bool    `json:"atOnce" jsonschema:"new people are registered before their first hour, contracts are on paper, hours are noted within seven days"`
 	Topics  []Topic `json:"topics"`
 	Things  []Kept  `json:"things" jsonschema:"what people have been handed and still have"`
+	// Ends is what runs out by itself, about the job as well as the papers.
+	Ends []Ending `json:"ends" jsonschema:"what runs out within a year, the soonest first: trial periods, fixed terms, last days and, for who looks after people, permits, licences and courses. A day that is over is overdue"`
+}
+
+// Ending is something that runs out for somebody.
+type Ending struct {
+	Kind   string     `json:"kind" jsonschema:"trial, term, job (the last day) or proof"`
+	Title  Text       `json:"title"`
+	Person string     `json:"person"`
+	Name   string     `json:"name"`
+	Day    civil.Date `json:"day"`
+}
+
+var endText = map[string]Text{"trial": {"Probezeit", "Trial period"}, "term": {"Befristeter Vertrag", "Fixed term"}, "training": {"Ausbildung", "Apprenticeship"}, "job": {"Letzter Tag", "Last day"}}
+
+// endings is everything that runs out within a year. A lead gets what the
+// files of their people show them, not the papers.
+func (d *Do) endings(s *shelf) ([]Ending, error) {
+	people, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE start <> '' AND (end = '' OR end >= ?) ORDER BY name COLLATE NOCASE`, s.day)
+	if err != nil {
+		return nil, err
+	}
+	past, err := list(d, scanTerms, `SELECT `+termsCols+` FROM terms WHERE ? OR `+untold+` ORDER BY since`, d.By.HR)
+	if err != nil {
+		return nil, err
+	}
+	out := []Ending{}
+	for _, p := range people {
+		if !d.By.HR && !s.leads(d.By.ID, p) {
+			continue
+		}
+		l := []Terms{}
+		for _, t := range past {
+			if t.Person == p.ID {
+				l = append(l, t)
+			}
+		}
+		for _, e := range endsOf(p, l, s.day) {
+			title := endText[e.Kind]
+			if e.Kind == "term" && l[len(l)-1].Kind == "trainee" {
+				title = endText["training"]
+			}
+			out = append(out, Ending{e.Kind, title, p.ID, p.Name, e.Day})
+		}
+		if !d.By.HR {
+			continue
+		}
+		for _, n := range s.shown(p) {
+			if !n.Until.IsZero() && (p.End.IsZero() || n.Until.Before(p.End)) {
+				out = append(out, Ending{"proof", n.Title, p.ID, p.Name, n.Until})
+			}
+		}
+	}
+	out = slices.DeleteFunc(out, func(e Ending) bool { return e.Day.After(s.day.AddMonths(12)) })
+	slices.SortStableFunc(out, func(a, b Ending) int { return a.Day.Sub(b.Day) })
+	return out, nil
 }
 
 // Kept is what one person has been handed.
@@ -409,6 +468,9 @@ func (d *Do) Proofs() (Overview, error) {
 		byState(out.Topics[i].People)
 	}
 	slices.SortStableFunc(out.Topics, func(a, b Topic) int { return cmp.Compare(min(b.Open, 1), min(a.Open, 1)) })
+	if out.Ends, err = d.endings(s); err != nil {
+		return out, err
+	}
 	out.Things, err = d.handed(s)
 	return out, err
 }
@@ -435,6 +497,9 @@ func (d *Do) KeepProof(x Proof) (Proof, error) {
 	case x.State == "none" && own && k.Key != "right":
 		return x, errNotYours // whether someone needs one is not theirs to say, but whether they need a permit is
 	}
+	if err := d.elsewhere(p, x.Kind); err != nil {
+		return x, err
+	}
 	if x.Title = strings.TrimSpace(x.Title); x.Title == "" && (x.Kind == "own" || x.Kind == "training") {
 		return x, bad("no-title", Text{"Was ist das für ein Nachweis?", "What is it a proof of?"}, Text{"Unter dem Namen findet man ihn wieder.", "It is found by its name."}, Text{"Gib ihm einen kurzen Namen, zum Beispiel Kranschein.", "Give it a short name, such as crane licence."})
 	}
@@ -454,6 +519,34 @@ func (d *Do) KeepProof(x Proof) (Proof, error) {
 		return x, err
 	}
 	return x, d.exec(`INSERT INTO proofs (`+proofCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`, x.ID, x.Person, x.Kind, x.Title, x.Issued, x.Until, x.File, x.State, x.By, x.At)
+}
+
+// elsewhere refuses a proof of somebody who has left, and names who has one of the kind that runs out: that is who is
+// meant when a name was mixed up.
+func (d *Do) elsewhere(p Person, kind string) error {
+	if p.Stage(d.today()) != "left" {
+		return nil
+	}
+	next := Text{}
+	if d.By.HR {
+		l, err := list(d, func(r scanner) (x [2]string, err error) { return x, r.Scan(&x[0], &x[1]) }, `SELECT people.name, min(proofs.until) FROM proofs JOIN people ON people.id = proofs.person
+			WHERE proofs.kind = ? AND proofs.over = 0 AND proofs.state = 'kept' AND proofs.until <> '' AND proofs.until <= ? AND (people.end = '' OR people.end >= ?) GROUP BY people.id ORDER BY 2 LIMIT 3`, kind, d.today().Add(180), d.today())
+		if err != nil {
+			return err
+		}
+		if len(l) > 0 {
+			var who []string
+			for _, x := range l {
+				who = append(who, x[0])
+			}
+			until := long(civil.Must(l[0][1]))
+			next = Text{"Meinst du " + and(who, "oder") + "? Dort läuft so ein Nachweis bald ab.", "Do you mean " + and(who, "or") + "? They have one that runs out soon."}
+			if len(l) == 1 {
+				next = Text{"Meinst du " + who[0] + "? Dort läuft so ein Nachweis am " + until.DE + " ab.", "Do you mean " + who[0] + "? Theirs runs out on " + until.EN + "."}
+			}
+		}
+	}
+	return d.leftBy(p, d.today(), next, "")
 }
 
 // checkProof looks at the days on a proof and works out its end where the law

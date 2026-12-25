@@ -9,12 +9,12 @@
   import Menu from "@cell/app/Menu.svelte";
   import Prose from "@cell/app/Prose.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
-  import { api, type Applicant } from "../api.ts";
+  import { api, type Applicant, type Job } from "../api.ts";
   import AdSheet from "../parts/AdSheet.svelte";
   import JobSheet from "../parts/JobSheet.svelte";
   import { moment, type Meet } from "../parts/meet.ts";
   import { told } from "../back.ts";
-  import { part, quoted } from "../words.ts";
+  import { adFacts, part, quoted } from "../words.ts";
   let { me }: { me: Me } = $props();
   const id = part(1);
   const jobs = data(() => api.listJobs({}), ["jobs", "applicants"]);
@@ -29,6 +29,9 @@
   const url = $derived(j ? `${location.origin}/join/${j.slug}` : "");
   const publish = () => doing.do(async () => (await api.openJob({ id }), told(t("Die Stelle ist online.", "The job is online."), () => api.closeJob({ id })), jobs.again()), true);
   const shut = () => doing.do(async () => (await api.closeJob({ id }), tell(t("Die Stelle ist nicht mehr online. Wer noch wartet, freut sich über eine Antwort.", "The job is no longer online. Whoever still waits is glad about an answer."), { undo: true }), jobs.again()), true);
+  const refuse = () => doing.do(async () => (await api.closeJob({ id }), tell(t(`${j!.askedBy} bekommt eine Mail, dass ihr gerade niemanden dafür sucht.`, `${j!.askedBy} gets a mail that you are not looking for anyone just now.`), { undo: true }), jobs.again()), true);
+  const waiting = $derived(!!j?.askedBy && !me.more.hr); // a lead who needs somebody: the yes comes from who looks after people
+  const asks = (j: Job) => (!waiting ? t(`${j.askedBy} sucht jemanden`, `${j.askedBy} needs somebody`) : j.state === "closed" ? t("Dafür sucht ihr gerade niemanden", "You are not looking for anyone for this just now") : t("Deine Anzeige wartet auf ein Ja vom Personal", "Your ad waits for a yes from HR"));
   const take = () =>
     doing.do(async () => {
       const ups = await Promise.all(files.map(async (f) => ({ id: String((await upload(f)).id), name: f.name })));
@@ -52,7 +55,7 @@
       <div>
         <p class="eyebrow"><a class="lk" href="/jobs">{t("Bewerbungen", "Hiring")}</a>{j.team ? `, ${j.team}` : ""}</p>
         <h1 class="headline">{j.title}</h1>
-        <p class="lead">{j.state === "standing" ? t("Wer sich bewirbt, ohne eine Stelle zu nennen, steht hier. Passt jemand zu einer offenen Stelle, geht es in der Bewerbung mit einem Klick dorthin.", "Who applies without naming a job stands here. If someone fits an open job, one click in their application moves it there.") : [j.place, j.hours, j.pay].filter(Boolean).join(", ")}</p>
+        <p class="lead">{j.state === "standing" ? t("Wer sich bewirbt, ohne eine Stelle zu nennen, steht hier. Passt jemand zu einer offenen Stelle, geht es in der Bewerbung mit einem Klick dorthin.", "Who applies without naming a job stands here. If someone fits an open job, one click in their application moves it there.") : adFacts(j).join(", ")}</p>
       </div>
       <div class="acts">
         {#if j.state === "open"}<button class="b l" onclick={copy}><Icon name="copy" size={14} />{t("Link kopieren", "Copy the link")}</button>{/if}
@@ -69,12 +72,14 @@
     {#if j.state !== "open" && j.state !== "standing"}
       <section class="card need pub">
         <div>
-          <p class="t-title">{j.state === "closed" ? t("Diese Stelle ist geschlossen", "This job is closed") : j.notes?.length ? t("Vor dem Veröffentlichen kurz ansehen", "Have a quick look before publishing") : t("Bereit zum Veröffentlichen", "Ready to publish")}</p>
-          {#each j.notes ?? [] as n, i (i)}<p class="says">{n.says}</p>{:else}<p class="says">{t("Danach steht sie auf eurer Stellenseite, und jeder kann sich bewerben.", "It then stands on your jobs page, and anyone can apply.")}</p>{/each}
+          <p class="t-title">{j.askedBy ? asks(j) : j.state === "closed" ? t("Diese Stelle ist geschlossen", "This job is closed") : j.notes?.length ? t("Vor dem Veröffentlichen kurz ansehen", "Have a quick look before publishing") : t("Bereit zum Veröffentlichen", "Ready to publish")}</p>
+          {#each j.notes ?? [] as n, i (i)}<p class="says">{n.says}</p>{:else}<p class="says">{waiting ? t("Mit einem Ja von dort steht sie auf eurer Stellenseite. Du bekommst dann Bescheid.", "With a yes from there it stands on your jobs page. You then hear of it.") : t("Danach steht sie auf eurer Stellenseite, und jeder kann sich bewerben.", "It then stands on your jobs page, and anyone can apply.")}</p>{/each}
         </div>
         <div class="acts">
-          {#if j.notes?.length}<button class="b p l" onclick={() => (edit = true)}>{t("Ergänzen", "Complete it")}</button><button class="b l" disabled={doing.now} onclick={publish}>{t("Trotzdem veröffentlichen", "Publish anyway")}</button>
+          {#if waiting}<button class="b l" onclick={() => (edit = true)}>{j.notes?.length ? t("Ergänzen", "Complete it") : t("Ändern", "Change it")}</button>
+          {:else if j.notes?.length}<button class="b p l" onclick={() => (edit = true)}>{t("Ergänzen", "Complete it")}</button><button class="b l" disabled={doing.now} onclick={publish}>{t("Trotzdem veröffentlichen", "Publish anyway")}</button>
           {:else}<button class="b p l" disabled={doing.now} onclick={publish}>{j.state === "closed" ? t("Wieder suchen", "Look again") : t("Veröffentlichen", "Publish")}</button>{/if}
+          {#if j.askedBy && !waiting && j.state === "draft"}<button class="b q l" disabled={doing.now} onclick={refuse}>{t("Gerade nicht", "Not now")}</button>{/if}
         </div>
       </section>
     {/if}
@@ -96,7 +101,7 @@
                   <Avatar name={a.name} size={40} />
                   <span class="mid">
                     <b>{a.name}</b><small>{waits(a)}</small>
-                    {#if g.k === "new"}{@const q = a.read.find((r) => r.quote)}{#if q}<span class="q">{quoted(q.quote!)}</span>{/if}{/if}
+                    {#if g.k === "new"}{@const q = a.read.find((r) => r.quote && !r.other)}{#if q}<span class="q">{quoted(q.quote!)}</span>{/if}{/if}
                   </span>
                   <Icon name="arrow" size={13} />
                 </a>

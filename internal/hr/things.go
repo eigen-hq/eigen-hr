@@ -102,6 +102,9 @@ func (d *Do) HandThings(person string, names []string, on civil.Date) ([]Thing, 
 	if on.IsZero() || on.After(d.today()) {
 		on = d.today()
 	}
+	if err := d.leftBy(p, on, Text{}, ""); err != nil {
+		return out, err
+	}
 	if len(names) > 50 {
 		return out, bad("many", Text{"Das sind sehr viele Sachen auf einmal.", "That is a lot at once."}, Text{"Eingetragen ist noch nichts.", "Nothing is entered yet."}, Text{"Nimm höchstens fünfzig auf einmal.", "Take fifty at most in one go."})
 	}

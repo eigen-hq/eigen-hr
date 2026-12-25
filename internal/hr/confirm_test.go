@@ -26,6 +26,15 @@ func TestConfirmations(t *testing.T) {
 			t.Errorf("%s: %s\n%s", c.want.For, got.Title, got.Words)
 		}
 	}
+	// Every word the question names is understood, and the payslips are the ones that are there.
+	for i, months := range []string{"bisher nur die für September", "bisher nur die für September und Oktober", "die für September, Oktober und November"} {
+		must(0, o.app().exec(`INSERT INTO payslips (id, month, run, person, file, pages, sums, came, given) VALUES (?1, ?2, ?2, ?3, '1', 1, '[]', ?2, ?2)`, itoa(i), day("2026-09-01").AddMonths(i), o.id["tom"]))(t)
+		for _, w := range []string{"Vermieter", "a landlord"} {
+			if got := must(tom.LookAtConfirmation(WantConfirmation{For: w}))(t); got.For != "home" || len(got.Hints) != 1 || !strings.Contains(got.Hints[0].DE, months) {
+				t.Errorf("%s: %+v", w, got)
+			}
+		}
+	}
 	_, err := tom.LookAtConfirmation(WantConfirmation{For: "leave"})
 	refused(t, err, "stays")
 	_, err = o.as("lena").LookAtConfirmation(WantConfirmation{Person: o.id["tom"], For: "home"})

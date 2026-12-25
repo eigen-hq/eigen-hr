@@ -60,11 +60,36 @@ func (p Person) Stage(today civil.Date) string {
 }
 
 func (d *Do) person(id string) (Person, error) {
+	if id == "" {
+		return Person{}, bad("whom", Text{"Um wen geht es?", "Who is it about?"}, Text{"Ohne den Menschen kann ich nichts eintragen und nichts ausrechnen.", "Without the person I can enter nothing and work nothing out."}, Text{"Such ihn in der Liste.", "Look for them in the list."})
+	}
 	p, ok, err := one(d, scanPerson, `SELECT `+personCols+` FROM people WHERE id = ?`, id)
 	if err == nil && !ok {
 		err = notFound("Diesen Menschen", "This person")
 	}
 	return p, err
+}
+
+// leftBy refuses what only makes sense for somebody who works here on a day, when their last day was before it.
+func (d *Do) leftBy(p Person, on civil.Date, next Text, op string) error {
+	if p.End.IsZero() || !p.End.Before(on) {
+		return nil
+	}
+	name, end, left := first(p.Name), long(p.End), p.End.Before(d.today())
+	head := Text{name + " ist dann nicht mehr bei uns.", name + " is no longer with us then."}
+	why := Text{"Der letzte Tag ist der " + end.DE + ".", "The last day is " + end.EN + "."}
+	switch {
+	case left:
+		head, why = Text{name + " ist nicht mehr bei uns.", name + " is no longer with us."}, Text{"Der letzte Tag war der " + end.DE + ".", "The last day was " + end.EN + "."}
+	case p.ID == d.By.ID:
+		head = Text{"Dann bist du nicht mehr bei uns.", "You are no longer with us then."}
+	}
+	if next.DE == "" {
+		if next = (Text{"Prüf den Tag.", "Check the day."}); left {
+			next = Text{"Schau nach, ob jemand anderes gemeint ist.", "See whether somebody else is meant."}
+		}
+	}
+	return fault(409, "left", head, why, next, op)
 }
 
 // leads says whether the asker leads p: directly, as the lead of their lead,
@@ -180,9 +205,9 @@ type Terms struct {
 	Until      civil.Date  `json:"until,omitzero"`
 	TrialTo    civil.Date  `json:"trialTo,omitzero"`
 	Week       law.Pattern `json:"week"`
-	Leave      float64     `json:"leave"`
-	Pay        int64       `json:"pay"`
-	PayPer     string      `json:"payPer"`
+	Leave      float64     `json:"leave,omitzero"`
+	Pay        int64       `json:"pay,omitzero"`
+	PayPer     string      `json:"payPer,omitempty"`
 	Notice     int         `json:"notice"`
 	NoticeSame bool        `json:"noticeSame"`
 	Why        string      `json:"why,omitempty"`
@@ -271,10 +296,11 @@ type File struct {
 	Absences []Absence `json:"absences"`
 	Papers   []Paper   `json:"papers"`
 	Steps    []Step    `json:"steps"`
-	Missing  []string  `json:"missing,omitzero" jsonschema:"what the payroll or a contract still lacks; for the person and who looks after people, not there for a lead"`
+	Missing  []string  `json:"missing,omitempty" jsonschema:"what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise"`
+	Hidden   Text      `json:"hidden,omitzero" jsonschema:"what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing"`
 	// Ends are the days something about the job ends by itself.
 	Ends []End `json:"ends"`
-	Says *Text `json:"says,omitempty" jsonschema:"for somebody who has not started yet: what is still to do, and by whom"`
+	Says Text  `json:"says,omitzero" jsonschema:"after a change: what came with it, and what it leaves to do; else for somebody who has not started yet: what is still to do, and by whom"`
 	Away *Text `json:"leadAway,omitempty" jsonschema:"who leads them is not there on their first day, and what helps"`
 }
 
@@ -282,6 +308,33 @@ type File struct {
 type End struct {
 	Kind string     `json:"kind"`
 	Day  civil.Date `json:"day"`
+}
+
+// endsOf are the days a job has to come: a trial period, a fixed term, the last
+// day. What would come after the last day no longer counts.
+func endsOf(p Person, l []Terms, today civil.Date) []End {
+	out := []End{}
+	add := func(kind string, on civil.Date) {
+		if !on.IsZero() && !on.Before(today) && (p.End.IsZero() || on.Before(p.End)) {
+			out = append(out, End{kind, on})
+		}
+	}
+	for _, t := range l {
+		add("trial", t.TrialTo)
+	}
+	switch n := len(l); {
+	case n > 0 && !l[n-1].Until.IsZero() && (p.End.IsZero() || p.End == l[n-1].Until):
+		out = append(out, End{"term", l[n-1].Until})
+	case !p.End.IsZero():
+		out = append(out, End{"job", p.End})
+	}
+	return out
+}
+
+// onlyFor says once what a lead does not get to see. It is the same whatever
+// stands there, so that it tells nothing by itself.
+func onlyFor(p Person, what Text) Text {
+	return Text{what.DE + ", das sehen nur " + first(p.Name) + " selbst und wer sich um Personal kümmert.", what.EN + ": only " + first(p.Name) + " and who looks after people see that."}
 }
 
 // File opens someone's file. Who leads them sees neither pay nor what the
@@ -317,21 +370,12 @@ func (d *Do) File(id string) (File, error) {
 		for i := range f.Terms {
 			// Without the days of the contract nobody can tell that a disability
 			// adds some.
-			f.Terms[i].Pay, f.Terms[i].Why, f.Terms[i].Reason, f.Terms[i].Leave = 0, "", "", 0
+			f.Terms[i].Pay, f.Terms[i].PayPer, f.Terms[i].Why, f.Terms[i].Reason, f.Terms[i].Leave = 0, "", "", "", 0
 		}
+		f.Hidden = onlyFor(p, Text{"Gehalt, vereinbarte Urlaubstage, private Adresse, Papiere und was dem Lohnbüro noch fehlt", "Pay, the agreed days of leave, the private address, papers and what the payroll office still lacks"})
 		f.Person.OwnMail, f.Person.Street, f.Person.Town, f.Person.Number = "", "", "", ""
 	}
-	for _, t := range f.Terms {
-		if !t.TrialTo.IsZero() && !t.TrialTo.Before(d.today()) {
-			f.Ends = append(f.Ends, End{"trial", t.TrialTo})
-		}
-	}
-	if n := len(f.Terms); n > 0 && !f.Terms[n-1].Until.IsZero() {
-		f.Ends = append(f.Ends, End{"term", f.Terms[n-1].Until})
-	}
-	if !p.End.IsZero() {
-		f.Ends = append(f.Ends, End{"job", p.End})
-	}
+	f.Ends = endsOf(p, f.Terms, d.today())
 	// Who starts next year has no leave this year: theirs is the first one.
 	if f.Leave, err = d.LeaveOf(p.ID, max(d.today().Year(), p.Start.Year())); err != nil {
 		return f, err
@@ -405,7 +449,7 @@ type Change struct {
 	Region         *civil.State `json:"region,omitempty"`
 	Start          *civil.Date  `json:"start,omitempty"`
 	Number         *string      `json:"number,omitempty"`
-	IBAN           *string      `json:"iban,omitempty"`
+	IBAN           *string      `json:"iban,omitempty" jsonschema:"only on the page; an assistant takes payTo"`
 	TaxID          *string      `json:"taxId,omitempty"`
 	SocialNo       *string      `json:"socialNo,omitempty"`
 	Insurer        *string      `json:"insurer,omitempty"`
@@ -431,6 +475,11 @@ func (d *Do) ChangePerson(c Change) (Person, error) {
 			Text{"Sag der Personalstelle, was nicht stimmt.", "Tell who looks after people what is wrong."}, "")
 	}
 	if c.Lead != nil && *c.Lead != "" {
+		if l, err := d.person(*c.Lead); err != nil {
+			return p, err
+		} else if err := d.leftBy(l, d.today(), Text{}, ""); err != nil {
+			return p, err
+		}
 		if err := d.checkLead(p.ID, *c.Lead); err != nil {
 			return p, err
 		}
@@ -503,7 +552,8 @@ func (d *Do) ChangePerson(c Change) (Person, error) {
 	return p, d.stepDone(p.ID, "facts", d.By.ID, "")
 }
 
-// moveStart moves the first day, and the first terms with it.
+// moveStart moves the first day, and with it the first terms, the trial period and the plan. Who was told the old day
+// already is to be told again.
 func (d *Do) moveStart(p *Person, start civil.Date) error {
 	t, err := d.terms(p.ID)
 	if err != nil {
@@ -512,16 +562,47 @@ func (d *Do) moveStart(p *Person, start civil.Date) error {
 	if len(t) > 1 && !start.Before(t[1].Since) {
 		return bad("start-late", Text{"So spät geht der Beginn nicht.", "The start cannot be that late."}, Text{"Danach gilt schon ein geänderter Vertrag.", "Changed terms hold from an earlier day."}, Text{"Wähle einen früheren Tag.", "Pick an earlier day."})
 	}
-	if len(t) > 0 {
-		if err := d.exec(`UPDATE terms SET since = ? WHERE id = ?`, start, t[0].ID); err != nil {
-			return err
-		}
-	}
 	if p.TimeFrom.IsZero() || p.TimeFrom == p.Start {
 		p.TimeFrom = civil.Max(start, d.today())
 	}
+	was := p.Start
 	p.Start = start
-	return nil
+	if len(t) == 0 {
+		return nil
+	}
+	trial := law.MoveTrial(was, start, t[0].Until, t[0].TrialTo, t[0].Kind == "trainee")
+	if err := d.exec(`UPDATE terms SET since = ?, trial_to = ? WHERE id = ?`, start, trial, t[0].ID); err != nil {
+		return err
+	}
+	if err := d.savePerson(*p); err != nil { // the plan reads it
+		return err
+	}
+	planned, err := d.replan(*p)
+	if err != nil {
+		return err
+	}
+	with := Text{}
+	switch {
+	case trial != t[0].TrialTo && planned:
+		with = Text{" Die Probezeit geht jetzt bis " + long(trial).DE + ", und der Plan bis dahin ist mitgezogen.", " The trial period now runs to " + long(trial).EN + ", and the plan until then has moved along."}
+	case trial != t[0].TrialTo:
+		with = Text{" Die Probezeit geht jetzt bis " + long(trial).DE + ".", " The trial period now runs to " + long(trial).EN + "."}
+	case planned:
+		with = Text{" Der Plan bis dahin ist mitgezogen.", " The plan until then has moved along."}
+	}
+	// The team hears of the new day too, if I told them the old one.
+	if n, err := d.touched(`UPDATE steps SET done = '', done_by = '' WHERE person = ? AND plan = 'in' AND key = 'hello' AND done <> '' AND ? > ?`, p.ID, start, d.today()); err != nil {
+		return err
+	} else if n {
+		if err := d.exec(`UPDATE notes SET key = key || '-' || ? WHERE about = ? AND kind = 'hello'`, d.stamp(), p.ID); err != nil {
+			return err
+		}
+	}
+	d.tell(Text{"Der erste Tag ist jetzt der " + long(start).DE + "." + with.DE, "The first day is now " + long(start).EN + "." + with.EN})
+	if err := d.outdated(*p, t[0].ID); err != nil {
+		return err
+	}
+	return d.tellAgain(p.ID, "in")
 }
 
 func (d *Do) checkLead(id, lead string) error {

@@ -119,4 +119,7 @@ export const regions: [string, string][] = [
 ];
 
 /** What somebody wrote, in the quote marks of the reader's language. */
+/** What an ad says at a glance. */
+export const adFacts = (j: { start?: string; seats?: number; place?: string; hours?: string; pay?: string }) =>
+  [(j.seats ?? 1) > 1 && t(`${j.seats} Stellen`, `${j.seats} openings`), j.start && (j.start <= iso(new Date()) ? t("ab sofort", "right away") : t(`ab ${longDay(j.start)}`, `from ${longDay(j.start)}`)), j.place, j.hours, j.pay].filter(Boolean) as string[];
 export const quoted = (s: string) => t(`„${s}“`, `“${s}”`);

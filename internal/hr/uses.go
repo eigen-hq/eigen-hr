@@ -16,7 +16,7 @@ var ForHR = strings.Fields(`
 	draftReference dropHouseRule dropMail dropPayslip endJob enterStaff forgetPaper getJobMail getMonth getMonthFiles getPayRound getPayslips
 	handOutConfirmation handOutPayslips handOutRaises handOverMonth hireApplicant hirePerson keepAside keepBalances keepClosing keepExtra
 	keepFreeDay keepHouseRule keepPaper keepTrade listOpenBalances lookAtClosing lookAtTerms lookAtTrade placePayslip raisePay
-	raiseToMinimumWage readStaffList seenLine sendMailAgain sendPaper setTerms takeMail takeMonthBack takePayslips tellPayroll tellPayrollOfChild`)
+	raiseToMinimumWage recommendPay readStaffList seenLine sendMailAgain sendPaper setTerms takeMail takeMonthBack takePayslips tellPayroll tellPayrollOfChild withdrawPaper`)
 
 // ForLeads is what who leads somebody does as well, or stands in for who does.
 var ForLeads = strings.Fields(`
@@ -27,7 +27,7 @@ var ForLeads = strings.Fields(`
 // ForHiring is what who fills a job or meets an applicant does as well.
 var ForHiring = strings.Fields(`
 	addApplicant cancelInterview changeApplicant closeJob findInterviewTimes forgetPerson getApplicant getInterviewLink getJobText keepJob
-	listApplicants lookAtForgetting mailApplicant moveApplicant noteApplicant offerInterview openJob readApplicant recommendPay remindInterview`)
+	listApplicants lookAtForgetting mailApplicant moveApplicant noteApplicant offerInterview openJob readApplicant remindInterview`)
 
 // ForAdmins is what who runs the cell does as well.
 var ForAdmins = strings.Fields(`closeAccount keepRules nameHR namePayroll openAccount`)
@@ -67,7 +67,11 @@ func (d *Do) MayUse(name string) error {
 	case 3:
 		who = Text{"wer die Stelle besetzt oder sich um Personal kümmert", "who fills the job or looks after people"}
 		if d.By.ID != "" {
-			some(`SELECT 1 FROM jobs WHERE lead = ?1 UNION ALL SELECT 1 FROM meets WHERE who = ?1`, d.By.ID)
+			q := `SELECT 1 FROM jobs WHERE lead = ?1 UNION ALL SELECT 1 FROM meets WHERE who = ?1`
+			if name == "keepJob" { // whoever leads a team may ask for somebody
+				q += ` UNION ALL SELECT 1 FROM people WHERE lead = ?1`
+			}
+			some(q, d.By.ID)
 		}
 	case 4:
 		who = Text{"wer sich um Personal oder um die IT kümmert", "who looks after people or the IT"}
@@ -76,17 +80,26 @@ func (d *Do) MayUse(name string) error {
 	if err != nil || ok {
 		return err
 	}
-	ask := Text{"Frag jemanden, der sich um Personal kümmert.", "Ask someone who looks after people."}
-	if s, err := d.Settings(); err == nil && len(s.HR) > 0 {
-		names := make([]string, 0, len(s.HR))
+	return fault(403, "not-yours", Text{"Das erledigen hier andere.", "Others do this here."}, Text{"Das macht, " + who.DE + ".", "It is up to " + who.EN + "."}, d.askThem(), "")
+}
+
+// hrNames are who looks after people here, by name; none: the platform's admins do.
+func (d *Do) hrNames() []string {
+	out := []string{}
+	if s, err := d.Settings(); err == nil {
 		for _, id := range s.HR {
 			if n := d.Name(id); n != "" {
-				names = append(names, n)
+				out = append(out, n)
 			}
 		}
-		if l := strings.Join(names, ", "); l != "" {
-			ask = Text{"Frag " + l + ".", "Ask " + l + "."}
-		}
 	}
-	return fault(403, "not-yours", Text{"Das erledigen hier andere.", "Others do this here."}, Text{"Das macht, " + who.DE + ".", "It is up to " + who.EN + "."}, ask, "")
+	return out
+}
+
+// askThem is the way out where something is up to who looks after people.
+func (d *Do) askThem() Text {
+	if l := d.hrNames(); len(l) > 0 {
+		return Text{"Frag " + strings.Join(l, " oder ") + ".", "Ask " + strings.Join(l, " or ") + "."}
+	}
+	return Text{"Frag jemanden, der sich um Personal kümmert.", "Ask someone who looks after people."}
 }

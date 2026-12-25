@@ -8,6 +8,7 @@
 
 <div class="m">
   {#if to.value}<p class="small t2">{t("An", "To")} {to.value.name}, {to.value.mail}</p>{/if}
+  {#if input.no && !done}<p class="says small">{to.value?.meet && !to.value.meet.over ? t("Das ist eine Absage: Die Bewerbung ist damit zu, und der Termin fällt weg.", "This is a no: it closes the application, and the date is off.") : t("Das ist eine Absage: Die Bewerbung ist damit zu.", "This is a no: it closes the application.")}</p>{/if}
   {#if done}
     <b>{input.subject}</b>
     <p class="w">{input.words}</p>

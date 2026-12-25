@@ -53,7 +53,7 @@ func (d *Do) waitFamily() ([]Wait, error) {
 			continue
 		}
 		t, page, name := StepText["family/"+s.Key], "/people/"+p.ID, first(p.Name)
-		w := Wait{ID: s.ID, Kind: "family", Person: p.ID, Name: p.Name, Title: Text{p.Name + ": " + t.Title.DE, p.Name + ": " + t.Title.EN}, Why: t.Why, Page: page}
+		w := Wait{ID: s.ID, Kind: "family", Person: p.ID, Name: p.Name, Due: s.Due, Title: Text{p.Name + ": " + t.Title.DE, p.Name + ": " + t.Title.EN}, Why: t.Why, Page: page}
 		if !d.By.HR && p.ID != d.By.ID {
 			w.Kind = "away" // who leads them plans for the time, and is not told what it is for
 		}

@@ -59,6 +59,19 @@ type Do struct {
 
 	answer map[string]string // who answers for a lead today, see answers
 	asIf   *Absence          // a time off the plan is worked out with, as if it were agreed on
+	said   []Text
+}
+
+// tell keeps a sentence for whoever asked for a change: what came with it, or what it leaves to do.
+func (d *Do) tell(x Text) { d.said = append(d.said, x) }
+
+// Said is what the changes so far have to tell.
+func (d *Do) Said() Text {
+	out := Text{}
+	for _, x := range d.said {
+		out.DE, out.EN = strings.TrimSpace(out.DE+" "+x.DE), strings.TrimSpace(out.EN+" "+x.EN)
+	}
+	return out
 }
 
 func (d *Do) today() civil.Date {
@@ -93,6 +106,9 @@ func (t Text) In(lang string) string {
 // Speak chooses the language an answer goes out in.
 func (t *Text) Speak(lang string) { t.DE, t.EN = t.In(lang), spoken }
 
+// IsZero leaves an empty text out of an answer (omitzero), also once its language is chosen.
+func (t Text) IsZero() bool { return t.DE == "" && (t.EN == "" || t.EN == spoken) }
+
 func (t Text) MarshalJSON() ([]byte, error) {
 	if t.EN == spoken {
 		return json.Marshal(t.DE)
@@ -120,8 +136,8 @@ func fault(status int, code string, what, why, next Text, op string) error {
 }
 
 var errNotYours = fault(403, "not-yours",
-	Text{"Das darfst du hier nicht sehen.", "This is not open to you."},
-	Text{"Personalakten sehen nur der Mensch selbst, die eigene Leitung und wer sich um Personal kümmert.", "A file is open to the person, to who leads them and to who looks after people."},
+	Text{"Das ist hier nicht für dich offen.", "This is not open to you."},
+	Text{"An eine Personalakte kommen nur der Mensch selbst, die eigene Leitung und wer sich um Personal kümmert, und nicht alles darin ist für die Leitung.", "A file is open to the person, to who leads them and to who looks after people, and not all of it to the lead."},
 	Text{"Frag jemanden, der sich um Personal kümmert.", "Ask someone who looks after people."}, "")
 
 func notFound(de, en string) error {
@@ -208,20 +224,20 @@ type Settings struct {
 	Street   string      `json:"street"`
 	Town     string      `json:"town"`
 	Region   civil.State `json:"region"`
-	HR       []string    `json:"hr"`       // ids of who looks after people; nobody: the admins do
-	Leave    float64     `json:"leave"`    // days a year in a week of five
-	Weekly   int         `json:"weekly"`   // minutes
-	LeaveAsk bool        `json:"leaveAsk"` // a person decides on every leave, also a clear one
-	Away     int         `json:"away"`     // how much of a team may be away at once, in percent
-	Lapse    string      `json:"lapse"`    // month and day carried leave lapses, 03-31
-	DoctorOn int         `json:"doctorOn"` // the calendar day a doctor's word is asked for
-	CarePaid int         `json:"carePaid"` // working days the company goes on paying each time a child or a relative needs someone
-	Lang     string      `json:"lang"`     // the language of mails: de, en
-	Hours    int         `json:"hours"`    // how far an hours account may go either way, for a week of forty; 0: any
-	AtOnce   bool        `json:"atOnce"`   // a trade that registers new people before the first hour, see law.Trade
-	Adviser  string      `json:"adviser"`  // mail address of who runs the payroll
-	Payroll  string      `json:"payroll"`  // table, lodas, lug
-	Swaps    string      `json:"swaps"`    // who decides when people swap shifts: free (the rules), lead
+	HR       []string    `json:"hr"`                // ids of who looks after people; nobody: the admins do
+	Leave    float64     `json:"leave"`             // days a year in a week of five
+	Weekly   int         `json:"weekly"`            // minutes
+	LeaveAsk bool        `json:"leaveAsk"`          // a person decides on every leave, also a clear one
+	Away     int         `json:"away"`              // how much of a team may be away at once, in percent
+	Lapse    string      `json:"lapse"`             // month and day carried leave lapses, 03-31
+	DoctorOn int         `json:"doctorOn"`          // the calendar day a doctor's word is asked for
+	CarePaid int         `json:"carePaid"`          // working days the company goes on paying each time a child or a relative needs someone
+	Lang     string      `json:"lang"`              // the language of mails: de, en
+	Hours    int         `json:"hours"`             // how far an hours account may go either way, for a week of forty; 0: any
+	AtOnce   bool        `json:"atOnce"`            // a trade that registers new people before the first hour, see law.Trade
+	Adviser  string      `json:"adviser,omitempty"` // mail address of who runs the payroll
+	Payroll  string      `json:"payroll"`           // table, lodas, lug
+	Swaps    string      `json:"swaps"`             // who decides when people swap shifts: free (the rules), lead
 	DATEV    struct {
 		Adviser string `json:"adviser"`
 		Client  string `json:"client"`
@@ -230,7 +246,7 @@ type Settings struct {
 		Sunday  string `json:"sunday"`
 		Holiday string `json:"holiday"`
 		Night   string `json:"night"`
-	} `json:"datev"`
+	} `json:"datev,omitzero"`
 
 	Assumption bool       `json:"assumption"` // August 15 is off in this town, as in most of Bavaria
 	Special    []Occasion `json:"special"`    // paid days off for a wedding, a death and the like
@@ -300,7 +316,8 @@ type Rules struct {
 	// Study is what the state calls paid days for a course; empty: it has none.
 	Study string `json:"study,omitempty"`
 	// Names is who looks after people here, by name; empty: the platform's admins.
-	Names []string `json:"hrNames,omitempty"`
+	Names  []string `json:"hrNames,omitempty"`
+	Hidden Text     `json:"hidden,omitzero" jsonschema:"what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing"`
 }
 
 // Rules reads the company's rules: everyone may know them.
@@ -310,15 +327,16 @@ func (d *Do) Rules() (Rules, error) {
 		return Rules{}, err
 	}
 	_, l, err := d.freeDays()
+	var hidden Text
 	if !d.By.HR && !d.By.Admin {
-		s.Adviser = ""
-		s.DATEV = defaults().DATEV
+		s.Adviser, s.DATEV = "", defaults().DATEV
+		hidden = Text{"Wohin die Löhne gehen, sieht nur, wer sich um Personal kümmert.", "Where the pay goes is seen only by who looks after people."}
 	}
 	if err != nil {
 		return Rules{}, err
 	}
 	study, err := d.studyName(s)
-	out := Rules{Settings: s, Free: l, Study: study}
+	out := Rules{Settings: s, Free: l, Study: study, Hidden: hidden}
 	for _, id := range s.HR {
 		if n := d.Name(id); n != "" {
 			out.Names = append(out.Names, n)

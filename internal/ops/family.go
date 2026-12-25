@@ -77,14 +77,17 @@ func (h *HR) family() {
 			}
 			return x, h.tellParental(d, in.Person, x)
 		}, op.Card(func(ctx context.Context, in hr.ParentalAsk) (string, string) {
-			x, err := Look(ctx, h, func(d *hr.Do) (hr.ParentalLook, error) { return d.LookAtParental(in) })
-			if err != nil || len(x.Sections) == 0 {
-				return "", ""
-			}
 			var de, en []string
-			for _, s := range x.Sections {
-				at := hr.Stretch(s.From, s.To)
-				de, en = append(de, at.DE), append(en, at.EN)
+			_, err := Look(ctx, h, func(d *hr.Do) (hr.ParentalLook, error) {
+				x, err := d.LookAtParental(in)
+				for _, s := range x.Sections {
+					at := d.Stretch(s.From, s.To)
+					de, en = append(de, at.DE), append(en, at.EN)
+				}
+				return x, err
+			})
+			if err != nil || len(de) == 0 {
+				return "", ""
 			}
 			// It binds for two years (section 16 (1) BEEG), so a person says it.
 			return t("Elternzeit nehmen: "+strings.Join(de, ", "), "Take parental leave: "+strings.Join(en, ", ")).In(who.From(ctx).Lang), ""
@@ -322,7 +325,7 @@ func (h *HR) tellParental(d *hr.Do, person string, x hr.ParentalLook) error {
 	}
 	de, en := []string{}, []string{}
 	for _, s := range x.Sections {
-		at := hr.Stretch(s.From, s.To)
+		at := d.Stretch(s.From, s.To)
 		de, en = append(de, at.DE+" "+itoaYear(s.To)), append(en, at.EN+" "+itoaYear(s.To))
 	}
 	when := t(strings.Join(de, " und "), strings.Join(en, " and "))
@@ -346,7 +349,7 @@ func itoaYear(d civil.Date) string { return d.Time().Format("2006") }
 
 // tellAway says that someone is away, and not why.
 func (h *HR) tellAway(d *hr.Do, a hr.Absence) error {
-	at := hr.Stretch(a.First, a.Last)
+	at := d.Stretch(a.First, a.Last)
 	return h.toLead(d, a.Person, "away-"+a.ID+"-"+a.Last.String(), "/team", func(p, _ hr.Person) words.T {
 		return t(hr.First(p.Name)+" ist "+at.DE+" nicht da", hr.First(p.Name)+" is away "+at.EN)
 	}, func(p, _ hr.Person) words.T {
@@ -413,7 +416,7 @@ func (h *HR) tellPayrollOfChild(d *hr.Do, person string) (told, error) {
 	}
 	if s.Adviser == "" {
 		return told{}, fault.New(409, "no-adviser", "Ich weiß noch nicht, wer euren Lohn abrechnet. | Es ist keine Mailadresse dafür eingetragen. | Trag sie in den Einstellungen ein, dann schicke ich alles dorthin.",
-			"I do not know yet who runs your payroll. | There is no mail address for it. | Enter it in the settings and I send everything there.").Then("keepRules")
+			"I do not know yet who runs your payroll. | There is no mail address for it. | Enter it in the settings and I send everything there.").Then("namePayroll")
 	}
 	if err := h.canMail(d.Ctx); err != nil {
 		return told{}, err

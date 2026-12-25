@@ -119,8 +119,24 @@ func TestProofs(t *testing.T) {
 	if w, ok := o.waits("ali", "proof-right"); !ok || !strings.Contains(w.Why.DE, "bevor sie endet") {
 		t.Errorf("%+v", w)
 	}
-	if w, ok := o.waits("rita", "right-"); !ok || w.Do.Op != "remindAbout" {
+	if w, ok := o.waits("rita", "right-"); !ok || w.Do.Op != "remindAbout" || w.Due != day("2027-06-30") {
 		t.Errorf("%+v", w)
+	}
+	// What runs out is one list: papers, trial periods, fixed terms, last days.
+	must(o.as("rita").Hire(Hire{NewTerms: NewTerms{Hours: 40, Days: 5}, Start: day("2027-08-01"), Name: "nina", OwnMail: "nina@example.org", Lead: o.id["lena"]}))(t)
+	must(o.as("rita").End(Leaving{Person: o.id["mia"], Last: day("2027-07-31")}))(t)
+	ends := func(who string) (out []string) {
+		for _, e := range must(o.as(who).Proofs())(t).Ends {
+			out = append(out, e.Name+" "+e.Title.DE+" "+e.Day.String())
+		}
+		return out
+	}
+	want := []string{"mia Erste Hilfe 2027-03-11", "ali Erlaubnis zu arbeiten 2027-06-30", "tom Führerschein 2027-07-13", "mia Letzter Tag 2027-07-31", "ali Schlüsselzahl 95 für Berufskraftfahrer 2027-08-01", "nina Probezeit 2028-01-31"}
+	if got := ends("rita"); !slices.Equal(got, want) {
+		t.Errorf("runs out: %q", got)
+	}
+	if got := ends("lena"); slices.ContainsFunc(got, func(s string) bool { return !strings.Contains(s, "Letzter Tag") && !strings.Contains(s, "Probezeit") }) || len(got) != 2 {
+		t.Errorf("a lead sees when papers run out: %q", got)
 	}
 	lena := must(o.as("lena").Proofs())(t)
 	for _, x := range lena.Topics {
@@ -195,7 +211,7 @@ func TestBriefings(t *testing.T) {
 	// not a word of what the payroll lacks. Every step has a name and a state.
 	must(hr.AskLeave(Ask{Person: o.id["lena"], Kind: "leave", First: day("2027-01-18")}))(t)
 	her := must(lena.File(nele.Person.ID))(t)
-	if her.Missing != nil || nele.Missing == nil || her.Says == nil || her.Says.DE != "Nele fängt am Montag, 18. Januar an. Von dir fehlt noch: Den ersten Tag planen (bis 13.1.), „Sicher arbeiten“ durchgehen (vor der ersten Arbeit)." || her.Away == nil || her.Away.DE != "Am ersten Tag bist du nicht da. Bitte jemanden aus dem Team, Nele in Empfang zu nehmen." {
+	if her.Missing != nil || nele.Missing == nil || her.Says.DE == "" || her.Says.DE != "Nele fängt am Montag, 18. Januar an. Von dir fehlt noch: Den ersten Tag planen (bis 13.1.), „Sicher arbeiten“ durchgehen (vor der ersten Arbeit)." || her.Away == nil || her.Away.DE != "Am ersten Tag bist du nicht da. Bitte jemanden aus dem Team, Nele in Empfang zu nehmen." {
 		t.Errorf("%v %+v %+v", her.Missing, her.Says, her.Away)
 	}
 	for _, s := range her.Steps {
@@ -359,22 +375,26 @@ func TestReminders(t *testing.T) {
 	if !ok || w.Do.Op != "remindAbout" {
 		t.Fatalf("%+v", w)
 	}
-	refused(t, third(o.as("lena").Remind("hygiene", o.id["tom"])), "not-yours")
-	refused(t, third(o.as("tom").Remind("hygiene", o.id["mia"])), "not-yours")
-	if _, who, err := o.as("rita").Remind("hygiene", ""); err != nil || len(who) != 4 {
-		t.Errorf("%v %v", who, err)
+	_, err := o.as("lena").Remind("hygiene", o.id["tom"])
+	refused(t, err, "not-yours")
+	_, err = o.as("tom").Remind("hygiene", o.id["mia"])
+	refused(t, err, "not-yours")
+	if x := must(o.as("rita").Remind("hygiene", ""))(t); len(x.People) != 4 || x.Says.DE != "" {
+		t.Errorf("%+v", x)
 	}
-	if _, who, _ := o.as("rita").Remind("hygiene", ""); len(who) != 0 {
-		t.Errorf("twice on one day: %v", who)
+	if x := must(o.as("rita").Remind("hygiene", o.id["tom"]))(t); len(x.People) != 0 || x.Says.DE != "tom hat heute schon eine Mail bekommen." {
+		t.Errorf("twice on one day: %+v", x)
 	}
 	must(o.as("tom").SaySick(Sick{}))(t)
 	o.on("2027-02-03")
-	if _, who, _ := o.as("rita").Remind("hygiene", ""); slices.Contains(who, "tom") {
-		t.Error("somebody ill was reminded")
+	if x := must(o.as("rita").Remind("hygiene", ""))(t); slices.Contains(x.People, "tom") || x.Says.DE != "tom ist heute nicht da." {
+		t.Errorf("somebody ill was reminded, or it is not said: %+v", x)
+	}
+	// Hours are asked for from everyone whose days are open, whatever the law wants of their trade.
+	if x := must(o.as("rita").Remind("hours", o.id["mia"]))(t); !slices.Equal(x.People, []string{"mia"}) {
+		t.Errorf("nobody asks mia for her hours: %+v", x)
 	}
 }
-
-func third[A, B any](_ A, _ B, err error) error { return err }
 
 func TestThings(t *testing.T) {
 	o := newOffice(t)

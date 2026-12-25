@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/hr"
 	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/op"
@@ -59,11 +60,14 @@ func TestWhatGoesOutIsReadBeforeTheYes(t *testing.T) {
 		{"mailApplicant", m{"id": applicant("new"), "subject": "Eine Frage", "words": "Hallo,\n\nkannst du auch samstags?"}, []string{"An: ", "Betreff: Eine Frage", "kannst du auch samstags?"}, ""},
 		{"offerInterview", m{"id": applicant("new")}, []string{"Diese Zeiten haben wir für dich frei", "/meet/…", "Rita Sommer"}, ""},
 		{"cancelInterview", m{"id": applicant("talk"), "words": "Der Ofen streikt."}, []string{"Der Ofen streikt."}, ""},
+		{"cancelInterview", m{"id": applicant("talk"), "told": true}, []string{"geht keine Mail."}, "Der Ofen"},
+		{"mailApplicant", m{"id": applicant("talk"), "subject": "Deine Bewerbung", "words": "Danke dir.", "no": true}, []string{"Der Termin fällt weg, auch in beiden Kalendern: ", "löscht sich am ", "Danke dir."}, ""},
 		{"openJob", m{"id": draft}, []string{"Freude am Umgang mit Gästen", "30 Stunden"}, ""},
 		{"tellPayroll", m{"person": mia}, []string{"Betreff: Anmeldung: Mia Novak", "IBAN: …2051"}, "DE02"},
-		{"keepClosing", m{"first": "2027-08-02", "last": "2027-08-06"}, []string{"Mails gehen hinaus, an: Ali Demir", "Eine davon:", "bleiben dir noch"}, ""},
+		{"keepClosing", m{"first": "2027-08-02", "last": "2027-08-06"}, []string{"Mails gehen hinaus, an: Ali Demir", "Eine davon:", "bleiben dir noch", "vom 2.8. bis 6.8.2027"}, ""},
 		{"forgetPerson", m{"person": nele, "tell": true}, []string{"Für immer weg:", "Danach geht eine Mail an Nele Friedrich"}, ""},
 		{"giveBriefing", m{"title": "Hausordnung", "words": "Die Hintertür bleibt zu."}, []string{"Die Hintertür bleibt zu."}, ""},
+		{"handOverMonth", m{"month": civil.On(s.h.Clock()).MonthStart()}, []string{"läuft noch bis zum ", "Arbeitstage sind noch nicht bestätigt: "}, ""},
 	} {
 		raw, _ := json.Marshal(c.in)
 		ask := func(ctx context.Context) op.Question {
@@ -90,7 +94,8 @@ func TestWhatGoesOutIsReadBeforeTheYes(t *testing.T) {
 	if n := mails(); n != before {
 		t.Errorf("only asking lined up %d mails", n-before)
 	}
-	if _, err := s.k.R.Run(op.Asking(ctx, "", true), "remindAbout", json.RawMessage(`{"topic":"hours"}`)); fault.Of(err).Code != "nobody-to-remind" {
+	nobody, _ := json.Marshal(m{"topic": "hours", "person": s.id("Klara Busch")})
+	if _, err := s.k.R.Run(op.Asking(ctx, "", true), "remindAbout", nobody); fault.Of(err).Code != "nobody-to-remind" || !strings.Contains(fault.Of(err).Say("de").Detail, "Von Klara Busch fehlt nichts.") {
 		t.Errorf("a reminder to nobody: %v", err)
 	}
 }

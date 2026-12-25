@@ -241,6 +241,35 @@ func TestWhoSeesWhat(t *testing.T) {
 	if strings.Contains(body, "268000") || strings.Contains(body, "DE02") {
 		t.Error("the lead sees pay")
 	}
+	// What is hidden is left out and said once: a zero would read as an answer. Of a child the same is said for everyone.
+	for _, c := range []struct {
+		op   string
+		none []string
+		says string
+	}{
+		{"getPerson", []string{`"pay":`, `"payPer":`, `"byLaw":`, `"missing":`, `"payFacts":`}, "Gehalt, vereinbarte Urlaubstage"},
+		{"getPersonProofs", []string{`"proofs":`}, "Welche Nachweise da sind und welche fehlen"},
+		{"getFamily", nil, "Das ist bei allen so."},
+		{"getLeave", []string{`"byLaw":`}, ""},
+		{"getRules", []string{`"adviser":`, `"datev":`}, "Wohin die Löhne gehen"},
+	} {
+		in := m{"person": mia}
+		if c.op == "getRules" {
+			in = m{}
+		}
+		code, body := s.as("lena.vogt", c.op, in, nil)
+		for _, x := range c.none {
+			if strings.Contains(body, x) {
+				t.Errorf("%s answers a lead %s: %.600s", c.op, x, body)
+			}
+		}
+		if code != 200 || !strings.Contains(body, c.says) {
+			t.Errorf("%s does not say what is hidden: %d %.600s", c.op, code, body)
+		}
+		if _, body = s.as("rita.sommer", c.op, in, nil); strings.Contains(body, `"hidden"`) {
+			t.Errorf("%s hides something from who looks after people: %.600s", c.op, body)
+		}
+	}
 	if _, body = s.as("rita.sommer", "getPerson", m{"person": mia}, nil); !strings.Contains(body, "268000") {
 		t.Error("who looks after people does not see the pay")
 	}
@@ -562,7 +591,8 @@ func TestThePayrollOfficeHearsOfPeople(t *testing.T) {
 		}
 	}
 	if err := Quiet(t.Context(), &HR{k: s.k, Clock: time.Now}, func(d *hr.Do) error {
-		text, _, err := d.PaySheet(nele)
+		x, err := d.PaySheet(nele)
+		text := x.Lines
 		for _, want := range []string{"Nele Friedrich", "38 Stunden die Woche", "2.890,00 Euro im Monat", "unbefristet", "Probeweg 4, 12047 Berlin", "09.05.1998"} {
 			if !strings.Contains(text.DE, want) {
 				t.Errorf("%q is not in %s", want, text.DE)

@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"fmt"
-	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -27,7 +26,7 @@ const proofKinds = "hygiene (the health office's sheet for work with food), meas
 // handed.
 func (h *HR) proofs() {
 	add(h, op.Op{Name: "getProofs", Kind: op.Read, Title: t("Nachweise ansehen", "See proofs"),
-		About: "Where everyone stands with proofs (health office, first aid, driving licence, work permits), with safety briefings and texts to confirm, and who was handed what. For who looks after people about everyone, for a lead about their team and there only what someone may do. Use it for: is everything there for an inspection, who still has to confirm, who knows first aid, who has a key."},
+		About: "Where everyone stands with proofs (health office, first aid, driving licence, work permits), with safety briefings and texts to confirm, and who was handed what. For who looks after people about everyone, for a lead about their team and there only what someone may do. And everything that runs out within a year in one list (ends): trial periods, fixed terms, last days, permits, licences, courses. Use it for: is everything there for an inspection, who still has to confirm, who knows first aid, who has a key, what ends soon."},
 		func(d *hr.Do, _ none) (hr.Overview, error) { return d.Proofs() })
 	add(h, op.Op{Name: "getPersonProofs", Kind: op.Read, Title: t("Nachweise und Ausgegebenes ansehen", "See proofs and things handed out"),
 		About: "One person's proofs with their dates, the briefings and texts they confirmed, and what they were handed. Without a person: the asker's own."},
@@ -65,24 +64,24 @@ func (h *HR) proofs() {
 		Topic  string `json:"topic" jsonschema:"what is missing: a kind of proof, the id of a text (both from getProofs), or hours"`
 		Person string `json:"person,omitempty" jsonschema:"left out: everyone from whom it is missing"`
 	}
-	type reminded struct {
-		People []string `json:"people" jsonschema:"who got a mail now; nobody: they were reminded today already, or are off or ill"`
-	}
 	add(h, op.Op{Name: "remindAbout", Kind: op.Reach, Title: t("Freundlich erinnert", "Sent a kind reminder"), Does: t("Freundlich erinnern", "Send a kind reminder"), Lasting: t("Die Mail ist verschickt.", "The mail is out.").Both(),
 		About: "Mails people once more about a proof, a text to confirm or hours that are missing, at most once a day. The app reminds twice by itself, so only when someone asks for it."},
-		func(d *hr.Do, in about) (reminded, error) {
-			l, names, err := d.Remind(in.Topic, in.Person)
+		func(d *hr.Do, in about) (hr.Reminded, error) {
+			out, err := d.Remind(in.Topic, in.Person)
 			if err != nil {
-				return reminded{}, err
+				return out, err
 			}
-			h.about(d, in.Person)
+			if in.Person != "" {
+				h.about(d, in.Person)
+			}
+			mind(d, out.Says)
 			s, err := d.Settings()
-			for i, x := range l {
+			for i, x := range out.Letters {
 				if err == nil {
 					err = h.letter(d, fmt.Sprintf("remind-%s-%d", d.Now.Format("20060102150405.000000"), i), s.Lang, x)
 				}
 			}
-			return reminded{names}, err
+			return out, err
 		}, op.Card(func(ctx context.Context, in about) (string, string) {
 			c := t("Noch einmal an fehlende Stunden erinnern", "Send another reminder about missing hours")
 			if in.Topic != "hours" {
@@ -96,12 +95,22 @@ func (h *HR) proofs() {
 			return c.In(who.From(ctx).Lang), ""
 		}), op.Try(func(ctx context.Context, in about) error {
 			return h.trial(ctx, func(d *hr.Do) error {
-				l, _, err := d.Remind(in.Topic, in.Person)
-				if err == nil && len(l) == 0 {
-					err = fault.New(409, "nobody-to-remind", "Gerade ist niemand zu erinnern. | Es fehlt von niemandem etwas, oder die Mail ging heute schon hinaus, oder sie sind krank oder frei. | Morgen kannst du wieder erinnern.",
-						"There is nobody to remind right now. | Nothing is missing from anyone, or the mail went out today already, or they are off or ill. | You can remind them again tomorrow.")
+				x, err := d.Remind(in.Topic, in.Person)
+				if err != nil || len(x.People) > 0 {
+					return err
 				}
-				return err
+				why, next := x.Says, t("Morgen kannst du wieder erinnern.", "You can remind them again tomorrow.")
+				if why.DE == "" {
+					why, next = hr.Text{DE: "Es fehlt von niemandem etwas.", EN: "Nothing is missing from anyone."}, t("Es ist nichts zu tun.", "There is nothing to do.")
+					if in.Person != "" {
+						n := d.Name(in.Person)
+						why = hr.Text{DE: "Von " + n + " fehlt nichts.", EN: "Nothing is missing from " + n + "."}
+						if in.Person == d.By.ID {
+							why = hr.Text{DE: "Dir selbst schicke ich keine Erinnerung, was dir fehlt, steht auf deiner Seite.", EN: "I send yourself no reminder, what you are missing is on your page."}
+						}
+					}
+				}
+				return fault.New(409, "nobody-to-remind", "Gerade ist niemand zu erinnern. | "+why.DE+" | "+next.De, "There is nobody to remind right now. | "+why.EN+" | "+next.En)
 			})
 		}))
 }
@@ -169,7 +178,7 @@ func (h *HR) proofPapers() {
 			}
 			x, notes, err := h.lookAtProof(ctx, hr.Proof{Person: in.Person, Kind: out.Kind, Title: out.Title, Issued: out.Issued, Until: out.Until, File: strconv.FormatInt(in.File, 10)})
 			out.Issued, out.Until, out.Notes = x.Issued, x.Until, append(out.Notes, notes...)
-			speak(reflect.ValueOf(&out).Elem(), who.From(ctx).Lang)
+			speak(ctx, &out)
 			return out, err
 		})
 	add(h, op.Op{Name: "keepProof", Kind: op.Write, Title: t("Nachweis eingetragen", "Entered a proof"), Does: t("Nachweis eintragen", "Enter a proof"),
@@ -328,7 +337,7 @@ func (h *HR) briefings() {
 					return none, err
 				}
 			}
-			speak(reflect.ValueOf(&x).Elem(), who.From(ctx).Lang)
+			speak(ctx, &x)
 			return x, nil
 		})
 	add(h, op.Op{Name: "giveBriefing", Kind: op.Reach, Rare: true, Title: t("Zum Lesen gegeben", "Gave something to read"), Does: t("Zum Lesen geben", "Give something to read"),

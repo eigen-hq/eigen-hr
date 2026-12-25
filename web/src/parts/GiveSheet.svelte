@@ -8,7 +8,7 @@
   import Sheet from "@cell/app/Sheet.svelte";
   import { api } from "../api.ts";
   import { iso, longDay } from "../words.ts";
-  let { me, id = "", start = "", there = [], onclose, ondone }: { me: Me; /** One that is there, to change. */ id?: string; /** The draft to begin with. */ start?: string; /** Drafts in use already. */ there?: string[]; onclose: () => void; ondone?: () => void } = $props();
+  let { me, id = "", start = "", there = [], text, onclose, ondone }: { me: Me; /** One that is there, to change. */ id?: string; /** The draft to begin with. */ start?: string; /** Drafts in use already. */ there?: string[]; /** Words that are there already. */ text?: { title: string; words: string }; onclose: () => void; ondone?: () => void } = $props();
   const hr = $derived(!!me.more.hr);
   const staff = data(() => api.listStaff({}), []);
   const here = $derived(staff.value?.people.filter((p) => p.stage === "here") ?? []);
@@ -44,6 +44,8 @@
       step = "write";
     }, true);
   else if (start) void open(start);
+  // svelte-ignore state_referenced_locally
+  else if (text) ({ title, words } = text), (step = "write");
   const fit = () => doing.do(async () => ((words = (await api.draftBriefing({ key, wish })).words), (wish = "")), true);
   const choices = $derived([...new Set(here.filter((p) => hr || p.lead === me.more.id).map((p) => (to === "teams" ? p.team : p.title)).filter(Boolean))].sort());
   const flip = (x: string) => (some = some.includes(x) ? some.filter((y) => y !== x) : [...some, x]);

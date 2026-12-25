@@ -44,7 +44,7 @@
   const f = $derived(file.value);
   const p = $derived(f?.person);
   titled(() => p?.name);
-  const mine = $derived(id === me.more.id), hr = $derived(!!me.more.hr);
+  const mine = $derived(id === me.more.id), hr = $derived(!!me.more.hr), lacks = $derived(f?.missing ?? []);
   const lead = $derived(staff.value?.people.find((x) => x.id === p?.lead));
   const now = $derived(f?.terms.findLast((x) => daysTo(x.since) <= 0) ?? f?.terms[0]);
   const later = $derived(f?.terms.filter((x) => x !== now && daysTo(x.since) > 0) ?? []);
@@ -60,8 +60,9 @@
   const doing = new Doing();
   const tick = (s: Step) => doing.do(async () => (await api.tickStep({ id: s.id, undo: !!s.done || undefined }), file.again()));
   const whose = (s: Step) => (s.who === "app" ? t("mache ich", "I do it") : s.who === "it" ? "IT" : s.who === "lead" ? (lead ? first(lead.name) : t("Leitung", "Lead")) : s.who === "person" ? (p ? first(p.name) : "") : t("Personal", "HR"));
-  const plan = $derived(f?.steps.filter((s) => s.plan === (p?.end ? "out" : "in")) ?? []);
-  const lacks = $derived(f?.missing ?? []);
+  // The end of a fixed term is known from the first day on: only a plan for leaving says that they go.
+  const leaves = $derived(f?.stage === "left" || !!f?.steps.some((s) => s.plan === "out"));
+  const plan = $derived(f?.steps.filter((s) => s.plan === (leaves ? "out" : "in")) ?? []);
   const doneAll = $derived(plan.length > 0 && plan.every((s) => s.done));
   type Run = (fn: () => Promise<unknown>, says: string) => { label: string; press: () => unknown };
   const payroll = (run: Run) => run(async () => (await api.tellPayroll({ person: id }), tell(t("Die Mail ans Lohnbüro ist unterwegs.", "The mail to the payroll office is on its way."))), t("Dem Lohnbüro schicken", "Send to the payroll office"));
@@ -95,8 +96,8 @@
     ...(!mine && !gone ? [{ label: t("Freie Tage eintragen", "Enter time off"), press: () => (sheet = "leave") }, { label: t("Krank melden", "Report ill"), press: () => (sheet = "sick") }, { label: t("Unfall aufschreiben", "Write down an accident"), press: () => (sheet = "hurt") }] : []),
     ...(!mine ? [{ label: t("Arbeitszeit ansehen", "See working time"), press: () => go("/time?person=" + id) }] : []),
     ...(hr && !mine && !gone ? [{ label: t("Schwerbehinderung eintragen", "Enter a severe disability"), press: () => (sheet = "severe"), hint: t("Nur wenn es dir gesagt wurde", "Only when you were told") }] : []),
-    ...(hr && !p?.end && account?.done && daysTo(p?.start ?? "") > -60 ? [{ label: t("Noch einmal einladen", "Invite again"), press: () => doing.do(async () => (given = await openAccount(id, p!.name))), hint: t("Wenn die Einladung nicht ankam", "If the invitation did not arrive") }] : []),
-    ...(hr && !p?.end ? (["-", { label: t("Verlässt uns", "Is leaving"), press: () => (sheet = "end"), hint: t("Letzten Tag ausrechnen und alles planen", "Work out the last day and plan everything") }] as Item[]) : []),
+    ...(hr && !leaves && account?.done && daysTo(p?.start ?? "") > -60 ? [{ label: t("Noch einmal einladen", "Invite again"), press: () => doing.do(async () => (given = await openAccount(id, p!.name))), hint: t("Wenn die Einladung nicht ankam", "If the invitation did not arrive") }] : []),
+    ...(hr && !leaves ? (["-", { label: t("Verlässt uns", "Is leaving"), press: () => (sheet = "end"), hint: t("Letzten Tag ausrechnen und alles planen", "Work out the last day and plan everything") }] as Item[]) : []),
     ...(hr && !mine && (gone || (f?.stage === "coming" && !p?.username && !f.papers.some((x) => x.kind === "contract" && x.state === "agreed"))) ? (["-", { label: gone ? t("Auf Wunsch löschen", "Delete on request") : t("Eintrag löschen", "Delete the entry"), bad: true, press: () => (sheet = "forget"), hint: gone ? t("Was weg darf und was noch bleiben muss", "What may go and what has to stay") : t("Wenn doch nichts daraus wird", "If nothing comes of it") }] as Item[]) : []),
   ]);
   let away = $state<Paper>();
@@ -104,7 +105,7 @@
   let wants = $state.raw<{ a: Absence; holidays: FreeDay[] }>();
   const askable = (a: Absence) => !mine && a.state === "yes" && !a.closing && !a.wanted && !!a.last && daysTo(a.last) >= 0 && ["leave", "comp", "special", "unpaid", "training", "education"].includes(a.kind);
   const wish = (a: Absence) => doing.do(async () => void (wants = { a, holidays: (await api.listAway({ from: a.first, to: a.last! })).holidays ?? [] }));
-  const stateOf = (x: Paper) => (x.state === "agreed" ? (x.kind === "contract" || x.kind === "change" ? t("gilt", "holds") : "") : x.state === "sent" ? t("unterwegs", "sent") : t("Entwurf", "draft"));
+  const stateOf = (x: Paper) => (x.state === "agreed" ? (x.kind === "contract" || x.kind === "change" ? t("gilt", "holds") : "") : x.state === "sent" ? t("unterwegs", "sent") : x.state === "withdrawn" ? t("zurückgezogen", "taken back") : t("Entwurf", "draft"));
   const since = $derived(p?.start ? (daysTo(p.start) > 0 ? t(`Fängt am ${longDay(p.start)} an`, `Starts on ${longDay(p.start)}`) : t(`Seit ${longDay(p.start)} hier`, `Here since ${longDay(p.start)}`)) : t("Noch ohne ersten Tag", "No first day yet"));
   const word = (k: string) => t(missing[k]?.de ?? k, missing[k]?.en ?? k);
   async function add(e: Event) {
@@ -138,7 +139,7 @@
       </div>
     </header>
 
-    {#if f.missing?.length && f.stage !== "left"}
+    {#if lacks.length && (hr || mine) && f.stage !== "left"}
       <section class="card need miss">
         <div><p class="t-title">{mine && !hr ? t("Für dein Gehalt fehlt noch etwas", "Your pay still needs something") : t("Hier fehlt noch etwas", "Something is missing here")}</p><p class="says">{t(`Für Vertrag und Lohn: ${list(lacks.map(word))}.`, `For contract and payroll: ${list(lacks.map(word))}.`)}</p></div>
         <div class="acts">
@@ -149,7 +150,7 @@
 
     {#if plan.length && !doneAll}
       <section class="card">
-        <h2 class="ct"><Icon name="todo" />{p.end ? t("Bis zum Abschied", "Until the farewell") : t("Bis zum Ankommen", "Until they have settled in")}<span class="end">{t(`${plan.filter((s) => s.done).length} von ${plan.length}`, `${plan.filter((s) => s.done).length} of ${plan.length}`)}</span></h2>
+        <h2 class="ct"><Icon name="todo" />{leaves ? t("Bis zum Abschied", "Until the farewell") : t("Bis zum Ankommen", "Until they have settled in")}<span class="end">{t(`${plan.filter((s) => s.done).length} von ${plan.length}`, `${plan.filter((s) => s.done).length} of ${plan.length}`)}</span></h2>
         {#if f.leadAway}<p class="says ahead">{f.leadAway}</p>{/if}
         <ol class="road">
           {#each plan as s (s.id)}
@@ -158,7 +159,7 @@
             <li class:done={s.done} class:late={s.state === "late"}>
               {#if s.who === "app" || !own}<span class="dot">{#if s.done}<Icon name="check" size={12} />{:else if s.who === "app"}<Icon name="ai" size={12} />{/if}</span>
               {:else}<button class="dot" aria-label={s.done ? t(`${s.title}: doch nicht erledigt`, `${s.title}: not done after all`) : t(`${s.title}: erledigt`, `${s.title}: done`)} aria-pressed={!!s.done} disabled={doing.now} onclick={() => tick(s)}>{#if s.done}<Icon name="check" size={12} />{/if}</button>{/if}
-              <span class="mid"><b>{s.title}</b><small>{s.done ? `${day(s.done)}${s.said ? `, ${s.said}` : ""}` : [s.said === "asked" ? t("Die IT ist gebeten", "IT is asked") : whose(s), s.due && (s.state === "late" ? t(`seit ${longDay(s.due)} dran`, `due since ${longDay(s.due)}`) : t(`bis ${longDay(s.due)}`, `by ${longDay(s.due)}`))].filter(Boolean).join(", ")}</small></span>
+              <span class="mid"><b>{s.title}</b><small>{s.done ? `${day(s.done)}${s.said ? `, ${s.said}` : ""}` : [s.said === "again" ? t("Noch einmal melden, es hat sich etwas geändert", "Tell them again, something has changed") : s.said === "asked" ? t("Die IT ist gebeten", "IT is asked") : whose(s), s.due && (s.state === "late" ? t(`seit ${longDay(s.due)} dran`, `due since ${longDay(s.due)}`) : t(`bis ${longDay(s.due)}`, `by ${longDay(s.due)}`))].filter(Boolean).join(", ")}</small></span>
               {#if a}<button class="b" disabled={doing.now} onclick={() => void a.press()}>{a.label}</button>{/if}
             </li>
           {/each}
@@ -185,7 +186,7 @@
             {#if past.length}<details><summary>{t("Was vorher galt", "What held before")}</summary>{#each past as x (x.id)}<p class="says small">{t(`Ab ${longDay(x.since)}`, `From ${longDay(x.since)}`)}: {hours(x.week.reduce((a, y) => a + y, 0)).replace(":00", "")} {t("in der Woche", "a week")}{x.pay ? `, ${money(x.pay)}` : ""}{x.why ? `. ${x.why}` : ""}</p>{/each}</details>{/if}
           {:else}<p class="mute">{t("Stunden und Gehalt stehen noch nicht fest.", "Hours and pay are not settled yet.")}</p>{/if}
         </section>
-        <section class="card">
+        {#if hr || mine || f.papers.length}<section class="card">
           <h2 class="ct"><Icon name="bk" />{t("Dokumente", "Papers")}{#if hr}<span class="end pa"><label class="lk">{t("Ablegen", "File one")}<input type="file" class="vh" bind:this={box} onchange={add} /></label><button class="lk" onclick={() => (sheet = "paper")}>{t("Schreiben", "Write one")}</button></span>{/if}</h2>
           <div class="rows">
             {#each f.papers as x (x.id)}
@@ -193,8 +194,8 @@
               {:else}<a class="row" href="/papers/{x.id}"><Icon name={x.state === "draft" ? "write" : x.kind === "letter" ? "mail" : "files"} size={16} /><span class="mid"><b class="cut">{x.title}</b><small>{t(papers[x.kind]?.de ?? "", papers[x.kind]?.en ?? "")}, {day(x.agreed || x.sent || x.made)}</small></span>{#if stateOf(x)}<span class="tag">{stateOf(x)}</span>{/if}</a>{/if}
             {:else}<p class="mute pad">{t("Noch nichts abgelegt.", "Nothing filed yet.")}</p>{/each}
           </div>
-          {#if (hr || mine) && p.start}<Wanted {me} {id} name={p.name} leaves={!!p.end} />{/if}
-        </section>
+          {#if (hr || mine) && p.start}<Wanted {me} {id} name={p.name} {leaves} />{/if}
+        </section>{/if}
         {#if hr || mine}<ProofCard {me} {id} name={p.name} {gone} />{/if}
         <AccidentCard {id} />
       </div>
@@ -203,6 +204,7 @@
           <h2 class="ct"><Icon name="sun" />{t(`Urlaub ${f.leave.year}`, `Leave in ${f.leave.year}`)}<span class="end">{gone ? "" : f.leave.unsure ? t("Rest noch offen", "rest not known yet") : `${days(Math.max(0, f.leave.left))} ${t("übrig", "left")}`}</span></h2>
           {#if !gone}<Beads y={f.leave} />{/if}
           {#if f.leave.extra}<p class="says small open">{t(`${days(f.leave.extra)} davon gibt es wegen einer Schwerbehinderung.`, `${days(f.leave.extra)} of these are for a severe disability.`)}</p>{/if}
+          {#if f.leave.says && !gone}<p class="says small open">{f.leave.says}</p>{/if}
           {#if f.leave.unsure && !gone}<p class="says small open">{t("Was vor dieser App schon genommen war, hat noch niemand eingetragen.", "Nobody has entered yet what was taken before this app.")}</p>{#if hr}<div class="acts"><button class="b l" onclick={() => (sheet = "left")}>{t("Resturlaub eintragen", "Enter leave left")}</button></div>{/if}{/if}
           {#if f.absences.length}
             <ul class="abs">{#each whole ? f.absences : f.absences.slice(0, 5) as a (a.id)}<li><span>{#if a.course?.file}<a class="lk" href={fileURL(+a.course.file)} target="_blank" rel="noreferrer" title={t("Anerkennung ansehen", "See the recognition")}>{off(a)}</a>{:else}{off(a)}{/if}</span><span class="t2">{a.last ? span(a.first, a.last) : t(`seit ${longDay(a.first)}`, `since ${longDay(a.first)}`)}</span><small>{a.state === "asked" ? t("angefragt", "asked for") : a.state === "no" ? t("abgesagt", "turned down") : a.wanted ? t("gefragt", "asked") : howLong(a)}{#if askable(a)}<button class="b q round" title={t("Um Tage bitten", "Ask for days back")} aria-label={t(`${span(a.first, a.last)}: um Tage bitten`, `${span(a.first, a.last)}: ask for days back`)} disabled={doing.now} onclick={() => wish(a)}><Icon name="chat" size={14} /></button>{/if}</small></li>{/each}</ul>
@@ -237,6 +239,7 @@
         {#if mine && !hr}<House {me} />{/if}
       </div>
     </div>
+    {#if f.hidden}<p class="says small">{f.hidden}</p>{/if}
     {#if hr}<details class="card"><summary>{t("Was in dieser Akte passiert ist", "What happened in this file")}</summary>{#if !mine}<p class="acts lk0"><button class="b" onclick={() => (sheet = "looks")}>{t("Wer hineingesehen hat", "Who looked in")}</button></p>{/if}<div class="lg"><Log ref="person/{id}" limit={20} tables={["people", "terms", "absences", "papers", "proofs", "things"]} /></div></details>{/if}
   {/if}
 </div>

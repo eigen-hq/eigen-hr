@@ -243,7 +243,7 @@ func (d *Do) ForgetPaper(id string) (Paper, Gone, error) {
 	if err != nil {
 		return x, g, err
 	}
-	if left := !p.End.IsZero() && law.FileTo(p.End).Before(d.today()); x.State != "draft" && !left && slices.Contains([]string{"contract", "change"}, x.Kind) {
+	if left := !p.End.IsZero() && law.FileTo(p.End).Before(d.today()); x.State != "draft" && x.State != "withdrawn" && !left && slices.Contains([]string{"contract", "change"}, x.Kind) {
 		return x, g, fault(409, "needed", Text{"Dieser Vertrag wird noch gebraucht.", "This contract is still needed."},
 			Text{"Darin steht, was mit " + first(p.Name) + " vereinbart ist. Er bleibt, bis drei Jahre nach dem letzten Tag niemand mehr etwas daraus verlangen kann.", "It says what was agreed with " + first(p.Name) + ". It stays until nobody can claim anything from it any more, three years after the last day."},
 			Text{"Stimmt etwas nicht mehr, vereinbart ihr eine Änderung.", "If something no longer fits, agree on a change."}, "setTerms")

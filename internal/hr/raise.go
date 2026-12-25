@@ -41,7 +41,7 @@ type Raise struct {
 	Per    string     `json:"per" jsonschema:"month or hour"`
 	Weekly int        `json:"weekly" jsonschema:"minutes a week"`
 	From   civil.Date `json:"from" jsonschema:"since when they have had this pay for their hours"`
-	Why    string     `json:"why,omitempty" jsonschema:"own: set for them alone; wage: lifted to the minimum wage; trainee: apprentices and interns have pay of their own and stay out unless set; later: another pay is agreed already from the day in later; unknown: nobody entered their pay; told: they have their letter"`
+	Why    string     `json:"why,omitempty" jsonschema:"own: set for them alone; wage: lifted to the minimum wage; trainee: apprentices and interns have pay of their own and stay out unless set; later: another pay is agreed already from the day in later, and new is what holds on the day of the round; unknown: nobody entered their pay; told: they have their letter"`
 	Later  civil.Date `json:"later,omitzero"`
 	Paper  string     `json:"paper,omitempty" jsonschema:"their letter, once the round is written"`
 
@@ -63,7 +63,8 @@ type PayRound struct {
 	Since  civil.Date `json:"since"`
 	People []Raise    `json:"people"`
 	Now    int64      `json:"now" jsonschema:"what all of them get in a month today, gross in cents, without what the company pays into social security"`
-	New    int64      `json:"new" jsonschema:"and with the raise"`
+	New    int64      `json:"new" jsonschema:"and from since on: with the raise, and with what is agreed already"`
+	Says   Text       `json:"says"`
 	Last   *LastRound `json:"last,omitempty" jsonschema:"the round before this one: a good place to start"`
 	Drafts int        `json:"drafts,omitempty" jsonschema:"letters that are written and not handed out yet"`
 }
@@ -82,7 +83,7 @@ func (d *Do) PayRound(in RaiseFor) (PayRound, error) {
 	if in.Percent < 0 || in.Percent > 25 || in.Cents < 0 || in.Cents > 100000 {
 		return out, bad("raise-size", Text{"So viel auf einmal?", "That much at once?"}, Text{"Für alle zusammen gehen hier bis zu 25 Prozent oder 1.000 Euro im Monat.", "For everyone together up to 25 percent or 1,000 euros a month work here."}, Text{"Sieh nach, ob ein Komma fehlt. Mehr für einzelne trägst du bei ihnen ein.", "See whether a decimal point is missing. Enter more for single people with them."})
 	}
-	letters, err := list(d, scanPaper, `SELECT `+paperCols+` FROM papers WHERE kind = 'raise' AND terms <> ''`)
+	letters, err := list(d, scanPaper, `SELECT `+paperCols+` FROM papers WHERE kind = 'raise' AND terms <> '' AND state <> 'withdrawn'`)
 	if err != nil {
 		return out, err
 	}
@@ -164,7 +165,14 @@ func (d *Do) PayRound(in RaiseFor) (PayRound, error) {
 		case l.State == "sent" || l.State == "agreed":
 			r.New, r.Why = r.at.Pay, "told"
 		case !r.Later.IsZero():
-			r.Why = "later"
+			if r.Why = "later"; r.at != nil { // it holds on that day already
+				if r.New = r.at.Pay; r.Per != r.at.PayPer { // from the month to the hour, or back: both by the new one
+					if r.Pay = r.monthly(r.Pay); r.at.PayPer == "hour" {
+						r.Pay = r.Pay * 60 * 12 / int64(max(1, r.Weekly)*52)
+					}
+					r.Per = r.at.PayPer
+				}
+			}
 		case r.Pay == 0:
 			r.Why = "unknown"
 		case set:
@@ -182,7 +190,7 @@ func (d *Do) PayRound(in RaiseFor) (PayRound, error) {
 				"later": {"Ab " + short(r.Later).DE + " ist schon etwas anderes vereinbart.", "Something else is agreed already from " + short(r.Later).EN + "."}, "unknown": {"Es ist noch kein Gehalt eingetragen.", "No pay is entered yet."}}[r.Why],
 				Text{"Ändere es in der Akte, unter dem, was vereinbart ist.", "Change it in the file, with what is agreed."})
 		}
-		if r.New < r.Pay {
+		if r.New < r.Pay && r.Why != "later" {
 			return out, bad("raise-less", Text{first(p.Name) + " bekäme weniger als heute.", first(p.Name) + " would get less than today."}, Text{"Weniger Gehalt geht nur, wenn beide es unterschreiben.", "Less pay only works when both agree to it."}, Text{"Trag mindestens das Gehalt von heute ein.", "Enter at least the pay of today."})
 		}
 		// Whoever would still fall below the minimum wage gets it (section 1 MiLoG), but for those who
@@ -191,7 +199,11 @@ func (d *Do) PayRound(in RaiseFor) (PayRound, error) {
 			r.New, r.Why = least, "wage"
 		}
 		out.Now += r.monthly(r.Pay)
-		out.New += r.monthly(r.New)
+		then := r
+		if r.at != nil {
+			then.Per, then.Weekly = r.at.PayPer, r.at.Week.Weekly()
+		}
+		out.New += then.monthly(r.New)
 		if l.State == "draft" {
 			out.Drafts++
 		}
@@ -205,7 +217,29 @@ func (d *Do) PayRound(in RaiseFor) (PayRound, error) {
 			out.Last = &LastRound{since, math.Round(float64(x[1]-x[0])/float64(x[0])*1000) / 10}
 		}
 	}
+	out.Says = out.sum()
 	return out, nil
+}
+
+// sum says what the two sums are and what they are not. The company pays about half of what goes to the health, care,
+// pension and unemployment insurance (section 249 SGB V, section 58 SGB XI, section 168 SGB VI, section 346 SGB III);
+// how much that is hangs on the insurer, the ceilings and the kind of job, so nothing is worked out here.
+func (r PayRound) sum() Text {
+	none := []string{}
+	for _, x := range r.People {
+		if x.Why == "unknown" {
+			none = append(none, x.Name)
+		}
+	}
+	out := Text{"Heute sind es zusammen " + Money(r.Now).DE + " brutto im Monat", "Today it is " + Money(r.Now).EN + " a month in all, before tax"}
+	if r.New != r.Now {
+		out = Text{out.DE + ", ab " + long(r.Since).DE + " " + Money(r.New).DE, out.EN + ", and " + Money(r.New).EN + " from " + long(r.Since).EN}
+	}
+	out = Text{out.DE + ". Dazu kommt, was die Firma an die Sozialversicherung zahlt, meist etwa ein Fünftel davon. Genau weiß es das Lohnbüro.", out.EN + ". What the company pays into social security comes on top, mostly about a fifth of it. The payroll office knows it exactly."}
+	if len(none) > 0 {
+		out = Text{out.DE + " Nicht dabei, weil kein Gehalt eingetragen ist: " + and(none, "und") + ".", out.EN + " Not in it, because no pay is entered: " + and(none, "and") + "."}
+	}
+	return out
 }
 
 // raised is the pay with what everyone gets. Months are rounded up to whole euros and hours to
@@ -352,7 +386,7 @@ func (d *Do) waitRaise() ([]Wait, error) {
 	if err != nil || x.n == 0 {
 		return nil, err
 	}
-	w := Wait{ID: "raise-" + x.since.String(), Kind: "month", Title: Text{fmt.Sprintf("%d Briefe zum neuen Gehalt liegen bereit", x.n), fmt.Sprintf("%d letters about the new pay are ready", x.n)},
+	w := Wait{ID: "raise-" + x.since.String(), Kind: "month", Due: x.since, Title: Text{fmt.Sprintf("%d Briefe zum neuen Gehalt liegen bereit", x.n), fmt.Sprintf("%d letters about the new pay are ready", x.n)},
 		Why: Text{"Es gilt ab " + short(x.since).DE + " Bis dahin soll es jeder schriftlich haben.", "It holds from " + short(x.since).EN + ". Everyone should have it in writing by then."},
 		Do:  &Act{Op: "handOutRaises", Label: Text{"Alle austeilen", "Hand them all out"}}, Page: "/payroll/raise"}
 	if x.n == 1 {

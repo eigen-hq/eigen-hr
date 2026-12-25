@@ -52,6 +52,9 @@ func TestAWholeList(t *testing.T) {
 		t.Errorf("%+v, %+v", nele.Leave, nele.Person)
 	}
 	bjoern := must(hr.File(got[1].ID))(t)
+	if y := must(hr.LeaveOf(got[0].ID, 2026))(t); !y.Unsure || !strings.Contains(y.Says.DE, "steht hier nicht") {
+		t.Errorf("the year before the app: %+v", y)
+	}
 	// Each leads the other in the list: one of the two stays open.
 	if (nele.Person.Lead == bjoern.Person.ID) == (bjoern.Person.Lead == nele.Person.ID) {
 		t.Errorf("leads: %q and %q", nele.Person.Lead, bjoern.Person.Lead)

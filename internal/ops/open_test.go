@@ -45,7 +45,7 @@ func TestFilesOfAnApplication(t *testing.T) {
 	blind := &atomic.Bool{}
 	s.k.AI.URL, s.k.AI.HTTP = "http://model.test/v1", &http.Client{Transport: eyes{blind,
 		text(m{"text": "Gesellenbrief\nAda Lorenz hat 2019 die Gesellenprüfung als Bäckerin bestanden."}),
-		text(m{"needs": []m{{"need": job.Needs[0], "quote": "hat 2019 die Gesellenprüfung als Bäckerin bestanden"}}})}}
+		text(m{"needs": []m{{"need": job.Needs[0], "quote": "hat 2019 die Gesellenprüfung als Bäckerin bestanden", "has": true}, {"need": job.Needs[1], "quote": "und backe gern", "has": false}}})}}
 	put := func(name string, data []byte) string {
 		t.Helper()
 		f, err := s.k.Files.Put(who.With(t.Context(), who.Person{Sub: "rita", Name: "Rita Sommer"}), name, bytes.NewReader(data))
@@ -84,8 +84,22 @@ func TestFilesOfAnApplication(t *testing.T) {
 	if got := []string{a.Files[1].Closed, a.Files[2].Closed}; !slices.Equal(got, []string{locked, broken}) {
 		t.Errorf("closed: %q", got)
 	}
-	if r := a.Read[0]; r.From != "brief.jpg" || !strings.HasPrefix(r.Quote, "hat 2019") {
+	if r := a.Read[0]; r.From != "brief.jpg" || !strings.HasPrefix(r.Quote, "hat 2019") || r.Other {
 		t.Errorf("the quote: %+v", r)
+	}
+	if r := a.Read[1]; r.Quote != "und backe gern" || !r.Other || !strings.Contains(hr.ToAsk(a).DE, r.Need) {
+		t.Errorf("a quote that does not say that she has it looks like one that does: %+v", r)
+	}
+	// Whoever asks about their data is found by name or address, in every job, and nobody found is an answer too.
+	var found hr.Found
+	if s.as("rita.sommer", "listApplicants", m{"find": "ad"}, &found); len(found.Applicants) == 0 || found.Applicants[0].JobTitle != job.Title || found.Reply != "" {
+		t.Errorf("Ada is not found: %+v", found)
+	}
+	if s.as("rita.sommer", "listApplicants", m{"find": "konrad@post.test"}, &found); len(found.Applicants) != 0 || !strings.Contains(found.Says.DE, "innerhalb eines Monats") || !strings.Contains(found.Reply, "nichts mehr gespeichert") {
+		t.Errorf("nobody of that name: %+v", found)
+	}
+	if code, _ := s.as("mia.novak", "listApplicants", m{"find": "ad"}, nil); code != 403 {
+		t.Errorf("Mia looks for applicants: %d", code)
 	}
 	// A model that takes no pictures reads the rest, and the photo says so. With another one it is looked at again.
 	blind.Store(true)

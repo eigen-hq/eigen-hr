@@ -617,10 +617,10 @@ func (d *Do) Awaited(applicant, at string) (Applicant, bool, error) {
 	return l[0], err == nil && l[0].Meet != nil && l[0].Meet.State == "set" && l[0].Meet.At == at && l[0].Meet.begins().After(d.Now), err
 }
 
-// openNeeds are the needs an application says nothing about: what to ask.
+// openNeeds are the needs an application does not say they meet: what to ask.
 func openNeeds(a Applicant) (out []string) {
 	for _, r := range a.Read {
-		if r.Quote == "" {
+		if r.Quote == "" || r.Other {
 			out = append(out, r.Need)
 		}
 	}
@@ -630,7 +630,7 @@ func openNeeds(a Applicant) (out []string) {
 // ToAsk is what an application leaves open, for the talk.
 func ToAsk(a Applicant) (t Text) {
 	if l := openNeeds(a); len(l) > 0 {
-		t = Text{"Dazu steht in der Bewerbung nichts, frag danach: " + strings.Join(l, "; ") + ".", "The application says nothing about this, so ask: " + strings.Join(l, "; ") + "."}
+		t = Text{"Das bleibt in der Bewerbung offen, frag danach: " + strings.Join(l, "; ") + ".", "The application leaves this open, so ask: " + strings.Join(l, "; ") + "."}
 	}
 	return t
 }

@@ -53,7 +53,7 @@ export type Need = Needs["needs"][number];
 export type Cover = Out<"/api/findCover">;
 export type Overview = Out<"/api/getProofs">;
 export type Topic = Overview["topics"][number];
-export type Shows = Out<"/api/getPersonProofs">["proofs"][number];
+export type Shows = NonNullable<Out<"/api/getPersonProofs">["proofs"]>[number];
 export type Told = Out<"/api/getBriefing">;
 export type { S as Schemas };
 export type Slips = Out<"/api/getPayslips">;

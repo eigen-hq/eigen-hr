@@ -32,9 +32,10 @@
     const v = (e.currentTarget as HTMLInputElement).value.trim();
     if (v !== String(s?.[k] ?? "")) void keep({ [k]: v } as Change);
   };
-  const datev = (k: keyof Rules["settings"]["datev"]) => (e: Event) => {
+  const dv = $derived(s?.datev ?? { adviser: "", client: "", hours: "", extra: "", sunday: "", holiday: "", night: "" });
+  const datev = (k: keyof typeof dv) => (e: Event) => {
     const v = (e.currentTarget as HTMLInputElement).value.trim();
-    if (v !== s?.datev[k]) void keep({ datev: { ...s!.datev, [k]: v } });
+    if (v !== dv[k]) void keep({ datev: { ...dv, [k]: v } });
   };
   let free = $state(""), what = $state("");
   const add = () => doing.do(async () => (rules.set(await api.keepFreeDay({ day: free, name: what.trim() || undefined, share: 1 })), (free = what = "")));
@@ -51,7 +52,7 @@
   $effect(() => {
     if ((s || !may) && location.hash) document.querySelector(location.hash)?.scrollIntoView({ block: "start" });
   });
-  const types: [keyof Rules["settings"]["datev"], string][] = [["hours", t("Lohnart Stunden", "Wage type hours")], ["extra", t("Lohnart Mehrarbeit", "Wage type overtime")], ["night", t("Lohnart Nacht", "Wage type night")], ["sunday", t("Lohnart Sonntag", "Wage type Sunday")], ["holiday", t("Lohnart Feiertag", "Wage type holiday")]];
+  const types: [keyof typeof dv, string][] = [["hours", t("Lohnart Stunden", "Wage type hours")], ["extra", t("Lohnart Mehrarbeit", "Wage type overtime")], ["night", t("Lohnart Nacht", "Wage type night")], ["sunday", t("Lohnart Sonntag", "Wage type Sunday")], ["holiday", t("Lohnart Feiertag", "Wage type holiday")]];
 </script>
 
 <div class="page">
@@ -144,14 +145,14 @@
           <section class="card" id="payroll">
             <h2 class="ct"><Icon name="card" />{t("Wer rechnet den Lohn ab?", "Who runs the payroll?")}</h2>
             <div class="stack">
-              <label class="field"><span>{t("Mailadresse des Lohn- oder Steuerbüros", "Mail address of the payroll or tax office")}</span><input type="email" value={s.adviser} onchange={set("adviser")} placeholder="lohn@…" /></label>
+              <label class="field"><span>{t("Mailadresse des Lohn- oder Steuerbüros", "Mail address of the payroll or tax office")}</span><input type="email" value={s.adviser ?? ""} onchange={set("adviser")} placeholder="lohn@…" /></label>
               <div class="field"><span>{t("Was bekommen sie?", "What do they get?")}</span><div class="seg" role="radiogroup" aria-label={t("Was bekommen sie?", "What do they get?")}>{#each [["table", t("Tabelle", "Table")], ["lodas", "DATEV LODAS"], ["lug", "DATEV Lohn und Gehalt"]] as [k, w] (k)}<button role="radio" aria-checked={s.payroll === k} disabled={doing.now} onclick={() => keep({ payroll: k })}>{w}</button>{/each}</div></div>
               {#if s.payroll !== "table"}
                 <p class="says small">{t("Diese Nummern kennt euer Lohnbüro. Frag einmal danach, dann passt jede Datei von selbst.", "Your payroll office knows these numbers. Ask once, then every file fits by itself.")}</p>
                 <div class="pair">
-                  <label class="field"><span>{t("Beraternummer", "Adviser number")}</span><input inputmode="numeric" value={s.datev.adviser} onchange={datev("adviser")} /></label>
-                  <label class="field"><span>{t("Mandantennummer", "Client number")}</span><input inputmode="numeric" value={s.datev.client} onchange={datev("client")} /></label>
-                  {#each types as [k, w] (k)}<label class="field"><span>{w}</span><input inputmode="numeric" value={s.datev[k]} onchange={datev(k)} /></label>{/each}
+                  <label class="field"><span>{t("Beraternummer", "Adviser number")}</span><input inputmode="numeric" value={dv.adviser} onchange={datev("adviser")} /></label>
+                  <label class="field"><span>{t("Mandantennummer", "Client number")}</span><input inputmode="numeric" value={dv.client} onchange={datev("client")} /></label>
+                  {#each types as [k, w] (k)}<label class="field"><span>{w}</span><input inputmode="numeric" value={dv[k]} onchange={datev(k)} /></label>{/each}
                 </div>
               {/if}
             </div>

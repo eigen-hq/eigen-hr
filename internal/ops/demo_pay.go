@@ -51,7 +51,11 @@ func (h *HR) demoPay(ctx context.Context) error {
 				if len(f.Terms) == 0 || f.Person.Start.After(run) {
 					continue
 				}
-				b, sums, err := demoSlip(run, f)
+				var more []hr.Extra
+				if sub == "klara" && back == 2 { // so the month after brings less, and the app says why
+					more = append(more, hr.Extra{Title: "Prämie Sommerfest", Cents: 12000})
+				}
+				b, sums, err := demoSlip(run, f, more...)
 				if err != nil {
 					return none{}, err
 				}

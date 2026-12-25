@@ -54,8 +54,8 @@ func TestClosing(t *testing.T) {
 	}
 
 	done, letters, err := hr.KeepClosing(shut)
-	if err != nil || len(letters) != 5 {
-		t.Fatal(len(letters), err)
+	if err != nil || len(letters) != 5 || !strings.Contains(letters[0].Subject.DE, "vom 24.12. bis 1.1.2028") {
+		t.Fatal(letters, err)
 	}
 	if got := o.lines("mia"); got != "leave 12-24..12-29 yes, unpaid 12-30..01-01 asked" {
 		t.Error(got)

@@ -57,7 +57,8 @@ func (d *Do) arrival(f *File) error {
 	} else {
 		out = also(out, Text{"Für dich ist bis dahin nichts offen.", "Until then nothing is open for you."})
 	}
-	if f.Says = &out; own {
+	if own {
+		f.Says = out
 		return nil
 	}
 	who := map[string]Text{"people": {"Personalstelle", "who looks after people"}, "it": {"IT", "IT"}, "person": {name, name}, "lead": {first(d.Name(p.Lead)), first(d.Name(p.Lead))}}
@@ -70,6 +71,7 @@ func (d *Do) arrival(f *File) error {
 	if len(late) > 0 {
 		out = also(out, Text{"Bei anderen überfällig: " + listed(late).DE + ".", "Late with others: " + listed(late).EN + "."})
 	}
+	f.Says = out
 	why, _, err := d.missed(p)
 	if why.DE != "" {
 		f.Away = &why

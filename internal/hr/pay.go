@@ -88,6 +88,7 @@ func (d *Do) waitPay() ([]Wait, error) {
 	w.Title = Text{is.DE + " weniger als den Mindestlohn", is.EN + " less than the minimum wage"}
 	w.Why = Text{"Er liegt bei " + euro(wage) + " die Stunde.", "It is " + pounds(wage) + " an hour."}
 	if !now {
+		w.Due = from
 		w.Title = Text{"Ab " + short(from).DE + " " + then.DE + " zu wenig", "From " + short(from).EN + " " + then.EN + " too little"}
 		w.Why = Text{"Der Mindestlohn steigt dann auf " + euro(wage) + " die Stunde.", "The minimum wage then rises to " + pounds(wage) + " an hour."}
 	}

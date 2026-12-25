@@ -9,6 +9,7 @@
   import Fault from "@cell/app/Fault.svelte";
   import { api, type Topic } from "../api.ts";
   import { iso } from "../words.ts";
+  import Ends from "../parts/Ends.svelte";
   import GiveSheet from "../parts/GiveSheet.svelte";
   import HeldSheet from "../parts/HeldSheet.svelte";
   import PeopleBeads from "../parts/People.svelte";
@@ -18,7 +19,7 @@
   import { done, stand, tables, waiting } from "../parts/proofs.ts";
   let { me }: { me: Me } = $props();
   const hr = $derived(!!me.more.hr);
-  const all = data(() => api.getProofs({}), tables);
+  const all = data(() => api.getProofs({}), [...tables, "terms"]);
   const staff = data(() => api.listStaff({}), ["people"]);
   const v = $derived(all.value);
   const open = $derived(v?.topics.filter((x) => x.open) ?? []);
@@ -103,6 +104,7 @@
         <button class="b p l" onclick={() => (trade = true)}>{t("In einer Minute sagen", "Say it in a minute")}</button>
         <button class="b q l" onclick={() => go("/proofs?new=1", true)}>{t("Nur etwas zum Lesen geben", "Only give something to read")}</button>
       </Empty></section>
+      {#if v.ends.length}<Ends ends={v.ends} />{/if}
     {:else}
       {#if open.length}
         {#each groups as g (g.name)}
@@ -134,6 +136,7 @@
             <div class="rows">{#each there as x (key(x))}<button class="row" onclick={() => (picked = key(x))}><span class="mid"><b class="cut">{x.title}</b><small class="cut">{waiting(x)}</small></span><PeopleBeads {x} /></button>{/each}</div>
           </section>
         {/if}
+        {#if v.ends.length}<Ends ends={v.ends} />{/if}
         {#if v.things.length}
           <section class="card">
             <h2 class="ct"><Icon name="key" />{t("Wer was hat", "Who has what")}</h2>

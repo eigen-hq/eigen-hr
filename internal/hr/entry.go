@@ -1,6 +1,7 @@
 package hr
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -32,6 +33,7 @@ type Entered struct {
 	Account bool    `json:"account,omitempty"` // has an account on the platform
 	Skip    string  `json:"skip,omitempty" jsonschema:"why this one is left out: here (has a file already) or gone (left already)"`
 	Notes   []Noted `json:"notes,omitempty"`
+	lacks   []string
 }
 
 // Noted is something about an entry a person should know.
@@ -150,9 +152,52 @@ func (d *Do) LookAtEntries(in []Entry) ([]Entered, error) {
 		if e.LeadName != "" && e.Lead == "" && names[roster.Fold(e.LeadName)] != 1 {
 			note("leadName", false, "Wer "+e.LeadName+" ist, weiß ich nicht. Die Leitung lässt sich nachtragen.", "I do not know who "+e.LeadName+" is. Who leads them can be entered later.")
 		}
+		lack := func(is bool, what string) {
+			if is {
+				x.lacks = append(x.lacks, what)
+			}
+		}
+		lack(e.Pay == nil, "pay")
+		lack(cmp.Or(e.Title, p.Title) == "", "title")
+		lack(cmp.Or(e.Team, p.Team) == "" && (slices.ContainsFunc(all, func(p Person) bool { return p.Team != "" }) || slices.ContainsFunc(in, func(e Entry) bool { return e.Team != "" })), "team")
+		lack(e.Left == nil && !e.Start.IsZero() && e.Start.Before(civil.YearStart(d.today().Year())), "left")
 		out = append(out, x)
 	}
 	return out, nil
+}
+
+// Gaps says in a few words what a list does not hold, so that nobody finds it
+// out one file at a time.
+func Gaps(l []Entered) Text {
+	who, lacks, left := []string{}, map[string][]string{}, false
+	n := 0
+	for _, x := range l {
+		if x.Skip != "" || slices.ContainsFunc(x.Notes, func(n Noted) bool { return n.Stops }) {
+			continue // left out, or a line somebody looks at first
+		}
+		if n++; len(x.lacks) > 0 {
+			who, lacks[x.Entry.Name] = append(who, x.Entry.Name), x.lacks
+			left = left || slices.Contains(x.lacks, "left")
+		}
+	}
+	var out Text
+	alike(who, lacks, func(l []string, what Text) {
+		de, en := and(l, "und"), and(l, "and")
+		if len(l) == n && n > 2 {
+			de, en = "allen", "everyone"
+		} else if len(l) > 6 {
+			de, en = fmt.Sprintf("%s und %d weiteren", join(l[:3]), len(l)-3), fmt.Sprintf("%s and %d more", join(l[:3]), len(l)-3)
+		}
+		out.DE += "Bei " + de + " steht nicht dabei: " + what.DE + ". "
+		out.EN += "Not given for " + en + ": " + what.EN + ". "
+	})
+	if out.DE != "" {
+		out.DE, out.EN = out.DE+"Das lässt sich später nachtragen.", out.EN+"It can be entered later."
+	}
+	if left {
+		out.DE, out.EN = out.DE+" Nach dem Resturlaub frage ich danach in einem Rutsch.", out.EN+" I ask for the leave left afterwards, in one go."
+	}
+	return out
 }
 
 // match finds who an entry is about: by id, by address, by name if only one

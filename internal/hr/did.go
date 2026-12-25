@@ -35,7 +35,7 @@ func (d *Do) did() ([]Note, error) {
 		if err = r.Scan(&a.ID, &name, &a.First, &a.Last, &n.At); err != nil {
 			return n, err
 		}
-		at := stretch(a.First, a.Last)
+		at := d.Stretch(a.First, a.Last)
 		n.Words = Text{first(name) + " hat " + at.DE + " frei, es kommt niemandem in die Quere", first(name) + " is off " + at.EN + ", it is in nobody's way"}
 		return n, nil
 	}, `SELECT x.id, p.name, x.first, x.last, x.decided FROM absences x`+theirs+`x.state = 'yes' AND x.decided_by = 'rule' AND x.closing = '' AND x.kind IN ('leave', 'special', 'comp') AND x.decided >= ?3 ORDER BY x.decided DESC`, d.By.ID, d.By.HR, since)

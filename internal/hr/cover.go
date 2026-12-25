@@ -876,6 +876,9 @@ func scanBlocks(r scanner) (l []shiftplan.Block, err error) {
 // keepBlocks puts times in the place of those that about names.
 func (d *Do) keepBlocks(person string, times []shiftplan.Block, about func(shiftplan.Block) bool) (MyShifts, error) {
 	p, err := d.may(person)
+	if err == nil {
+		err = d.leftBy(p, d.today(), Text{}, "")
+	}
 	if err != nil {
 		return MyShifts{}, err
 	}

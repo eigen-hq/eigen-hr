@@ -3,6 +3,7 @@ package hr
 import (
 	"cmp"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
@@ -19,6 +20,15 @@ func OnDays(l []civil.Date) Text { return onDays(l) }
 
 // NoStop leaves the stop of a German day away where the sentence ends with it.
 func NoStop(s string) string { return noStop(s) }
+
+// Stretch names the year too where it is not this one.
+func (d *Do) Stretch(a, b civil.Date) Text {
+	x, last := stretch(a, b), civil.Max(a, b)
+	if y := last.Year(); y != d.today().Year() {
+		x.DE, x.EN = x.DE+itoa(y), x.EN+" "+itoa(y)
+	}
+	return x
+}
 
 // Reach is the address mail to someone goes to: their work address, or the
 // private one while they have no account or have none any more.
@@ -57,6 +67,15 @@ func (d *Do) ForAccount(id string) (Person, error) {
 	return d.person(id)
 }
 
+// ForNewAccount is ForAccount for one that is to be opened: whoever has left gets none.
+func (d *Do) ForNewAccount(id string) (Person, error) {
+	p, err := d.ForAccount(id)
+	if err == nil {
+		err = d.leftBy(p, d.today(), Text{}, "")
+	}
+	return p, err
+}
+
 // KeepUsername notes the account someone will have, so that it is found when
 // it comes.
 func (d *Do) KeepUsername(id, name string) error {
@@ -79,17 +98,32 @@ func (d *Do) AskIT(person, step string) error {
 	return d.exec(`UPDATE steps SET due = min(due, ?), said = ? WHERE person = ? AND plan = ? AND key = ? AND done = ''`, d.today(), asked, person, plan, key)
 }
 
-// PaySheet is what the payroll office needs to register someone, or to sign
-// them off, as lines of a mail. The second value names what is not there yet.
-func (d *Do) PaySheet(id string) (Text, []string, error) {
+// PaySheet is what the payroll office needs to register someone, or to sign them off.
+type PaySheet struct {
+	Name  string
+	Step  string // in/payroll or out/payroll
+	Again bool   // they have it already, and something in it has changed
+	Lines Text   // the lines of the mail
+	Lacks []string
+}
+
+func (d *Do) PaySheet(id string) (x PaySheet, err error) {
 	if !d.By.HR {
-		return Text{}, nil, errNotYours
+		return x, errNotYours
 	}
 	f, err := d.File(id)
 	if err != nil {
-		return Text{}, nil, err
+		return x, err
 	}
 	p, facts := f.Person, *f.PayFacts // the asker looks after people, so they are there
+	x = PaySheet{Name: p.Name, Step: "in/payroll"}
+	// The end of a fixed term is known from the first day on; that alone is no leaving.
+	open := slices.ContainsFunc(f.Steps, func(s Step) bool { return s.Plan == "in" && s.Key == "payroll" && s.Done == "" })
+	goes := slices.ContainsFunc(f.Steps, func(s Step) bool { return s.Plan == "out" })
+	if goes || !p.End.IsZero() && !open && !p.Start.After(d.today()) {
+		x.Step = "out/payroll"
+	}
+	x.Again = slices.ContainsFunc(f.Steps, func(s Step) bool { return s.Plan+"/"+s.Key == x.Step && s.Said == again })
 	day := func(x civil.Date) Text { return Text{german(x), x.Time().Format("2 January 2006")} }
 	var de, en strings.Builder
 	line := func(name, v Text) {
@@ -101,10 +135,11 @@ func (d *Do) PaySheet(id string) (Text, []string, error) {
 	same := func(s string) Text { return Text{s, s} }
 	line(Text{"Name", "Name"}, same(p.Name))
 	line(Text{"Personalnummer", "Staff number"}, same(p.Number))
-	if !p.End.IsZero() {
+	if x.Step == "out/payroll" {
 		line(Text{"Letzter Tag", "Last day"}, day(p.End))
 		line(Text{"Urlaub, der noch offen ist", "Leave still open"}, daysText(max(0, f.Leave.Left)))
-		return Text{de.String(), en.String()}, nil, nil
+		x.Lines = Text{de.String(), en.String()}
+		return x, nil
 	}
 	line(Text{"Erster Tag", "First day"}, day(p.Start))
 	line(Text{"Aufgabe", "Job title"}, same(p.Title))
@@ -128,7 +163,37 @@ func (d *Do) PaySheet(id string) (Text, []string, error) {
 	}
 	line(Text{"Krankenkasse", "Health insurance"}, insurer)
 	line(Text{"IBAN", "IBAN"}, same(facts.IBAN))
-	return Text{de.String(), en.String()}, f.Missing, nil
+	x.Lines, x.Lacks = Text{de.String(), en.String()}, f.Missing
+	return x, nil
+}
+
+var lackNames = map[string]Text{
+	"start": {"der erste Tag", "the first day"}, "terms": {"der Vertrag", "the contract"}, "title": {"die Stelle", "the job title"}, "team": {"das Team", "the team"}, "address": {"die Anschrift", "the address"}, "born": {"der Geburtstag", "the date of birth"},
+	"pay": {"das Gehalt", "the pay"}, "until": {"das Ende der Ausbildung", "the end of the apprenticeship"}, "iban": {"die Bankverbindung", "the bank account"}, "taxId": {"die Steuer-ID", "the tax number"},
+	"socialNo": {"die Sozialversicherungsnummer", "the social security number"}, "insurer": {"die Krankenkasse", "the health insurance"}, "company": {"der Name eurer Firma", "the name of your company"}, "companyAddress": {"die Anschrift eurer Firma", "the address of your company"},
+	"tasks": {"die Aufgaben", "the tasks"}, "left": {"der Resturlaub", "the leave left"}, "judgement": {"das Urteil über Leistung und Verhalten", "the judgement on work and conduct"},
+}
+
+// Missing names what is missing the way people say it: the address and the date of birth.
+func Missing(what []string) Text {
+	var de, en []string
+	for _, k := range what {
+		if n, ok := lackNames[k]; ok {
+			de, en = append(de, n.DE), append(en, n.EN)
+		}
+	}
+	return Text{and(de, "und"), and(en, "and")}
+}
+
+// alike says for whom the same is missing, together: "Ali und Mia" and what.
+func alike(who []string, lacks map[string][]string, say func(who []string, what Text)) {
+	for len(who) > 0 {
+		what := lacks[who[0]]
+		same := func(name string) bool { return slices.Equal(lacks[name], what) }
+		l := slices.DeleteFunc(slices.Clone(who), func(name string) bool { return !same(name) })
+		who = slices.DeleteFunc(slices.Clone(who), same)
+		say(l, Missing(what))
+	}
 }
 
 // Money is cents as people read them.

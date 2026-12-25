@@ -57,6 +57,11 @@ func TestPayRound(t *testing.T) {
 	if a, l := who(r, "ali"), who(r, "lena"); a.Why != "later" || a.New != a.Pay || l.Why != "trainee" || l.New != l.Pay {
 		t.Errorf("%+v %+v", a, l)
 	}
+	// On the day it is agreed for, it counts, and what the sum leaves out is said.
+	r = must(rita.PayRound(RaiseFor{Since: day("2027-04-01"), Percent: 3}))(t)
+	if a := who(r, "ali"); a.Why != "later" || a.New != 350000 || r.New != 2*329600+350000+164800+110000 || !strings.Contains(r.Says.DE, "ab 1. April 2027 12.840,00 Euro. Dazu kommt, was die Firma") {
+		t.Errorf("%+v, %d, %s", a, r.New, r.Says.DE)
+	}
 	for want, in := range map[string]RaiseFor{
 		"raise-less": {Own: []OwnPay{{o.id["tom"], 300000}}}, "raise-fixed": {Own: []OwnPay{{o.id["ali"], 330000}}}, "raise-size": {Percent: 30}, "raise-past": {Since: day("2026-12-01"), Percent: 3}, "raise-out": {Own: []OwnPay{{"p_nobody", 330000}}},
 	} {
@@ -108,6 +113,15 @@ func TestPayRound(t *testing.T) {
 	if r = must(rita.PayRound(RaiseFor{Percent: 5}))(t); who(r, "mia").New != 163200 || who(r, "mia").Why != "told" {
 		t.Errorf("%+v", who(r, "mia"))
 	}
+	// A letter with a wrong number is taken back, and she can get another one.
+	w := must(rita.WithdrawPaper(who(r, "mia").Paper))(t)
+	if w.State != "withdrawn" || len(must(mia.waitPapers())(t)) != 0 {
+		t.Errorf("%+v", w)
+	}
+	if r = must(rita.RaisePay(RaiseFor{Percent: 2}, ""))(t); who(r, "mia").New != 163200 || r.Drafts != 2 { // Tom had none
+		t.Errorf("%+v", r)
+	}
+	must(rita.HandOutRaises())(t)
 	// The next one knows the last.
 	o.at = day("2027-11-10").Time()
 	if r = must(o.as("rita").PayRound(RaiseFor{}))(t); r.Since != day("2028-01-01") || r.Last == nil || r.Last.Since != day("2027-02-01") || r.Last.Percent != 2 || who(r, "mia").From != day("2027-02-01") {

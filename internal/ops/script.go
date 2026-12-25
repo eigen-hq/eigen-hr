@@ -306,12 +306,12 @@ func quotes(q string) map[string]any {
 		if !ok {
 			continue
 		}
-		n := map[string]any{"need": need}
+		n := map[string]any{"need": need, "has": false}
 	find:
 		for _, s := range regexp.MustCompile(`[^.!?\n]+`).FindAllString(letter, -1) {
 			for w := range strings.FieldsSeq(strings.ToLower(need)) {
 				if w = strings.Trim(w, ",.()"); len(w) > 6 && strings.Contains(strings.ToLower(s), w[:6]) {
-					n["quote"] = strings.TrimSpace(s)
+					n["quote"], n["has"] = strings.TrimSpace(s), true
 					break find
 				}
 			}

@@ -94,6 +94,7 @@ func (h *HR) read(ctx context.Context, id string) error {
 		Needs []struct {
 			Need  string `json:"need" jsonschema:"exactly as it stands in the list"`
 			Quote string `json:"quote,omitempty" jsonschema:"the one passage that speaks of it, copied character by character, at most 25 words; left out if there is none"`
+			Has   bool   `json:"has" jsonschema:"true only if the passage itself says that they have it or do it; false if it speaks of something near it, says that they do not, or if there is no passage"`
 		} `json:"needs"`
 	}
 	out, err := ai.Ask[reading](ctx, h.k.AI, ai.Req{What: "read-application", Effort: "low", Msgs: []ai.Msg{
@@ -112,7 +113,7 @@ func (h *HR) read(ctx context.Context, id string) error {
 	_, err = Work(ctx, h, func(d *hr.Do) (hr.Applicant, error) {
 		l := make([]hr.NeedMet, len(out.Needs))
 		for i, n := range out.Needs {
-			l[i] = hr.NeedMet{Need: n.Need, Quote: n.Quote}
+			l[i] = hr.NeedMet{Need: n.Need, Quote: n.Quote, Other: !n.Has}
 		}
 		return d.KeepReading(id, l)
 	})

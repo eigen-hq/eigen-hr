@@ -465,6 +465,9 @@ func (d *Do) NewClockCode(person, secret string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if err := d.leftBy(p, d.today(), Text{}, ""); err != nil {
+		return "", err
+	}
 	n, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
 	if err != nil {
 		return "", err

@@ -81,10 +81,11 @@
   }
   const finish = () =>
     doing.do(async () => {
-      // A date that is set goes first, in the same mail, so their calendar clears too.
-      if (what === "off" || (what === "no" && set)) await api.cancelInterview({ id, ...(send ? { subject, words } : { told: true }) });
-      else if (send) await api.mailApplicant({ id, subject, words });
-      if (what !== "mail" && what !== "off") await api.moveApplicant({ id, stage: what!, why: why.trim() || undefined });
+      // A no by mail is one step: a date that is set goes with it, so their calendar clears too.
+      const no = what === "no" && send;
+      if (what === "off" || (what === "no" && set && !send)) await api.cancelInterview({ id, ...(send ? { subject, words } : { told: true }) });
+      else if (send) await api.mailApplicant({ id, subject, words, ...(no ? { no, why: why.trim() || undefined } : {}) });
+      if (what !== "mail" && what !== "off" && !no) await api.moveApplicant({ id, stage: what!, why: why.trim() || undefined });
       tell(send ? t("Die Mail ist unterwegs.", "The mail is on its way.") : t("Eingetragen.", "Entered."));
       what = undefined;
       why = "";
@@ -205,7 +206,7 @@
         <section class="card">
           <h2 class="ct"><Icon name="ai" />{t("Was die Stelle braucht", "What the job needs")}</h2>
           {#if a.read.length}<ul class="needs">
-            {#each met as r (r.need)}<li><button onclick={() => show(r.quote!)}><b>{r.need}</b><span>{quoted(r.quote!)}</span></button></li>{/each}
+            {#each met as r (r.need)}<li><button onclick={() => show(r.quote!)}><b>{r.need}</b><span>{r.other ? t("Dazu steht nur: ", "It only says: ") : ""}{quoted(r.quote!)}</span></button></li>{/each}
             {#each open as r (r.need)}<li class="ask"><b>{r.need}</b><span>{unread.length ? t("In dem, was ich lesen konnte, steht dazu nichts.", "Nothing is said about it in what I could read.") : t("Dazu steht nichts da. Eine gute Frage fürs Gespräch.", "Nothing is said about it. A good question for the interview.")}</span></li>{/each}
           </ul>{/if}
           {#if a.read.length && unread.length}<p class="says small">{t(`Nicht gelesen: ${unread.map((x) => x.name).join(", ")}. Schaut selbst hinein, bevor ihr entscheidet.`, `Not read: ${unread.map((x) => x.name).join(", ")}. Please look into it yourselves before you decide.`)}</p>{/if}

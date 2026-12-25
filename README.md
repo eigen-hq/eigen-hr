@@ -33,7 +33,8 @@ The name is a working title. In the code it is only `hr`.
   that, on paper where it does not.
 - **Applicants.** A page with your open jobs, and a mailbox such as jobs@ that it reads. It shows what
   an application says to each thing the job needs, word for word. It gives no grades and no ranking
-  and turns nobody down: that is yours. For the interview it finds times you are there, the applicant
+  and turns nobody down: that is yours. A lead who needs somebody says so in a sentence, and the
+  finished ad waits for a yes. For the interview it finds times you are there, the applicant
   picks one over a private link, and both calendars and the reminders follow.
 - **Coming and going.** From the contract to the account, the first day, the reference and the last
   payroll, each step on time.
@@ -47,7 +48,8 @@ The name is a working title. In the code it is only `hr`.
   contract ends: it says so weeks before, and does it on a yes.
 - **The month for the payroll office.** Hours, leave and sick days, checked, as a table or as a file
   for DATEV. It never works out pay itself. The payslips come back through a private link, are checked
-  against what was handed over, and one yes gives everyone theirs.
+  against what was handed over, and one yes gives everyone theirs. Each says what is different from the
+  one before.
 - **Forgets, and says so.** Applications, times and files go when the law says so
   ([docs/law.md](docs/law.md)). Who asks to be deleted hears what is gone, what stays, by which law
   and until when. And everyone sees on which days their file was opened.

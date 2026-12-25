@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"reflect"
 	"strconv"
 	"strings"
 	"time"
@@ -69,7 +68,7 @@ func (h *HR) payslips() {
 				return none, err
 			}
 			out, err := Look(ctx, h, func(d *hr.Do) (hr.Payslips, error) { return d.Payslips(run) })
-			speak(reflect.ValueOf(&out).Elem(), who.From(ctx).Lang)
+			speak(ctx, &out)
 			return out, err
 		})
 	type place struct {
@@ -148,7 +147,7 @@ func (h *HR) payslips() {
 			out.Slips, err = d.PayslipsOf(in.Person)
 			return out, err
 		})
-	add(h, op.Op{Name: "getPayslip", Kind: op.Read, Title: t("Abrechnung lesen", "Read a payslip"), About: "One payslip: its month, whose it is, and the file (a PDF)."},
+	add(h, op.Op{Name: "getPayslip", Kind: op.Read, Title: t("Abrechnung lesen", "Read a payslip"), About: "One payslip: what stands on it with an amount (lines), what is paid out, what is different from the one before (changed), and url, where the person reads the PDF. The amounts are read by rule, word for word; says tells what could not be read. Why pay changed: compare the lines, never guess."},
 		func(d *hr.Do, in byID) (hr.Payslip, error) {
 			s, err := d.Payslip(in.ID)
 			if err == nil && d.NewToMe(s) && who.From(d.Ctx).Via == who.Page {
@@ -157,7 +156,10 @@ func (h *HR) payslips() {
 			if err == nil {
 				err = h.looked(d, s.Person, "payslip")
 			}
-			return s, err
+			if err != nil {
+				return s, err
+			}
+			return s, h.tellSlip(d, &s)
 		})
 	type ask struct {
 		Month  string `json:"month" jsonschema:"such as 2026-12"`
@@ -329,7 +331,7 @@ func (h *HR) tellPayslip(d *hr.Do, s hr.Payslip) error {
 
 func noAdviser() error {
 	return fault.New(409, "no-adviser", "Ich weiß noch nicht, wer euren Lohn abrechnet. | Es ist keine Mailadresse dafür eingetragen. | Trag sie in den Einstellungen ein, dann schicke ich alles dorthin.",
-		"I do not know yet who runs your payroll. | There is no mail address for it. | Enter it in the settings and I send everything there.").Then("keepRules")
+		"I do not know yet who runs your payroll. | There is no mail address for it. | Enter it in the settings and I send everything there.").Then("namePayroll")
 }
 
 // inletLine is the private link of a month, as a sentence of a mail.
@@ -393,6 +395,31 @@ func (h *HR) payslipPages(k *app.Kit, mux *http.ServeMux) {
 	}))
 	mux.HandleFunc("GET /slips/{token}", k.Limit(30, h.inlet))
 	mux.HandleFunc("POST /slips/{token}", k.Limit(10, h.inlet))
+}
+
+// tellSlip reads a payslip and the one before it. One that cannot be read is no failure: the answer says so.
+func (h *HR) tellSlip(d *hr.Do, s *hr.Payslip) error {
+	s.URL = h.url("/payslips/" + s.ID)
+	before, err := d.SlipBefore(*s)
+	if err != nil {
+		return err
+	}
+	pages := [][]string{nil, nil}
+	if now, err := h.payslipFile(d.Ctx, *s); err == nil {
+		var was []byte
+		if before.ID != "" {
+			was, _ = h.payslipFile(d.Ctx, before)
+		}
+		p, err := pdf.Pages(d.Ctx, [][]byte{now, was}[:1+min(1, len(was))], "")
+		if err != nil && was != nil { // the one before may be the broken one
+			p, err = pdf.Pages(d.Ctx, [][]byte{now}, "")
+		}
+		if err == nil {
+			copy(pages, p)
+		}
+	}
+	s.Tell(before, pages[0], pages[1])
+	return nil
 }
 
 func (h *HR) payslipFile(ctx context.Context, s hr.Payslip) ([]byte, error) {

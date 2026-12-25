@@ -7,7 +7,7 @@
   import { cents, typed } from "./number.ts";
   let { me, job, onclose, ondone }: { me: Me; job?: Job; onclose: () => void; ondone: (j: Job) => void } = $props();
   // svelte-ignore state_referenced_locally
-  let v = $state({ title: job?.title ?? "", words: job?.words ?? "", needs: (job?.needs ?? []).join("\n"), place: job?.place ?? "", hours: job?.hours ?? "", pay: job?.payMore ?? "", street: job?.street ?? "", town: job?.town ?? "", until: job?.until ?? "", team: job?.team ?? "", lead: job?.lead ?? "" });
+  let v = $state({ title: job?.title ?? "", words: job?.words ?? "", needs: (job?.needs ?? []).join("\n"), place: job?.place ?? "", hours: job?.hours ?? "", pay: job?.payMore ?? "", street: job?.street ?? "", town: job?.town ?? "", until: job?.until ?? "", start: job?.start ?? "", seats: job?.seats ?? 1, team: job?.team ?? "", lead: job?.lead ?? "" });
   // svelte-ignore state_referenced_locally
   let from = $state(typed(job?.payFrom)), to = $state(typed(job?.payTo)), per = $state(job?.payFrom ? (job.payPer ?? "month") : "month");
   // svelte-ignore state_referenced_locally
@@ -24,8 +24,8 @@
   const doing = new Doing();
   const save = () =>
     doing.do(async () => {
-      const j = await api.keepJob({ ...v, payFrom: cents(from) ?? 0, payTo: cents(to) ?? 0, payPer: per, until: v.until || undefined, street: elsewhere ? v.street : "", town: elsewhere ? v.town : "", id: job?.id, needs: v.needs.split("\n").map((x) => x.replace(/^[-•]\s*/, "").trim()).filter(Boolean), lead: v.lead || undefined });
-      tell(t("Gespeichert.", "Saved."), { undo: true });
+      const j = await api.keepJob({ ...v, payFrom: cents(from) ?? 0, payTo: cents(to) ?? 0, payPer: per, until: v.until || undefined, start: v.start || undefined, seats: v.seats || 1, street: elsewhere ? v.street : "", town: elsewhere ? v.town : "", id: job?.id, needs: v.needs.split("\n").map((x) => x.replace(/^[-•]\s*/, "").trim()).filter(Boolean), lead: v.lead || undefined });
+      tell(j.says ?? t("Gespeichert.", "Saved."), { undo: true });
       onclose();
       ondone(j);
     }, true);
@@ -42,9 +42,13 @@
         <select class="in" bind:value={per} aria-label={t("Euro wofür", "Euros for what")}><option value="month">{t("Euro im Monat", "euros a month")}</option><option value="hour">{t("Euro in der Stunde", "euros an hour")}</option><option value="year">{t("Euro im Jahr", "euros a year")}</option></select>
       </div>
       {#if offer}<p class="says small tip">{t(`Wer hier dieselbe Arbeit macht, liegt etwa bei ${money(offer.payFrom!)} bis ${money(offer.payTo!)} ${offer.payPer === "hour" ? "in der Stunde" : "im Monat"}. Wer neu kommt, soll da hineinpassen.`, `Who does the same work here earns about ${money(offer.payFrom!)} to ${money(offer.payTo!)} ${offer.payPer === "hour" ? "an hour" : "a month"}. Whoever is new should fit in there.`)} <button type="button" class="lk" onclick={() => take(offer!)}>{t("Spanne nehmen", "Take this range")}</button></p>
-      {:else}<p class="says small tip">{t("Vor dem ersten Gespräch sollte es jeder kennen, dann kommen auch die Richtigen.", "Everyone should know it before the first interview, then the right people come.")}</p>{/if}
+      {:else}<p class="says small tip">{me.more.hr ? t("Vor dem ersten Gespräch sollte es jeder kennen, dann kommen auch die Richtigen.", "Everyone should know it before the first interview, then the right people come.") : t("Weißt du es nicht, lass es frei. Das Personal ergänzt es.", "If you do not know it, leave it empty. HR adds it.")}</p>{/if}
       <input class="in" bind:value={v.pay} aria-label={t("Was dazukommt", "What comes with it")} placeholder={t("plus Zuschläge in der Nacht", "plus extra pay at night")} />
     </fieldset>
+    <div class="pair">
+      <label class="field"><span>{t("Ab wann?", "From when?")}</span><input type="date" bind:value={v.start} /></label>
+      <label class="field"><span>{t("Wie viele?", "How many?")}</span><input type="number" min="1" max="99" bind:value={v.seats} /></label>
+    </div>
     <div class="pair">
       <label class="field"><span>{t("Ort, wie ihr ihn nennt", "Place, as you call it")}</span><input bind:value={v.place} placeholder={t("Berlin Kreuzberg", "Berlin Kreuzberg")} /></label>
       <label class="field"><span>{t("Bewerben bis, wenn es ein Ende gibt", "Apply by, if there is an end")}</span><input type="date" bind:value={v.until} /></label>
@@ -55,16 +59,16 @@
         <label class="field"><span>{t("Postleitzahl und Ort", "Postcode and town")}</span><input bind:value={v.town} oninput={() => (elsewhere = true)} placeholder="10999 Berlin" /></label>
       </div>
     {:else if home}<p class="says small">{t(`Adresse in der Anzeige: ${home}.`, `Address in the ad: ${home}.`)} <button type="button" class="lk" onclick={() => (elsewhere = true)}>{t("Woanders", "Somewhere else")}</button></p>{/if}
-    <div class="pair">
+    <div class={me.more.hr ? "pair" : ""}>
       <label class="field"><span>{t("Team", "Team")}</span><input bind:value={v.team} /></label>
-      <label class="field"><span>{t("Wer wählt aus?", "Who chooses?")}</span><select bind:value={v.lead}><option value="">{t("Personal", "HR")}</option>{#each staff.value?.people.filter((p) => p.stage === "here") ?? [] as p (p.id)}<option value={p.id}>{p.name}</option>{/each}</select></label>
+      {#if me.more.hr}<label class="field"><span>{t("Wer wählt aus?", "Who chooses?")}</span><select bind:value={v.lead}><option value="">{t("Personal", "HR")}</option>{#each staff.value?.people.filter((p) => p.stage === "here") ?? [] as p (p.id)}<option value={p.id}>{p.name}</option>{/each}</select></label>{/if}
     </div>
     <label class="field"><span>{t("Was braucht es wirklich? Eine Zeile je Punkt, höchstens fünf. Danach lese ich die Bewerbungen.", "What does it really need? One line each, five at most. I read the applications by these.")}</span><textarea rows="4" bind:value={v.needs}></textarea></label>
     <label class="field"><span>{t("Die Anzeige", "The ad")}</span><textarea class="ad" bind:value={v.words}></textarea></label>
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </form>
   {#snippet foot()}
-    <button class="b p l" form="job" disabled={doing.now || !v.title.trim()}>{t("Speichern", "Save")}</button>
+    <button class="b p l" form="job" disabled={doing.now || !v.title.trim()}>{job || me.more.hr ? t("Speichern", "Save") : t("Ans Personal geben", "Hand it to HR")}</button>
     <button class="b q l" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>
   {/snippet}
 </Sheet>

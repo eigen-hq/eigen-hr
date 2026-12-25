@@ -28,9 +28,9 @@ const stepCols = `id, person, plan, key, title, who, due, done, done_by, said`
 func scanStep(r scanner) (s Step, err error) {
 	var own string // the company's own words; what the app plans has its words in StepText
 	err = r.Scan(&s.ID, &s.Person, &s.Plan, &s.Key, &own, &s.Who, &s.Due, &s.Done, &s.DoneBy, &s.Said)
-	s.Title = Text{own, own}
-	if x, ok := StepText[s.Plan+"/"+s.Key]; ok {
-		s.Title = x.Title
+	s.Title, _ = s.words()
+	if s.Title.DE == "" {
+		s.Title = Text{own, own}
 	}
 	return s, err
 }
@@ -114,10 +114,75 @@ func (d *Do) planIn(id string) error {
 		return err
 	}
 	steps = append(steps, more...)
-	if len(t) > 0 && !t[0].TrialTo.IsZero() {
-		steps = append(steps, planned{"trial", "lead", t[0].TrialTo.Add(-30)})
+	if to := trialTo(t); !to.IsZero() {
+		steps = append(steps, planned{"trial", "lead", to.Add(-30)})
+	} else if err := d.exec(`DELETE FROM steps WHERE person = ? AND plan = 'in' AND key = 'trial' AND done = ''`, id); err != nil {
+		return err
 	}
 	return d.plan(id, "in", steps)
+}
+
+func trialTo(l []Terms) (to civil.Date) {
+	for _, t := range l {
+		to = civil.Max(to, t.TrialTo)
+	}
+	return to
+}
+
+// replan takes the open steps of someone's plan along when a day in it has moved. Who has been here for long and never
+// had one gets none.
+func (d *Do) replan(p Person) (bool, error) {
+	n, _, err := one(d, count, `SELECT count(*) FROM steps WHERE person = ? AND plan = 'in' AND key <> '' AND done = ''`, p.ID)
+	if err != nil || n == 0 && !p.Start.After(d.today()) {
+		return false, err
+	}
+	return true, d.planIn(p.ID)
+}
+
+// again marks a step that is to do once more: what was told then no longer holds.
+const again = "again"
+
+// tellAgain opens the steps again that told somebody outside of a day or terms which have changed since: the payroll
+// office, the pension insurance, the platform that closes an account.
+func (d *Do) tellAgain(person, plan string) error {
+	was, err := list(d, text, `SELECT key FROM steps WHERE person = ? AND plan = ? AND key IN ('payroll', 'atonce', 'account') AND (plan = 'out' OR key <> 'account') AND (done <> '' OR said = ?) ORDER BY pos`, person, plan, again)
+	if err != nil || len(was) == 0 {
+		return err
+	}
+	for _, key := range was {
+		if err := d.exec(`UPDATE steps SET done = '', done_by = '', said = ?, due = ? WHERE person = ? AND plan = ? AND key = ?`, again, d.today(), person, plan, key); err != nil {
+			return err
+		}
+		if err := d.exec(`UPDATE notes SET key = key || '-' || ? WHERE about = ? AND kind = 'step' AND EXISTS (SELECT 1 FROM steps s WHERE s.person = ? AND s.plan = ? AND s.key = ? AND notes.key LIKE 'step-' || s.id || '-%')`, d.stamp(), person, person, plan, key); err != nil {
+			return err // whoever does it hears of it once more
+		}
+	}
+	switch {
+	case !slices.Contains(was, "account"):
+		d.tell(Text{"Das Lohnbüro kennt noch den alten Stand, der Schritt dafür ist wieder offen.", "The payroll office still knows it the old way, the step for that is open again."})
+	case len(was) == 1:
+		d.tell(Text{"Das Konto schließt noch am alten Tag, der Schritt dafür ist wieder offen.", "The account still closes on the old day, the step for that is open again."})
+	default:
+		d.tell(Text{"Das Lohnbüro kennt noch den alten Tag, und das Konto schließt noch dann. Beide Schritte sind wieder offen.", "The payroll office still knows the old day, and the account still closes then. Both steps are open again."})
+	}
+	return nil
+}
+
+// words are what a step says; what somebody wrote themselves has only its title.
+func (s Step) words() (title, why Text) {
+	x := StepText[s.Plan+"/"+s.Key]
+	if x.Title.DE == "" {
+		return s.Title, Text{}
+	}
+	switch {
+	case s.Said != again:
+		return x.Title, x.Why
+	case s.Key == "payroll":
+		return Text{"Dem Lohnbüro die Änderung melden", "Tell the payroll office of the change"}, Text{"Es hat noch die Angaben von vorher.", "It still has what held before."}
+	case s.Key == "account":
+		return x.Title, Text{"Der letzte Tag hat sich geändert, und das Konto schließt noch am alten.", "The last day has changed, and the account still closes on the old one."}
+	}
+	return x.Title, Text{"Der erste Tag hat sich geändert. Die Meldung muss den neuen nennen.", "The first day has changed. The registration has to name the new one."}
 }
 
 // planOut is what happens until someone's last day, and after it.

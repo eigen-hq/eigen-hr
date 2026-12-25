@@ -177,7 +177,7 @@ func (d *Do) absencesOf(p Person) ([]Absence, error) {
 type LeaveYear struct {
 	Year    int        `json:"year"`
 	Days    float64    `json:"days"` // for this year
-	ByLaw   float64    `json:"byLaw"`
+	ByLaw   float64    `json:"byLaw,omitzero"`
 	Extra   float64    `json:"extra,omitempty"` // of these for a severe disability
 	Carried float64    `json:"carried"`
 	Lapsed  float64    `json:"lapsed"`
@@ -192,6 +192,8 @@ type LeaveYear struct {
 	// Unsure: they were here before the app was, and nobody has said yet how
 	// much of this year's leave they had taken by then.
 	Unsure bool `json:"unsure,omitempty"`
+	// Says is why it is not the days of the contract: the year is not a whole one in the job.
+	Says Text `json:"says,omitzero"`
 }
 
 // LeaveOf works out the account of a year. What is left of the year before
@@ -205,7 +207,13 @@ func (d *Do) LeaveOf(id string, year int) (LeaveYear, error) {
 	}
 	y, err := d.leaveOf(p, year)
 	if !d.By.HR && p.ID != d.By.ID {
-		y.ByLaw, y.Extra, y.Why = 0, 0, ""
+		y.ByLaw, y.Extra, y.Why, y.Says = 0, 0, "", Text{}
+	}
+	if y.Unsure {
+		y.Says = Text{"Was " + itoa(year) + " genommen wurde, bevor es diese App gab, hat noch niemand eingetragen. Wie viel übrig ist, weiß ich deshalb nicht.", "Nobody has entered yet what was taken in " + itoa(year) + " before this app. So I do not know how much is left."}
+		if year < d.today().Year() {
+			y.Says = Text{itoa(year) + " war diese App noch neu oder nicht da. Was damals genommen wurde, steht hier nicht.", "In " + itoa(year) + " this app was new or not there yet. What was taken then is not in here."}
+		}
 	}
 	return y, err
 }
@@ -263,8 +271,8 @@ func (d *Do) leaveWithout(p Person, year int, sick, on civil.Date) (out LeaveYea
 		// so nothing is made up.
 		first = max(first, p.TimeFrom.Year())
 	}
-	unsure := func(n int) bool {
-		return p.CarriedYear == 0 && p.Start.Before(p.TimeFrom) && n == p.TimeFrom.Year()
+	unsure := func(n int) bool { // of the time before this app nobody told anything here
+		return n < p.CarriedYear || p.CarriedYear == 0 && p.Start.Before(p.TimeFrom) && n <= p.TimeFrom.Year()
 	}
 	if year < first {
 		first = year
@@ -308,8 +316,30 @@ func (d *Do) leaveWithout(p Person, year int, sick, on civil.Date) (out LeaveYea
 			rests = nil
 		}
 	}
-	return LeaveYear{Year: year, Days: y.Days, ByLaw: y.Law, Extra: y.Extra, Carried: y.Carried, Lapsed: y.Lapsed, Lapses: y.Lapses, Going: y.Going, Why: y.Why,
+	return LeaveYear{Says: partly(c.job, year), Year: year, Days: y.Days, ByLaw: y.Law, Extra: y.Extra, Carried: y.Carried, Lapsed: y.Lapsed, Lapses: y.Lapses, Going: y.Going, Why: y.Why,
 		Taken: y.Taken, Planned: y.Planned, Asked: y.Asked, Left: y.Left(), Told: told[year], Unsure: unsure(year)}, nil
+}
+
+// partly explains the days of a year somebody came or goes in: they are fewer than the contract names, and not simply
+// its share, because the law's part comes whole after six months.
+func partly(j law.Job, year int) Text {
+	e, whole := j.Entitled(year), 0.0
+	for _, t := range j.Terms {
+		if t.From.Year() <= year {
+			whole = t.LeaveDays
+		}
+	}
+	if e.Full || e.Days == 0 || e.Extra != 0 || e.Days >= whole {
+		return Text{}
+	}
+	y := itoa(year)
+	x := Text{"Für ein ganzes Jahr sind es " + daysText(whole).DE + ". " + y + " zählt mit " + itoa(e.Months) + " von 12 Monaten, das macht " + decimal(e.Days) + ".",
+		"For a whole year it is " + daysText(whole).EN + ". " + y + " counts with " + itoa(e.Months) + " of 12 months, which makes " + point(e.Days) + "."}
+	if e.Law >= law.LeastLeave(j.Terms[len(j.Terms)-1].Pattern.Days(), -1) {
+		x = Text{"Für ein ganzes Jahr sind es " + daysText(whole).DE + ". Davon gibt es die " + decimal(e.Law) + " Tage des Gesetzes nach sechs Monaten ganz, der Rest zählt für " + y + " mit " + itoa(e.Months) + " von 12 Monaten. Das macht " + decimal(e.Days) + ".",
+			"For a whole year it is " + daysText(whole).EN + ". The " + point(e.Law) + " days of the law come whole after six months, the rest counts for " + y + " with " + itoa(e.Months) + " of 12 months. That makes " + point(e.Days) + "."}
+	}
+	return x
 }
 
 // facts is what decides how long the leave left over from a year stays.
@@ -401,6 +431,9 @@ func (d *Do) check(k Ask) (p Person, c calendar, err error) {
 	}
 	if p.Start.IsZero() {
 		return p, c, noTerms(p, Text{"Ohne Arbeitstage und Urlaubstage lässt sich nichts ausrechnen.", "Without working days and days of leave there is nothing to work out."})
+	}
+	if err = d.leftBy(p, k.First, Text{}, ""); err != nil {
+		return
 	}
 	if c, err = d.calendar(p); err != nil {
 		return
@@ -917,6 +950,9 @@ func (d *Do) SaySick(k Sick) (SickState, error) {
 			since = Text{"Ab wann ist " + first(p.Name) + " krank?", "Since when is " + first(p.Name) + " sick?"}
 		}
 		return SickState{}, bad("days", since, Text{"Der Tag passt nicht.", "The day does not fit."}, Text{"Nenn mir den ersten Tag, den letzten nur, wenn er schon klar ist.", "Name the first day, the last one only if it is known."})
+	}
+	if err := d.leftBy(p, k.First, Text{}, ""); err != nil {
+		return SickState{}, err
 	}
 	c, err := d.calendar(p)
 	if err != nil {

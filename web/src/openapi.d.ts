@@ -515,7 +515,7 @@ export interface paths {
         put?: never;
         /**
          * Change a file
-         * @description Corrects someone's file; only what is given changes. Everyone changes their own address, phone, bank account (iban), tax and social security number and health insurance; name, title, team, lead, region, first day, and personnel number only who looks after people. For hours, pay and leave days use setTerms.
+         * @description Corrects someone's file; only what is given changes. Everyone changes their own address, phone, tax and social security number and health insurance; a bank account goes over payTo; name, title, team, lead, region, first day, and personnel number only who looks after people. A new first day takes the trial period, the plan and the draft of the contract along; says names what is left to do. For hours, pay and leave days use setTerms.
          */
         post: operations["changePerson"];
         delete?: never;
@@ -875,7 +875,7 @@ export interface paths {
         put?: never;
         /**
          * Draft a contract
-         * @description Writes the contract, or the change of it, for someone's latest terms, with everything the law wants in it. Calling again fills the same draft anew. lacks says what is missing: enter it with changePerson, setTerms or keepRules.
+         * @description Writes the contract for someone's terms, with everything the law wants in it, or once it holds the change to their latest terms, which says only what is new. Calling again fills the same draft anew. lacks says what is missing: enter it with changePerson, setTerms or keepRules.
          */
         post: operations["draftContract"];
         delete?: never;
@@ -1715,7 +1715,7 @@ export interface paths {
         put?: never;
         /**
          * See the pay round
-         * @description What everyone earns and since when, and what it would be with a raise: percent or euros for all, single people set on their own, and what it costs the company in a month. Writes nothing, so try numbers here first and name the sum. Without a number it shows today, or the round that is under way. Only for who looks after people. It says nothing about how anyone works; never compare people by that.
+         * @description What everyone earns and since when, and what it would be with a raise: percent or euros for all, single people set on their own, and what the gross pay of all adds up to in a month. Writes nothing, so try numbers here first and name the sum. Without a number it shows today, or the round that is under way. Only for who looks after people. It says nothing about how anyone works; never compare people by that.
          */
         post: operations["getPayRound"];
         delete?: never;
@@ -1735,7 +1735,7 @@ export interface paths {
         put?: never;
         /**
          * Read a payslip
-         * @description One payslip: its month, whose it is, and the file (a PDF).
+         * @description One payslip: what stands on it with an amount (lines), what is paid out, what is different from the one before (changed), and url, where the person reads the PDF. The amounts are read by rule, word for word; says tells what could not be read. Why pay changed: compare the lines, never guess.
          */
         post: operations["getPayslip"];
         delete?: never;
@@ -1835,7 +1835,7 @@ export interface paths {
         put?: never;
         /**
          * See proofs
-         * @description Where everyone stands with proofs (health office, first aid, driving licence, work permits), with safety briefings and texts to confirm, and who was handed what. For who looks after people about everyone, for a lead about their team and there only what someone may do. Use it for: is everything there for an inspection, who still has to confirm, who knows first aid, who has a key.
+         * @description Where everyone stands with proofs (health office, first aid, driving licence, work permits), with safety briefings and texts to confirm, and who was handed what. For who looks after people about everyone, for a lead about their team and there only what someone may do. And everything that runs out within a year in one list (ends): trial periods, fixed terms, last days, permits, licences, courses. Use it for: is everything there for an inspection, who still has to confirm, who knows first aid, who has a key, what ends soon.
          */
         post: operations["getProofs"];
         delete?: never;
@@ -1975,7 +1975,7 @@ export interface paths {
         put?: never;
         /**
          * What is up today
-         * @description The person's start page: their working day, their leave, what waits for them (each with the one recommended step, ready to call), what the app did by itself, who is away and who starts soon. Use it for: what is up, what do I have to do, who is away today.
+         * @description The person's start page: their working day, their leave, what waits for them (each with the one recommended step, ready to call, and the day it is due), what the app did by itself, who is away and who starts soon. Use it for: what is up, what do I have to do, who is away today.
          */
         post: operations["getToday"];
         delete?: never;
@@ -2095,7 +2095,7 @@ export interface paths {
         put?: never;
         /**
          * Hand a month to the payroll
-         * @description Mails a month to who runs the payroll (the address in getRules), with the files and what is new, and closes it for changes by the staff. Without an address it only closes the month and the files are downloaded.
+         * @description Mails a month to who runs the payroll (the address in getRules), with the files and what is new, and closes it for changes by the staff. Best once the month is over; says names what is still open. Without an address it only closes the month and the files are downloaded.
          */
         post: operations["handOverMonth"];
         delete?: never;
@@ -2315,7 +2315,7 @@ export interface paths {
         put?: never;
         /**
          * Write a house rule
-         * @description Writes a house rule for everyone, or changes one. Only for who looks after people.
+         * @description Writes a house rule for everyone, or changes one. It tells nobody: when everyone should hear of it, giveBriefing comes next (next is that call). Only for who looks after people.
          */
         post: operations["keepHouseRule"];
         delete?: never;
@@ -2335,7 +2335,7 @@ export interface paths {
         put?: never;
         /**
          * Write a job
-         * @description Writes a job to fill, or changes it; everything it holds is replaced, so read it with listJobs first. It shows to nobody outside until openJob. From a sentence such as "we need a baker for the early shift" write the whole ad yourself.
+         * @description Writes a job to fill, or changes it; everything it holds is replaced, so read it with listJobs first. It shows to nobody outside until openJob. From a sentence such as "we need a baker for the early shift" write the whole ad yourself. A lead who needs somebody calls it too: the draft then waits for the yes of who looks after people, who hear of it.
          */
         post: operations["keepJob"];
         delete?: never;
@@ -3175,7 +3175,7 @@ export interface paths {
         put?: never;
         /**
          * Work out the last day
-         * @description Answers when someone's last day would be and what leave is left, without ending anything: by the law and the contract. A notice itself only holds on paper with a signature by hand.
+         * @description Answers when someone's last day would be and what leave is left, without ending anything: by the law and the contract. A notice by the company only who looks after people can ask about. A notice itself only holds on paper with a signature by hand.
          */
         post: operations["lookAtLeaving"];
         delete?: never;
@@ -3215,7 +3215,7 @@ export interface paths {
         put?: never;
         /**
          * Check terms of work
-         * @description Answers what new terms of work would be before anyone agrees on them: the trial period and the leave that follow, the least the law lets them earn, and what does not hold like this (a fixed term that is too long, extended too often or after an earlier job here, a trial period too long for it, a Minijob over its limit, an apprentice who earns too little), each with the one change that mends it. Changes nothing. Use it before setTerms.
+         * @description Answers what new terms of work would be before anyone agrees on them: the trial period and the leave that follow, the least the law lets them earn, and what does not hold like this (a fixed term that is too long, extended too often or after an earlier job here, a trial period too long for it, a Minijob over its limit, an apprentice who earns too little), each with the one change that mends it. Changes nothing. Use it before setTerms, and without a person before hirePerson.
          */
         post: operations["lookAtTerms"];
         delete?: never;
@@ -3255,7 +3255,7 @@ export interface paths {
         put?: never;
         /**
          * Write to an applicant
-         * @description Mails an applicant: a question, an offer or a no; for an interview use offerInterview. A no is kind, thanks them and gives no reason that touches age, sex, origin, belief, disability or family.
+         * @description Mails an applicant: a question, an offer or a no; for an interview use offerInterview. With no it is one step: the mail, the end of the application, and a set date called off. A no is kind, thanks them and gives no reason that touches age, sex, origin, belief, disability or family.
          */
         post: operations["mailApplicant"];
         delete?: never;
@@ -3295,7 +3295,7 @@ export interface paths {
         put?: never;
         /**
          * Move an application on
-         * @description Brings an application to another stage: new, talk, offer, or no. To meet someone use offerInterview. Only a person decides that, above all a no: call it when they said so, never on your own judgement. The applicant learns nothing by it: write them with mailApplicant.
+         * @description Brings an application to another stage: new, talk, offer, or no. To meet someone use offerInterview. Only a person decides that, above all a no: call it when they said so, never on your own judgement. The applicant learns nothing by it. For a no by mail use mailApplicant with no instead: it does both.
          */
         post: operations["moveApplicant"];
         delete?: never;
@@ -3844,6 +3844,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/readCard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a card
+         * @description What a person reads before they say yes to a card: the mail as it would go out, and what is missing or follows from it.
+         */
+        post: operations["readCard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/readProof": {
         parameters: {
             query?: never;
@@ -4135,7 +4155,7 @@ export interface paths {
         put?: never;
         /**
          * Send a paper
-         * @description Hands a draft to the person it is about: they get a mail and read it here. A contract without an end they agree to here; one with an end both sign by hand on paper.
+         * @description Hands a draft to the person it is about: they get a mail and read it here. A contract without an end they agree to here; one with an end both sign by hand on paper, and so does a reference count; those they only read ahead.
          */
         post: operations["sendPaper"];
         delete?: never;
@@ -4604,6 +4624,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/withdrawPaper": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a paper back
+         * @description Takes back a paper that was sent and that nobody has agreed to yet, such as a contract or a raise with a wrong number: it can no longer be agreed to, and the person gets a short, kind mail. The terms it was about stay in the file; the answer says how they go too.
+         */
+        post: operations["withdrawPaper"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workFromHome": {
         parameters: {
             query?: never;
@@ -4615,7 +4655,7 @@ export interface paths {
         put?: never;
         /**
          * Say who works from home
-         * @description Keeps when somebody works from home, every week or on single days. They work, so it is no time off and nothing is counted; nobody has to agree. "I am at home tomorrow" may also mean ill or off: ask when it is not clear.
+         * @description Keeps when somebody works from home, every week or on single days. They work, so it is no time off and nothing is counted; nobody has to agree. A house rule about it stands in the answer (rule). "I am at home tomorrow" may also mean ill or off: ask when it is not clear.
          */
         post: operations["workFromHome"];
         delete?: never;
@@ -4863,6 +4903,8 @@ export interface operations {
                         mail: string;
                         phone?: string;
                         words?: string;
+                        /** @description set when they were looked for across jobs */
+                        jobTitle?: string;
                         files: {
                             /** @description the number of the uploaded file */
                             id?: string;
@@ -4879,6 +4921,8 @@ export interface operations {
                         read: {
                             need: string;
                             quote?: string;
+                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
+                            other?: boolean;
                             from?: string;
                         }[];
                         /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
@@ -5305,7 +5349,11 @@ export interface operations {
                             by?: string;
                             /** @description SHA-256 of the words that were agreed to */
                             sum?: string;
+                            /** @description when the company took it back */
+                            back?: string;
                         };
+                        /** @description what else has to happen, such as that it counts only signed by hand */
+                        says?: string;
                     };
                 };
             };
@@ -6435,6 +6483,8 @@ export interface operations {
                         mail: string;
                         phone?: string;
                         words?: string;
+                        /** @description set when they were looked for across jobs */
+                        jobTitle?: string;
                         files: {
                             /** @description the number of the uploaded file */
                             id?: string;
@@ -6451,6 +6501,8 @@ export interface operations {
                         read: {
                             need: string;
                             quote?: string;
+                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
+                            other?: boolean;
                             from?: string;
                         }[];
                         /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
@@ -6735,6 +6787,8 @@ export interface operations {
                         mail: string;
                         phone?: string;
                         words?: string;
+                        /** @description set when they were looked for across jobs */
+                        jobTitle?: string;
                         files: {
                             /** @description the number of the uploaded file */
                             id?: string;
@@ -6751,6 +6805,8 @@ export interface operations {
                         read: {
                             need: string;
                             quote?: string;
+                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
+                            other?: boolean;
                             from?: string;
                         }[];
                         /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
@@ -6852,6 +6908,7 @@ export interface operations {
                     /** @description a day, such as 2026-12-24; empty: none */
                     start?: null | string;
                     number?: null | string;
+                    /** @description only on the page; an assistant takes payTo */
                     iban?: null | string;
                     taxId?: null | string;
                     socialNo?: null | string;
@@ -6893,6 +6950,8 @@ export interface operations {
                         timeBefore?: number;
                         active: boolean;
                         aside?: boolean;
+                        /** @description what came with it, and what it leaves to do */
+                        says?: string;
                     };
                 };
             };
@@ -7209,6 +7268,14 @@ export interface operations {
                         town?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         until?: string;
+                        /** @description from when somebody is wanted */
+                        start?: string;
+                        /** @description how many people are wanted, where it is more than one */
+                        seats?: number;
+                        /** @description the lead who needs somebody, by name: it takes the yes of who looks after people, which is openJob; closeJob is the no */
+                        askedBy?: string;
+                        /** @description after writing it: where it lies now, and what is there already */
+                        says?: string;
                         stages?: {
                             [key: string]: number;
                         };
@@ -8240,7 +8307,11 @@ export interface operations {
                             by?: string;
                             /** @description SHA-256 of the words that were agreed to */
                             sum?: string;
+                            /** @description when the company took it back */
+                            back?: string;
                         };
+                        /** @description what else has to happen, such as that it counts only signed by hand */
+                        says?: string;
                         /** @description what is missing before it can go out: company, companyAddress, address, title, pay, until */
                         lacks: string[];
                     };
@@ -8306,7 +8377,11 @@ export interface operations {
                             by?: string;
                             /** @description SHA-256 of the words that were agreed to */
                             sum?: string;
+                            /** @description when the company took it back */
+                            back?: string;
                         };
+                        /** @description what else has to happen, such as that it counts only signed by hand */
+                        says?: string;
                     };
                 };
             };
@@ -8369,7 +8444,11 @@ export interface operations {
                             by?: string;
                             /** @description SHA-256 of the words that were agreed to */
                             sum?: string;
+                            /** @description when the company took it back */
+                            back?: string;
                         };
+                        /** @description what else has to happen, such as that it counts only signed by hand */
+                        says?: string;
                     };
                 };
             };
@@ -8644,6 +8723,27 @@ export interface operations {
                         hint?: null | string;
                         ask?: null | string;
                         asked?: string;
+                        /** @description where the person reads the paper itself, signed in */
+                        url?: string;
+                        /** @description what stands on it with an amount, in its own words */
+                        lines?: {
+                            words: string;
+                            /** @description as printed; left out: it is no longer on it */
+                            says?: string;
+                            /** @description on the one before; left out: it is new */
+                            was?: string;
+                        }[];
+                        /** @description the month of the payslip it is compared with */
+                        before?: string;
+                        /** @description what is different from that one */
+                        changed?: {
+                            words: string;
+                            /** @description as printed; left out: it is no longer on it */
+                            says?: string;
+                            /** @description on the one before; left out: it is new */
+                            was?: string;
+                        }[];
+                        says?: string;
                     };
                 };
             };
@@ -8953,7 +9053,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    person: string;
+                    /** @description their id; left out when only looking: the person asking */
+                    person?: string;
                     /**
                      * @description who gave notice: company or person; left out: both agreed, or a fixed term ends
                      * @enum {string}
@@ -9015,9 +9116,9 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             trialTo?: string;
                             week: number[];
-                            leave: number;
-                            pay: number;
-                            payPer: string;
+                            leave?: number;
+                            pay?: number;
+                            payPer?: string;
                             notice: number;
                             noticeSame: boolean;
                             why?: string;
@@ -9042,7 +9143,7 @@ export interface operations {
                         leave: {
                             year: number;
                             days: number;
-                            byLaw: number;
+                            byLaw?: number;
                             extra?: number;
                             carried: number;
                             lapsed: number;
@@ -9056,6 +9157,7 @@ export interface operations {
                             left: number;
                             told?: string;
                             unsure?: boolean;
+                            says?: string;
                         };
                         absences: {
                             id: string;
@@ -9133,7 +9235,11 @@ export interface operations {
                                 by?: string;
                                 /** @description SHA-256 of the words that were agreed to */
                                 sum?: string;
+                                /** @description when the company took it back */
+                                back?: string;
                             };
+                            /** @description what else has to happen, such as that it counts only signed by hand */
+                            says?: string;
                         }[];
                         steps: {
                             id: string;
@@ -9152,15 +9258,17 @@ export interface operations {
                             doneBy?: string;
                             said?: string;
                         }[];
-                        /** @description what the payroll or a contract still lacks; for the person and who looks after people, not there for a lead */
+                        /** @description what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise */
                         missing?: string[];
+                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+                        hidden?: string;
                         ends: {
                             kind: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
                         }[];
-                        /** @description for somebody who has not started yet: what is still to do, and by whom */
-                        says?: null | string;
+                        /** @description after a change: what came with it, and what it leaves to do; else for somebody who has not started yet: what is still to do, and by whom */
+                        says?: string;
                         /** @description who leads them is not there on their first day, and what helps */
                         leadAway?: null | string;
                     };
@@ -9848,6 +9956,8 @@ export interface operations {
                         mail: string;
                         phone?: string;
                         words?: string;
+                        /** @description set when they were looked for across jobs */
+                        jobTitle?: string;
                         files: {
                             /** @description the number of the uploaded file */
                             id?: string;
@@ -9864,6 +9974,8 @@ export interface operations {
                         read: {
                             need: string;
                             quote?: string;
+                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
+                            other?: boolean;
                             from?: string;
                         }[];
                         /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
@@ -10403,6 +10515,8 @@ export interface operations {
                             /** @description who pays for such days, in sentences */
                             says: string;
                         };
+                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+                        hidden?: string;
                     };
                 };
             };
@@ -10448,6 +10562,8 @@ export interface operations {
                             day: string;
                             home: boolean;
                         }[];
+                        /** @description what a house rule says about working from home, word for word. Nobody counts it: when what was said goes past it, say so */
+                        rule?: string;
                     };
                 };
             };
@@ -10726,7 +10842,7 @@ export interface operations {
                     "application/json": {
                         year: number;
                         days: number;
-                        byLaw: number;
+                        byLaw?: number;
                         extra?: number;
                         carried: number;
                         lapsed: number;
@@ -10740,6 +10856,7 @@ export interface operations {
                         left: number;
                         told?: string;
                         unsure?: boolean;
+                        says?: string;
                     };
                 };
             };
@@ -10918,6 +11035,10 @@ export interface operations {
                         /** @description set when the mail with it did not get out: its id for sendMailAgain */
                         lost?: number;
                         late?: string[];
+                        /** @description whose month was before this app was in use: nothing is known of it, which is not the same as nothing worked and nobody ill */
+                        unknown?: string[];
+                        /** @description what a person has to know before it goes out: the month is still on, what is open, what nobody knows */
+                        says?: string;
                     };
                 };
             };
@@ -11440,7 +11561,11 @@ export interface operations {
                             by?: string;
                             /** @description SHA-256 of the words that were agreed to */
                             sum?: string;
+                            /** @description when the company took it back */
+                            back?: string;
                         };
+                        /** @description what else has to happen, such as that it counts only signed by hand */
+                        says?: string;
                     };
                 };
             };
@@ -11503,7 +11628,7 @@ export interface operations {
                             weekly: number;
                             /** @description since when they have had this pay for their hours */
                             from: string;
-                            /** @description own: set for them alone; wage: lifted to the minimum wage; trainee: apprentices and interns have pay of their own and stay out unless set; later: another pay is agreed already from the day in later; unknown: nobody entered their pay; told: they have their letter */
+                            /** @description own: set for them alone; wage: lifted to the minimum wage; trainee: apprentices and interns have pay of their own and stay out unless set; later: another pay is agreed already from the day in later, and new is what holds on the day of the round; unknown: nobody entered their pay; told: they have their letter */
                             why?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             later?: string;
@@ -11512,8 +11637,9 @@ export interface operations {
                         }[];
                         /** @description what all of them get in a month today, gross in cents, without what the company pays into social security */
                         now: number;
-                        /** @description and with the raise */
+                        /** @description and from since on: with the raise, and with what is agreed already */
                         new: number;
+                        says: string;
                         /** @description the round before this one: a good place to start */
                         last?: {
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -11579,6 +11705,27 @@ export interface operations {
                         hint?: null | string;
                         ask?: null | string;
                         asked?: string;
+                        /** @description where the person reads the paper itself, signed in */
+                        url?: string;
+                        /** @description what stands on it with an amount, in its own words */
+                        lines?: {
+                            words: string;
+                            /** @description as printed; left out: it is no longer on it */
+                            says?: string;
+                            /** @description on the one before; left out: it is new */
+                            was?: string;
+                        }[];
+                        /** @description the month of the payslip it is compared with */
+                        before?: string;
+                        /** @description what is different from that one */
+                        changed?: {
+                            words: string;
+                            /** @description as printed; left out: it is no longer on it */
+                            says?: string;
+                            /** @description on the one before; left out: it is new */
+                            was?: string;
+                        }[];
+                        says?: string;
                     };
                 };
             };
@@ -11640,6 +11787,27 @@ export interface operations {
                             hint?: null | string;
                             ask?: null | string;
                             asked?: string;
+                            /** @description where the person reads the paper itself, signed in */
+                            url?: string;
+                            /** @description what stands on it with an amount, in its own words */
+                            lines?: {
+                                words: string;
+                                /** @description as printed; left out: it is no longer on it */
+                                says?: string;
+                                /** @description on the one before; left out: it is new */
+                                was?: string;
+                            }[];
+                            /** @description the month of the payslip it is compared with */
+                            before?: string;
+                            /** @description what is different from that one */
+                            changed?: {
+                                words: string;
+                                /** @description as printed; left out: it is no longer on it */
+                                says?: string;
+                                /** @description on the one before; left out: it is new */
+                                was?: string;
+                            }[];
+                            says?: string;
                         }[];
                         ready: string[];
                         lack: {
@@ -11724,9 +11892,9 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             trialTo?: string;
                             week: number[];
-                            leave: number;
-                            pay: number;
-                            payPer: string;
+                            leave?: number;
+                            pay?: number;
+                            payPer?: string;
                             notice: number;
                             noticeSame: boolean;
                             why?: string;
@@ -11751,7 +11919,7 @@ export interface operations {
                         leave: {
                             year: number;
                             days: number;
-                            byLaw: number;
+                            byLaw?: number;
                             extra?: number;
                             carried: number;
                             lapsed: number;
@@ -11765,6 +11933,7 @@ export interface operations {
                             left: number;
                             told?: string;
                             unsure?: boolean;
+                            says?: string;
                         };
                         absences: {
                             id: string;
@@ -11842,7 +12011,11 @@ export interface operations {
                                 by?: string;
                                 /** @description SHA-256 of the words that were agreed to */
                                 sum?: string;
+                                /** @description when the company took it back */
+                                back?: string;
                             };
+                            /** @description what else has to happen, such as that it counts only signed by hand */
+                            says?: string;
                         }[];
                         steps: {
                             id: string;
@@ -11861,15 +12034,17 @@ export interface operations {
                             doneBy?: string;
                             said?: string;
                         }[];
-                        /** @description what the payroll or a contract still lacks; for the person and who looks after people, not there for a lead */
+                        /** @description what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise */
                         missing?: string[];
+                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+                        hidden?: string;
                         ends: {
                             kind: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
                         }[];
-                        /** @description for somebody who has not started yet: what is still to do, and by whom */
-                        says?: null | string;
+                        /** @description after a change: what came with it, and what it leaves to do; else for somebody who has not started yet: what is still to do, and by whom */
+                        says?: string;
                         /** @description who leads them is not there on their first day, and what helps */
                         leadAway?: null | string;
                     };
@@ -11909,7 +12084,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        proofs: {
+                        /** @description left out: none, unless hidden says otherwise */
+                        proofs?: {
                             /** @description the kind of proof, or the briefing's id */
                             topic: string;
                             /** @description proof, read (a text to confirm) or held (a briefing in person) */
@@ -11936,6 +12112,8 @@ export interface operations {
                             seen?: boolean;
                             key?: string;
                         }[];
+                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+                        hidden?: string;
                         briefs: {
                             /** @description the kind of proof, or the briefing's id */
                             topic: string;
@@ -12204,6 +12382,16 @@ export interface operations {
                                 back?: string;
                             }[];
                         }[];
+                        /** @description what runs out within a year, the soonest first: trial periods, fixed terms, last days and, for who looks after people, permits, licences and courses. A day that is over is overdue */
+                        ends: {
+                            /** @description trial, term, job (the last day) or proof */
+                            kind: string;
+                            title: string;
+                            person: string;
+                            name: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                        }[];
                     };
                 };
             };
@@ -12463,10 +12651,10 @@ export interface operations {
                             lang: string;
                             hours: number;
                             atOnce: boolean;
-                            adviser: string;
+                            adviser?: string;
                             payroll: string;
                             swaps: string;
-                            datev: {
+                            datev?: {
                                 adviser: string;
                                 client: string;
                                 hours: string;
@@ -12493,6 +12681,8 @@ export interface operations {
                         }[];
                         study?: string;
                         hrNames?: string[];
+                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+                        hidden?: string;
                     };
                 };
             };
@@ -12849,7 +13039,7 @@ export interface operations {
                         leave: {
                             year: number;
                             days: number;
-                            byLaw: number;
+                            byLaw?: number;
                             extra?: number;
                             carried: number;
                             lapsed: number;
@@ -12863,6 +13053,7 @@ export interface operations {
                             left: number;
                             told?: string;
                             unsure?: boolean;
+                            says?: string;
                         };
                         open: number;
                         balance: number;
@@ -13310,7 +13501,11 @@ export interface operations {
                             by?: string;
                             /** @description SHA-256 of the words that were agreed to */
                             sum?: string;
+                            /** @description when the company took it back */
+                            back?: string;
                         };
+                        /** @description what else has to happen, such as that it counts only signed by hand */
+                        says?: string;
                     };
                 };
             };
@@ -13551,6 +13746,10 @@ export interface operations {
                         /** @description set when the mail with it did not get out: its id for sendMailAgain */
                         lost?: number;
                         late?: string[];
+                        /** @description whose month was before this app was in use: nothing is known of it, which is not the same as nothing worked and nobody ill */
+                        unknown?: string[];
+                        /** @description what a person has to know before it goes out: the month is still on, what is open, what nobody knows */
+                        says?: string;
                     };
                 };
             };
@@ -13672,9 +13871,9 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             trialTo?: string;
                             week: number[];
-                            leave: number;
-                            pay: number;
-                            payPer: string;
+                            leave?: number;
+                            pay?: number;
+                            payPer?: string;
                             notice: number;
                             noticeSame: boolean;
                             why?: string;
@@ -13699,7 +13898,7 @@ export interface operations {
                         leave: {
                             year: number;
                             days: number;
-                            byLaw: number;
+                            byLaw?: number;
                             extra?: number;
                             carried: number;
                             lapsed: number;
@@ -13713,6 +13912,7 @@ export interface operations {
                             left: number;
                             told?: string;
                             unsure?: boolean;
+                            says?: string;
                         };
                         absences: {
                             id: string;
@@ -13790,7 +13990,11 @@ export interface operations {
                                 by?: string;
                                 /** @description SHA-256 of the words that were agreed to */
                                 sum?: string;
+                                /** @description when the company took it back */
+                                back?: string;
                             };
+                            /** @description what else has to happen, such as that it counts only signed by hand */
+                            says?: string;
                         }[];
                         steps: {
                             id: string;
@@ -13809,15 +14013,17 @@ export interface operations {
                             doneBy?: string;
                             said?: string;
                         }[];
-                        /** @description what the payroll or a contract still lacks; for the person and who looks after people, not there for a lead */
+                        /** @description what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise */
                         missing?: string[];
+                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+                        hidden?: string;
                         ends: {
                             kind: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
                         }[];
-                        /** @description for somebody who has not started yet: what is still to do, and by whom */
-                        says?: null | string;
+                        /** @description after a change: what came with it, and what it leaves to do; else for somebody who has not started yet: what is still to do, and by whom */
+                        says?: string;
                         /** @description who leads them is not there on their first day, and what helps */
                         leadAway?: null | string;
                     };
@@ -13941,9 +14147,9 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             trialTo?: string;
                             week: number[];
-                            leave: number;
-                            pay: number;
-                            payPer: string;
+                            leave?: number;
+                            pay?: number;
+                            payPer?: string;
                             notice: number;
                             noticeSame: boolean;
                             why?: string;
@@ -13968,7 +14174,7 @@ export interface operations {
                         leave: {
                             year: number;
                             days: number;
-                            byLaw: number;
+                            byLaw?: number;
                             extra?: number;
                             carried: number;
                             lapsed: number;
@@ -13982,6 +14188,7 @@ export interface operations {
                             left: number;
                             told?: string;
                             unsure?: boolean;
+                            says?: string;
                         };
                         absences: {
                             id: string;
@@ -14059,7 +14266,11 @@ export interface operations {
                                 by?: string;
                                 /** @description SHA-256 of the words that were agreed to */
                                 sum?: string;
+                                /** @description when the company took it back */
+                                back?: string;
                             };
+                            /** @description what else has to happen, such as that it counts only signed by hand */
+                            says?: string;
                         }[];
                         steps: {
                             id: string;
@@ -14078,15 +14289,17 @@ export interface operations {
                             doneBy?: string;
                             said?: string;
                         }[];
-                        /** @description what the payroll or a contract still lacks; for the person and who looks after people, not there for a lead */
+                        /** @description what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise */
                         missing?: string[];
+                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+                        hidden?: string;
                         ends: {
                             kind: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
                         }[];
-                        /** @description for somebody who has not started yet: what is still to do, and by whom */
-                        says?: null | string;
+                        /** @description after a change: what came with it, and what it leaves to do; else for somebody who has not started yet: what is still to do, and by whom */
+                        says?: string;
                         /** @description who leads them is not there on their first day, and what helps */
                         leadAway?: null | string;
                     };
@@ -14601,10 +14814,10 @@ export interface operations {
                             lang: string;
                             hours: number;
                             atOnce: boolean;
-                            adviser: string;
+                            adviser?: string;
                             payroll: string;
                             swaps: string;
-                            datev: {
+                            datev?: {
                                 adviser: string;
                                 client: string;
                                 hours: string;
@@ -14631,6 +14844,8 @@ export interface operations {
                         }[];
                         study?: string;
                         hrNames?: string[];
+                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+                        hidden?: string;
                     };
                 };
             };
@@ -14676,6 +14891,18 @@ export interface operations {
                         answer: string;
                         by: string;
                         at: string;
+                        /** @description after writing it: who hears of it */
+                        says?: string;
+                        /** @description after writing it: the call that has everyone read and confirm it, when they should know */
+                        next?: {
+                            op: string;
+                            label: string;
+                            in?: {
+                                [key: string]: unknown;
+                            };
+                            asks?: string;
+                            page?: string;
+                        };
                     };
                 };
             };
@@ -14711,7 +14938,7 @@ export interface operations {
                     place?: string;
                     /** @description such as 30 to 40 hours, early shift */
                     hours?: string;
-                    /** @description a range such as 2,800 to 3,200 euros a month, and what comes with it, such as extra pay at night; the numbers are read out of it. None known: recommendPay */
+                    /** @description a range such as 2,800 to 3,200 euros a month, and what comes with it, such as extra pay at night; the numbers are read out of it. None known: recommendPay, if you have it, otherwise leave it out */
                     pay?: string;
                     /** @description the least it pays before tax, in cents */
                     payFrom?: number;
@@ -14725,6 +14952,10 @@ export interface operations {
                     town?: string;
                     /** @description the last day to apply, only if there is one: the ad closes by itself after it */
                     until?: string;
+                    /** @description from when somebody is wanted; right away: today */
+                    start?: string;
+                    /** @description how many people are wanted, if more than one */
+                    seats?: number;
                     team?: string;
                     /** @description the id of who chooses and will lead */
                     lead?: string;
@@ -14763,6 +14994,14 @@ export interface operations {
                         town?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         until?: string;
+                        /** @description from when somebody is wanted */
+                        start?: string;
+                        /** @description how many people are wanted, where it is more than one */
+                        seats?: number;
+                        /** @description the lead who needs somebody, by name: it takes the yes of who looks after people, which is openJob; closeJob is the no */
+                        askedBy?: string;
+                        /** @description after writing it: where it lies now, and what is there already */
+                        says?: string;
                         stages?: {
                             [key: string]: number;
                         };
@@ -14924,7 +15163,11 @@ export interface operations {
                             by?: string;
                             /** @description SHA-256 of the words that were agreed to */
                             sum?: string;
+                            /** @description when the company took it back */
+                            back?: string;
                         };
+                        /** @description what else has to happen, such as that it counts only signed by hand */
+                        says?: string;
                     };
                 };
             };
@@ -15173,10 +15416,10 @@ export interface operations {
                             lang: string;
                             hours: number;
                             atOnce: boolean;
-                            adviser: string;
+                            adviser?: string;
                             payroll: string;
                             swaps: string;
-                            datev: {
+                            datev?: {
                                 adviser: string;
                                 client: string;
                                 hours: string;
@@ -15203,6 +15446,8 @@ export interface operations {
                         }[];
                         study?: string;
                         hrNames?: string[];
+                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+                        hidden?: string;
                     };
                 };
             };
@@ -15246,7 +15491,7 @@ export interface operations {
                     "application/json": {
                         year: number;
                         days: number;
-                        byLaw: number;
+                        byLaw?: number;
                         extra?: number;
                         carried: number;
                         lapsed: number;
@@ -15260,6 +15505,7 @@ export interface operations {
                         left: number;
                         told?: string;
                         unsure?: boolean;
+                        says?: string;
                     };
                 };
             };
@@ -15918,7 +16164,10 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    job: string;
+                    /** @description the job's id; left out: every job, closed ones too */
+                    job?: string;
+                    /** @description instead of a job: a name, how it begins, or a mail address, looked for in every job, closed ones too */
+                    find?: string;
                 };
             };
         };
@@ -15937,6 +16186,8 @@ export interface operations {
                             mail: string;
                             phone?: string;
                             words?: string;
+                            /** @description set when they were looked for across jobs */
+                            jobTitle?: string;
                             files: {
                                 /** @description the number of the uploaded file */
                                 id?: string;
@@ -15953,6 +16204,8 @@ export interface operations {
                             read: {
                                 need: string;
                                 quote?: string;
+                                /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
+                                other?: boolean;
                                 from?: string;
                             }[];
                             /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
@@ -16015,6 +16268,18 @@ export interface operations {
                                 zone: string;
                             };
                         }[];
+                        /** @description mails of the last weeks from somebody of that name that were taken for no application */
+                        mails?: {
+                            id: string;
+                            address: string;
+                            name: string;
+                            mail: string;
+                            subject: string;
+                            at: string;
+                        }[];
+                        says?: string;
+                        /** @description a text for somebody who asks what is stored about them when nothing is: for the person to copy, nothing sends it */
+                        reply?: string;
                     };
                 };
             };
@@ -16335,6 +16600,18 @@ export interface operations {
                             answer: string;
                             by: string;
                             at: string;
+                            /** @description after writing it: who hears of it */
+                            says?: string;
+                            /** @description after writing it: the call that has everyone read and confirm it, when they should know */
+                            next?: {
+                                op: string;
+                                label: string;
+                                in?: {
+                                    [key: string]: unknown;
+                                };
+                                asks?: string;
+                                page?: string;
+                            };
                         }[];
                     };
                 };
@@ -16395,6 +16672,14 @@ export interface operations {
                             town?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             until?: string;
+                            /** @description from when somebody is wanted */
+                            start?: string;
+                            /** @description how many people are wanted, where it is more than one */
+                            seats?: number;
+                            /** @description the lead who needs somebody, by name: it takes the yes of who looks after people, which is openJob; closeJob is the no */
+                            askedBy?: string;
+                            /** @description after writing it: where it lies now, and what is there already */
+                            says?: string;
                             stages?: {
                                 [key: string]: number;
                             };
@@ -16617,6 +16902,27 @@ export interface operations {
                             hint?: null | string;
                             ask?: null | string;
                             asked?: string;
+                            /** @description where the person reads the paper itself, signed in */
+                            url?: string;
+                            /** @description what stands on it with an amount, in its own words */
+                            lines?: {
+                                words: string;
+                                /** @description as printed; left out: it is no longer on it */
+                                says?: string;
+                                /** @description on the one before; left out: it is new */
+                                was?: string;
+                            }[];
+                            /** @description the month of the payslip it is compared with */
+                            before?: string;
+                            /** @description what is different from that one */
+                            changed?: {
+                                words: string;
+                                /** @description as printed; left out: it is no longer on it */
+                                says?: string;
+                                /** @description on the one before; left out: it is new */
+                                was?: string;
+                            }[];
+                            says?: string;
                         }[];
                     };
                 };
@@ -17633,7 +17939,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    person: string;
+                    /** @description their id; left out when only looking: the person asking */
+                    person?: string;
                     /**
                      * @description who gave notice: company or person; left out: both agreed, or a fixed term ends
                      * @enum {string}
@@ -17802,6 +18109,8 @@ export interface operations {
                     why?: string;
                     /** @description why the job has an end, if there is a reason the law knows: standing in for somebody who is away, work there is only for a time, a try. With one, the limits of two years and three extensions do not hold */
                     reason?: null | string;
+                    /** @description for somebody new under 18: their birthday */
+                    born?: string;
                 };
             };
         };
@@ -17825,9 +18134,9 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             trialTo?: string;
                             week: number[];
-                            leave: number;
-                            pay: number;
-                            payPer: string;
+                            leave?: number;
+                            pay?: number;
+                            payPer?: string;
                             notice: number;
                             noticeSame: boolean;
                             why?: string;
@@ -17968,6 +18277,10 @@ export interface operations {
                     subject: string;
                     /** @description the whole mail, ready to send, in the language they applied in */
                     words: string;
+                    /** @description this mail is a no, and a person said so: the application is closed with it, and a date that is set or times that are open are called off in the same mail */
+                    no?: boolean;
+                    /** @description with no: a note for the file, not for them */
+                    why?: string;
                 };
             };
         };
@@ -17986,6 +18299,7 @@ export interface operations {
                         words: string;
                         /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
                         unsure?: string;
+                        says?: string;
                     };
                 };
             };
@@ -18078,6 +18392,8 @@ export interface operations {
                         mail: string;
                         phone?: string;
                         words?: string;
+                        /** @description set when they were looked for across jobs */
+                        jobTitle?: string;
                         files: {
                             /** @description the number of the uploaded file */
                             id?: string;
@@ -18094,6 +18410,8 @@ export interface operations {
                         read: {
                             need: string;
                             quote?: string;
+                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
+                            other?: boolean;
                             from?: string;
                         }[];
                         /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
@@ -18494,10 +18812,10 @@ export interface operations {
                             lang: string;
                             hours: number;
                             atOnce: boolean;
-                            adviser: string;
+                            adviser?: string;
                             payroll: string;
                             swaps: string;
-                            datev: {
+                            datev?: {
                                 adviser: string;
                                 client: string;
                                 hours: string;
@@ -18524,6 +18842,8 @@ export interface operations {
                         }[];
                         study?: string;
                         hrNames?: string[];
+                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+                        hidden?: string;
                     };
                 };
             };
@@ -18578,10 +18898,10 @@ export interface operations {
                             lang: string;
                             hours: number;
                             atOnce: boolean;
-                            adviser: string;
+                            adviser?: string;
                             payroll: string;
                             swaps: string;
-                            datev: {
+                            datev?: {
                                 adviser: string;
                                 client: string;
                                 hours: string;
@@ -18608,6 +18928,8 @@ export interface operations {
                         }[];
                         study?: string;
                         hrNames?: string[];
+                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+                        hidden?: string;
                     };
                 };
             };
@@ -18935,6 +19257,8 @@ export interface operations {
                         mail: string;
                         phone?: string;
                         words?: string;
+                        /** @description set when they were looked for across jobs */
+                        jobTitle?: string;
                         files: {
                             /** @description the number of the uploaded file */
                             id?: string;
@@ -18951,6 +19275,8 @@ export interface operations {
                         read: {
                             need: string;
                             quote?: string;
+                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
+                            other?: boolean;
                             from?: string;
                         }[];
                         /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
@@ -19074,7 +19400,11 @@ export interface operations {
                             by?: string;
                             /** @description SHA-256 of the words that were agreed to */
                             sum?: string;
+                            /** @description when the company took it back */
+                            back?: string;
                         };
+                        /** @description what else has to happen, such as that it counts only signed by hand */
+                        says?: string;
                     };
                 };
             };
@@ -19295,6 +19625,14 @@ export interface operations {
                         town?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         until?: string;
+                        /** @description from when somebody is wanted */
+                        start?: string;
+                        /** @description how many people are wanted, where it is more than one */
+                        seats?: number;
+                        /** @description the lead who needs somebody, by name: it takes the yes of who looks after people, which is openJob; closeJob is the no */
+                        askedBy?: string;
+                        /** @description after writing it: where it lies now, and what is there already */
+                        says?: string;
                         stages?: {
                             [key: string]: number;
                         };
@@ -19463,6 +19801,27 @@ export interface operations {
                         hint?: null | string;
                         ask?: null | string;
                         asked?: string;
+                        /** @description where the person reads the paper itself, signed in */
+                        url?: string;
+                        /** @description what stands on it with an amount, in its own words */
+                        lines?: {
+                            words: string;
+                            /** @description as printed; left out: it is no longer on it */
+                            says?: string;
+                            /** @description on the one before; left out: it is new */
+                            was?: string;
+                        }[];
+                        /** @description the month of the payslip it is compared with */
+                        before?: string;
+                        /** @description what is different from that one */
+                        changed?: {
+                            words: string;
+                            /** @description as printed; left out: it is no longer on it */
+                            says?: string;
+                            /** @description on the one before; left out: it is new */
+                            was?: string;
+                        }[];
+                        says?: string;
                     };
                 };
             };
@@ -19854,7 +20213,7 @@ export interface operations {
                             weekly: number;
                             /** @description since when they have had this pay for their hours */
                             from: string;
-                            /** @description own: set for them alone; wage: lifted to the minimum wage; trainee: apprentices and interns have pay of their own and stay out unless set; later: another pay is agreed already from the day in later; unknown: nobody entered their pay; told: they have their letter */
+                            /** @description own: set for them alone; wage: lifted to the minimum wage; trainee: apprentices and interns have pay of their own and stay out unless set; later: another pay is agreed already from the day in later, and new is what holds on the day of the round; unknown: nobody entered their pay; told: they have their letter */
                             why?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             later?: string;
@@ -19863,8 +20222,9 @@ export interface operations {
                         }[];
                         /** @description what all of them get in a month today, gross in cents, without what the company pays into social security */
                         now: number;
-                        /** @description and with the raise */
+                        /** @description and from since on: with the raise, and with what is agreed already */
                         new: number;
+                        says: string;
                         /** @description the round before this one: a good place to start */
                         last?: {
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -20085,6 +20445,8 @@ export interface operations {
                         mail: string;
                         phone?: string;
                         words?: string;
+                        /** @description set when they were looked for across jobs */
+                        jobTitle?: string;
                         files: {
                             /** @description the number of the uploaded file */
                             id?: string;
@@ -20101,6 +20463,8 @@ export interface operations {
                         read: {
                             need: string;
                             quote?: string;
+                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
+                            other?: boolean;
                             from?: string;
                         }[];
                         /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
@@ -20162,6 +20526,45 @@ export interface operations {
                             reminded?: string;
                             zone: string;
                         };
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    readCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the card's number, from listProposals */
+                    id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description empty: the card's title says it all, or it is decided */
+                        text: string;
                     };
                 };
             };
@@ -20329,6 +20732,8 @@ export interface operations {
                                 stops?: boolean;
                             }[];
                         }[];
+                        /** @description what the list does not hold, such as pay, job, team or the leave left: tell the person */
+                        says?: string;
                         /** @description columns that were not understood and are left out */
                         strange?: string[];
                         /** @description read by the AI from a picture or running text, so it needs a closer look */
@@ -20538,8 +20943,10 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description who got a mail now; nobody: they were reminded today already, or are off or ill */
+                        /** @description who got a mail now */
                         people: string[];
+                        /** @description who else it is missing from and why they got none */
+                        says?: string;
                     };
                 };
             };
@@ -20585,6 +20992,8 @@ export interface operations {
                         mail: string;
                         phone?: string;
                         words?: string;
+                        /** @description set when they were looked for across jobs */
+                        jobTitle?: string;
                         files: {
                             /** @description the number of the uploaded file */
                             id?: string;
@@ -20601,6 +21010,8 @@ export interface operations {
                         read: {
                             need: string;
                             quote?: string;
+                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
+                            other?: boolean;
                             from?: string;
                         }[];
                         /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
@@ -21281,7 +21692,11 @@ export interface operations {
                             by?: string;
                             /** @description SHA-256 of the words that were agreed to */
                             sum?: string;
+                            /** @description when the company took it back */
+                            back?: string;
                         };
+                        /** @description what else has to happen, such as that it counts only signed by hand */
+                        says?: string;
                     };
                 };
             };
@@ -21355,13 +21770,15 @@ export interface operations {
                         /** @description a day, such as 2026-12-24; empty: none */
                         trialTo?: string;
                         week: number[];
-                        leave: number;
-                        pay: number;
-                        payPer: string;
+                        leave?: number;
+                        pay?: number;
+                        payPer?: string;
                         notice: number;
                         noticeSame: boolean;
                         why?: string;
                         reason?: string;
+                        /** @description what came with it, and what it leaves to do */
+                        says?: string;
                     };
                 };
             };
@@ -22031,6 +22448,8 @@ export interface operations {
                         mail: string;
                         phone?: string;
                         words?: string;
+                        /** @description set when they were looked for across jobs */
+                        jobTitle?: string;
                         files: {
                             /** @description the number of the uploaded file */
                             id?: string;
@@ -22047,6 +22466,8 @@ export interface operations {
                         read: {
                             need: string;
                             quote?: string;
+                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
+                            other?: boolean;
                             from?: string;
                         }[];
                         /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
@@ -22211,6 +22632,10 @@ export interface operations {
                         /** @description set when the mail with it did not get out: its id for sendMailAgain */
                         lost?: number;
                         late?: string[];
+                        /** @description whose month was before this app was in use: nothing is known of it, which is not the same as nothing worked and nobody ill */
+                        unknown?: string[];
+                        /** @description what a person has to know before it goes out: the month is still on, what is open, what nobody knows */
+                        says?: string;
                     };
                 };
             };
@@ -22360,6 +22785,27 @@ export interface operations {
                             hint?: null | string;
                             ask?: null | string;
                             asked?: string;
+                            /** @description where the person reads the paper itself, signed in */
+                            url?: string;
+                            /** @description what stands on it with an amount, in its own words */
+                            lines?: {
+                                words: string;
+                                /** @description as printed; left out: it is no longer on it */
+                                says?: string;
+                                /** @description on the one before; left out: it is new */
+                                was?: string;
+                            }[];
+                            /** @description the month of the payslip it is compared with */
+                            before?: string;
+                            /** @description what is different from that one */
+                            changed?: {
+                                words: string;
+                                /** @description as printed; left out: it is no longer on it */
+                                says?: string;
+                                /** @description on the one before; left out: it is new */
+                                was?: string;
+                            }[];
+                            says?: string;
                         }[];
                         ready: string[];
                         lack: {
@@ -23070,6 +23516,73 @@ export interface operations {
             };
         };
     };
+    withdrawPaper: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        kind: string;
+                        title: string;
+                        words?: string;
+                        file?: string;
+                        state: string;
+                        terms?: string;
+                        onPaper?: boolean;
+                        made: string;
+                        sent?: string;
+                        agreed?: string;
+                        seen: boolean;
+                        proof?: {
+                            sent?: {
+                                to: string;
+                                at: string;
+                                sum: string;
+                            }[];
+                            /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
+                            way?: string;
+                            /** @description the account, or the address the link had gone to */
+                            by?: string;
+                            /** @description SHA-256 of the words that were agreed to */
+                            sum?: string;
+                            /** @description when the company took it back */
+                            back?: string;
+                        };
+                        says: string;
+                        /** @description the act that entered the terms this paper was about: they still stand in the file, and undo takes them back */
+                        undo?: number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     workFromHome: {
         parameters: {
             query?: never;
@@ -23107,6 +23620,8 @@ export interface operations {
                             day: string;
                             home: boolean;
                         }[];
+                        /** @description what a house rule says about working from home, word for word. Nobody counts it: when what was said goes past it, say so */
+                        rule?: string;
                     };
                 };
             };

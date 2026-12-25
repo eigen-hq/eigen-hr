@@ -6,7 +6,7 @@
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api } from "../api.ts";
-  import { add, dayName, iso, longDay, monday, week, weekday } from "../words.ts";
+  import { add, dayName, iso, longDay, monday, quoted, week, weekday } from "../words.ts";
   let { onclose, ondone }: { onclose: () => void; ondone: () => void } = $props();
   const kept = data(() => api.getHomeDays({}), ["homes"]);
   const v = $derived(kept.value);
@@ -24,6 +24,7 @@
 <Sheet title={t("Wann arbeitest du zu Hause?", "When do you work from home?")} {onclose}>
   <div class="stack">
     <p class="says">{t("Tipp die Tage an. Dein Team sieht es im Kalender, und Stunden und Urlaub bleiben, wie sie sind.", "Tap the days. Your team sees it in the calendar, and hours and leave stay as they are.")}</p>
+    {#if v?.rule}<p class="says pre">{t("Eure Hausregel dazu:", "Your house rule on it:")} {quoted(v.rule)}</p>{/if}
     {#if kept.fault}<Fault fault={kept.fault} again={kept.again} />
     {:else if !v}<div class="wait tall"></div>
     {:else}
@@ -45,6 +46,9 @@
 <style>
   .tall {
     height: 180px;
+  }
+  .pre {
+    white-space: pre-line;
   }
   .g {
     display: grid;
