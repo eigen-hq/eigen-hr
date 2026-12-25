@@ -367,8 +367,8 @@ func TestGiveAway(t *testing.T) {
 	}
 }
 
-// inWords is all a fault says in German.
-func inWords(err error) string {
+// saysDE is all a fault says in German.
+func saysDE(err error) string {
 	var f *kf.Fault
 	if errors.As(err, &f) {
 		return f.Says.De
@@ -423,10 +423,10 @@ func TestPlanBeforeABirth(t *testing.T) {
 		free = *of(p, o.id["tom"], x)
 	}
 	_, err := lena.MoveShift(ShiftMove{Shift: free.ID, Person: o.id["mia"]})
-	if text := inWords(err); code(err) != "not-allowed" || !strings.Contains(text, "kann da nicht eingeteilt werden") {
+	if text := saysDE(err); code(err) != "not-allowed" || !strings.Contains(text, "kann da nicht eingeteilt werden") {
 		t.Errorf("by hand: %v", text)
 	}
-	if _, err := hr.MoveShift(ShiftMove{Shift: free.ID, Person: o.id["mia"]}); !strings.Contains(inWords(err), "nicht") {
+	if _, err := hr.MoveShift(ShiftMove{Shift: free.ID, Person: o.id["mia"]}); !strings.Contains(saysDE(err), "nicht") {
 		t.Errorf("by hand, for who knows: %v", err)
 	}
 	yes := true
@@ -437,7 +437,7 @@ func TestPlanBeforeABirth(t *testing.T) {
 			t.Error("now Lena may know that she is away")
 		}
 	}
-	if _, err := lena.MoveShift(ShiftMove{Shift: of(week(lena, "2027-01-25"), o.id["tom"], "2027-01-25").ID, Person: o.id["mia"]}); !strings.Contains(inWords(err), "erwartet ein Kind") {
-		t.Errorf("and why: %v", inWords(err))
+	if _, err := lena.MoveShift(ShiftMove{Shift: of(week(lena, "2027-01-25"), o.id["tom"], "2027-01-25").ID, Person: o.id["mia"]}); !strings.Contains(saysDE(err), "erwartet ein Kind") {
+		t.Errorf("and why: %v", saysDE(err))
 	}
 }

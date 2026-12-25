@@ -287,8 +287,6 @@ func and(l []string, word string) string {
 	return join(l[:len(l)-1]) + " " + word + " " + l[len(l)-1]
 }
 
-var weekdaysDE = [7]string{"sonntags", "montags", "dienstags", "mittwochs", "donnerstags", "freitags", "samstags"}
-
 // hitText says what speaks against somebody taking a shift. Without a name it
 // speaks to them.
 func hitText(h shiftplan.Hit, name string, s Shift) Text {
@@ -334,14 +332,14 @@ func hitText(h shiftplan.Hit, name string, s Shift) Text {
 		return Text{"Für diese Schicht braucht es " + s.Skill + ".", "This shift takes " + s.Skill + "."}
 	case shiftplan.Cannot:
 		day := s.Day.Weekday()
-		at := Text{" kann " + weekdaysDE[day] + " von " + hhmm(h.Is) + " bis " + hhmm(h.Must) + " nicht.", " cannot work on " + day.String() + "s from " + hhmm(h.Is) + " to " + hhmm(h.Must) + "."}
+		at := Text{" kann " + weekdays[day].DE + " von " + hhmm(h.Is) + " bis " + hhmm(h.Must) + " nicht.", " cannot work on " + day.String() + "s from " + hhmm(h.Is) + " to " + hhmm(h.Must) + "."}
 		switch {
 		case h.Is == 0 && h.Must >= 1440:
-			at = Text{" kann " + weekdaysDE[day] + " nicht.", " cannot work on " + day.String() + "s."}
+			at = Text{" kann " + weekdays[day].DE + " nicht.", " cannot work on " + day.String() + "s."}
 		case h.Must >= 1440:
-			at = Text{" kann " + weekdaysDE[day] + " ab " + hhmm(h.Is) + " nicht.", " cannot work on " + day.String() + "s from " + hhmm(h.Is) + " on."}
+			at = Text{" kann " + weekdays[day].DE + " ab " + hhmm(h.Is) + " nicht.", " cannot work on " + day.String() + "s from " + hhmm(h.Is) + " on."}
 		case h.Is == 0:
-			at = Text{" kann " + weekdaysDE[day] + " vor " + hhmm(h.Must) + " nicht.", " cannot work on " + day.String() + "s before " + hhmm(h.Must) + "."}
+			at = Text{" kann " + weekdays[day].DE + " vor " + hhmm(h.Must) + " nicht.", " cannot work on " + day.String() + "s before " + hhmm(h.Must) + "."}
 		}
 		if me {
 			return Text{"Du" + strings.Replace(at.DE, " kann ", " kannst ", 1), "You" + at.EN}

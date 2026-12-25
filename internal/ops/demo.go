@@ -67,6 +67,9 @@ func (h *HR) demo(ctx context.Context, _ *app.Kit) error {
 	if err == nil && h.k.Demo {
 		err = h.demoClock(ctx)
 	}
+	if err == nil {
+		err = h.demoPay(ctx)
+	}
 	if err != nil {
 		return err
 	}

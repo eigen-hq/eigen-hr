@@ -1,0 +1,18 @@
+{{define "inlet"}}{{template "head" .}}
+<h1>{{.T "Abrechnungen für" "Payslips for"}} {{.Month}}</h1>
+<p class="lead">{{.T "Eine PDF mit allen, oder eine PDF je Person. Beides ist recht." "One PDF with all of them, or one PDF each. Both are fine."}}</p>
+<section class="card">
+{{template "wrong" .}}
+<form method="post" enctype="multipart/form-data">
+<label><span>{{.T "Dateien" "Files"}} <small>{{.T "(PDF, zusammen bis 60 MB)" "(PDF, up to 60 MB together)"}}</small></span><input name="files" type="file" multiple required accept="application/pdf,.pdf"></label>
+<label><span>{{.T "Passwort, falls die PDF eines hat" "Password, if the PDF has one"}}</span><input name="password" type="password" autocomplete="off" maxlength="200"></label>
+<button>{{.T "Hochladen" "Upload"}}</button>
+</form>
+</section>
+<p class="small">{{.T "Die Übertragung ist verschlüsselt. Hochgeladenes sieht hier niemand mehr, auch nicht mit diesem Link." "The transfer is encrypted. Nobody can see here what was uploaded, not even with this link."}} {{.T "Verantwortlich ist" "Responsible is"}} {{.Address}}.</p>
+{{template "foot" .}}{{end}}
+
+{{define "inlet-thanks"}}{{template "head" .}}
+<h1>{{.T "Danke, das ist angekommen" "Thank you, it has arrived"}}</h1>
+<p class="lead">{{.T "Mehr ist nicht zu tun. Sie können dieses Fenster schließen." "There is nothing more to do. You can close this window."}}</p>
+{{template "foot" .}}{{end}}

@@ -36,7 +36,8 @@ The name is a working title. In the code it is only `hr`.
 - **The law in time.** Who falls below the next minimum wage, whose leave is about to lapse, which
   contract ends: it says so weeks before, and does it on a yes.
 - **The month for the payroll office.** Hours, leave and sick days, checked, as a table or as a file
-  for DATEV. It never works out pay itself.
+  for DATEV. It never works out pay itself. The payslips come back through a private link, are checked
+  against what was handed over, and one yes gives everyone theirs.
 - **Forgets.** Applications, times and files go when the law says so ([docs/law.md](docs/law.md)).
 
 What a person can do on a page, their own assistant can do over MCP, and an app over HTTP
@@ -91,6 +92,7 @@ make e2e       # the ways people take, and every page in both tones, in a browse
 | `internal/hr` | People, time off, times, papers, applicants, and what waits for whom |
 | `internal/ops` | The operations, the agent, mail, the public pages for applicants, the example |
 | `internal/roster`, `dayplan`, `payroll`, `civil` | Reading a list of staff; what a day probably was; the files for the payroll; days without a clock |
+| `internal/pdf`, `letter` | Reading, splitting and drawing the PDFs of the payroll office, in a process of its own; letters as PDFs |
 | `web` | Its pages, in Svelte 5 with the building blocks of [eigen-ui](https://github.com/eigen-hq/eigen-ui) |
 | `kit` | What every app of this kind needs, a copy from [eigen-crm](https://github.com/eigen-hq/eigen-crm); never changed here |
 

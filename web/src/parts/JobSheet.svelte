@@ -1,17 +1,30 @@
 <script lang="ts">
   // A job to fill, as its ad will read.
-  import { data, Doing, t, tell } from "@cell/app";
+  import { data, Doing, money, t, tell, type Me } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type Job } from "../api.ts";
-  let { job, onclose, ondone }: { job?: Job; onclose: () => void; ondone: (j: Job) => void } = $props();
+  import { cents, typed } from "./number.ts";
+  let { me, job, onclose, ondone }: { me: Me; job?: Job; onclose: () => void; ondone: (j: Job) => void } = $props();
   // svelte-ignore state_referenced_locally
-  let v = $state({ title: job?.title ?? "", words: job?.words ?? "", needs: (job?.needs ?? []).join("\n"), place: job?.place ?? "", hours: job?.hours ?? "", pay: job?.pay ?? "", team: job?.team ?? "", lead: job?.lead ?? "" });
+  let v = $state({ title: job?.title ?? "", words: job?.words ?? "", needs: (job?.needs ?? []).join("\n"), place: job?.place ?? "", hours: job?.hours ?? "", pay: job?.payMore ?? "", street: job?.street ?? "", town: job?.town ?? "", until: job?.until ?? "", team: job?.team ?? "", lead: job?.lead ?? "" });
+  // svelte-ignore state_referenced_locally
+  let from = $state(typed(job?.payFrom)), to = $state(typed(job?.payTo)), per = $state(job?.payFrom ? (job.payPer ?? "month") : "month");
+  // svelte-ignore state_referenced_locally
+  let elsewhere = $state(!!(job?.street || job?.town));
+  const rules = data(() => api.getRules({}));
+  const home = $derived([rules.value?.settings.street, rules.value?.settings.town].filter(Boolean).join(", "));
+  /** What those with the same work earn here: the place to start from. */
+  const known = () => ({ title: v.title, team: v.team || undefined, hours: v.hours || undefined });
+  let work = $state.raw(known()); // as far as it is typed to the end
+  const hint = data(async () => (me.more.hr && work.title.trim() ? api.recommendPay(work) : undefined));
+  const offer = $derived(hint.value?.payFrom && (cents(from) !== hint.value.payFrom || cents(to) !== hint.value.payTo) ? hint.value : undefined);
+  const take = (o: { payFrom?: number; payTo?: number; payPer?: string }) => ((from = typed(o.payFrom)), (to = typed(o.payTo)), (per = o.payPer ?? "month"));
   const staff = data(() => api.listStaff({}), ["people"]);
   const doing = new Doing();
   const save = () =>
     doing.do(async () => {
-      const j = await api.keepJob({ ...v, id: job?.id, needs: v.needs.split("\n").map((x) => x.replace(/^[-•]\s*/, "").trim()).filter(Boolean), lead: v.lead || undefined });
+      const j = await api.keepJob({ ...v, payFrom: cents(from) ?? 0, payTo: cents(to) ?? 0, payPer: per, until: v.until || undefined, street: elsewhere ? v.street : "", town: elsewhere ? v.town : "", id: job?.id, needs: v.needs.split("\n").map((x) => x.replace(/^[-•]\s*/, "").trim()).filter(Boolean), lead: v.lead || undefined });
       tell(t("Gespeichert.", "Saved."), { undo: true });
       onclose();
       ondone(j);
@@ -19,12 +32,30 @@
 </script>
 
 <Sheet wide title={job ? t("Stelle ändern", "Change the job") : t("Neue Stelle", "New job")} {onclose}>
-  <form class="stack" id="job" onsubmit={(e) => (e.preventDefault(), save())}>
+  <form class="stack" id="job" onchange={() => (work = known())} onsubmit={(e) => (e.preventDefault(), save())}>
     <label class="field"><span>{t("Titel, für alle gemeint: Bäcker (m/w/d)", "Title, meant for everyone: Baker (m/f/d)")}</span><input bind:value={v.title} required data-first={job ? undefined : ""} /></label>
+    <label class="field"><span>{t("Stunden, mit Vollzeit oder Teilzeit", "Hours, with full time or part time")}</span><input bind:value={v.hours} placeholder={t("30 bis 40 Stunden, Frühschicht", "30 to 40 hours, early shift")} /></label>
+    <fieldset class="pay">
+      <legend>{t("Gehalt vor Steuern, von und bis", "Pay before tax, from and to")}</legend>
+      <div class="range">
+        <input class="in" inputmode="decimal" bind:value={from} aria-label={t("Von, in Euro", "From, in euros")} /><span aria-hidden="true">{t("bis", "to")}</span><input class="in" inputmode="decimal" bind:value={to} aria-label={t("Bis, in Euro", "To, in euros")} />
+        <select class="in" bind:value={per} aria-label={t("Euro wofür", "Euros for what")}><option value="month">{t("Euro im Monat", "euros a month")}</option><option value="hour">{t("Euro in der Stunde", "euros an hour")}</option><option value="year">{t("Euro im Jahr", "euros a year")}</option></select>
+      </div>
+      {#if offer}<p class="says small tip">{t(`Wer hier dieselbe Arbeit macht, liegt etwa bei ${money(offer.payFrom!)} bis ${money(offer.payTo!)} ${offer.payPer === "hour" ? "in der Stunde" : "im Monat"}. Wer neu kommt, soll da hineinpassen.`, `Who does the same work here earns about ${money(offer.payFrom!)} to ${money(offer.payTo!)} ${offer.payPer === "hour" ? "an hour" : "a month"}. Whoever is new should fit in there.`)} <button type="button" class="lk" onclick={() => take(offer!)}>{t("Spanne nehmen", "Take this range")}</button></p>
+      {:else}<p class="says small tip">{t("Vor dem ersten Gespräch sollte es jeder kennen, dann kommen auch die Richtigen.", "Everyone should know it before the first talk, then the right people come.")}</p>{/if}
+      <input class="in" bind:value={v.pay} aria-label={t("Was dazukommt", "What comes with it")} placeholder={t("plus Zuschläge in der Nacht", "plus extra pay at night")} />
+    </fieldset>
     <div class="pair">
-      <label class="field"><span>{t("Ort", "Place")}</span><input bind:value={v.place} /></label>
-      <label class="field"><span>{t("Stunden", "Hours")}</span><input bind:value={v.hours} placeholder={t("30 bis 40 Stunden, Frühschicht", "30 to 40 hours, early shift")} /></label>
-      <label class="field"><span>{t("Gehalt, am besten eine Spanne", "Pay, best as a range")}</span><input bind:value={v.pay} placeholder={t("2.800 bis 3.200 Euro im Monat", "2,800 to 3,200 euros a month")} /></label>
+      <label class="field"><span>{t("Ort, wie ihr ihn nennt", "Place, as you call it")}</span><input bind:value={v.place} placeholder={t("Berlin Kreuzberg", "Berlin Kreuzberg")} /></label>
+      <label class="field"><span>{t("Bewerben bis, wenn es ein Ende gibt", "Apply by, if there is an end")}</span><input type="date" bind:value={v.until} /></label>
+    </div>
+    {#if elsewhere || (rules.value && !/\d{5}/.test(home))}
+      <div class="pair">
+        <label class="field"><span>{t("Straße und Hausnummer", "Street and number")}</span><input bind:value={v.street} oninput={() => (elsewhere = true)} /></label>
+        <label class="field"><span>{t("Postleitzahl und Ort", "Postcode and town")}</span><input bind:value={v.town} oninput={() => (elsewhere = true)} placeholder="10999 Berlin" /></label>
+      </div>
+    {:else if home}<p class="says small">{t(`Adresse in der Anzeige: ${home}.`, `Address in the ad: ${home}.`)} <button type="button" class="lk" onclick={() => (elsewhere = true)}>{t("Woanders", "Somewhere else")}</button></p>{/if}
+    <div class="pair">
       <label class="field"><span>{t("Team", "Team")}</span><input bind:value={v.team} /></label>
       <label class="field"><span>{t("Wer wählt aus?", "Who chooses?")}</span><select bind:value={v.lead}><option value="">{t("Personal", "HR")}</option>{#each staff.value?.people.filter((p) => p.stage === "here") ?? [] as p (p.id)}<option value={p.id}>{p.name}</option>{/each}</select></label>
     </div>
@@ -39,6 +70,34 @@
 </Sheet>
 
 <style>
+  .pay {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .pay legend {
+    margin-bottom: 6px;
+    padding: 0;
+    color: var(--t2);
+    font-size: var(--t-sm);
+    font-weight: 500;
+  }
+  .range {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) minmax(150px, 1.4fr);
+    align-items: center;
+    gap: 10px;
+  }
+  @media (max-width: 520px) {
+    .range {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    }
+    .range select {
+      grid-column: 1 / -1;
+    }
+  }
   .ad {
     min-height: 240px !important;
   }

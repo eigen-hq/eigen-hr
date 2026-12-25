@@ -114,7 +114,7 @@ func TestJobs(t *testing.T) {
 	o := newOffice(t)
 	hr := o.as("rita")
 	j := must(hr.KeepJob(Job{Title: "Bäcker", Words: "Komm in unser junges Team.", Needs: []string{"Gesellenbrief als Bäcker", "Frühaufsteher"}, Team: "Backstube", Lead: o.id["lena"]}))(t)
-	if j.Slug != "baecker" || len(j.Notes) != 3 {
+	if j.Slug != "baecker" || len(j.Notes) != 5 {
 		t.Fatalf("%+v", j)
 	}
 	out := o.as("rita")

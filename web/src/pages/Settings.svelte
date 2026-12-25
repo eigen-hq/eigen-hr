@@ -2,7 +2,7 @@
   // The company's own rules. Every one works without anyone choosing it, so
   // each says what it does and can be left alone.
   import Icon from "@cell/ui/Icon.svelte";
-  import { data, Doing, t, tell, type Me } from "@cell/app";
+  import { data, Doing, lang, t, tell, type Me } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Log from "@cell/app/Log.svelte";
@@ -12,6 +12,7 @@
   import Clocks from "../parts/Clocks.svelte";
   import SwapRule from "../parts/SwapRule.svelte";
   import { dayName, longDay, regions } from "../words.ts";
+  import House from "../parts/House.svelte";
   let { me }: { me: Me } = $props();
   const may = $derived(!!me.more.hr || me.person.admin);
   const rules = data(async () => (may ? api.getRules({}) : undefined), ["settings", "freedays"]);
@@ -42,6 +43,7 @@
 <div class="page">
   <header class="head"><h1 class="headline">{may ? t("So arbeitet ihr.", "How you work.") : t("Einstellungen", "Settings")}</h1>{#if may}<p class="lead">{t("Alles hier funktioniert auch, ohne dass du etwas änderst. Was du änderst, gilt sofort.", "Everything here works without you changing anything. What you change holds at once.")}</p>{/if}</header>
   {#if rules.fault}<Fault fault={rules.fault} again={rules.again} />{/if}
+  <House {me} />
   <div class="grid2">
     {#if may && s}
       <section class="card" id="company">
@@ -111,6 +113,14 @@
       <hr />
       <div class="meline"><Avatar name={me.person.name} size={36} /><div><b>{me.person.name}</b><small>{me.person.email}</small></div>{#if !me.demo}<a class="b" href="/auth/logout">{t("Abmelden", "Sign out")}</a>{/if}</div>
     </section>
+    {#if me.more.hr}
+      <section class="card" id="take">
+        <h2 class="ct"><Icon name="files" />{t("Eure Daten gehören euch", "Your data is yours")}</h2>
+        <p class="says">{t("Alles auf einmal: Tabellen für Excel und ein Ordner mit den Dokumenten für jeden. Zum Aufheben oder für ein anderes Programm.", "All of it at once: tables for Excel and a folder with the papers for each person. To keep, or for another program.")}</p>
+        <div class="acts gap"><a class="b l" href="/api/archive/company.zip?lang={lang}" download>{t("Alles herunterladen", "Download everything")}</a></div>
+        <p class="says small gap">{t("Darin stehen Gehälter, Krankheitstage und Bankverbindungen. Leg die Datei nur dorthin, wo sonst niemand hineinsieht.", "It holds pay, sick days and bank accounts. Keep it only where nobody else can look.")}</p>
+      </section>
+    {/if}
   </div>
   <section class="card">
     <h2 class="ct"><Icon name="log" />{me.more.hr ? t("Was hier passiert ist", "What happened here") : t("Was du hier gemacht hast", "What you did here")}</h2>
@@ -119,6 +129,9 @@
 </div>
 
 <style>
+  .gap {
+    margin-top: 14px;
+  }
   small {
     display: block;
     color: var(--t2);

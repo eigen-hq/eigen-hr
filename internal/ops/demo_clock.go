@@ -39,6 +39,8 @@ func (x *example) hours(today civil.Date) {
 	}
 	sent := gone.AddMonths(1).Add(2)
 	did[hr.Extra](x)(x.as("rita", today.Sub(sent)).KeepExtra(hr.Extra{Person: x.id["lena"], Month: gone, Title: "Überstunden", Minutes: 600}))
+	// This one is missing on his payslip, see demoPay.
+	did[hr.Extra](x)(x.as("rita", today.Sub(sent)).KeepExtra(hr.Extra{Person: x.id["tom"], Month: gone, Title: "Prämie für die Messe", Cents: 20000}))
 	did[hr.Month](x)(x.as("rita", today.Sub(sent)).HandOver(gone, "lohn@steuerbuero.example"))
 	did[hr.HoursAccount](x)(x.as("rita", 33).CorrectHours(hr.Correct{Person: x.id["lena"], Day: today.Add(-36), Minutes: 210, Why: "Die Inventur am Sonntag stand nicht auf deinem Konto."}))
 	// Whatever day it is, Lena is a little over the limit today.

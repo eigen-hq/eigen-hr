@@ -93,7 +93,7 @@
     </section>
   {/if}
 </div>
-{#if making}<JobSheet onclose={() => (making = false)} ondone={(j) => go("/jobs/" + j.id)} />{/if}
+{#if making}<JobSheet {me} onclose={() => (making = false)} ondone={(j) => go("/jobs/" + j.id)} />{/if}
 
 <style>
   .tall {

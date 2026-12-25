@@ -483,7 +483,7 @@ func (d *Do) clock(start bool) (Day, error) {
 	}
 	if open && d.forgot(x) {
 		if !start {
-			return Day{}, fault(409, "forgot", Text{"Du hast dich am " + weekdaysDE[x.Day.Weekday()] + " nicht abgemeldet.", "You did not clock out on " + x.Day.Weekday().String() + "."}, Text{"Seitdem läuft die Uhr, so lange hast du sicher nicht gearbeitet.", "The clock has been running since, you surely did not work that long."}, Text{"Sag mir, wann du gegangen bist.", "Tell me when you went."}, "tellDay")
+			return Day{}, fault(409, "forgot", Text{"Du hast dich am " + daysDE[x.Day.Weekday()] + " nicht abgemeldet.", "You did not clock out on " + x.Day.Weekday().String() + "."}, Text{"Seitdem läuft die Uhr, so lange hast du sicher nicht gearbeitet.", "The clock has been running since, you surely did not work that long."}, Text{"Sag mir, wann du gegangen bist.", "Tell me when you went."}, "tellDay")
 		}
 		open = false // that day waits for its end, today begins anew
 	}

@@ -38,6 +38,11 @@ collective agreement has rules of its own on top, which the app does not know.
 | Other hours | For good with more than 15 people (TzBfG 8), for a time with more than 45 (TzBfG 9a): asked three months ahead, answered a month before, silence is a yes. During parental leave 15 to 32 hours, asked seven weeks ahead (BEEG 15). Everyone else gets an answer with a reason within a month (TzBfG 7 (3)). Apprentices and interns do not count as heads | `law/family.go`, `hr/wishes.go` |
 | A sick child | At home without a yes (SGB V 45, BGB 275). The insurer pays for so many days a year, twice as many for who is alone with a child. The company pays first for as many days as the rules say and the contract repeats (BGB 616), an apprentice's for six weeks (BBiG 19) | `law/family.go`, `hr/family.go` |
 | Care | Ten working days at once for a close relative (PflegeZG 2). Up to six months with more than 15 people, everyone counted, ten working days ahead (PflegeZG 3); in smaller companies, and with some hours of work, it needs a yes. Only days at short notice are paid (BGB 616), a planned leave is not. Family care time over two years (FPfZG) is a wish here | `hr/family.go` |
+| Payslips | Everyone gets theirs in writing with every pay (GewO 108); a mailbox of one's own that one can read and print from is enough, whoever cannot reach it gets paper (BAG 9 AZR 48/24). The app hands out what the payroll office made and works nothing out itself | `hr/payslips.go`, `law/payslips.go` |
+| A pay round | Part time gets at least its share of a raise in euros (TzBfG 4). The new pay has to be with everyone in writing on the day it begins at the latest, and they are asked to say they have it (NachwG 3 and 2). Less pay needs both, so a round only goes up. Leaving someone out of a raise for all takes a reason, and with a works council the way a raise is spread is its business too (BetrVG 87): the app does not know either | `hr/raise.go` |
+| Confirmations | What a letter says is what its purpose needs, not more (GDPR 5); who leaves gets the leave taken this year in writing (BUrlG 6), so the next company does not grant it twice. A reference while the job goes on is a draft for a person to finish (GewO 109) | `hr/confirm.go` |
+| One's own data | A copy of everything about oneself, in a common electronic format, within a month, without what is about others (GDPR 12, 15, 20; BetrVG 83 for the file) | `hr/archive.go` |
+| Job ads | Meant for everyone (AGG 7, 11). The pay or its range before the first talk, and no question about what someone earned before (EU 2023/970, article 5; Germany has not made it a law of its own yet) | `hr/ads.go`, `hr/jobs.go` |
 | Applicants | No grades, no ranking, no automatic no (EU AI Act annex III, GDPR article 22). Duties for such systems apply from 2 December 2027 | `ops/read.go` |
 | Public holidays | By state. 15 August in Bavaria holds in most towns, not in all: a yes or no in the settings, shown there only. 8 August in Augsburg follows from the town of the company | `civil/holidays.go` |
 
@@ -53,6 +58,8 @@ collective agreement has rules of its own on top, which the app does not know.
 | A wish that was answered | Three years after the end of the year it was for, like claims from work (BGB 195) |
 | A child someone told of | Its eighth birthday, when parental leave is over for good (BEEG 15 (2)). After a loss: only that it ended, until nobody may give notice for it any more, 30 days at least |
 | PINs for the clock | Three days after someone's last day; which presses a clock has sent, three days |
+| Payslips | The end of the eighth year after (AO 147). For who left they go with what the pay rests on: the payroll office keeps the records of the books |
+| Confirmations that were asked for, questions to HR that were answered | A year; the letter itself stays with the file. A house rule stays until someone takes it back |
 | An uploaded list of staff | Until everyone is entered, at most until the next night |
 
 The app holds no booking receipts, which a company keeps for eight years: they are at the payroll office.

@@ -144,6 +144,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/answerQuestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answered a question
+         * @description Answers a question of someone who works here, for who looks after people. With rule the answer is kept as a house rule that everyone reads.
+         */
+        post: operations["answerQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/askForConfirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Asked for a confirmation
+         * @description Asks who looks after people for a confirmation (or an interim reference) as lookAtConfirmation shows it. They confirm it with one press and it lies in the person's file, as a page and a PDF.
+         */
+        post: operations["askForConfirmation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/askForCover": {
         parameters: {
             query?: never;
@@ -158,6 +198,26 @@ export interface paths {
          * @description Asks people of the team by mail and on their page whether they can take open shifts. The first yes gets a shift, the others hear that it is settled.
          */
         post: operations["askForCover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/askHR": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Asked a question
+         * @description Hands a question that no rule and no paper answers to who looks after people, such as whether one may work from abroad for two weeks. Look at listHouseRules first: often it was answered before.
+         */
+        post: operations["askHR"];
         delete?: never;
         options?: never;
         head?: never;
@@ -198,6 +258,26 @@ export interface paths {
          * @description Asks for time off. A clear wish is agreed on at once (state yes); the rest waits for who leads the person (state asked), with the reasons in waits. Say which of the two it was.
          */
         post: operations["askLeave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/askPayrollOffice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Asked the payroll office
+         * @description Mails who runs the payroll a question about someone's payslip, or that all are missing, with a private link to send new ones in by.
+         */
+        post: operations["askPayrollOffice"];
         delete?: never;
         options?: never;
         head?: never;
@@ -378,6 +458,26 @@ export interface paths {
          * @description Closes a clock for good: its link opens nothing from then on. Also right when a tablet is lost. What was pressed stays.
          */
         post: operations["closeClock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/closeConfirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Closed a confirmation
+         * @description Ends a request for a confirmation without one: the person takes it back, or who looks after people says why not. Also ticks off an interim reference that was handed over on paper.
+         */
+        post: operations["closeConfirmation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -624,6 +724,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dropHouseRule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dropped a house rule
+         * @description Takes a house rule away that no longer holds.
+         */
+        post: operations["dropHouseRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dropMail": {
         parameters: {
             query?: never;
@@ -638,6 +758,26 @@ export interface paths {
          * @description Lets a mail go that did not get out and that nobody needs any more.
          */
         post: operations["dropMail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dropPayslip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Took a page out
+         * @description Takes out something that came with the payslips and is none, such as a cover letter, or one that is there twice. One that was handed out stays.
+         */
+        post: operations["dropPayslip"];
         delete?: never;
         options?: never;
         head?: never;
@@ -764,6 +904,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/getArchive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Data to take along
+         * @description What someone can take along: everything the app knows about them as one file, with a page to read, the papers, and all of it again for programs. It answers a request for access under Art. 15 GDPR, also for who has left. With company: everything about everyone as tables and files, so a company can leave with its data. Says what is in it and gives the address; the person downloads it themselves.
+         */
+        post: operations["getArchive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getConfirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a confirmation
+         * @description One confirmation someone asked for, as it would read today, for them and for who looks after people.
+         */
+        post: operations["getConfirmation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/getDays": {
         parameters: {
             query?: never;
@@ -838,6 +1018,26 @@ export interface paths {
          * @description The mailboxes the app takes applications from by itself, when it last looked, and the mails there it took for something else. Use it for: did an application by mail arrive, why is it not here. If one of them is an application after all, call takeMail. Without a mailbox, call connectJobMail.
          */
         post: operations["getJobMail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getJobText": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ad to copy
+         * @description A job's ad as plain text with the address, hours, pay and the link to apply, ready to paste into the employment agency's form and other job boards.
+         */
+        post: operations["getJobText"];
         delete?: never;
         options?: never;
         head?: never;
@@ -958,6 +1158,66 @@ export interface paths {
          * @description One paper of someone's file with its words: a contract, a change, a letter, a reference.
          */
         post: operations["getPaper"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getPayRound": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See the pay round
+         * @description What everyone earns and since when, and what it would be with a raise: percent or euros for all, single people set on their own, and what it costs the company in a month. Writes nothing, so try numbers here first and name the sum. Without a number it shows today, or the round that is under way. Only for who looks after people. It says nothing about how anyone works; never compare people by that.
+         */
+        post: operations["getPayRound"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getPayslip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a payslip
+         * @description One payslip: its month, whose it is, and the file (a PDF).
+         */
+        post: operations["getPayslip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getPayslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See payslips
+         * @description The payslips the payroll office sent back for a month, checked against what is known here: whose each one is, what does not fit (doubts: the agreed pay or a bonus is not on it, it is there twice, nobody knows whose it is), who has none (lack), and which are ready to hand out. ask is the question to the payroll office, ready to send.
+         */
+        post: operations["getPayslips"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1124,6 +1384,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/handOutConfirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Handed out a confirmation
+         * @description The yes of who looks after people to a confirmation: it lies in the person's file at once, with the name of who confirmed it, and they get a mail.
+         */
+        post: operations["handOutConfirmation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/handOutPayslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Handed out payslips
+         * @description Hands the payslips of a month to the people they are for: all that fit, or the ones named. Everyone finds theirs in their file and gets a mail that says so, without the payslip in it. Whoever has no account gets it printed. Look at getPayslips first and say what is held back and why.
+         */
+        post: operations["handOutPayslips"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/handOutRaises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Handed out the letters on pay
+         * @description Gives everyone the letter about their new pay that raisePay drafted: they get a mail without the amount and read it here. It has to be there on the day the new pay begins at the latest. Who has no account gets it printed.
+         */
+        post: operations["handOutRaises"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/handOverMonth": {
         parameters: {
             query?: never;
@@ -1258,6 +1578,26 @@ export interface paths {
          * @description Gives everyone a day off beside the public holidays, or half a day, such as Christmas Eve; share 0 takes it back.
          */
         post: operations["keepFreeDay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/keepHouseRule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Wrote a house rule
+         * @description Writes a house rule for everyone, or changes one. Only for who looks after people.
+         */
+        post: operations["keepHouseRule"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1504,6 +1844,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/listConfirmations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open confirmations
+         * @description The confirmations someone has asked for and not got yet. Without a person: the asker's own. The finished ones are papers in the file.
+         */
+        post: operations["listConfirmations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/listHoursAccounts": {
         parameters: {
             query?: never;
@@ -1524,6 +1884,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/listHouseRules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * House rules
+         * @description How things are done in this company, as who looks after people has answered it before: each with the question, the answer, who said it and when. Look here first when someone asks what is allowed or usual here.
+         */
+        post: operations["listHouseRules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/listJobs": {
         parameters: {
             query?: never;
@@ -1535,7 +1915,7 @@ export interface paths {
         put?: never;
         /**
          * See jobs
-         * @description The jobs to fill, with how many applications are where, and notes on what is wrong with an ad (gender, age, native, photo, pay).
+         * @description The jobs to fill, with how many applications are where, and notes on what is wrong with an ad: words that shut people out (gender, age, native, photo), a question about past pay (history), pay that is missing, has no upper end or lies below the minimum wage (pay, range, wage), and what search engines need (hours, address).
          */
         post: operations["listJobs"];
         delete?: never;
@@ -1578,6 +1958,26 @@ export interface paths {
          * @description Who was here before this app and about whom nobody has said yet how much leave they have left this year. keepBalances enters it.
          */
         post: operations["listOpenBalances"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listPayslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Payslips of a file
+         * @description The payslips someone was given, newest first, with the month of each. Without a person: the asker's own. Only the person and who looks after people may.
+         */
+        post: operations["listPayslips"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1664,6 +2064,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/listQuestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open questions
+         * @description The questions that wait for an answer: the asker's own, or everyone's for who looks after people.
+         */
+        post: operations["listQuestions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/listStaff": {
         parameters: {
             query?: never;
@@ -1718,6 +2138,26 @@ export interface paths {
          * @description Answers what it would mean to close the company from a day to a day, for everyone or some teams: how many days of leave it costs each person, who has too few and what is best for them (comp: overtime covers it; unpaid: they are asked and it takes their yes; paid: a gift), who is away anyway, whether it is short notice (soon) and whether it takes more of the year's leave than courts allow (much). Changes nothing. Always show it before keepClosing.
          */
         post: operations["lookAtClosing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lookAtConfirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look at a confirmation
+         * @description Writes a confirmation of employment, of pay or of leave from someone's file and shows it, without asking for it: for a landlord, a bank, a visa, a nursery, the next employer. facts lists what it can say and what is switched on. Show the person the words before you ask for it.
+         */
+        post: operations["lookAtConfirmation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2164,6 +2604,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/placePayslip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Said whose a payslip is
+         * @description Says whose a payslip is when the rule could not tell. Only after a person looked at it: a payslip in the wrong hands cannot be taken back.
+         */
+        post: operations["placePayslip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/postponeProposal": {
         parameters: {
             query?: never;
@@ -2224,6 +2684,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/raisePay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Raised the pay
+         * @description Writes a pay round: the new pay in everyone's terms from the day on, and a letter for each as a draft. Nobody hears of it before handOutRaises. Done again with other numbers it replaces what was not handed out yet. Look at getPayRound first and only do it when they agreed to the sum. For one person alone use setTerms.
+         */
+        post: operations["raisePay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/raiseToMinimumWage": {
         parameters: {
             query?: never;
@@ -2238,6 +2718,26 @@ export interface paths {
          * @description Gives everyone who earns less than the minimum wage, now or from the day it next rises, what the law asks for from that day on. getToday says who that is. For any other pay use setTerms.
          */
         post: operations["raiseToMinimumWage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/readAnswer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read an answer
+         * @description The person has read the answer to their question, so it no longer waits for them. A question without an answer is taken back.
+         */
+        post: operations["readAnswer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2278,6 +2778,26 @@ export interface paths {
          * @description Reads a list of the people who work here, such as an export of the payroll office, and answers who stands in it: first day, hours, leave, pay, who has an account or a file already, and what is missing. It changes nothing. Then enterStaff with the people as they came, corrected where the person said so.
          */
         post: operations["readStaffList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recommendPay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Range for a job
+         * @description The pay to offer for a job, as a range: around what those with the same work earn here today, rounded so it gives nobody's pay away, and never below the minimum wage. Empty if nobody does such work here. Only for who looks after people. Applicants have to learn the pay before the first talk, so put the range in the ad.
+         */
+        post: operations["recommendPay"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2558,6 +3078,26 @@ export interface paths {
          * @description Enters parental leave. It is a right, nobody has to agree; the certificate is drafted at once. The part before holds, and a fourth section, waits for a yes (wishes). Look with lookAtParentalLeave first and say what it answers. For fewer hours instead of being away use askHours, to come back sooner or later moveReturn.
          */
         post: operations["takeParentalLeave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/takePayslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Took payslips in
+         * @description Takes in the PDF with everyone's payslips, or one PDF each, as the payroll office made them: cuts it up by person and checks each one. Nobody gets anything yet; handOutPayslips does that.
+         */
+        post: operations["takePayslips"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3261,6 +3801,115 @@ export interface operations {
             };
         };
     };
+    answerQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    answer: string;
+                    /** @description to keep the answer as a house rule for everyone: the question in general words, without anything about who asked */
+                    rule?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person?: string;
+                        name?: string;
+                        words: string;
+                        asked: string;
+                        answer?: string;
+                        answered?: string;
+                        by?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    askForConfirmation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description whose it is; left out: the asker's own */
+                    person?: string;
+                    /** @description home: a landlord; bank: a bank or a loan; visa: a visa; nursery: a nursery or school; job: the next employer; other: anyone else; leave: the leave had this year, for who leaves; reference: an interim reference */
+                    for: string;
+                    /** @description de or en; left out: de */
+                    lang?: string;
+                    /** @description what it says: job, since, open, end, notice, trial, hours, pay, leave, born, address; left out: what is usually needed */
+                    facts?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id?: string;
+                        person: string;
+                        name: string;
+                        for: string;
+                        lang: string;
+                        title: string;
+                        words: string;
+                        facts: {
+                            key: string;
+                            label: string;
+                            on: boolean;
+                        }[];
+                        hints: string[];
+                        asked?: string;
+                        closed?: string;
+                        by?: string;
+                        answer?: string;
+                        paper?: string;
+                        mine?: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     askForCover: {
         parameters: {
             query?: never;
@@ -3346,6 +3995,51 @@ export interface operations {
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         last: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    askHR: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the question as the person put it */
+                    words: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person?: string;
+                        name?: string;
+                        words: string;
+                        asked: string;
+                        answer?: string;
+                        answered?: string;
+                        by?: string;
                     };
                 };
             };
@@ -3495,6 +4189,49 @@ export interface operations {
                         occasion?: string;
                         days: number;
                         answers?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    askPayrollOffice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description such as 2026-12 */
+                    month: string;
+                    /** @description whose payslip it is about; left out: all of them are missing */
+                    person?: string;
+                    /** @description the question in your words; left out: what getPayslips has as ask */
+                    words?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        to: string;
+                        words: string;
                     };
                 };
             };
@@ -4110,6 +4847,63 @@ export interface operations {
             };
         };
     };
+    closeConfirmation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    /** @description for who asked, in a sentence; needed unless they take it back themselves */
+                    why?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id?: string;
+                        person: string;
+                        name: string;
+                        for: string;
+                        lang: string;
+                        title: string;
+                        words: string;
+                        facts: {
+                            key: string;
+                            label: string;
+                            on: boolean;
+                        }[];
+                        hints: string[];
+                        asked?: string;
+                        closed?: string;
+                        by?: string;
+                        answer?: string;
+                        paper?: string;
+                        mine?: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     closeJob: {
         parameters: {
             query?: never;
@@ -4144,6 +4938,17 @@ export interface operations {
                         lead: string;
                         state: string;
                         opened?: string;
+                        /** @description the least it pays before tax, in cents */
+                        payFrom?: number;
+                        /** @description the most it pays, in cents; the same as payFrom for one amount */
+                        payTo?: number;
+                        /** @description hour, month or year */
+                        payPer?: string;
+                        payMore?: string;
+                        street?: string;
+                        town?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        until?: string;
                         stages?: {
                             [key: string]: number;
                         };
@@ -4986,6 +5791,41 @@ export interface operations {
             };
         };
     };
+    dropHouseRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     dropMail: {
         parameters: {
             query?: never;
@@ -5010,6 +5850,63 @@ export interface operations {
                 content: {
                     "application/json": {
                         done: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    dropPayslip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        month: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        run: string;
+                        person?: string;
+                        name?: string;
+                        guess?: string;
+                        file: string;
+                        pages: number;
+                        given?: string;
+                        by?: string;
+                        again?: boolean;
+                        print?: boolean;
+                        doubts?: {
+                            kind: string;
+                            words: string;
+                        }[];
+                        hint?: null | string;
+                        ask?: null | string;
+                        asked?: string;
                     };
                 };
             };
@@ -5648,6 +6545,108 @@ export interface operations {
             };
         };
     };
+    getArchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description whose data; left out: the asker's own */
+                    person?: string;
+                    /** @description everything about everyone, only for who looks after people */
+                    company?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description where the person downloads it, signed in; give it as a link */
+                        url: string;
+                        name?: string;
+                        items: {
+                            title: string;
+                            count: number;
+                        }[];
+                        files: number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    getConfirmation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id?: string;
+                        person: string;
+                        name: string;
+                        for: string;
+                        lang: string;
+                        title: string;
+                        words: string;
+                        facts: {
+                            key: string;
+                            label: string;
+                            on: boolean;
+                        }[];
+                        hints: string[];
+                        asked?: string;
+                        closed?: string;
+                        by?: string;
+                        answer?: string;
+                        paper?: string;
+                        mine?: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     getDays: {
         parameters: {
             query?: never;
@@ -6047,6 +7046,43 @@ export interface operations {
             };
         };
     };
+    getJobText: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        text: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     getLeave: {
         parameters: {
             query?: never;
@@ -6424,6 +7460,213 @@ export interface operations {
                             /** @description SHA-256 of the words that were agreed to */
                             sum?: string;
                         };
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    getPayRound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the first day of the new pay; left out: the next month, from October on the new year */
+                    since?: string;
+                    /** @description for everyone, such as 3.5 */
+                    percent?: number;
+                    /** @description so much more a month for full time, in cents, instead of percent or on top of it; part time gets its share, who is paid by the hour the same for each hour */
+                    cents?: number;
+                    /** @description who gets something else than the others */
+                    own?: {
+                        person: string;
+                        /** @description the new gross pay in cents, by the month or the hour as today; the pay of today for no raise */
+                        pay: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        since: string;
+                        people: {
+                            person: string;
+                            name: string;
+                            title?: string;
+                            /** @description before the round, gross in cents */
+                            pay: number;
+                            new: number;
+                            /** @description month or hour */
+                            per: string;
+                            /** @description minutes a week */
+                            weekly: number;
+                            /** @description since when they have had this pay for their hours */
+                            from: string;
+                            /** @description own: set for them alone; wage: lifted to the minimum wage; trainee: apprentices and interns have pay of their own and stay out unless set; later: another pay is agreed already from the day in later; unknown: nobody entered their pay; told: they have their letter */
+                            why?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            later?: string;
+                            /** @description their letter, once the round is written */
+                            paper?: string;
+                        }[];
+                        /** @description what all of them get in a month today, gross in cents, without what the company pays into social security */
+                        now: number;
+                        /** @description and with the raise */
+                        new: number;
+                        /** @description the round before this one: a good place to start */
+                        last?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            since: string;
+                            percent: number;
+                        };
+                        /** @description letters that are written and not handed out yet */
+                        drafts?: number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    getPayslip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        month: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        run: string;
+                        person?: string;
+                        name?: string;
+                        guess?: string;
+                        file: string;
+                        pages: number;
+                        given?: string;
+                        by?: string;
+                        again?: boolean;
+                        print?: boolean;
+                        doubts?: {
+                            kind: string;
+                            words: string;
+                        }[];
+                        hint?: null | string;
+                        ask?: null | string;
+                        asked?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    getPayslips: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description such as 2026-12 */
+                    month: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        month: string;
+                        slips: {
+                            id: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            month: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            run: string;
+                            person?: string;
+                            name?: string;
+                            guess?: string;
+                            file: string;
+                            pages: number;
+                            given?: string;
+                            by?: string;
+                            again?: boolean;
+                            print?: boolean;
+                            doubts?: {
+                                kind: string;
+                                words: string;
+                            }[];
+                            hint?: null | string;
+                            ask?: null | string;
+                            asked?: string;
+                        }[];
+                        ready: string[];
+                        lack: {
+                            person: string;
+                            name: string;
+                            ask: string;
+                            asked?: string;
+                        }[];
                     };
                 };
             };
@@ -7364,6 +8607,153 @@ export interface operations {
             };
         };
     };
+    handOutConfirmation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    /** @description other words than getConfirmation shows, Markdown; place, day and name come by themselves */
+                    words?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        kind: string;
+                        title: string;
+                        words?: string;
+                        file?: string;
+                        state: string;
+                        terms?: string;
+                        onPaper?: boolean;
+                        made: string;
+                        sent?: string;
+                        agreed?: string;
+                        seen: boolean;
+                        proof?: {
+                            sent?: {
+                                to: string;
+                                at: string;
+                                sum: string;
+                            }[];
+                            /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
+                            way?: string;
+                            /** @description the account, or the address the link had gone to */
+                            by?: string;
+                            /** @description SHA-256 of the words that were agreed to */
+                            sum?: string;
+                        };
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    handOutPayslips: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description such as 2026-12 */
+                    month: string;
+                    /** @description the ids to hand out; left out: all that fit */
+                    slips?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description how many got theirs */
+                        people: number;
+                        /** @description how many of them have no account and get it on paper */
+                        print: number;
+                        /** @description how many are held back */
+                        waiting: number;
+                        month: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    handOutRaises: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        people: number;
+                        /** @description who has no account: print their letter */
+                        print?: string[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     handOverMonth: {
         parameters: {
             query?: never;
@@ -8191,6 +9581,51 @@ export interface operations {
             };
         };
     };
+    keepHouseRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description to change one */
+                    id?: string;
+                    /** @description what it answers, in general words */
+                    question: string;
+                    answer: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        question: string;
+                        answer: string;
+                        by: string;
+                        at: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     keepJob: {
         parameters: {
             query?: never;
@@ -8212,8 +9647,20 @@ export interface operations {
                     place?: string;
                     /** @description such as 30 to 40 hours, early shift */
                     hours?: string;
-                    /** @description a range such as 2,800 to 3,200 euros a month */
+                    /** @description a range such as 2,800 to 3,200 euros a month, and what comes with it, such as extra pay at night; the numbers are read out of it. None known: recommendPay */
                     pay?: string;
+                    /** @description the least it pays before tax, in cents */
+                    payFrom?: number;
+                    /** @description the most it pays, in cents; the same as payFrom for one amount */
+                    payTo?: number;
+                    /** @description hour, month or year */
+                    payPer?: string;
+                    /** @description where the work is, street and number; left out: at the company's address */
+                    street?: string;
+                    /** @description postcode and town, such as 10999 Berlin */
+                    town?: string;
+                    /** @description the last day to apply, only if there is one: the ad closes by itself after it */
+                    until?: string;
                     team?: string;
                     /** @description the id of who chooses and will lead */
                     lead?: string;
@@ -8240,6 +9687,17 @@ export interface operations {
                         lead: string;
                         state: string;
                         opened?: string;
+                        /** @description the least it pays before tax, in cents */
+                        payFrom?: number;
+                        /** @description the most it pays, in cents; the same as payFrom for one amount */
+                        payTo?: number;
+                        /** @description hour, month or year */
+                        payPer?: string;
+                        payMore?: string;
+                        street?: string;
+                        town?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        until?: string;
                         stages?: {
                             [key: string]: number;
                         };
@@ -9059,6 +10517,64 @@ export interface operations {
             };
         };
     };
+    listConfirmations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description their id from listStaff; left out: the person asking */
+                    person?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        confirmations: {
+                            id?: string;
+                            person: string;
+                            name: string;
+                            for: string;
+                            lang: string;
+                            title: string;
+                            words: string;
+                            facts: {
+                                key: string;
+                                label: string;
+                                on: boolean;
+                            }[];
+                            hints: string[];
+                            asked?: string;
+                            closed?: string;
+                            by?: string;
+                            answer?: string;
+                            paper?: string;
+                            mine?: boolean;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     listHoursAccounts: {
         parameters: {
             query?: never;
@@ -9085,6 +10601,47 @@ export interface operations {
                             balance: number;
                             limit: number;
                             hourly?: boolean;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    listHouseRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        rules: {
+                            id: string;
+                            question: string;
+                            answer: string;
+                            by: string;
+                            at: string;
                         }[];
                     };
                 };
@@ -9133,6 +10690,17 @@ export interface operations {
                             lead: string;
                             state: string;
                             opened?: string;
+                            /** @description the least it pays before tax, in cents */
+                            payFrom?: number;
+                            /** @description the most it pays, in cents; the same as payFrom for one amount */
+                            payTo?: number;
+                            /** @description hour, month or year */
+                            payPer?: string;
+                            payMore?: string;
+                            street?: string;
+                            town?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            until?: string;
                             stages?: {
                                 [key: string]: number;
                             };
@@ -9246,6 +10814,66 @@ export interface operations {
                             name: string;
                             /** @description their leave for the whole year */
                             days: number;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    listPayslips: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description their id from listStaff; left out: the person asking */
+                    person?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        slips: {
+                            id: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            month: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            run: string;
+                            person?: string;
+                            name?: string;
+                            guess?: string;
+                            file: string;
+                            pages: number;
+                            given?: string;
+                            by?: string;
+                            again?: boolean;
+                            print?: boolean;
+                            doubts?: {
+                                kind: string;
+                                words: string;
+                            }[];
+                            hint?: null | string;
+                            ask?: null | string;
+                            asked?: string;
                         }[];
                     };
                 };
@@ -9500,6 +11128,50 @@ export interface operations {
             };
         };
     };
+    listQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        questions: {
+                            id: string;
+                            person?: string;
+                            name?: string;
+                            words: string;
+                            asked: string;
+                            answer?: string;
+                            answered?: string;
+                            by?: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     listStaff: {
         parameters: {
             query?: never;
@@ -9651,6 +11323,68 @@ export interface operations {
                         }[];
                         soon?: boolean;
                         much?: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    lookAtConfirmation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description whose it is; left out: the asker's own */
+                    person?: string;
+                    /** @description home: a landlord; bank: a bank or a loan; visa: a visa; nursery: a nursery or school; job: the next employer; other: anyone else; leave: the leave had this year, for who leaves; reference: an interim reference */
+                    for: string;
+                    /** @description de or en; left out: de */
+                    lang?: string;
+                    /** @description what it says: job, since, open, end, notice, trial, hours, pay, leave, born, address; left out: what is usually needed */
+                    facts?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id?: string;
+                        person: string;
+                        name: string;
+                        for: string;
+                        lang: string;
+                        title: string;
+                        words: string;
+                        facts: {
+                            key: string;
+                            label: string;
+                            on: boolean;
+                        }[];
+                        hints: string[];
+                        asked?: string;
+                        closed?: string;
+                        by?: string;
+                        answer?: string;
+                        paper?: string;
+                        mine?: boolean;
                     };
                 };
             };
@@ -10930,6 +12664,17 @@ export interface operations {
                         lead: string;
                         state: string;
                         opened?: string;
+                        /** @description the least it pays before tax, in cents */
+                        payFrom?: number;
+                        /** @description the most it pays, in cents; the same as payFrom for one amount */
+                        payTo?: number;
+                        /** @description hour, month or year */
+                        payPer?: string;
+                        payMore?: string;
+                        street?: string;
+                        town?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        until?: string;
                         stages?: {
                             [key: string]: number;
                         };
@@ -11035,6 +12780,65 @@ export interface operations {
                         timeFrom?: string;
                         timeBefore?: number;
                         active: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    placePayslip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    /** @description whose it is: their id */
+                    person: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        month: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        run: string;
+                        person?: string;
+                        name?: string;
+                        guess?: string;
+                        file: string;
+                        pages: number;
+                        given?: string;
+                        by?: string;
+                        again?: boolean;
+                        print?: boolean;
+                        doubts?: {
+                            kind: string;
+                            words: string;
+                        }[];
+                        hint?: null | string;
+                        ask?: null | string;
+                        asked?: string;
                     };
                 };
             };
@@ -11258,6 +13062,89 @@ export interface operations {
             };
         };
     };
+    raisePay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the first day of the new pay; left out: the next month, from October on the new year */
+                    since?: string;
+                    /** @description for everyone, such as 3.5 */
+                    percent?: number;
+                    /** @description so much more a month for full time, in cents, instead of percent or on top of it; part time gets its share, who is paid by the hour the same for each hour */
+                    cents?: number;
+                    /** @description who gets something else than the others */
+                    own?: {
+                        person: string;
+                        /** @description the new gross pay in cents, by the month or the hour as today; the pay of today for no raise */
+                        pay: number;
+                    }[];
+                    /** @description a sentence of the one who decides that goes into every letter, such as thanks for the year */
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        since: string;
+                        people: {
+                            person: string;
+                            name: string;
+                            title?: string;
+                            /** @description before the round, gross in cents */
+                            pay: number;
+                            new: number;
+                            /** @description month or hour */
+                            per: string;
+                            /** @description minutes a week */
+                            weekly: number;
+                            /** @description since when they have had this pay for their hours */
+                            from: string;
+                            /** @description own: set for them alone; wage: lifted to the minimum wage; trainee: apprentices and interns have pay of their own and stay out unless set; later: another pay is agreed already from the day in later; unknown: nobody entered their pay; told: they have their letter */
+                            why?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            later?: string;
+                            /** @description their letter, once the round is written */
+                            paper?: string;
+                        }[];
+                        /** @description what all of them get in a month today, gross in cents, without what the company pays into social security */
+                        now: number;
+                        /** @description and with the raise */
+                        new: number;
+                        /** @description the round before this one: a good place to start */
+                        last?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            since: string;
+                            percent: number;
+                        };
+                        /** @description letters that are written and not handed out yet */
+                        drafts?: number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     raiseToMinimumWage: {
         parameters: {
             query?: never;
@@ -11305,6 +13192,50 @@ export interface operations {
                             timeBefore?: number;
                             active: boolean;
                         }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    readAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person?: string;
+                        name?: string;
+                        words: string;
+                        asked: string;
+                        answer?: string;
+                        answered?: string;
+                        by?: string;
                     };
                 };
             };
@@ -11506,6 +13437,52 @@ export interface operations {
                         strange?: string[];
                         /** @description read by the AI from a picture or running text, so it needs a closer look */
                         byEye?: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    recommendPay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    title: string;
+                    team?: string;
+                    /** @description such as 30 to 40 hours: then it is by the month, otherwise by the hour */
+                    hours?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description the least it pays before tax, in cents */
+                        payFrom?: number;
+                        /** @description the most it pays, in cents; the same as payFrom for one amount */
+                        payTo?: number;
+                        /** @description hour, month or year */
+                        payPer?: string;
+                        words?: string;
                     };
                 };
             };
@@ -12644,6 +14621,79 @@ export interface operations {
                             decidedBy?: string;
                             answer?: string;
                             says: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    takePayslips: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description such as 2026-12; the month written on them counts more */
+                    month?: string;
+                    /** @description the uploaded PDFs: one with all payslips, or one each */
+                    files: number[];
+                    /** @description if the PDF is locked with one */
+                    password?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        month: string;
+                        slips: {
+                            id: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            month: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            run: string;
+                            person?: string;
+                            name?: string;
+                            guess?: string;
+                            file: string;
+                            pages: number;
+                            given?: string;
+                            by?: string;
+                            again?: boolean;
+                            print?: boolean;
+                            doubts?: {
+                                kind: string;
+                                words: string;
+                            }[];
+                            hint?: null | string;
+                            ask?: null | string;
+                            asked?: string;
+                        }[];
+                        ready: string[];
+                        lack: {
+                            person: string;
+                            name: string;
+                            ask: string;
+                            asked?: string;
                         }[];
                     };
                 };

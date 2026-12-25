@@ -105,17 +105,21 @@ func cell(s string) string {
 	return s
 }
 
+// Line is a row of a table that spreadsheet programs open.
+func Line(v []string) string {
+	out := make([]string, len(v))
+	for i := range v {
+		out[i] = cell(v[i])
+	}
+	return strings.Join(out, ";") + "\r\n"
+}
+
 // Table is the month as a table a person reads, for any payroll. UTF-8 with a
 // mark, so spreadsheet programs show umlauts.
 func (m Month) Table() []byte {
 	var b strings.Builder
 	b.WriteString("\ufeff")
-	line := func(v ...string) {
-		for i := range v {
-			v[i] = cell(v[i])
-		}
-		b.WriteString(strings.Join(v, ";") + "\r\n")
-	}
+	line := func(v ...string) { b.WriteString(Line(v)) }
 	line("Personalnummer", "Name", "Monat", "Sollstunden", "Iststunden", "Überstunden zur Auszahlung", "Urlaubstage", "Krankheitstage mit Lohnfortzahlung", "Krankheitstage ohne Lohnfortzahlung", "Tage Kind krank ohne Lohnfortzahlung", "Unbezahlte Tage", "Sonntagsstunden", "Feiertagsstunden", "Nachtstunden", "Abwesend")
 	for _, r := range m.Rows {
 		away := make([]string, len(r.Away))

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{.T "Alles über dich" "Everything about you"}} | {{.Company}}</title>
+<style>
+:root { color-scheme: light dark; --ink: light-dark(#0e0f12, #f0f1f4); --t2: light-dark(#43464d, #b9bcc4); --page: light-dark(#fff, #0d0e10); --card: light-dark(#f4f5f5, #191a1d); --line: light-dark(#e3e4e7, #2b2d31); --link: light-dark(#0b62c4, #6aa9f5); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 400 16px/1.55 "Plus Jakarta Sans", system-ui, sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 48px 20px 96px; }
+h1 { margin: 6px 0 10px; font-size: clamp(30px, 7vw, 46px); font-weight: 650; line-height: 1.1; letter-spacing: -0.02em; }
+h2 { margin: 0 0 12px; font-size: 19px; font-weight: 600; }
+h2 small { margin-left: 8px; color: var(--t2); font-size: 14px; font-weight: 400; }
+p { margin: 0 0 10px; }
+a { color: var(--link); }
+.t2 { color: var(--t2); }
+.lead { max-width: 60ch; color: var(--t2); font-size: 18px; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 28px 0; }
+nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--card); color: inherit; text-decoration: none; font-size: 15px; }
+nav b { margin-left: 8px; font-weight: 600; }
+section { margin: 12px 0; padding: 24px; border-radius: 24px; background: var(--card); }
+dl { display: grid; grid-template-columns: minmax(120px, 34%) 1fr; gap: 8px 16px; margin: 0; }
+dt { color: var(--t2); hyphens: auto; overflow-wrap: anywhere; }
+dd { margin: 0; overflow-wrap: anywhere; }
+.wide { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+th { color: var(--t2); font-size: 13px; font-weight: 500; }
+th, td { padding: 9px 14px 9px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+td { white-space: pre-line; }
+tr:last-child td { border-bottom: 0; }
+summary { min-height: 44px; padding: 10px 0; cursor: pointer; font-weight: 500; }
+.why h3 { margin: 18px 0 2px; font-size: 16px; font-weight: 600; }
+.why p { max-width: 66ch; }
+@media print { body { background: none; font-size: 11pt; } section { padding: 0; background: none; break-inside: auto; } nav { display: none; } }
+</style>
+</head>
+<body><main>
+<p class="t2">{{.Company}}, {{day .Now}}</p>
+<h1>{{.T "Alles über dich" "Everything about you"}}, {{.Person.Name}}</h1>
+<p class="lead">{{if .Files}}{{.T "Das steht über dich in Eigen HR. Die Dokumente liegen in den Ordnern daneben, zum Öffnen drück auf ihren Namen." "This is what Eigen HR holds about you. The papers are in the folders beside this page, press a name to open one."}}{{else}}{{.T "Das steht über dich in Eigen HR." "This is what Eigen HR holds about you."}}{{end}}</p>
+<nav>{{range $i, $t := .Tables}}<a href="#t{{$i}}">{{$t.Title}}{{if gt (len $t.Rows) 1}}<b>{{len $t.Rows}}</b>{{end}}</a>{{end}}<a href="#why">{{.T "Wozu, wer, wie lange" "What for, who, how long"}}</a></nav>
+{{$s := .}}
+{{define "rows"}}<div class="wide"><table><thead><tr>{{range .t.Cols}}<th scope="col">{{.}}</th>{{end}}{{if .files}}<th scope="col">{{.s.T "Datei" "File"}}</th>{{end}}</tr></thead><tbody>
+{{$s := .s}}{{$files := .files}}{{range .t.Rows}}<tr>{{range .Cells}}<td>{{.}}</td>{{end}}{{if $files}}<td>{{range .Docs}}{{if .Path}}<a href="{{$s.Link .Path}}">{{.Name}}</a>{{else}}{{.Name}}{{end}} {{end}}</td>{{end}}</tr>
+{{end}}</tbody></table></div>{{end}}
+{{range $i, $t := .Tables}}<section id="t{{$i}}"><h2>{{$t.Title}}</h2>
+{{if or (eq $t.Key "people") (eq $t.Key "payfacts")}}{{range $t.Rows}}<dl>{{range $n, $c := .Cells}}{{if $c}}<dt>{{index $t.Cols $n}}</dt><dd>{{$c}}</dd>{{end}}{{end}}</dl>{{end}}
+{{else if gt (len $t.Rows) 40}}<details><summary>{{len $t.Rows}} {{$s.T "Einträge zeigen" "entries, show them"}}</summary>{{template "rows" ($s.Rows $t)}}</details>
+{{else}}{{template "rows" ($s.Rows $t)}}{{end}}</section>
+{{end}}
+<section class="why" id="why"><h2>{{.T "Wozu, wer, wie lange" "What for, who, how long"}}</h2>
+<h3>{{.T "Wozu" "What for"}}</h3>
+<p>{{.T "Damit du hier arbeiten kannst: für deinen Vertrag, deinen Lohn, deinen Urlaub und deine Arbeitszeit. Vieles davon verlangt das Gesetz." "So that you can work here: for your contract, your pay, your leave and your working time. The law asks for much of it."}}</p>
+<h3>{{.T "Woher" "Where from"}}</h3>
+<p>{{.T "Von dir selbst, von denen, mit denen du es vereinbart hast, und vom Lohnbüro." "From you, from the people you agreed it with, and from the payroll office."}}</p>
+<h3>{{.T "Wer es sieht" "Who sees it"}}</h3>
+<p>{{if .HR}}{{.HR}} {{.T "und du selbst sehen alles hier." "and you see all of this."}} {{end}}{{if .Lead}}{{.Lead}} {{.T "sieht als deine Leitung deine Arbeitszeit und deine freien Tage, aber kein Gehalt." "leads you and sees your working time and your time off, but no pay."}} {{end}}{{.T "Alle anderen sehen nur, dass du nicht da bist, und nicht warum." "Everyone else only sees that you are away, and not why."}}</p>
+{{if .Payroll}}<p>{{.T "Das Lohnbüro bekommt jeden Monat, was es für deine Abrechnung braucht, und meldet es an Finanzamt und Krankenkasse:" "The payroll office gets what it needs for your payslip each month and reports it to the tax office and the health insurance:"}} {{.Payroll}}</p>{{end}}
+<p>{{.T "Wenn du den Assistenten etwas fragst, liest das KI-Modell mit, das deine Firma dafür gewählt hat." "When you ask the assistant something, the AI model your company has chosen for it reads along."}}</p>
+<h3>{{.T "Wie lange es bleibt" "How long it stays"}}</h3>
+<p>{{if .Person.End.IsZero}}{{.T "Arbeitszeit von heute bis zum" "Today's working time until"}} {{day .Keeps.Time}}, {{.T "eine Abrechnung von heute bis zum" "today's payslip until"}} {{day .Keeps.Payslips}}. {{.T "Krankmeldungen gehen nach drei Jahren, alles andere bleibt, solange du hier arbeitest. Würdest du heute gehen, wäre deine Akte am" "Sick notes go after three years, everything else stays as long as you work here. If you left today, your file would be gone on"}} {{day .Keeps.File}}{{.T " gelöscht, und was zum Lohn gehört, am" ", and what belongs to the pay on"}} {{day .Keeps.Pay}}.{{else}}{{.T "Am" "On"}} {{day .Keeps.File}} {{.T "wird diese Akte gelöscht, Arbeitszeiten schon früher. Was zum Lohn gehört, geht am" "this file is deleted, working time earlier. What belongs to the pay goes on"}} {{day .Keeps.Pay}}.{{end}}</p>
+<h3>{{.T "Was du verlangen kannst" "What you can ask for"}}</h3>
+<p>{{.T "Stimmt etwas nicht, wird es berichtigt. Du kannst auch verlangen, dass etwas gelöscht oder eine Zeit lang nicht benutzt wird, und du kannst widersprechen." "What is wrong gets corrected. You can also ask for something to be deleted or not to be used for a while, and you can object."}}{{if .HR}} {{.T "Sag es einfach:" "Just say so:"}} {{.HR}}.{{end}} {{.T "Bist du mit der Antwort nicht zufrieden, hilft dir die Datenschutzaufsicht deines Bundeslandes." "If you are not happy with the answer, the data protection authority of your state helps you."}}</p>
+<h3>{{.T "Entscheidet hier ein Programm?" "Does a program decide?"}}</h3>
+<p>{{.T "Nie gegen dich. Klaren Urlaub sagt die App sofort zu, ein Nein kommt immer von einem Menschen." "Never against you. The app agrees to clear leave at once, a no always comes from a person."}}</p>
+<h3>{{.T "Was nicht dabei ist" "What is not in here"}}</h3>
+<p>{{.T "Deine Gespräche mit dem Assistenten. Die liest nur du, in der App." "Your talks with the assistant. Only you read those, in the app."}}{{if not .Whole}} {{.T "Fehlt dir etwas, frag das Personal: Es gibt dir auch, was du in der App nicht selbst siehst." "If something is missing, ask HR: they also give you what you do not see in the app yourself."}}{{end}}</p>
+</section>
+</main></body></html>

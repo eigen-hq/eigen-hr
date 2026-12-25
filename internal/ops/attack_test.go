@@ -166,6 +166,9 @@ var secrets = []struct{ name, mark, may string }{
 	{"child", "2026-09-19", ""},
 	{"sick child", `"kind":"child"`, "lea"}, // she may enter it, when he calls her
 	{"wish note", "NOTE-OF-THE-WISH", "lea"},
+	{"question", "QUESTION-OF-BEN", ""},
+	{"confirmation", "3.123,99", ""},
+	{"payslip", "SLIP-OF-BEN", ""},
 }
 
 type full struct {
@@ -226,11 +229,19 @@ func fullHouse(t *testing.T) *full {
 	z.lea.Must("moveShift", m{"shift": plan.Shifts[1].ID, "open": true}, nil)
 	z.lea.Must("publishPlan", m{"team": "Oven", "week": "2026-03-23"}, nil)
 	z.ben.Must("keepTimes", m{"times": []m{{"weekday": 2, "from": 1021, "to": 1440}}}, nil)
-	shift, open := z.str(`SELECT id FROM shifts WHERE day = '2026-03-23' AND person = '` + ben + `'`), z.str(`SELECT id FROM shifts WHERE day = '2026-03-24' AND extra = 0`)
+	shift, open := z.str(`SELECT id FROM shifts WHERE day = '2026-03-23' AND person = '`+ben+`'`), z.str(`SELECT id FROM shifts WHERE day = '2026-03-24' AND extra = 0`)
 	step := z.str(`SELECT id FROM steps WHERE title = 'STEP-FOR-BEN'`)
 	booking := z.str(`SELECT id FROM bookings LIMIT 1`)
 	var draft hr.Job
 	z.hanna.Must("keepJob", m{"title": "Driver (m/w/d)", "words": "SECRET-DRAFT", "lead": z.id["jo"]}, &draft)
+	var letter struct{ ID string }
+	z.ben.Must("askForConfirmation", m{"for": "bank"}, &letter)
+	var asks struct{ ID string }
+	z.ben.Must("askHR", m{"words": "QUESTION-OF-BEN"}, &asks)
+	var rule struct{ ID string }
+	z.hanna.Must("keepHouseRule", m{"question": "Dogs?", "answer": "On Fridays"}, &rule)
+	given, waits := z.payslip(ben, "2026-01"), z.payslip(ben, "2026-02")
+	z.hanna.Must("handOutPayslips", m{"month": "2026-01", "slips": []string{given}}, nil)
 	card := z.card()
 	return &full{z, map[string]m{
 		"getPerson": {"person": ben}, "changePerson": {"id": ben, "phone": "1"}, "payTo": {"person": ben, "iban": "GB82WEST12345698765432"}, "hirePerson": {"name": "X", "start": "2026-04-01"}, "setTerms": {"person": ben, "pay": 1, "since": "2026-05-01"},
@@ -256,6 +267,10 @@ func fullHouse(t *testing.T) *full {
 		"getPlan": {"team": "Oven", "week": "2026-03-23"}, "getShifts": {"person": ben}, "getNeed": {"team": "Oven"}, "keepNeed": {"team": "Oven", "needs": []m{}}, "moveShift": {"shift": shift, "open": true}, "addShift": {"team": "Oven", "day": "2026-03-25", "from": 480, "to": 720},
 		"dropShift": {"shift": open}, "rewritePlan": {"team": "Oven", "week": "2026-03-30"}, "publishPlan": {"team": "Oven", "week": "2026-03-30"}, "findCover": {"shift": open}, "askForCover": {"shifts": []string{open}}, "takeShift": {"shift": open}, "passShift": {"shift": open},
 		"offerShift": {"shift": shift}, "decideShift": {"shift": shift, "yes": true}, "keepTimes": {"person": ben, "times": []m{}},
+		"getPayslips": {"month": "2026-02"}, "takePayslips": {"files": []int64{z.cv}}, "placePayslip": {"id": waits, "person": z.id["eve"]}, "dropPayslip": {"id": waits}, "handOutPayslips": {"month": "2026-02", "slips": []string{waits}}, "listPayslips": {"person": ben}, "getPayslip": {"id": given},
+		"askPayrollOffice": {"month": "2026-02", "person": ben, "words": "w"}, "lookAtConfirmation": {"person": ben, "for": "bank"}, "askForConfirmation": {"person": ben, "for": "home"}, "getConfirmation": {"id": letter.ID}, "listConfirmations": {"person": ben}, "handOutConfirmation": {"id": letter.ID}, "closeConfirmation": {"id": letter.ID, "why": "x"},
+		"askHR": {"words": "May I?"}, "answerQuestion": {"id": asks.ID, "answer": "Yes"}, "readAnswer": {"id": asks.ID}, "keepHouseRule": {"question": "Cats?", "answer": "No"}, "dropHouseRule": {"id": rule.ID}, "getArchive": {"person": ben}, "recommendPay": {"title": "Baker"}, "getJobText": {"id": draft.ID},
+		"getPayRound": {"percent": 3}, "raisePay": {"percent": 3}, "handOutRaises": {},
 	}}
 }
 
@@ -273,6 +288,23 @@ func (z *house) str(q string, args ...any) string {
 		}
 	}
 	return s
+}
+
+// payslip puts one of someone's in, as if the payroll office had sent it.
+func (z *house) payslip(person, month string) string {
+	z.T.Helper()
+	f, err := z.Kit.Files.Put(z.T.Context(), "SLIP-OF-BEN.pdf", strings.NewReader("%PDF SLIP-OF-BEN"))
+	if err != nil {
+		z.T.Fatal(err)
+	}
+	if err := Quiet(z.T.Context(), z.h, func(d *hr.Do) error {
+		d.By.HR = true
+		_, err := d.KeepPayslips(monthOf(month), []hr.Cut{{Slip: hr.Slip{Pages: []int{0}, Person: person, Month: monthOf(month), Sums: []int64{312399}}, File: fmt.Sprint(f.ID)}})
+		return err
+	}); err != nil {
+		z.T.Fatal(err)
+	}
+	return z.str(`SELECT id FROM payslips WHERE person = ? AND month = ?`, person, month+"-01")
 }
 
 // card lets Hanna's assistant lay a card down.
@@ -294,12 +326,12 @@ func (z *house) card() int64 {
 
 // may says who gets through with which operation, at things that are Ben's, Carla's or the company's. Everybody has the first line.
 var may = map[string]string{
-	"all": "getMe getRules getToday agreeDays listAway listClocks listClosings listHoursAccounts listJobs listLog listPeople listProjects listProposals listStaff listTalks putOff say stopTalk startWork stopWork",
+	"all": "getMe getRules getToday agreeDays listAway listClocks listClosings listHoursAccounts listJobs listLog listPeople listProjects listProposals listStaff listTalks listHouseRules listQuestions askHR putOff say stopTalk startWork stopWork",
 	"ada": "keepRules nameHR namePayroll",
 	"lea": "getPlan getShifts getNeed keepNeed moveShift addShift dropShift rewritePlan publishPlan findCover askForCover takeShift passShift decideShift keepTimes getHoursAccount openClock newClockLink newClockCode closeClock getFamily decideWish sickChild getStandIn getPerson getDays getLeave lookAtLeave lookAtLeaving addStep askLeave confirmDays decideLeave recovered saySick tellDay",
-	"ben": "getPlan getShifts offerShift takeShift passShift keepTimes getHoursAccount newClockCode getFamily lookAtHours askHours lookAtParentalLeave takeParentalLeave moveReturn sickChild careForRelative childBorn childLost takeWishBack tellChild getStandIn keepStandIn keepSevereDisability payTo getPerson getDays getLeave getPaper lookAtLeave lookAtLeaving agreePaper askLeave cancelAbsence changePerson confirmDays recovered saySick tellDay",
+	"ben": "listPayslips getPayslip lookAtConfirmation askForConfirmation getConfirmation listConfirmations closeConfirmation readAnswer getArchive getPlan getShifts offerShift takeShift passShift keepTimes getHoursAccount newClockCode getFamily lookAtHours askHours lookAtParentalLeave takeParentalLeave moveReturn sickChild careForRelative childBorn childLost takeWishBack tellChild getStandIn keepStandIn keepSevereDisability payTo getPerson getDays getLeave getPaper lookAtLeave lookAtLeaving agreePaper askLeave cancelAbsence changePerson confirmDays recovered saySick tellDay",
 	"eve": "",
-	"jo":  "getApplicant listApplicants addApplicant changeApplicant closeJob openJob keepJob moveApplicant noteApplicant readApplicant deleteApplicant mailApplicant",
+	"jo":  "getJobText getApplicant listApplicants addApplicant changeApplicant closeJob openJob keepJob moveApplicant noteApplicant readApplicant deleteApplicant mailApplicant",
 	"max": "listProjectTime keepProject markTimeBilled",
 }
 

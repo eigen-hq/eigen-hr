@@ -1,6 +1,6 @@
 <script lang="ts">
   // What goes out with a yes: the words themselves, so nobody says yes to a
-  // title. Used for papers and for job ads.
+  // title. Used for papers, confirmations and job ads.
   import Prose from "@cell/app/Prose.svelte";
   import { data, t, type CardProps } from "@cell/app";
   import { api } from "../api.ts";
@@ -12,10 +12,14 @@
         const j = (await api.listJobs({})).jobs.find((x) => x.id === input.id);
         return j && { href: `/jobs/${j.id}`, facts: [j.place, j.hours, j.pay].filter(Boolean).join(" | "), words: [j.words, ...(j.needs.length ? [j.needs.map((n) => `- ${n}`).join("\n")] : [])].join("\n\n"), file: false };
       }
+      if (p.op === "handOutConfirmation") {
+        const c = await api.getConfirmation({ id: input.id });
+        return { href: `/confirmations/${c.id}`, facts: "", words: input.words || c.words, file: false };
+      }
       const x = await api.getPaper({ id: input.id });
       return { href: `/papers/${x.id}`, facts: "", words: x.words ?? "", file: !!x.file };
     },
-    ["papers", "jobs"],
+    ["papers", "jobs", "confirmations"],
   );
 </script>
 

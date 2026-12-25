@@ -14,7 +14,7 @@ import (
 type Paper struct {
 	ID      string `json:"id"`
 	Person  string `json:"person"`
-	Kind    string `json:"kind"` // contract, change, certificate, reference, letter, office (to an authority), other
+	Kind    string `json:"kind"` // contract, change, raise, certificate, reference, letter, office (to an authority), other
 	Title   string `json:"title"`
 	Words   string `json:"words,omitempty"`
 	File    string `json:"file,omitempty"`
@@ -330,7 +330,6 @@ func onPaper(p Person, t Terms) bool {
 }
 
 func weekWords(w law.Pattern) string {
-	names := [7]string{"Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"}
 	var parts []string
 	for i := 1; i <= 7; {
 		m := w[i%7]
@@ -339,9 +338,9 @@ func weekWords(w law.Pattern) string {
 			j++
 		}
 		if m > 0 {
-			days := names[i%7]
+			days := daysDE[i%7]
 			if j > i {
-				days += " bis " + names[j%7]
+				days += " bis " + daysDE[j%7]
 			}
 			parts = append(parts, days+" je "+decimal(float64(m)/60)+" Stunden")
 		}

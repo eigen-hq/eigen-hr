@@ -411,7 +411,11 @@ func (h *HR) mailMonth(d *hr.Do, s hr.Settings, m hr.Month, note string) error {
 	}
 	at := m.First.String()[:7]
 	name := words1(s.Lang, "Lohn ", "Payroll ") + at + " | " + cmp.Or(s.Company, h.k.Company(d.Ctx))
-	out := mailOut{To: s.Adviser, Subject: name, Text: h.payrollText(d, s, m, note)}
+	back, err := h.inletLine(d, s.Lang, m.First)
+	if err != nil {
+		return err
+	}
+	out := mailOut{To: s.Adviser, Subject: name, Text: h.payrollText(d, s, m, note, back)}
 	for _, f := range fs {
 		out.Files = append(out.Files, mail.Attachment{Name: f.Name, Mime: f.Type, Data: f.Data})
 	}
@@ -468,7 +472,7 @@ func (h *HR) tellPayroll(d *hr.Do, id, note string) (told, error) {
 
 func words1(lang, de, en string) string { return t(de, en).In(lang) }
 
-func (h *HR) payrollText(d *hr.Do, s hr.Settings, m hr.Month, note string) string {
+func (h *HR) payrollText(d *hr.Do, s hr.Settings, m hr.Month, note, back string) string {
 	var b strings.Builder
 	w := func(de, en string) { b.WriteString(words1(s.Lang, de, en)) }
 	w("Guten Tag,\n\nanbei die Angaben für die Lohnabrechnung ", "Hello,\n\nattached is what the payroll needs for ")
@@ -489,6 +493,7 @@ func (h *HR) payrollText(d *hr.Do, s hr.Settings, m hr.Month, note string) strin
 			b.WriteString("\n- " + d.Name(e.Person) + ": " + e.Line().In(s.Lang))
 		}
 	}
+	b.WriteString("\n\n" + back)
 	w("\n\nFragen beantworte ich gern.\n\n", "\n\nHappy to answer questions.\n\n")
 	b.WriteString(d.By.Name)
 	return b.String()
@@ -624,6 +629,7 @@ var (
 	theirs = []string{"tellDay", "confirmDays", "startWork", "stopWork", "askLeave", "decideLeave", "cancelAbsence", "saySick", "recovered", "changePerson", "payTo", "tickStep", "addStep",
 		"keepStandIn", "keepSevereDisability", "answerClosing", "tellChild", "childBorn", "childLost", "takeParentalLeave", "moveReturn", "sickChild", "careForRelative", "askHours", "takeWishBack", "decideWish", "agreeDays", "putOff",
 		"keepNeed", "moveShift", "addShift", "dropShift", "rewritePlan", "passShift", "offerShift", "decideShift", "keepTimes",
+		"askForConfirmation", "closeConfirmation", "askHR", "readAnswer",
 		"keepProject", "markTimeBilled", "keepJob", "openJob", "closeJob", "readApplicant", "addApplicant", "moveApplicant", "noteApplicant", "changeApplicant", "declineProposal", "postponeProposal"}
 	admins = []string{"keepRules", "nameHR", "namePayroll", "connectJobMail"}
 )

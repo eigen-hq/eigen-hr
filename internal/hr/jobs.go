@@ -21,21 +21,31 @@ type Job struct {
 	Needs  []string `json:"needs"` // what the job asks for, one sentence each
 	Place  string   `json:"place"`
 	Hours  string   `json:"hours"`
-	Pay    string   `json:"pay"`
+	Pay    string   `json:"pay"` // as the ad says it: the range and what comes with it
 	Team   string   `json:"team"`
 	Lead   string   `json:"lead"`
 	State  string   `json:"state"` // draft, open, closed; standing: for who names no job
 	Opened string   `json:"opened,omitempty"`
+	PayRange
+	PayMore string     `json:"payMore,omitempty"` // what stands beside the range, such as extra pay at night
+	Street  string     `json:"street,omitempty"`  // where the work is; empty: at the company's address
+	Town    string     `json:"town,omitempty"`
+	Until   civil.Date `json:"until,omitzero"` // the last day to apply
 	// Stages counts the applicants by where they are.
 	Stages map[string]int `json:"stages,omitempty"`
 	// Notes: what may be wrong with the ad.
 	Notes []AdNote `json:"notes,omitempty"`
 }
 
-const jobCols = `id, slug, title, words, needs, place, hours, pay, team, lead, state, opened`
+const jobCols = `id, slug, title, words, needs, place, hours, pay, team, lead, state, opened, pay_from, pay_to, pay_per, street, town, until`
 
 func scanJob(r scanner) (j Job, err error) {
-	return j, r.Scan(&j.ID, &j.Slug, &j.Title, &j.Words, js[[]string]{&j.Needs}, &j.Place, &j.Hours, &j.Pay, &j.Team, &j.Lead, &j.State, &j.Opened)
+	err = r.Scan(&j.ID, &j.Slug, &j.Title, &j.Words, js[[]string]{&j.Needs}, &j.Place, &j.Hours, &j.PayMore, &j.Team, &j.Lead, &j.State, &j.Opened, &j.From, &j.To, &j.Per, &j.Street, &j.Town, &j.Until)
+	if j.From == 0 { // from before there were numbers
+		j.PayRange, j.PayMore = readPay(j.PayMore)
+	}
+	j.said("de")
+	return j, err
 }
 
 // Stages an application goes through. Only a person moves one on, or says no.
@@ -68,8 +78,13 @@ func (d *Do) Jobs() ([]Job, error) {
 	if err != nil {
 		return nil, err
 	}
+	s, err := d.Settings()
+	if err != nil {
+		return nil, err
+	}
 	out := []Job{}
 	for _, j := range all {
+		j.said(s.Lang)
 		if !d.fills(j) {
 			if j.State == "open" {
 				out = append(out, j)
@@ -82,7 +97,7 @@ func (d *Do) Jobs() ([]Job, error) {
 				j.Stages[c.stage] = c.n
 			}
 		}
-		j.Notes = CheckAd(j)
+		j.Notes = d.checkAd(j, s)
 		out = append(out, j)
 	}
 	return out, nil
@@ -146,19 +161,36 @@ func (d *Do) KeepJob(j Job) (Job, error) {
 			j.Slug = base + "-" + itoa(n)
 		}
 	}
+	// The numbers someone gave count, otherwise those in the words.
+	if p, more := readPay(j.Pay); j.From == 0 {
+		j.PayRange, j.PayMore = p, more
+	} else {
+		j.PayMore = more
+	}
+	if j.To != 0 && j.To < j.From {
+		j.From, j.To = j.To, j.From
+	}
+	if j.Per != "hour" && j.Per != "year" {
+		j.Per = "month"
+	}
+	s, err := d.Settings()
+	if err != nil {
+		return j, err
+	}
+	j.said(s.Lang)
 	j.Needs = slices.DeleteFunc(j.Needs, func(s string) bool { return strings.TrimSpace(s) == "" })
 	if j.Needs == nil {
 		j.Needs = []string{}
 	}
-	j.Notes = CheckAd(j)
+	j.Notes = d.checkAd(j, s)
 	if !slices.Equal(asked, j.Needs) { // what was read answers other needs
 		if err := d.exec(`UPDATE applicants SET read = '', unread = '' WHERE job = ? AND stage NOT IN ('hired', 'no')`, j.ID); err != nil {
 			return j, err
 		}
 	}
-	return j, d.exec(`INSERT INTO jobs (`+jobCols+`, changed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		ON CONFLICT (id) DO UPDATE SET title = excluded.title, words = excluded.words, needs = excluded.needs, place = excluded.place, hours = excluded.hours, pay = excluded.pay, team = excluded.team, lead = excluded.lead, state = excluded.state, opened = excluded.opened, changed = excluded.changed`,
-		j.ID, j.Slug, j.Title, j.Words, asJSON(j.Needs), j.Place, j.Hours, j.Pay, j.Team, j.Lead, j.State, j.Opened, d.stamp())
+	return j, d.exec(`INSERT INTO jobs (`+jobCols+`, changed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (id) DO UPDATE SET pay_from = excluded.pay_from, pay_to = excluded.pay_to, pay_per = excluded.pay_per, street = excluded.street, town = excluded.town, until = excluded.until, title = excluded.title, words = excluded.words, needs = excluded.needs, place = excluded.place, hours = excluded.hours, pay = excluded.pay, team = excluded.team, lead = excluded.lead, state = excluded.state, opened = excluded.opened, changed = excluded.changed`,
+		j.ID, j.Slug, j.Title, j.Words, asJSON(j.Needs), j.Place, j.Hours, j.PayMore, j.Team, j.Lead, j.State, j.Opened, j.From, j.To, j.Per, j.Street, j.Town, j.Until, d.stamp())
 }
 
 // JobLead is who chooses for a job; empty for a new one.
@@ -185,11 +217,18 @@ func (d *Do) OpenJob(id string) (Job, error) {
 	if strings.TrimSpace(j.Words) == "" {
 		return j, fault(409, "no-words", Text{"Die Anzeige ist noch leer.", "The ad is still empty."}, Text{"Wer sie liest, will wissen, was auf ihn zukommt.", "Who reads it wants to know what to expect."}, Text{"Schreib ein paar Sätze, oder lass sie dir entwerfen.", "Write a few sentences, or have them drafted."}, "keepJob")
 	}
-	j.State, j.Notes = "open", CheckAd(j)
+	if !j.Until.IsZero() && j.Until.Before(d.today()) {
+		j.Until = civil.Date{} // it is looked for again
+	}
+	s, err := d.Settings()
+	if err != nil {
+		return j, err
+	}
+	j.State, j.Notes = "open", d.checkAd(j, s)
 	if j.Opened == "" {
 		j.Opened = d.stamp()
 	}
-	if err := d.exec(`UPDATE jobs SET state = 'open', opened = ?, changed = ? WHERE id = ?`, j.Opened, d.stamp(), j.ID); err != nil {
+	if err := d.exec(`UPDATE jobs SET state = 'open', opened = ?, until = ?, changed = ? WHERE id = ?`, j.Opened, j.Until, d.stamp(), j.ID); err != nil {
 		return j, err
 	}
 	return j, d.exec(`UPDATE applicants SET gone_on = '' WHERE job = ? AND stage NOT IN ('no', 'hired') AND gone_on <> ''`, j.ID)
@@ -220,7 +259,7 @@ func (d *Do) unanswered() error {
 
 // AdNote is a word in an ad that can cost the company money or good people.
 type AdNote struct {
-	Code string `json:"code"` // gender, age, native, photo, pay
+	Code string `json:"code"` // gender, age, native, photo, history, pay, range, wage, hours, address
 	Word string `json:"word,omitempty"`
 }
 
@@ -228,6 +267,8 @@ var adWords = []struct{ code, word string }{
 	{"age", "junges team"}, {"age", "junge mitarbeiter"}, {"age", "digital native"}, {"age", "berufsanfänger"}, {"age", "young team"}, {"age", "jung und dynamisch"},
 	{"native", "muttersprach"}, {"native", "native speaker"}, {"native", "akzentfrei"},
 	{"photo", "mit foto"}, {"photo", "lichtbild"}, {"photo", "with photo"}, {"photo", "familienstand"}, {"photo", "geburtsdatum"},
+	{"history", "bisheriges gehalt"}, {"history", "bisherigen gehalt"}, {"history", "aktuelles gehalt"}, {"history", "aktuellen gehalt"}, {"history", "letztes gehalt"}, {"history", "letzten gehalt"}, {"history", "jetziges gehalt"}, {"history", "jetzigen gehalt"},
+	{"history", "gehaltsnachweis"}, {"history", "lohnabrechnung"}, {"history", "gehaltsabrechnung"}, {"history", "current salary"}, {"history", "salary history"}, {"history", "previous salary"},
 }
 
 // CheckAd reads an ad for what the equal treatment act (AGG) forbids and for
@@ -246,10 +287,27 @@ func CheckAd(j Job) []AdNote {
 			out = append(out, AdNote{Code: w.code, Word: w.word})
 		}
 	}
-	if j.Pay == "" {
-		out = append(out, AdNote{Code: "pay"})
+	return out
+}
+
+// checkAd adds what is missing for the ad to be found, with what the company knows already.
+func (d *Do) checkAd(j Job, s Settings) []AdNote {
+	out := append(CheckAd(j), adPay(j, d.today())...)
+	if len(j.Employment()) == 0 {
+		out = append(out, AdNote{Code: "hours"})
+	}
+	if _, _, _, ok := j.at(s).Address(); !ok {
+		out = append(out, AdNote{Code: "address"})
 	}
 	return out
+}
+
+// at fills in where the work is: at the company, unless the job says otherwise.
+func (j Job) at(s Settings) Job {
+	if j.Street == "" && j.Town == "" {
+		j.Street, j.Town = s.Street, s.Town
+	}
+	return j
 }
 
 // Applicant is someone who wants to work here.
@@ -655,12 +713,26 @@ type PublicJob struct {
 	Hours  string   `json:"hours"`
 	Pay    string   `json:"pay"`
 	Opened string   `json:"opened"`
+	PayRange
+	Until      civil.Date `json:"until,omitzero"`
+	Employment []string   `json:"employment"`
+	Street     string     `json:"street"`
+	Postcode   string     `json:"postcode"` // empty: the address is not complete
+	Town       string     `json:"town"`
 }
 
 // PublicJobs are the open jobs for people outside.
 func (d *Do) PublicJobs() ([]PublicJob, error) {
-	return list(d, func(r scanner) (p PublicJob, err error) {
+	s, err := d.Settings()
+	if err != nil {
+		return nil, err
+	}
+	return list(d, func(r scanner) (PublicJob, error) {
 		j, err := scanJob(r)
-		return PublicJob{j.Slug, j.Title, j.Words, j.Needs, j.Place, j.Hours, j.Pay, j.Opened}, err
-	}, `SELECT `+jobCols+` FROM jobs WHERE state = 'open' ORDER BY opened DESC`)
+		j = j.at(s)
+		j.said(s.Lang)
+		p := PublicJob{Slug: j.Slug, Title: j.Title, Words: j.Words, Needs: j.Needs, Place: j.Place, Hours: j.Hours, Pay: j.Pay, Opened: j.Opened, PayRange: j.PayRange, Until: j.Until, Employment: j.Employment()}
+		p.Street, p.Postcode, p.Town, _ = j.Address()
+		return p, err
+	}, `SELECT `+jobCols+` FROM jobs WHERE state = 'open' AND (until = '' OR until >= ?) ORDER BY opened DESC`, d.today())
 }

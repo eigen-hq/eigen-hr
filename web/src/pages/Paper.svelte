@@ -6,6 +6,7 @@
   import Fault from "@cell/app/Fault.svelte";
   import Prose from "@cell/app/Prose.svelte";
   import { api, type Paper } from "../api.ts";
+  import Letterhead from "../parts/Letterhead.svelte";
   import { missing, papers } from "../words.ts";
   let { me, id }: { me: Me; id: string } = $props();
   const paper = data(() => api.getPaper({ id }), ["papers"]);
@@ -49,7 +50,7 @@
             <label class="field"><span>{t("Titel", "Title")}</span><input bind:value={title} /></label>
             <label class="field"><span>{t("Text", "Text")}</span><textarea class="long" bind:value={words}></textarea></label>
           </div>
-        {:else if p.words}<Prose text={p.words} />
+        {:else if p.words}<Letterhead />{#if !p.words.startsWith("# ")}<h2 class="ti">{p.title}</h2>{/if}<Prose text={p.words} />
         {:else if p.file}<p class="mute">{t("Diese Datei wurde abgelegt.", "This file was put here.")}</p>{/if}
       </article>
       <div class="stack side">
@@ -75,7 +76,7 @@
                 {:else}{t(`${first(name)} bekommt eine Mail und liest es hier.`, `${first(name)} gets a mail and reads it here.`)}{/if}
               </p>
               <div class="acts">
-                {#if p.onPaper || p.kind === "reference"}<button class="b p l" onclick={() => print()}>{t("Drucken", "Print")}</button>
+                {#if p.onPaper || p.kind === "reference"}<a class="b p l" href="/api/papers/{id}.pdf" target="_blank" rel="noreferrer">{t("Drucken", "Print")}</a>
                   <button class="b l" disabled={doing.now} onclick={() => run(() => api.sendPaper({ id }), t("Ist unterwegs.", "On its way."))}>{t(`Vorab an ${first(name)}`, `To ${first(name)} ahead`)}</button>
                 {:else}<button class="b p l" disabled={doing.now} onclick={() => run(() => api.sendPaper({ id }), t("Ist unterwegs.", "On its way."))}><Icon name="mail" size={14} />{t(`An ${first(name)} schicken`, `Send to ${first(name)}`)}</button>{/if}
               </div>
@@ -91,6 +92,12 @@
             <p class="says">{t("Lies in Ruhe. Mit deinem Ja gilt der Vertrag, für beide Seiten. Wenn etwas nicht stimmt, sag vorher Bescheid.", "Take your time to read. With your yes the contract holds, for both sides. If something is wrong, say so first.")}</p>
             <div class="acts"><button class="b p l" disabled={doing.now} onclick={() => run(() => api.agreePaper({ id }), t("Danke. Schön, dass du dabei bist!", "Thank you. Good to have you with us!"))}>{t("Ich stimme zu", "I agree")}</button></div>
           </section>
+        {:else if p.state === "sent" && mine && !contract}
+          <section class="card need">
+            <p class="t-title">{t("Hast du ihn gelesen?", "Have you read it?")}</p>
+            <p class="says">{t("Mit einem Klick bestätigst du, dass du ihn bekommen hast. Er bleibt in deiner Akte.", "One click says that you have got it. It stays in your file.")}</p>
+            <div class="acts"><button class="b p l" disabled={doing.now} onclick={() => run(() => api.agreePaper({ id }), t("Danke.", "Thank you."))}>{t("Ja, habe ich", "Yes, I have")}</button></div>
+          </section>
         {:else if p.state === "sent" && hr && contract}
           <section class="card" class:need={p.onPaper}>
             <p class="t-title">{p.onPaper ? t("Haben alle unterschrieben?", "Has everyone signed?") : t(`Wartet auf ${first(name)}`, `Waiting for ${first(name)}`)}</p>
@@ -103,7 +110,7 @@
             {#if hr && p.proof?.sum}<details class="gap"><summary>{t("Nachweis", "Proof")}</summary><p class="says small">{#each p.proof.sent ?? [] as s (s.at)}{t(`Geschickt an ${s.to}, ${when(s.at)}.`, `Sent to ${s.to}, ${when(s.at)}.`)}{" "}{/each}{t("Fingerabdruck des Textes, dem zugestimmt wurde (SHA-256):", "Fingerprint of the words that were agreed to (SHA-256):")} <code>{p.proof.sum}</code></p></details>{/if}</section>
         {/if}
         <section class="card"><div class="acts">
-          <button class="b l" onclick={() => print()}>{t("Drucken oder als PDF sichern", "Print, or save as PDF")}</button>
+          {#if p.words}<a class="b l" class:p={p.kind === "certificate"} href="/api/papers/{id}.pdf" target="_blank" rel="noreferrer">{t("Als PDF öffnen und drucken", "Open as PDF and print")}</a>{/if}
           {#if p.file}<a class="b l" href={fileURL(+p.file)} target="_blank" rel="noreferrer"><Icon name="open" size={14} />{t("Datei öffnen", "Open the file")}</a>{/if}
         </div>
         {#if hr && !p.seen}<p class="says small gap">{t(`${first(name)} sieht dieses Dokument nicht.`, `${first(name)} does not see this paper.`)}</p>{/if}</section>
@@ -133,6 +140,11 @@
     margin: 0.7em 0;
     padding-left: 1.3em;
     list-style: disc;
+  }
+  .ti {
+    margin-bottom: 1em;
+    font-size: var(--t-title);
+    font-weight: 600;
   }
   .long {
     min-height: 60vh;

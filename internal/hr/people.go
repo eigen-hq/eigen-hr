@@ -289,6 +289,11 @@ func (d *Do) File(id string) (File, error) {
 	if f.Terms, err = d.terms(p.ID); err != nil {
 		return f, err
 	}
+	if !d.By.HR {
+		if f.Terms, err = list(d, scanTerms, `SELECT `+termsCols+` FROM terms WHERE person = ? AND `+untold+` ORDER BY since`, p.ID); err != nil {
+			return f, err
+		}
+	}
 	facts, err := d.payFacts(p.ID)
 	if err != nil {
 		return f, err
@@ -609,6 +614,9 @@ func (d *Do) MayFile(id string) (bool, error) {
 	}
 	if n, _, err := one(d, count, `SELECT count(*) FROM papers WHERE file = ? AND person = ? AND seen = 1 AND state <> 'draft'`, id, d.By.ID); err != nil || n > 0 {
 		return n > 0, err
+	}
+	if ok, err := d.MayPayslip(id); err != nil || ok {
+		return ok, err
 	}
 	n, _, err := one(d, count, `SELECT count(*) FROM applicants a JOIN jobs j ON j.id = a.job, json_each(a.files) f WHERE f.value ->> 'id' = ? AND j.lead = ? AND j.lead <> ''`, id, d.By.ID)
 	return n > 0, err

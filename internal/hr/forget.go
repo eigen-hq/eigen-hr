@@ -168,10 +168,13 @@ func (d *Do) Due() (Gone, error) {
 			return g, err
 		}
 		g.Files = append(g.Files, papers...)
-		n, tables := 0, []string{"days", "bookings", "told", "papers", "steps", "severe", "children", "wishes", "corrections", "later", "cannot", "planned", "shifts"}
+		n, tables := 0, []string{"days", "bookings", "told", "papers", "steps", "severe", "children", "wishes", "corrections", "later", "cannot", "planned", "shifts", "confirmations", "questions"}
 		last := law.PayTo(p.End).Before(today)
 		if last {
 			tables = append(tables, "payfacts", "terms", "absences", "extras")
+			if err := d.gonePayslips(&g, `person = ?`, p.ID); err != nil {
+				return g, err
+			}
 		}
 		for _, t := range tables {
 			k, err := d.gone(&g, t, `person = ?`, p.ID)
@@ -222,6 +225,9 @@ func (d *Do) Due() (Gone, error) {
 	// A loss stays only as long as it protects, a birthday until parental leave
 	// is over for good (section 15 (2) BEEG).
 	if _, err := d.gone(&g, "children", `lost <> '' AND lost < ? AND safe_to < ? OR lost = '' AND max(due, born) < ?`, today.Add(-30), today, today.AddMonths(-96)); err != nil {
+		return g, err
+	}
+	if err := d.oldPapers(&g); err != nil {
 		return g, err
 	}
 	if _, err := d.gone(&g, "wishes", `state <> 'asked' AND max(since, until) < ?`, civil.YearStart(today.Year()-3)); err != nil {

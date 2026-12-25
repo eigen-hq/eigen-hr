@@ -16,11 +16,15 @@
   import EndSheet from "../parts/EndSheet.svelte";
   import LeaveSheet from "../parts/LeaveSheet.svelte";
   import LeftSheet from "../parts/LeftSheet.svelte";
+  import House from "../parts/House.svelte";
+  import MySlips from "../parts/MySlips.svelte";
   import PaperSheet from "../parts/PaperSheet.svelte";
   import SevereSheet from "../parts/SevereSheet.svelte";
   import SickSheet from "../parts/SickSheet.svelte";
   import TermsSheet from "../parts/TermsSheet.svelte";
-  import { contracts, days, hours, howLong, longDay, missing, off, papers, span, steps, week, weekLetters } from "../words.ts";
+  import TakeSheet from "../parts/TakeSheet.svelte";
+  import Wanted from "../parts/Wanted.svelte";
+  import { contracts, days, hours, howLong, kind, longDay, missing, off, papers, span, steps, week, weekLetters } from "../words.ts";
   let { me, id, view }: { me: Me; id: string; view?: string } = $props();
   const file = data(() => api.getPerson({ person: id }), ["people", "terms", "payfacts", "absences", "papers", "steps", "settings"]);
   const staff = data(() => api.listStaff({}), ["people"]);
@@ -31,7 +35,7 @@
   const now = $derived(f?.terms.findLast((x) => daysTo(x.since) <= 0) ?? f?.terms[0]);
   const later = $derived(f?.terms.filter((x) => x !== now && daysTo(x.since) > 0) ?? []);
   const past = $derived(f?.terms.filter((x) => x !== now && daysTo(x.since) <= 0).reverse() ?? []);
-  type What = "edit" | "left" | "facts" | "terms" | "end" | "leave" | "sick" | "paper" | "severe";
+  type What = "edit" | "left" | "facts" | "terms" | "end" | "leave" | "sick" | "paper" | "severe" | "take";
   let given = $state.raw<Handover>(), big = $state<Sheets>();
   // svelte-ignore state_referenced_locally
   let sheet = $state<What | undefined>(view === "pay" ? "facts" : view === "terms" && hr ? "terms" : undefined);
@@ -70,6 +74,7 @@
   const items = $derived<Item[]>([
     ...(hr || mine ? [{ label: t("Angaben ändern", "Change details"), press: () => (sheet = "edit") }] : []),
     ...(hr || mine ? [{ label: t("Familie und Stunden", "Family and hours"), press: () => (big = "pick"), hint: t("Kind, Elternzeit, Pflege, andere Stunden", "Child, parental leave, care, other hours") }] : []),
+    ...(hr || mine ? [{ label: mine ? t("Meine Daten mitnehmen", "Take my data along") : t("Alle Daten mitgeben", "Hand over all data"), press: () => (sheet = "take") }] : []),
     ...(!mine ? [{ label: t("Freie Tage eintragen", "Enter time off"), press: () => (sheet = "leave") }, { label: t("Krank melden", "Report ill"), press: () => (sheet = "sick") }, { label: t("Arbeitszeit ansehen", "See working time"), press: () => go("/time?person=" + id) }] : []),
     ...(hr && !mine ? [{ label: t("Schwerbehinderung eintragen", "Enter a severe disability"), press: () => (sheet = "severe"), hint: t("Nur wenn es dir gesagt wurde", "Only when you were told") }] : []),
     ...(hr && !p?.end && account?.done && daysTo(p?.start ?? "") > -60 ? [{ label: t("Noch einmal einladen", "Invite again"), press: () => doing.do(async () => (given = await openAccount(id, p!.name))), hint: t("Wenn die Einladung nicht ankam", "If the invitation did not arrive") }] : []),
@@ -173,9 +178,11 @@
             {:else}<a class="row" href="/papers/{x.id}"><Icon name={x.state === "draft" ? "write" : x.kind === "letter" ? "mail" : "files"} size={16} /><span class="mid"><b class="cut">{x.title}</b><small>{t(papers[x.kind]?.de ?? "", papers[x.kind]?.en ?? "")}, {day(x.agreed || x.sent || x.made)}</small></span>{#if stateOf(x)}<span class="tag">{stateOf(x)}</span>{/if}</a>{/if}
           {:else}<p class="mute pad">{t("Noch nichts abgelegt.", "Nothing filed yet.")}</p>{/each}
         </div>
+        {#if (hr || mine) && p.start}<Wanted {me} {id} name={p.name} leaves={!!p.end} />{/if}
       </section>
 
       {#if hr || mine}
+        <MySlips {id} />
         <section class="card">
           <h2 class="ct"><Icon name="user" />{t("Angaben", "Details")}<button class="lk end" onclick={() => (sheet = "edit")}>{t("Ändern", "Change")}</button></h2>
           <dl class="kv">
@@ -197,6 +204,7 @@
           {/if}
         </section>
       {/if}
+      {#if mine && !hr}<House {me} />{/if}
     </div>
     {#if hr}<details class="card"><summary>{t("Was in dieser Akte passiert ist", "What happened in this file")}</summary><div class="lg"><Log ref="person/{id}" limit={20} tables={["people", "terms", "absences", "papers"]} /></div></details>{/if}
   {/if}
@@ -210,6 +218,7 @@
   {:else if sheet === "left"}<LeftSheet only={{ id, name: p.name, days: f.leave.days }} onclose={() => (close(), file.again())} />
   {:else if sheet === "leave"}<LeaveSheet person={id} me={id} name={p.name} onclose={close} ondone={file.again} />
   {:else if sheet === "sick"}<SickSheet person={id} name={p.name} onclose={close} ondone={file.again} />
+  {:else if sheet === "take"}<TakeSheet {id} {mine} left={f.stage === "left"} onclose={close} />
   {:else if sheet === "paper"}<PaperSheet person={id} name={p.name} onclose={close} />
   {:else if sheet === "severe"}<SevereSheet person={id} name={p.name} now={f.severe} onclose={close} ondone={file.again} />{/if}
 {/if}

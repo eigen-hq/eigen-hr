@@ -32,6 +32,9 @@ const ways: Record<string, ((out: never) => Promise<unknown>) | null> = {
   askForCover: null,
   takeShift: null, // whoever has it offers it to the others
   connectJobMail: null,
+  askPayrollOffice: null,
+  handOutConfirmation: null,
+  handOutRaises: null,
 };
 
 /** Says that op is done, with the way back it has. out is what it answered. */

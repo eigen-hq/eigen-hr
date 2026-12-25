@@ -8,11 +8,14 @@
   import Shown from "./parts/Shown.svelte";
   import MailCard from "./parts/MailCard.svelte";
   import ApplicantPage from "./pages/Applicant.svelte";
+  import Confirmation from "./pages/Confirmation.svelte";
   import Job from "./pages/Job.svelte";
   import Jobs from "./pages/Jobs.svelte";
   import Leave from "./pages/Leave.svelte";
   import Paper from "./pages/Paper.svelte";
   import Payroll from "./pages/Payroll.svelte";
+  import Raise from "./pages/Raise.svelte";
+  import Payslip from "./pages/Payslip.svelte";
   import People from "./pages/People.svelte";
   import Person from "./pages/Person.svelte";
   import Plan from "./pages/Plan.svelte";
@@ -23,7 +26,7 @@
 
   things((ref) => {
     const [kind, id] = ref.split("/");
-    return { person: `/people/${id}`, paper: `/papers/${id}`, job: `/jobs/${id}`, applicant: `/applicants/${id}`, month: `/payroll/${id}`, project: "/time", leave: "/leave" }[kind ?? ""];
+    return { person: `/people/${id}`, paper: `/papers/${id}`, job: `/jobs/${id}`, applicant: `/applicants/${id}`, month: `/payroll/${id}`, payslip: `/payslips/${id}`, confirmation: `/confirmations/${id}`, project: "/time", leave: "/leave" }[kind ?? ""];
   });
   const plain = { card: Plain };
   cards({
@@ -60,6 +63,13 @@
     handOverMonth: { ...plain, yes: { de: "Übergeben", en: "Hand over" }, did: { de: "Der Monat ist beim Lohn.", en: "The month is with the payroll." } },
     publishPlan: { ...plain, yes: { de: "Dem Team schicken", en: "Send to the team" }, did: { de: "Ist unterwegs.", en: "On its way." } },
     askForCover: { ...plain, yes: { de: "Fragen", en: "Ask them" }, did: { de: "Gefragt.", en: "Asked." } },
+    handOutPayslips: { ...plain, yes: { de: "Austeilen", en: "Hand out" }, did: { de: "Verteilt.", en: "Handed out." } },
+    askForConfirmation: { ...plain, yes: { de: "Ja, anfragen", en: "Yes, ask for it" } },
+    handOutConfirmation: { card: Shown, yes: { de: "Bestätigen und aushändigen", en: "Confirm and hand out" }, did: { de: "Ausgehändigt.", en: "Handed out." } },
+    answerQuestion: { ...plain, yes: { de: "Antworten", en: "Answer" }, did: { de: "Gesagt. Die Antwort ist unterwegs.", en: "Said. The answer is on its way." } },
+    raisePay: { ...plain, yes: { de: "Anheben", en: "Raise it" }, did: { de: "Angehoben. Die Briefe liegen bereit.", en: "Raised. The letters are ready." } },
+    handOutRaises: { ...plain, yes: { de: "Austeilen", en: "Hand out" }, did: { de: "Verteilt.", en: "Handed out." } },
+    askPayrollOffice: { ...plain, yes: { de: "Fragen", en: "Ask" }, did: { de: "Ist unterwegs.", en: "On its way." } },
     deleteApplicant: { ...plain, yes: { de: "Für immer löschen", en: "Delete for good" } },
   });
 
@@ -76,7 +86,7 @@
   // What "this" is when someone asks the agent from a page.
   $effect(() => {
     const [a, b] = parts;
-    talk.ref = !b || b === "me" ? "" : a === "people" ? `person/${b}` : a === "papers" ? `paper/${b}` : a === "jobs" ? `job/${b}` : a === "applicants" ? `applicant/${b}` : a === "payroll" ? `month/${b}` : "";
+    talk.ref = !b || b === "me" ? "" : a === "people" ? `person/${b}` : a === "papers" ? `paper/${b}` : a === "jobs" ? `job/${b}` : a === "applicants" ? `applicant/${b}` : a === "payroll" && b !== "raise" ? `month/${b}` : "";
   });
 
   const areas = (me: Me, waits: number): Area[] => [
@@ -89,7 +99,7 @@
   ];
   const on = (a: Area) => {
     const p = "/" + (parts[0] ?? "");
-    const home: Record<string, string> = { "/": "/", "/time": "/time", "/plan": "/time", "/leave": "/leave", "/team": "/leave", "/people": "/people", "/me": "/people", "/papers": "/people", "/jobs": "/jobs", "/applicants": "/jobs", "/payroll": "/payroll" };
+    const home: Record<string, string> = { "/": "/", "/time": "/time", "/plan": "/time", "/leave": "/leave", "/team": "/leave", "/people": "/people", "/me": "/people", "/papers": "/people", "/payslips": "/people", "/confirmations": "/people", "/jobs": "/jobs", "/applicants": "/jobs", "/payroll": "/payroll" };
     return home[p] === a.href;
   };
   const tabs = $derived(
@@ -104,9 +114,9 @@
   const ideas = (me: Me) =>
     me.more.hr
       ? [t("Wer hat nächste Woche Urlaub?", "Who is off next week?"), t("Nele fängt am 4. Januar an, ist alles bereit?", "Nele starts on 4 January, is everything ready?"), t("Schreib eine Stelle für den Laden aus", "Write a job ad for the shop"), t("Was fehlt noch für den Lohn?", "What is still missing for the payroll?")]
-      : [t("Ich bin krank", "I am ill"), t("Ich möchte Anfang Februar eine Woche frei", "I would like a week off in early February"), t("Gestern war ich bis 17 Uhr da", "Yesterday I was here until 5 pm"), t("Wie viel Urlaub habe ich noch?", "How much leave do I have left?")];
+      : [t("Ich bin krank", "I am ill"), t("Ich möchte Anfang Februar eine Woche frei", "I would like a week off in early February"), t("Gestern war ich bis 17 Uhr da", "Yesterday I was here until 5 pm"), t("Wie viel Urlaub habe ich noch?", "How much leave do I have left?"), t("Ich brauche eine Bescheinigung für meinen Vermieter", "I need a confirmation for my landlord")];
 
-  const today = data(() => api.getToday({}), ["people", "absences", "days", "papers", "steps", "applicants", "jobs", "months", "settings", "terms", "proposal", "notes", "corrections", "extras", "later", "shifts", "plans", "needs"]);
+  const today = data(() => api.getToday({}), ["people", "absences", "days", "papers", "steps", "applicants", "jobs", "months", "payslips", "confirmations", "questions", "settings", "terms", "proposal", "notes", "corrections", "extras", "later", "shifts", "plans", "needs"]);
   const made = data(async () => (await call<{ proposals: Proposal[] }>("listProposals", { state: "open" })).proposals.filter((p) => !p.talk), ["proposal"]);
   // An answer that is drafted already stands as its own card, not twice.
   const waits = $derived((today.value?.waits ?? []).filter((w) => !made.value?.some((p) => p.ref === "applicant/" + w.id.replace(/^wrote-/, ""))));
@@ -125,9 +135,12 @@
         {:else if parts[0] === "people" && parts[1]}<Person {me} id={parts[1] === "me" ? me.more.id : parts[1]} view={parts[2]} />
         {:else if parts[0] === "people"}<People {me} />
         {:else if parts[0] === "papers" && parts[1]}<Paper {me} id={parts[1]} />
+        {:else if parts[0] === "payslips" && parts[1]}<Payslip {me} id={parts[1]} />
+        {:else if parts[0] === "confirmations" && parts[1]}<Confirmation {me} id={parts[1]} />
         {:else if parts[0] === "jobs" && parts[1]}<Job {me} id={parts[1]} />
         {:else if parts[0] === "jobs"}<Jobs {me} />
         {:else if parts[0] === "applicants" && parts[1]}<ApplicantPage {me} id={parts[1]} />
+        {:else if parts[0] === "payroll" && parts[1] === "raise" && me.more.hr}<Raise />
         {:else if parts[0] === "payroll"}<Payroll {me} month={parts[1]} />
         {:else if parts[0] === "settings"}<Settings {me} />
         {:else}

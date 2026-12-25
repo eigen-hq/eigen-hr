@@ -51,3 +51,8 @@ export type Needs = Out<"/api/getNeed">;
 export type Need = Needs["needs"][number];
 export type Cover = Out<"/api/findCover">;
 export type { S as Schemas };
+export type Slips = Out<"/api/getPayslips">;
+export type Slip = Slips["slips"][number];
+export type Confirmation = Out<"/api/getConfirmation">;
+export type HouseRule = Out<"/api/listHouseRules">["rules"][number];
+export type PayRound = Out<"/api/getPayRound">;

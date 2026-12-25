@@ -6,7 +6,8 @@
 <meta name="color-scheme" content="light dark">
 <title>{{.Title}}</title>
 {{if .Hidden}}<meta name="robots" content="noindex">{{end}}
-{{with .About}}<meta name="description" content="{{.}}">{{end}}
+{{with .About}}<meta name="description" content="{{.}}"><meta property="og:description" content="{{.}}">{{end}}
+{{if not .Hidden}}<meta property="og:title" content="{{.Title}}"><meta property="og:type" content="website"><meta property="og:site_name" content="{{.Company}}">{{end}}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/join/page.css">
 </head>
@@ -27,10 +28,14 @@
 {{template "foot" .}}{{end}}
 
 {{define "job"}}{{template "head" .}}
-<h1>{{.Job.Title}}</h1>
-{{with facts .Job}}<ul class="facts">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
+<div class="ad"><h1>{{.Job.Title}}</h1>
+<dl class="facts">{{with .Job.Pay}}<div class="big"><dt>{{$.T "Gehalt" "Pay"}}</dt><dd>{{.}}</dd></div>{{end}}
+{{with .Job.Hours}}<div><dt>{{$.T "Arbeitszeit" "Hours"}}</dt><dd>{{.}}</dd></div>{{end}}
+{{if or .Job.Place .Job.Town}}<div><dt>{{.T "Ort" "Place"}}</dt><dd>{{.Job.Place}}{{if and .Job.Postcode .Job.Street}}{{if .Job.Place}}<br><small>{{end}}{{.Job.Street}}, {{.Job.Postcode}} {{.Job.Town}}{{if .Job.Place}}</small>{{end}}{{else if not .Job.Place}}{{.Job.Town}}{{end}}</dd></div>{{end}}
+{{if not .Job.Until.IsZero}}<div><dt>{{.T "Bewerben bis" "Apply by"}}</dt><dd>{{day .Job.Until}}</dd></div>{{end}}</dl>
 <div class="words">{{rich .Job.Words}}</div>
 {{if .Job.Needs}}<h2>{{.T "Das solltest du mitbringen" "What you should bring"}}</h2><div class="words"><ul>{{range .Job.Needs}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
+<a class="go" href="#apply">{{.T "Bewerben" "Apply"}}</a></div>
 <section class="card" id="apply"><h2>{{.T "Bewirb dich" "Apply"}}</h2>
 {{template "wrong" .}}
 <form method="post" action="/join/{{.Job.Slug}}" enctype="multipart/form-data">

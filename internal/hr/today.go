@@ -173,7 +173,7 @@ func (d *Do) Today() (Today, error) {
 // Waits is what needs the asker, the most pressing first.
 func (d *Do) Waits() ([]Wait, error) {
 	out := []Wait{}
-	for _, f := range []func() ([]Wait, error){d.waitSetup, d.waitMails, d.waitSick, d.waitShifts, d.waitClosing, d.waitLeave, d.waitWishes, d.waitFamily, d.waitPapers, d.waitSteps, d.waitApplicants, d.waitPINs, d.waitChanged, d.waitDays, d.waitPay, d.waitTerms, d.waitPeople, d.waitHours} {
+	for _, f := range []func() ([]Wait, error){d.waitSetup, d.waitMails, d.waitSick, d.waitShifts, d.waitClosing, d.waitLeave, d.waitWishes, d.waitFamily, d.waitPapers, d.waitPayslips, d.waitConfirmations, d.waitQuestions, d.waitSteps, d.waitApplicants, d.waitPINs, d.waitChanged, d.waitDays, d.waitPay, d.waitTerms, d.waitRaise, d.waitPeople, d.waitHours} {
 		w, err := f()
 		if err != nil {
 			return out, err
@@ -334,6 +334,9 @@ func (d *Do) waitPapers() ([]Wait, error) {
 	for _, x := range mine {
 		page := "/papers/" + x.ID
 		switch {
+		case x.Person == d.By.ID && x.Kind == "raise":
+			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Title: Text{"Du bekommst mehr Gehalt", "Your pay goes up"},
+				Why: Text{"Wie viel und ab wann, steht in deinem Brief.", "How much and from when is in your letter."}, Do: &Act{Label: Text{"Lesen", "Read it"}, Page: page}, Page: page})
 		case x.Person == d.By.ID && !x.OnPaper:
 			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Title: Text{x.Title + " liegt für dich bereit", x.Title + " is ready for you"},
 				Why: Text{"Lies ihn in Ruhe. Mit deinem Ja gilt er, und du findest ihn immer in deiner Akte.", "Take your time to read it. Your yes makes it hold, and it stays in your file."}, Do: &Act{Label: Text{"Lesen", "Read it"}, Page: page}, Page: page})

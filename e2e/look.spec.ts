@@ -4,7 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 test.describe.configure({ mode: "parallel", timeout: 240_000 });
-const pages = ["/", "/time", "/time?account=1", "/plan", "/leave", "/team", "/people", "/people?view=tree", "/people?list=1", "/people?new=1", "/me", "/jobs", "/payroll", "/settings", "/join"];
+const pages = ["/", "/time", "/time?account=1", "/plan", "/leave", "/team", "/people", "/people?view=tree", "/people?list=1", "/people?new=1", "/me", "/jobs", "/payroll", "/payroll/raise", "/settings", "/join"];
 
 for (const tone of ["dark", "light"] as const)
   for (const width of [1440, 390])
@@ -21,7 +21,12 @@ for (const tone of ["dark", "light"] as const)
       const job = jobs.find((j: { state: string }) => j.state === "open"), { applicants } = await ask("listApplicants", { job: job.id });
       const mia = people.find((p: { name: string }) => p.name === "Mia Novak");
       const clock = await ask("openClock", { name: `${tone} ${width}` }), wall = new URL((await ask("newClockLink", { id: clock.id })).url).pathname;
-      for (const path of [...pages, `/settings?clock=${clock.id}`, wall, `/people/${mia.id}`, `/jobs/${job.id}`, `/applicants/${applicants[0].id}`, `/join/${job.slug}`]) {
+      // Pay and papers: the month's payslips, one of them, a letter to confirm and one that is out.
+      const month = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 15).toISOString().slice(0, 7), { slips } = await ask("getPayslips", { month });
+      const { confirmations } = await ask("listConfirmations", { person: people.find((p: { name: string }) => p.name === "Sofia Marino").id });
+      const { papers } = await ask("getPerson", { person: people.find((p: { name: string }) => p.name === "Tom Brandt").id });
+      const mine = [`/payroll/${month}`, `/payslips/${slips[0].id}`, `/confirmations/${confirmations[0].id}`, `/papers/${papers.find((p: { kind: string }) => p.kind === "certificate").id}`];
+      for (const path of [...pages, `/settings?clock=${clock.id}`, wall, `/people/${mia.id}`, `/jobs/${job.id}`, `/applicants/${applicants[0].id}`, `/join/${job.slug}`, ...mine]) {
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
         await page.waitForLoadState("networkidle");

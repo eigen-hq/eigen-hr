@@ -18,7 +18,7 @@
   /** The step that still wants a word or a day from the person. */
   let asks = $state.raw<Act>(), word = $state(""), all = $state(false);
   let given = $state.raw<Handover & { step: string }>();
-  const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", doctor: "files", term: "calendar", letter: "mail", mail: "mail", reference: "write", setup: "set", family: "home", away: "calendar", wish: "clock", hours: "clock", changed: "write", pin: "key", shift: "user", plan: "calendar" };
+  const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", payslip: "card", payslips: "card", confirmation: "files", question: "chat", doctor: "files", term: "calendar", letter: "mail", mail: "mail", reference: "write", setup: "set", family: "home", away: "calendar", wish: "clock", hours: "clock", changed: "write", pin: "key", shift: "user", plan: "calendar" };
   const shown = $derived(all ? waits : waits.slice(0, 6));
 
   const did: Record<string, () => string> = {
@@ -45,6 +45,10 @@
     tellDay: () => t("Danke, der Tag zählt.", "Thank you, the day counts."),
     agreeDays: () => t("Gut, der Tag bleibt so.", "Good, the day stays like that."),
     putOff: () => t("Ich frage in vier Wochen wieder.", "I ask again in four weeks."),
+    handOutPayslips: () => t("Verteilt. Jeder findet die eigene in der eigenen Akte.", "Handed out. Everyone finds their own in their own file."),
+    askPayrollOffice: () => t("Die Frage ist unterwegs.", "The question is on its way."),
+    handOutConfirmation: () => t("Bestätigt und ausgehändigt.", "Confirmed and handed out."),
+    readAnswer: () => t("Gern.", "You are welcome."),
     closeAccount: () => t("Das Konto schließt am letzten Tag von selbst.", "The account closes by itself on the last day."),
   };
   async function press(a: Act, w: Wait, value?: string) {
@@ -139,6 +143,9 @@
   .need .h {
     padding: 0;
     cursor: default;
+  }
+  .says {
+    white-space: pre-line;
   }
   .t {
     flex: 1;

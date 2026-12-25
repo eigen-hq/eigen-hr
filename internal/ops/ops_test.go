@@ -22,6 +22,7 @@ import (
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/hr"
+	"github.com/eigen-hq/eigen-hr/internal/pdf"
 	"github.com/eigen-hq/eigen-kit/app"
 	"github.com/eigen-hq/eigen-kit/desk"
 	"github.com/eigen-hq/eigen-kit/fault"
@@ -33,11 +34,13 @@ import (
 
 // The PDF reader is this program called with its own word.
 func TestMain(m *testing.M) {
-	if len(os.Args) > 1 && os.Args[1] == scan.Command {
-		if scan.Main(os.Stdin, os.Stdout) != nil {
-			os.Exit(1)
+	if len(os.Args) > 1 {
+		if read := map[string]func(io.Reader, io.Writer) error{scan.Command: scan.Main, pdf.Command: pdf.Main}[os.Args[1]]; read != nil {
+			if read(os.Stdin, os.Stdout) != nil {
+				os.Exit(1)
+			}
+			return
 		}
-		return
 	}
 	os.Exit(m.Run())
 }
@@ -148,6 +151,23 @@ func TestWhoSeesWhat(t *testing.T) {
 		{"tom.brandt", "getShifts", m{"person": mia}, 403},
 		{"tom.brandt", "keepTimes", m{"person": mia, "times": []m{}}, 403},
 		{"lena.vogt", "getPlan", m{"team": "Laden Kreuzberg"}, 403},
+		{"lena.vogt", "listPayslips", m{"person": mia}, 403},
+		{"lena.vogt", "getPayslips", m{"month": "2026-11"}, 403},
+		{"lena.vogt", "takePayslips", m{"files": []int{1}}, 403},
+		{"tom.brandt", "handOutPayslips", m{"month": "2026-11"}, 403},
+		{"tom.brandt", "listPayslips", m{}, 200},
+		{"lena.vogt", "lookAtConfirmation", m{"person": tom, "for": "home"}, 403},
+		{"lena.vogt", "listConfirmations", m{"person": tom}, 403},
+		{"tom.brandt", "answerQuestion", m{"id": "q", "answer": "Ja"}, 403},
+		{"tom.brandt", "keepHouseRule", m{"question": "Darf ich?", "answer": "Ja"}, 403},
+		{"tom.brandt", "listHouseRules", m{}, 200},
+		{"lena.vogt", "recommendPay", m{"title": "Bäcker"}, 403},
+		{"lena.vogt", "getPayRound", m{"percent": 3}, 403},
+		{"lena.vogt", "raisePay", m{"percent": 3}, 403},
+		{"tom.brandt", "handOutRaises", m{}, 403},
+		{"lena.vogt", "getArchive", m{"person": mia}, 403},
+		{"lena.vogt", "getArchive", m{"company": true}, 403},
+		{"tom.brandt", "getArchive", m{"person": tom}, 200},
 	} {
 		if got, body := s.as(c.user, c.op, c.in, nil); got != c.want {
 			t.Errorf("%s %s: %d instead of %d: %.300s", c.user, c.op, got, c.want, body)
@@ -292,6 +312,19 @@ func TestStranger(t *testing.T) {
 	}
 	if c, _ := get("/join/verkaeufer"); c != 404 {
 		t.Error("a draft is public")
+	}
+	// Search engines find the job, with the address and the pay in numbers, and nothing beside the jobs.
+	_, b := get("/join/baecker")
+	for _, want := range []string{`"addressCountry":"DE"`, `"postalCode":"10999"`, `"minValue":3000`, `"maxValue":3300`, `"unitText":"MONTH"`, `"employmentType":["FULL_TIME"]`} {
+		if !strings.Contains(b, want) {
+			t.Errorf("%s is not in the ad's data", want)
+		}
+	}
+	if _, b := get("/join/sitemap.xml"); !strings.Contains(b, "/join/baecker</loc>") || strings.Contains(b, "verkaeufer") {
+		t.Error(b)
+	}
+	if _, b := get("/robots.txt"); !strings.Contains(b, "Allow: /join\nDisallow: /\n") {
+		t.Error(b)
 	}
 	var form bytes.Buffer
 	w := multipart.NewWriter(&form)
@@ -496,6 +529,8 @@ func TestAnAssistantOpensNoFileToAnyone(t *testing.T) {
 		{"namePayroll", m{"mail": "lohn@fremd.example"}, "Alle Gehälter gehen künftig an lohn@fremd.example"},
 		{"handOverMonth", m{"month": "2026-01"}, "Lohnmonat Januar 2026 an " + before.Adviser + " übergeben"},
 		{"tellPayroll", m{"person": nele}, "Dem Lohnbüro von Nele Friedrich schreiben, an " + before.Adviser},
+		{"askPayrollOffice", m{"month": "2026-01", "person": nele}, "Beim Lohnbüro nach der Abrechnung von Nele Friedrich fragen, an " + before.Adviser},
+		{"handOutRaises", m{}, "Die Briefe zum neuen Gehalt austeilen"},
 	} {
 		out, code := run(c.op, c.in)
 		w, ok := out.(desk.Waiting)

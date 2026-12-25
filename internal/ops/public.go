@@ -55,7 +55,7 @@ var pages = template.Must(template.New("").Funcs(template.FuncMap{
 		}
 		return strings.Repeat("•", 4) + " " + s[len(s)-4:]
 	},
-}).ParseFS(public, "public/pages.html"))
+}).ParseFS(public, "public/*.html"))
 
 type view struct {
 	Lang, Title, About, Company, Address, Home string
@@ -65,6 +65,7 @@ type view struct {
 	Hello                                      hr.Hello
 	Missing, Renew                             bool
 	In                                         map[string]string
+	Month                                      string
 	Wrong                                      *fault.Said
 	LD                                         template.JS
 }
@@ -138,6 +139,8 @@ func (h *HR) Public(k *app.Kit, mux *http.ServeMux) {
 		w.Header().Set("Cache-Control", "public, max-age=86400")
 		http.ServeFileFS(w, r, public, "public/"+name)
 	})
+	mux.HandleFunc("GET /join/sitemap.xml", k.Limit(30, h.sitemap))
+	mux.HandleFunc("GET /robots.txt", h.robots)
 	mux.HandleFunc("GET /join", k.Limit(120, func(w http.ResponseWriter, r *http.Request) {
 		v := h.view(r)
 		l, err := Look(r.Context(), h, func(d *hr.Do) ([]hr.PublicJob, error) { return d.PublicJobs() })
@@ -151,6 +154,9 @@ func (h *HR) Public(k *app.Kit, mux *http.ServeMux) {
 	mux.HandleFunc("POST /join/{file}", k.Limit(6, h.apply))
 	mux.HandleFunc("GET /hello/{key}", k.Limit(60, h.hello))
 	mux.HandleFunc("POST /hello/{key}", k.Limit(20, h.hello))
+	h.payslipPages(k, mux)
+	h.paperPages(k, mux)
+	mux.HandleFunc("GET /api/archive/{file}", k.Limit(12, h.signed(h.archive)))
 }
 
 func (h *HR) view(r *http.Request) view {
@@ -214,14 +220,8 @@ func (h *HR) job(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *HR) showJob(w http.ResponseWriter, status int, v view, j hr.PublicJob) {
-	v.Job, v.Title, v.About = j, j.Title+" | "+v.Company, cut(strings.Join(strings.Fields(j.Words), " "), 160)
-	// Search engines for jobs read this (schema.org), so the ad is found without a job board.
-	ld := map[string]any{"@context": "https://schema.org", "@type": "JobPosting", "title": j.Title, "description": string(rich(j.Words)), "datePosted": j.Opened, "directApply": true,
-		"hiringOrganization": map[string]any{"@type": "Organization", "name": v.Company}, "url": h.url("/join/" + j.Slug)}
-	if j.Place != "" {
-		ld["jobLocation"] = map[string]any{"@type": "Place", "address": j.Place}
-	}
-	raw, _ := json.Marshal(ld)
+	v.Job, v.Title, v.About = j, j.Title+" | "+v.Company, cut(strings.Join(strings.Fields(hr.Bare(j.Words)), " "), 160)
+	raw, _ := json.Marshal(h.posting(v.Company, j))
 	v.LD = template.JS(raw) //nolint:gosec // Marshal escapes < and >
 	h.show(w, status, "job", v)
 }
