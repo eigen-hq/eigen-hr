@@ -58,13 +58,7 @@ func (d *Do) handed(s *shelf) ([]Kept, error) {
 		if len(by[p.ID]) == 0 {
 			continue
 		}
-		ok := d.By.HR
-		if !ok {
-			if ok, err = d.leads(p); err != nil {
-				return out, err
-			}
-		}
-		if ok {
+		if d.By.HR || s.leads(d.By.ID, p) {
 			out = append(out, Kept{p.ID, p.Name, by[p.ID]})
 		}
 	}

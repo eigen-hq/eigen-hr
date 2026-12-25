@@ -106,6 +106,10 @@ func (d *Do) waitMine(s *shelf, p Person) ([]Wait, error) {
 		}
 	}
 	if len(fresh) > 0 {
+		rules, err := d.Settings()
+		if err != nil {
+			return nil, err
+		}
 		n := names(fresh)
 		if len(fresh) > 3 {
 			n = Text{join(fresh), join(fresh)}
@@ -113,7 +117,8 @@ func (d *Do) waitMine(s *shelf, p Person) ([]Wait, error) {
 		out = append(out, Wait{ID: "things", Kind: "thing", Title: Text{"Hast du das bekommen? " + n.DE, "Did you get this? " + n.EN},
 			Why:   Text{"Dann weiß jeder, wer was hat. Zurück gibst du es erst, wenn du es nicht mehr brauchst.", "Then everyone knows who has what. You give it back only when you no longer need it."},
 			Do:    &Act{Op: "confirmThings", Label: Text{"Ja, habe ich", "Yes, I have it"}},
-			Other: []Act{{Op: "confirmThings", Label: Text{"Stimmt nicht ganz", "Not quite right"}, Asks: "wrong"}}, Page: "/me"})
+			Other: []Act{{Op: "confirmThings", Label: Text{"Stimmt nicht ganz", "Not quite right"}, Asks: "wrong",
+				In: map[string]any{"wrong": Text{"Da stimmt etwas nicht.", "Something is not right."}.In(rules.Lang)}}}, Page: "/me"}) // also without a sentence
 	}
 	return out, nil
 }
@@ -564,15 +569,11 @@ func (d *Do) Remind(topic, person string) ([]Letter, []string, error) {
 	}
 	asked := []string{}
 	for _, p := range s.people {
-		if !d.By.HR {
-			if ok, err := d.leads(p); err != nil {
-				return nil, nil, err
-			} else if !ok {
-				if person != "" {
-					return nil, nil, errNotYours
-				}
-				continue
+		if !d.By.HR && !s.leads(d.By.ID, p) {
+			if person != "" {
+				return nil, nil, errNotYours
 			}
+			continue
 		}
 		if s.away[p.ID] || p.ID == d.By.ID {
 			continue

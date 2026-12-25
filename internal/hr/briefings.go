@@ -387,7 +387,7 @@ func (d *Do) Say(id, asks string) (Told, error) {
 	if !ok {
 		c = Confirm{ID: newID("cf"), Briefing: id, Person: d.By.ID}
 	}
-	if c.No, c.Asks = b.No, cmp.Or(asks, c.Asks); asks == "" {
+	if c.No, c.Asks = b.No, asks; asks == "" {
 		c.At = d.stamp()
 	}
 	if err := d.exec(`INSERT INTO confirms (`+confirmCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET no = excluded.no, at = excluded.at, asks = excluded.asks`,

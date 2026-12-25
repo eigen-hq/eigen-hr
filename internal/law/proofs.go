@@ -43,7 +43,6 @@ type Proof struct {
 	Key    string
 	Months int  // how long it holds from the day it was given; 0: until the day on it, or for good
 	Ahead  int  // days before the end the person is asked for the next one
-	All    bool // everyone has to have one, not only who does
 	Quiet  bool // about health or where someone is from: the person's and HR's alone
 	Seen   bool // the original has to be shown to someone, a picture does not do
 }
@@ -53,10 +52,10 @@ type Proof struct {
 var Proofs = []Proof{
 	// The health office's instruction, before the first work with food. It does
 	// not run out; the company goes on every two years (section 43 IfSG).
-	{Key: "hygiene", All: true},
+	{Key: "hygiene"},
 	// Who was born after 1970 and works in a practice, a day nursery or a home
 	// shows it before the first day (section 20 (8) and (9) IfSG).
-	{Key: "measles", All: true, Quiet: true},
+	{Key: "measles", Quiet: true},
 	// The refresher is due after two years (section 26 (3) DGUV Vorschrift 1).
 	// The new version makes it three, from April 2027 on, one accident insurer
 	// after the other: change it once they have.

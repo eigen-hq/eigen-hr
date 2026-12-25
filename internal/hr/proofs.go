@@ -87,6 +87,7 @@ type shelf struct {
 	watch  Watch
 	people []Person // who works here, or starts within two weeks
 	names  map[string]string
+	above  map[string]string // who leads whom, people who left included
 	away   map[string]bool
 	proofs map[string][]Proof // by person, the ones that hold
 	briefs []Briefing
@@ -95,7 +96,7 @@ type shelf struct {
 
 // shelf reads it for everyone, or for one person.
 func (d *Do) shelf(only string) (*shelf, error) {
-	s := &shelf{day: d.today(), names: map[string]string{}, away: map[string]bool{}, proofs: map[string][]Proof{}, said: map[string]Confirm{}}
+	s := &shelf{day: d.today(), names: map[string]string{}, above: map[string]string{}, away: map[string]bool{}, proofs: map[string][]Proof{}, said: map[string]Confirm{}}
 	var err error
 	if s.watch, err = d.watch(); err != nil {
 		return nil, err
@@ -105,6 +106,13 @@ func (d *Do) shelf(only string) (*shelf, error) {
 	}
 	for _, p := range s.people {
 		s.names[p.ID] = p.Name
+	}
+	leads, err := list(d, func(r scanner) (x [2]string, err error) { return x, r.Scan(&x[0], &x[1]) }, `SELECT id, lead FROM people WHERE lead <> ''`)
+	if err != nil {
+		return nil, err
+	}
+	for _, x := range leads {
+		s.above[x[0]] = x[1]
 	}
 	away, err := list(d, text, `SELECT person FROM absences WHERE state = 'yes' AND first <= ? AND (last = '' OR last >= ?)`, s.day, s.day)
 	if err != nil {
@@ -128,6 +136,19 @@ func (d *Do) shelf(only string) (*shelf, error) {
 		s.said[c.Briefing+" "+c.Person] = c
 	}
 	return s, err
+}
+
+// leads says whether who leads p, or anyone above them. It is Do.leads without
+// asking the database for each of them.
+func (s *shelf) leads(who string, p Person) bool {
+	at := p.Lead
+	for range len(s.above) {
+		if at == "" || at == who {
+			break
+		}
+		at = s.above[at]
+	}
+	return at != "" && at == who
 }
 
 // asks says whether someone has to show a kind of proof they have not shown,
@@ -331,12 +352,8 @@ func (d *Do) Proofs() (Overview, error) {
 		}
 	}
 	for _, p := range s.people {
-		if !d.By.HR {
-			if ok, err := d.leads(p); err != nil {
-				return out, err
-			} else if !ok {
-				continue
-			}
+		if !d.By.HR && !s.leads(d.By.ID, p) {
+			continue
 		}
 		for _, n := range s.shown(p) {
 			k := law.ProofOf(n.Topic)

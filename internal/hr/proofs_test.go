@@ -215,6 +215,9 @@ func TestBriefings(t *testing.T) {
 		t.Fatal(err)
 	}
 	must(tom.Say(safety.Topic, ""))(t)
+	if n := o.need("tom", "safety"); n.Asks != "" {
+		t.Errorf("the question is still open: %+v", n)
+	}
 	must(o.as("mia").Say(safety.Topic, ""))(t)
 	for _, c := range []struct{ on, who, state string }{
 		{"2027-06-28", "mia", "ok"}, {"2027-06-29", "mia", "soon"}, {"2027-07-14", "mia", "late"}, // under 18 every half year: section 29 (2) JArbSchG
@@ -310,7 +313,7 @@ func TestThings(t *testing.T) {
 	refused(t, second(o.as("tom").HandOut(o.id["tom"], []string{"Tresor"}, civil.Date{})), "not-yours")
 	refused(t, second(lena.HandOut(o.id["tom"], []string{" "}, civil.Date{})), "nothing")
 	must(lena.HandOut(o.id["tom"], []string{"Schlüssel Backstube", "Schürze"}, civil.Date{}))(t)
-	if w, ok := o.waits("tom", "things"); !ok || w.Title.DE != "Hast du das bekommen? Schlüssel Backstube und Schürze" {
+	if w, ok := o.waits("tom", "things"); !ok || w.Title.DE != "Hast du das bekommen? Schlüssel Backstube und Schürze" || w.Other[0].In["wrong"] == nil {
 		t.Errorf("%+v", w)
 	}
 	must(o.as("tom").Got("Die Schürze fehlt"))(t)
