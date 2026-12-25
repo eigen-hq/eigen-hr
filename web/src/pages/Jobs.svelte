@@ -40,7 +40,7 @@
 {#snippet tile(j: Job)}
   <a class="card job" href="/jobs/{j.id}">
     <div><p class="t-title">{j.title}</p><p class="t2 small">{[j.place, j.hours, j.pay].filter(Boolean).join(", ")}</p></div>
-    {#if j.state === "draft"}<p class="says small">{t("Noch nicht veröffentlicht.", "Not published yet.")}{#if j.notes?.length}{" "}{t("Ein Hinweis dazu wartet.", "There is a note on it.")}{/if}</p>
+    {#if j.state === "draft"}<p class="says small">{j.askedBy ? (me.more.hr ? t(`${j.askedBy} sucht jemanden und wartet auf dein Ja.`, `${j.askedBy} needs somebody and waits for your yes.`) : t("Wartet auf ein Ja vom Personal.", "Waits for a yes from HR.")) : t("Noch nicht veröffentlicht.", "Not published yet.")}{#if j.notes?.length}{" "}{t("Ein Hinweis dazu wartet.", "There is a note on it.")}{/if}</p>
     {:else}
       <div class="st">{#each stages as [k, w] (k)}<span class:zero={!j.stages?.[k]}><b>{j.stages?.[k] ?? 0}</b><small>{w}</small></span>{/each}</div>
       {#if j.new?.length}<div class="who"><span class="faces">{#each j.new.slice(0, 5) as n (n)}<Avatar name={n} size={28} />{/each}</span><p class="says small">{j.new.length === 1 ? t(`${j.new[0]} wartet seit ${short(j.since!)} auf eine Antwort`, `${j.new[0]} has been waiting for an answer since ${short(j.since!)}`) : t(`${some(j.new)} warten auf eine Antwort, am längsten seit ${short(j.since!)}`, `${some(j.new)} are waiting for an answer, the longest since ${short(j.since!)}`)}</p></div>{/if}

@@ -135,8 +135,8 @@ func fault(status int, code string, what, why, next Text, op string) error {
 }
 
 var errNotYours = fault(403, "not-yours",
-	Text{"Das darfst du hier nicht sehen.", "This is not open to you."},
-	Text{"Personalakten sehen nur der Mensch selbst, die eigene Leitung und wer sich um Personal kümmert.", "A file is open to the person, to who leads them and to who looks after people."},
+	Text{"Das ist hier nicht für dich offen.", "This is not open to you."},
+	Text{"An eine Personalakte kommen nur der Mensch selbst, die eigene Leitung und wer sich um Personal kümmert, und nicht alles darin ist für die Leitung.", "A file is open to the person, to who leads them and to who looks after people, and not all of it to the lead."},
 	Text{"Frag jemanden, der sich um Personal kümmert.", "Ask someone who looks after people."}, "")
 
 func notFound(de, en string) error {

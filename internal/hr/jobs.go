@@ -32,6 +32,13 @@ type Job struct {
 	Street  string     `json:"street,omitempty"`  // where the work is; empty: at the company's address
 	Town    string     `json:"town,omitempty"`
 	Until   civil.Date `json:"until,omitzero"` // the last day to apply
+	Start   civil.Date `json:"start,omitzero" jsonschema:"from when somebody is wanted"`
+	Seats   int        `json:"seats,omitempty" jsonschema:"how many people are wanted, where it is more than one"`
+	// Asked is the lead who needs somebody, until who looks after people says
+	// yes and publishes it.
+	Asked string `json:"-"`
+	Asks  string `json:"askedBy,omitempty" jsonschema:"the lead who needs somebody, by name: it takes the yes of who looks after people, which is openJob; closeJob is the no"`
+	Says  Text   `json:"says,omitzero" jsonschema:"after writing it: where it lies now, and what is there already"`
 	// Stages counts the applicants by where they are.
 	Stages map[string]int `json:"stages,omitempty"`
 	// New names who still waits for a first answer, the longest first, and since when.
@@ -41,10 +48,13 @@ type Job struct {
 	Notes []AdNote `json:"notes,omitempty"`
 }
 
-const jobCols = `id, slug, title, words, needs, place, hours, pay, team, lead, state, opened, pay_from, pay_to, pay_per, street, town, until`
+const jobCols = `id, slug, title, words, needs, place, hours, pay, team, lead, state, opened, pay_from, pay_to, pay_per, street, town, until, start, seats, asked`
 
 func scanJob(r scanner) (j Job, err error) {
-	err = r.Scan(&j.ID, &j.Slug, &j.Title, &j.Words, js[[]string]{&j.Needs}, &j.Place, &j.Hours, &j.PayMore, &j.Team, &j.Lead, &j.State, &j.Opened, &j.From, &j.To, &j.Per, &j.Street, &j.Town, &j.Until)
+	err = r.Scan(&j.ID, &j.Slug, &j.Title, &j.Words, js[[]string]{&j.Needs}, &j.Place, &j.Hours, &j.PayMore, &j.Team, &j.Lead, &j.State, &j.Opened, &j.From, &j.To, &j.Per, &j.Street, &j.Town, &j.Until, &j.Start, &j.Seats, &j.Asked)
+	if j.Seats < 2 {
+		j.Seats = 0 // one goes without saying
+	}
 	if j.From == 0 { // from before there were numbers
 		j.PayRange, j.PayMore = readPay(j.PayMore)
 	}
@@ -57,6 +67,10 @@ var Stages = []string{"new", "talk", "offer", "hired", "no"}
 
 // fills says whether the asker looks at the applicants of a job.
 func (d *Do) fills(j Job) bool { return d.By.HR || j.Lead != "" && j.Lead == d.By.ID }
+
+var errNotFilling = fault(403, "not-yours", Text{"Diese Stelle besetzt jemand anderes.", "Someone else fills this job."},
+	Text{"Entwürfe und Bewerbungen sehen nur, wer die Stelle besetzt, und wer sich um Personal kümmert.", "Drafts and applications are open to who fills the job and to who looks after people."},
+	Text{"Frag jemanden, der sich um Personal kümmert.", "Ask someone who looks after people."}, "")
 
 func (d *Do) job1(id string) (Job, error) {
 	j, ok, err := one(d, scanJob, `SELECT `+jobCols+` FROM jobs WHERE id = ? OR slug = ?`, id, id)
@@ -97,7 +111,7 @@ func (d *Do) Jobs() ([]Job, error) {
 	}
 	out := []Job{}
 	for _, j := range all {
-		j.Leads = called[j.Lead]
+		j.Leads, j.Asks = called[j.Lead], called[j.Asked]
 		j.said(s.Lang)
 		if !d.fills(j) {
 			if j.State == "open" {
@@ -140,16 +154,24 @@ func slug(s string) string {
 // KeepJob writes or changes a job. It is on nobody's screen outside until it
 // is opened.
 func (d *Do) KeepJob(j Job) (Job, error) {
-	if !d.By.HR {
-		if j.ID == "" {
-			return j, errNotYours
+	switch {
+	case d.By.HR:
+	case j.ID == "": // a lead needs somebody: the draft waits for a yes
+		if lead, err := d.IsLead(); err != nil || !lead {
+			return j, cmp.Or(err, errNotYours)
 		}
+		me, err := d.person(d.By.ID)
+		if err != nil {
+			return j, err
+		}
+		j.Asked, j.Lead, j.Team = me.ID, me.ID, cmp.Or(j.Team, me.Team)
+	default:
 		was, err := d.job1(j.ID)
 		if err != nil {
 			return j, err
 		}
 		if !d.fills(was) {
-			return j, errNotYours
+			return j, errNotFilling
 		}
 		j.Lead = was.Lead
 	}
@@ -163,7 +185,7 @@ func (d *Do) KeepJob(j Job) (Job, error) {
 		if err != nil {
 			return j, err
 		}
-		j.Slug, j.State, j.Opened, asked = was.Slug, was.State, was.Opened, was.Needs
+		j.Slug, j.State, j.Opened, j.Asked, asked = was.Slug, was.State, was.Opened, was.Asked, was.Needs
 	} else {
 		j.ID, j.State = newID("j"), "draft"
 		base := slug(strings.Split(j.Title, "(")[0])
@@ -207,9 +229,86 @@ func (d *Do) KeepJob(j Job) (Job, error) {
 			return j, err
 		}
 	}
-	return j, d.exec(`INSERT INTO jobs (`+jobCols+`, changed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		ON CONFLICT (id) DO UPDATE SET pay_from = excluded.pay_from, pay_to = excluded.pay_to, pay_per = excluded.pay_per, street = excluded.street, town = excluded.town, until = excluded.until, title = excluded.title, words = excluded.words, needs = excluded.needs, place = excluded.place, hours = excluded.hours, pay = excluded.pay, team = excluded.team, lead = excluded.lead, state = excluded.state, opened = excluded.opened, changed = excluded.changed`,
-		j.ID, j.Slug, j.Title, j.Words, asJSON(j.Needs), j.Place, j.Hours, j.PayMore, j.Team, j.Lead, j.State, j.Opened, j.From, j.To, j.Per, j.Street, j.Town, j.Until, d.stamp())
+	if j.Asked != "" {
+		j.Asks = d.Name(j.Asked)
+	}
+	if j.State == "draft" {
+		if j.Says, err = d.saysOf(j); err != nil {
+			return j, err
+		}
+	}
+	return j, d.exec(`INSERT INTO jobs (`+jobCols+`, changed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (id) DO UPDATE SET start = excluded.start, seats = excluded.seats, pay_from = excluded.pay_from, pay_to = excluded.pay_to, pay_per = excluded.pay_per, street = excluded.street, town = excluded.town, until = excluded.until, title = excluded.title, words = excluded.words, needs = excluded.needs, place = excluded.place, hours = excluded.hours, pay = excluded.pay, team = excluded.team, lead = excluded.lead, state = excluded.state, opened = excluded.opened, changed = excluded.changed`,
+		j.ID, j.Slug, j.Title, j.Words, asJSON(j.Needs), j.Place, j.Hours, j.PayMore, j.Team, j.Lead, j.State, j.Opened, j.From, j.To, j.Per, j.Street, j.Town, j.Until, j.Start, max(j.Seats, 1), j.Asked, d.stamp())
+}
+
+// name is what the job is called without the (m/w/d).
+func (j Job) name() string { return strings.TrimSpace(strings.Split(j.Title, "(")[0]) }
+
+// Facts are what an ad says at a glance: when, how many, how long, for how much.
+func (j Job) Facts(today civil.Date) Text {
+	de, en := []string{}, []string{}
+	if j.Seats > 1 {
+		de, en = append(de, itoa(j.Seats)+" Stellen"), append(en, itoa(j.Seats)+" openings")
+	}
+	switch b := j.begins(today); {
+	case j.Start.After(today):
+		de, en = append(de, "ab "+b.DE), append(en, "from "+b.EN)
+	case !j.Start.IsZero():
+		de, en = append(de, "ab sofort"), append(en, "right away")
+	}
+	for _, x := range []string{j.Hours, j.Pay} {
+		if x != "" {
+			de, en = append(de, x), append(en, x)
+		}
+	}
+	return Text{join(de), join(en)}
+}
+
+// saysOf is what to know about a draft: whose yes it waits for, and whether the
+// same is looked for already.
+func (d *Do) saysOf(j Job) (Text, error) {
+	out := Text{}
+	if j.Asked != "" && !d.By.HR {
+		out = Text{"Der Entwurf liegt jetzt beim Personal.", "The draft is with HR now."}
+		if l := d.hrNames(); len(l) > 0 {
+			out = Text{"Der Entwurf liegt jetzt bei " + and(l, "und") + ".", "The draft is with " + and(l, "and") + " now."}
+		}
+		if j.Pay == "" {
+			out.DE += " Das Gehalt kommt dort dazu."
+			out.EN += " The pay is added there."
+		}
+		out.DE += " Im Internet steht er erst mit einem Ja von dort. Du bekommst dann Bescheid."
+		out.EN += " It is on the internet only with a yes from there. You then hear of it."
+	}
+	same, err := d.running(j)
+	return Text{strings.TrimSpace(out.DE + " " + same.DE), strings.TrimSpace(out.EN + " " + same.EN)}, err
+}
+
+// running says that the same job is out there already, with how many people
+// who applied and still wait.
+func (d *Do) running(j Job) (Text, error) {
+	l, err := list(d, scanJob, `SELECT `+jobCols+` FROM jobs WHERE state = 'open' AND id <> ?`, j.ID)
+	i := slices.IndexFunc(l, func(x Job) bool { return slug(x.name()) == slug(j.name()) })
+	if err != nil || i < 0 {
+		return Text{}, err
+	}
+	out := Text{"Für " + l[i].name() + " läuft schon eine Anzeige", "There is an ad for " + l[i].name() + " already"}
+	if d.fills(l[i]) { // who applied is not for everyone
+		n, _, err := one(d, count, `SELECT count(*) FROM applicants WHERE job = ? AND stage NOT IN ('no', 'hired')`, l[i].ID)
+		if err != nil {
+			return Text{}, err
+		}
+		switch n {
+		case 0:
+			out.DE, out.EN = out.DE+", noch ohne Bewerbung", out.EN+", with no application yet"
+		case 1:
+			out.DE, out.EN = out.DE+", mit einer Bewerbung", out.EN+", with one application"
+		default:
+			out.DE, out.EN = out.DE+", mit "+itoa(n)+" Bewerbungen", out.EN+", with "+itoa(n)+" applications"
+		}
+	}
+	return Text{out.DE + ".", out.EN + "."}, nil
 }
 
 // JobLead is who chooses for a job; empty for a new one.
@@ -231,7 +330,14 @@ func (d *Do) OpenJob(id string) (Job, error) {
 		return j, err
 	}
 	if !d.fills(j) {
-		return j, errNotYours
+		return j, errNotFilling
+	}
+	if j.Asked != "" && !d.By.HR {
+		next := d.askThem()
+		if j.State == "draft" {
+			next = Text{"Dein Entwurf liegt dort schon. Sobald die Anzeige draußen ist, bekommst du Bescheid.", "Your draft is with them already. As soon as the ad is out, you hear of it."}
+		}
+		return j, fault(403, "needs-hr", Text{"Dafür braucht es ein Ja vom Personal.", "This takes a yes from HR."}, Text{"Ob jemand dazukommt, entscheidet, wer sich um Personal kümmert.", "Whether somebody joins is up to who looks after people."}, next, "")
 	}
 	if strings.TrimSpace(j.Words) == "" {
 		return j, fault(409, "no-words", Text{"Die Anzeige ist noch leer.", "The ad is still empty."}, Text{"Wer sie liest, will wissen, was auf ihn zukommt.", "Who reads it wants to know what to expect."}, Text{"Schreib ein paar Sätze, oder lass sie dir entwerfen.", "Write a few sentences, or have them drafted."}, "keepJob")
@@ -247,7 +353,7 @@ func (d *Do) OpenJob(id string) (Job, error) {
 	if j.Opened == "" {
 		j.Opened = d.stamp()
 	}
-	if err := d.exec(`UPDATE jobs SET state = 'open', opened = ?, until = ?, changed = ? WHERE id = ?`, j.Opened, j.Until, d.stamp(), j.ID); err != nil {
+	if err := d.exec(`UPDATE jobs SET state = 'open', opened = ?, until = ?, asked = '', changed = ? WHERE id = ?`, j.Opened, j.Until, d.stamp(), j.ID); err != nil {
 		return j, err
 	}
 	return j, d.exec(`UPDATE applicants SET gone_on = '' WHERE job = ? AND stage NOT IN ('no', 'hired') AND gone_on <> ''`, j.ID)
@@ -259,7 +365,7 @@ func (d *Do) CloseJob(id string) (Job, error) {
 		return j, err
 	}
 	if !d.fills(j) {
-		return j, errNotYours
+		return j, errNotFilling
 	}
 	j.State = "closed"
 	if err := d.exec(`UPDATE jobs SET state = 'closed', changed = ? WHERE id = ?`, d.stamp(), j.ID); err != nil {
@@ -313,6 +419,9 @@ func CheckAd(j Job) []AdNote {
 // checkAd adds what is missing for the ad to be found, with what the company knows already.
 func (d *Do) checkAd(j Job, s Settings) []AdNote {
 	out := append(CheckAd(j), adPay(j, d.today())...)
+	if j.Asked != "" && !d.By.HR { // a lead sees no pay: who looks after people adds it
+		out = slices.DeleteFunc(out, func(n AdNote) bool { return n.Code == "pay" })
+	}
 	if len(j.Employment()) == 0 {
 		out = append(out, AdNote{Code: "hours"})
 	}
@@ -435,7 +544,7 @@ func (d *Do) Applicants(job string) ([]Applicant, error) {
 		return nil, err
 	}
 	if !d.fills(j) {
-		return nil, errNotYours
+		return nil, errNotFilling
 	}
 	l, err := list(d, scanApplicant, `SELECT `+applicantCols+` FROM applicants WHERE job = ? ORDER BY came`, j.ID)
 	for i := range l {
@@ -493,7 +602,7 @@ func (d *Do) FindApplicants(who string) (out Found, err error) {
 		}
 	}
 	if !may {
-		return out, errNotYours
+		return out, errNotFilling
 	}
 	if who = strings.TrimSpace(who); len(out.Applicants) > 0 || who == "" {
 		return out, nil
@@ -546,7 +655,7 @@ func (d *Do) Applicant(id string) (Applicant, error) {
 		return a, err
 	}
 	if !d.fills(j) {
-		return Applicant{}, errNotYours
+		return Applicant{}, errNotFilling
 	}
 	a.Fair = d.fair(a)
 	if a.Lost, err = d.lost(a.ID); err != nil {
@@ -592,7 +701,7 @@ func (d *Do) Apply(x Application, page bool) (Applicant, error) {
 		return Applicant{}, fault(409, "closed", Text{"Diese Stelle ist nicht mehr offen.", "This job is no longer open."}, Text{"Sie wurde besetzt oder zurückgezogen.", "It was filled or taken back."}, Text{"Schau, ob eine andere passt.", "See whether another one fits."}, "")
 	}
 	if !page && !d.fills(j) {
-		return Applicant{}, errNotYours
+		return Applicant{}, errNotFilling
 	}
 	x.Name, x.Mail = strings.TrimSpace(x.Name), strings.TrimSpace(x.Mail)
 	if x.Name == "" || page && x.Address == "" && !strings.Contains(x.Mail, "@") {
@@ -705,7 +814,7 @@ func (d *Do) MoveApplicant(m Move) (Applicant, error) {
 			return a, err
 		}
 		if !d.fills(j) {
-			return a, errNotYours
+			return a, errNotFilling
 		}
 		a.Job, a.Read, a.Unread = j.ID, []NeedMet{}, ""
 	}
@@ -820,6 +929,9 @@ type PublicJob struct {
 	Opened string   `json:"opened"`
 	PayRange
 	Until      civil.Date `json:"until,omitzero"`
+	Start      civil.Date `json:"start,omitzero"`
+	Begins     Text       `json:"begins,omitzero"`
+	Seats      int        `json:"seats,omitempty"`
 	Employment []string   `json:"employment"`
 	Street     string     `json:"street"`
 	Postcode   string     `json:"postcode"` // empty: the address is not complete
@@ -836,7 +948,7 @@ func (d *Do) PublicJobs() ([]PublicJob, error) {
 		j, err := scanJob(r)
 		j = j.at(s)
 		j.said(s.Lang)
-		p := PublicJob{Slug: j.Slug, Title: j.Title, Words: j.Words, Needs: j.Needs, Place: j.Place, Hours: j.Hours, Pay: j.Pay, Opened: j.Opened, PayRange: j.PayRange, Until: j.Until, Employment: j.Employment()}
+		p := PublicJob{Slug: j.Slug, Title: j.Title, Words: j.Words, Needs: j.Needs, Place: j.Place, Hours: j.Hours, Pay: j.Pay, Opened: j.Opened, PayRange: j.PayRange, Until: j.Until, Start: j.Start, Begins: j.begins(d.today()), Seats: j.Seats, Employment: j.Employment()}
 		p.Street, p.Postcode, p.Town, _ = j.Address()
 		return p, err
 	}, `SELECT `+jobCols+` FROM jobs WHERE state = 'open' AND (until = '' OR until >= ?) ORDER BY opened DESC`, d.today())

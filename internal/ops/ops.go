@@ -353,7 +353,7 @@ func (h *HR) people() {
 			return raised{l}, err
 		})
 	add(h, op.Op{Name: "lookAtLeaving", Kind: op.Read, Rare: true, Title: t("Letzten Tag ausrechnen", "Work out the last day"),
-		About: "Answers when someone's last day would be and what leave is left, without ending anything: by the law and the contract. A notice itself only holds on paper with a signature by hand."},
+		About: "Answers when someone's last day would be and what leave is left, without ending anything: by the law and the contract. A notice by the company only who looks after people can ask about. A notice itself only holds on paper with a signature by hand."},
 		func(d *hr.Do, in hr.Leaving) (hr.LastDays, error) { return d.LookAtLeaving(in) })
 	add(h, op.Op{Name: "endJob", Kind: op.Write, Rare: true, Title: t("Austritt eingetragen", "Entered a last day"), Does: t("Austritt eintragen", "Enter a last day"),
 		About: "Enters that someone leaves, with their last day, and plans what has to happen until then (leave, handover, account, computer, reference, payroll). It does not give notice: that needs paper."},
@@ -1005,6 +1005,27 @@ func (h *HR) papers() {
 		})
 }
 
+// sentence is a line of facts as one; nothing stays nothing.
+func sentence(s string) string {
+	if s == "" {
+		return ""
+	}
+	return strings.ToUpper(s[:1]) + s[1:] + "."
+}
+
+// answerWanted tells the lead who needs somebody what became of it.
+func (h *HR) answerWanted(d *hr.Do, j hr.Job, subject, body words.T) error {
+	if j.Asked == "" || j.Asked == d.By.ID || d.Name(j.Asked) == "" {
+		return nil
+	}
+	p, _, err := d.Lead(j.Asked)
+	if err != nil {
+		return err
+	}
+	return h.letter(d, "wanted-"+j.State+"-"+j.ID, d.Lang(), hr.Letter{To: p, Page: "/jobs/" + j.ID, Button: Text{DE: "Ansehen", EN: "Have a look"}, Subject: Text{DE: subject.De, EN: subject.En},
+		Body: Text{DE: "Hallo " + hr.First(p.Name) + ",\n\n" + body.De, EN: "Hello " + hr.First(p.Name) + ",\n\n" + body.En}})
+}
+
 func (h *HR) jobs() {
 	type jobs struct {
 		Jobs []hr.Job `json:"jobs"`
@@ -1022,16 +1043,18 @@ func (h *HR) jobs() {
 		Needs []string `json:"needs,omitempty" jsonschema:"what the job really needs, one short sentence each, five at most: applications are read by these. Nothing about age, origin, family or looks"`
 		Place string   `json:"place,omitempty"`
 		Hours string   `json:"hours,omitempty" jsonschema:"such as 30 to 40 hours, early shift"`
-		Pay   string   `json:"pay,omitempty" jsonschema:"a range such as 2,800 to 3,200 euros a month, and what comes with it, such as extra pay at night; the numbers are read out of it. None known: recommendPay"`
+		Pay   string   `json:"pay,omitempty" jsonschema:"a range such as 2,800 to 3,200 euros a month, and what comes with it, such as extra pay at night; the numbers are read out of it. None known: recommendPay, if you have it, otherwise leave it out"`
 		hr.PayRange
 		Street string     `json:"street,omitempty" jsonschema:"where the work is, street and number; left out: at the company's address"`
 		Town   string     `json:"town,omitempty" jsonschema:"postcode and town, such as 10999 Berlin"`
 		Until  civil.Date `json:"until,omitzero" jsonschema:"the last day to apply, only if there is one: the ad closes by itself after it"`
+		Start  civil.Date `json:"start,omitzero" jsonschema:"from when somebody is wanted; right away: today"`
+		Seats  int        `json:"seats,omitempty" jsonschema:"how many people are wanted, if more than one"`
 		Team   string     `json:"team,omitempty"`
 		Lead   string     `json:"lead,omitempty" jsonschema:"the id of who chooses and will lead"`
 	}
 	add(h, op.Op{Name: "keepJob", Kind: op.Write, Rare: true, Title: t("Stelle geschrieben", "Wrote a job"), Does: t("Stelle schreiben", "Write a job"),
-		About: "Writes a job to fill, or changes it; everything it holds is replaced, so read it with listJobs first. It shows to nobody outside until openJob. From a sentence such as \"we need a baker for the early shift\" write the whole ad yourself."},
+		About: "Writes a job to fill, or changes it; everything it holds is replaced, so read it with listJobs first. It shows to nobody outside until openJob. From a sentence such as \"we need a baker for the early shift\" write the whole ad yourself. A lead who needs somebody calls it too: the draft then waits for the yes of who looks after people, who hear of it."},
 		func(d *hr.Do, in job) (hr.Job, error) {
 			if v := who.From(d.Ctx).Via; in.ID != "" && (v == who.Chat || v == who.Assistant || v == who.Auto) {
 				if open, err := d.IsOpen(in.ID); err != nil {
@@ -1045,8 +1068,14 @@ func (h *HR) jobs() {
 			if err != nil {
 				return hr.Job{}, err
 			}
-			j, err := d.KeepJob(hr.Job{ID: in.ID, Title: in.Title, Words: in.Words, Needs: in.Needs, Place: in.Place, Hours: in.Hours, Pay: in.Pay, PayRange: in.PayRange, Street: in.Street, Town: in.Town, Until: in.Until, Team: in.Team, Lead: in.Lead})
+			j, err := d.KeepJob(hr.Job{ID: in.ID, Title: in.Title, Words: in.Words, Needs: in.Needs, Place: in.Place, Hours: in.Hours, Pay: in.Pay, PayRange: in.PayRange, Street: in.Street, Town: in.Town, Until: in.Until, Start: in.Start, Seats: in.Seats, Team: in.Team, Lead: in.Lead})
 			store.Note(d.Ctx, ref("job", j.ID), j.Title)
+			if err == nil && in.ID == "" && j.Asked != "" {
+				f := j.Facts(d.Day())
+				err = h.tellAskedHR(d, "wanted-"+j.ID, Text{DE: j.Asks + " sucht jemanden: " + j.Title, EN: j.Asks + " needs somebody: " + j.Title}, Text{
+					DE: strings.TrimSpace("die Anzeige ist geschrieben und noch nirgends zu sehen. "+sentence(f.DE)) + "\n\nLies sie kurz. Mit deinem Ja steht sie im Internet.",
+					EN: strings.TrimSpace("the ad is written and nobody outside sees it yet. "+sentence(f.EN)) + "\n\nHave a quick look. With your yes it is on the internet."}, "/jobs/"+j.ID)
+			}
 			if err != nil || in.ID == "" {
 				return j, err
 			}
@@ -1079,7 +1108,11 @@ func (h *HR) jobs() {
 		func(d *hr.Do, in byID) (hr.Job, error) {
 			j, err := d.OpenJob(in.ID)
 			store.Note(d.Ctx, ref("job", j.ID), j.Title)
-			return j, err
+			if err != nil {
+				return j, err
+			}
+			return j, h.answerWanted(d, j, t("Deine Anzeige ist online: "+j.Title, "Your ad is online: "+j.Title),
+				t("ab jetzt kann sich jeder bewerben. Wer sich meldet, steht bei dir unter Bewerbungen.", "anyone can apply from now on. Whoever does stands on your page Hiring."))
 		}, op.Card(func(ctx context.Context, in byID) (string, string) {
 			l, _ := Look(ctx, h, func(d *hr.Do) ([]hr.Job, error) { return d.Jobs() })
 			for _, j := range l {
@@ -1098,13 +1131,24 @@ func (h *HR) jobs() {
 			for _, n := range l[i].Needs {
 				ad += "\n- " + n
 			}
-			return same(ad + "\n\n" + strings.Join(slices.DeleteFunc([]string{l[i].Pay, l[i].Hours, l[i].Place}, func(s string) bool { return s == "" }), "\n")), nil
+			f, tail := l[i].Facts(d.Day()), hr.Text{}
+			if l[i].Asks != "" {
+				tail = hr.Text{DE: "\n\n" + l[i].Asks + " bekommt eine Mail, dass die Anzeige online ist.", EN: "\n\n" + l[i].Asks + " gets a mail that the ad is online."}
+			}
+			end := func(s, tail string) string {
+				return strings.TrimSpace(ad+"\n\n"+strings.TrimSpace(s+"\n"+l[i].Place)) + tail
+			}
+			return hr.Text{DE: end(f.DE, tail.DE), EN: end(f.EN, tail.EN)}, nil
 		}))
 	add(h, op.Op{Name: "closeJob", Kind: op.Write, Rare: true, Title: t("Stelle geschlossen", "Closed a job"), Does: t("Stelle schließen", "Close a job"), About: "Takes a job off the public page. The applications stay."},
 		func(d *hr.Do, in byID) (hr.Job, error) {
 			j, err := d.CloseJob(in.ID)
 			store.Note(d.Ctx, ref("job", j.ID), j.Title)
-			return j, err
+			if err != nil {
+				return j, err
+			}
+			return j, h.answerWanted(d, j, t("Gerade noch nicht: "+j.Title, "Not just now: "+j.Title),
+				t(d.Name(d.By.ID)+" sucht dafür im Moment niemanden. Deine Anzeige ist nicht verloren. Sprecht kurz darüber, wie es weitergeht.", d.Name(d.By.ID)+" is not looking for anyone at the moment. Your ad is not lost. Have a short talk about how it goes on."))
 		})
 	h.ads()
 	type ofJob struct {

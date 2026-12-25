@@ -165,6 +165,54 @@ func TestPapersSayWhatIsNewAndNoMore(t *testing.T) {
 	}
 }
 
+// Who leads a team and needs somebody writes the ad; whether it goes out is up to who looks after people.
+func TestALeadNeedsSomebody(t *testing.T) {
+	o := newOffice(t)
+	_, err := o.as("tom").KeepJob(Job{Title: "Bäcker (m/w/d)", Words: "Komm."})
+	refused(t, err, "not-yours")
+	must(o.as("rita").KeepSettings(func() Settings {
+		s := must(o.as("rita").Settings())(t)
+		s.Street, s.Town = "Beispielweg 1", "10999 Berlin"
+		return s
+	}()))(t)
+	running := must(o.as("rita").KeepJob(Job{Title: "Bäcker (w/m/d)", Words: "Komm."}))(t)
+	must(o.as("rita").OpenJob(running.ID))(t)
+	ad := Job{Title: "Bäcker (m/w/d)", Words: "Komm in die Backstube.", Hours: "Vollzeit, 40 Stunden", Start: day("2027-03-01"), Seats: 2, Lead: o.id["tom"]}
+	j := must(o.as("lena").KeepJob(ad))(t)
+	if j.State != "draft" || j.Lead != o.id["lena"] || len(j.Notes) != 0 || j.Asks != "lena" || j.Team == "" || j.Says.DE != "Der Entwurf liegt jetzt bei rita. Das Gehalt kommt dort dazu. Im Internet steht er erst mit einem Ja von dort. Du bekommst dann Bescheid. Für Bäcker läuft schon eine Anzeige." {
+		t.Fatalf("%+v", j)
+	}
+	_, err = o.as("lena").OpenJob(j.ID)
+	refused(t, err, "needs-hr")
+	w, _ := o.waits("rita", "wanted-")
+	if w.Title.DE != "lena sucht jemanden: Bäcker" || w.Do.Op != "" || !strings.HasPrefix(w.Why.DE, "2 Stellen, ab 1. März 2027, Vollzeit, 40 Stunden. Für Bäcker läuft schon eine Anzeige, noch ohne Bewerbung. Ohne Gehalt bewerben sich deutlich weniger") {
+		t.Errorf("%+v", w)
+	}
+	// With the pay in it, one yes is enough.
+	j.Pay = "3.000 bis 3.400 Euro im Monat"
+	must(o.as("rita").KeepJob(j))(t)
+	if w, _ := o.waits("rita", "wanted-"); w.Do.Op != "openJob" || w.Other[1].Op != "closeJob" || w.Due != ad.Start {
+		t.Errorf("%+v", w)
+	}
+	// After a no it is still not the lead's to publish.
+	must(o.as("rita").CloseJob(j.ID))(t)
+	_, err = o.as("lena").OpenJob(j.ID)
+	refused(t, err, "needs-hr")
+	must(o.as("rita").OpenJob(j.ID))(t)
+	must(o.as("lena").CloseJob(j.ID))(t) // from here on it is a job like any other
+	must(o.as("lena").OpenJob(j.ID))(t)
+	out := o.as("rita")
+	out.By = Actor{}
+	p := must(out.PublicJobs())(t)
+	i := slices.IndexFunc(p, func(p PublicJob) bool { return p.Slug == j.Slug })
+	if i < 0 || p[i].Seats != 2 || p[i].Begins.DE != "1. März 2027" {
+		t.Errorf("%+v", p)
+	}
+	if ad := must(o.as("lena").JobText(j.ID, "https://hr.test/join/"))(t); !strings.Contains(ad, "Beginn: 1. März 2027") || !strings.Contains(ad, "Offene Stellen: 2") {
+		t.Error(ad)
+	}
+}
+
 func TestJobs(t *testing.T) {
 	o := newOffice(t)
 	hr := o.as("rita")

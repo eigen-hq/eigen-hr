@@ -237,9 +237,20 @@ func (d *Do) OfferPay(j Job) (*PayRange, error) {
 	return p, nil
 }
 
+// begins is from when somebody is wanted, the way an ad says it.
+func (j Job) begins(today civil.Date) Text {
+	switch {
+	case j.Start.IsZero():
+		return Text{}
+	case !j.Start.After(today):
+		return Text{"sofort", "right away"}
+	}
+	return long(j.Start)
+}
+
 // Text is the ad for other places, such as the employment agency: plain words in the order their
 // forms ask for them.
-func (j Job) Text(company, url, lang string) string {
+func (j Job) Text(company, url, lang string, d civil.Date) string {
 	var b strings.Builder
 	line := func(de, en, v string) {
 		if v != "" {
@@ -250,6 +261,10 @@ func (j Job) Text(company, url, lang string) string {
 	line("Arbeitgeber", "Employer", company)
 	line("Arbeitsort", "Place", strings.Trim(j.Street+", "+j.Town, ", "))
 	line("Arbeitszeit", "Hours", j.Hours)
+	line("Beginn", "Start", j.begins(d).In(lang))
+	if j.Seats > 1 {
+		line("Offene Stellen", "Openings", itoa(j.Seats))
+	}
 	line("Gehalt", "Pay", j.Pay)
 	if !j.Until.IsZero() {
 		line("Bewerben bis", "Apply by", full(j.Until).In(lang))
@@ -294,12 +309,12 @@ func (d *Do) JobText(id, url string) (string, error) {
 		return "", err
 	}
 	if !d.fills(j) && j.State != "open" {
-		return "", errNotYours
+		return "", errNotFilling
 	}
 	s, err := d.Settings()
 	if err != nil {
 		return "", err
 	}
 	j.said(s.Lang)
-	return j.at(s).Text(s.Company, url+j.Slug, s.Lang), nil
+	return j.at(s).Text(s.Company, url+j.Slug, s.Lang, d.today()), nil
 }

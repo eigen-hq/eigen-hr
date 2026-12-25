@@ -705,7 +705,9 @@ func (d *Do) mayEnd(p Person, l Leaving) error {
 		return nil
 	}
 	if !d.By.HR && p.ID != d.By.ID {
-		return errNotYours // who leads someone does not give notice, and may not guess a reason here
+		// Who leads someone does not give notice, and may not guess a reason here: the same for everyone.
+		return fault(403, "not-yours", Text{"Eine Kündigung klärt hier, wer sich um Personal kümmert.", "Who looks after people sees to a notice here."},
+			Text{"Ob eine geht und bis wann, hängt an der ganzen Akte, und die ist nicht für dich offen.", "Whether one is possible and by when depends on the whole file, which is not open to you."}, d.askThem(), "")
 	}
 	s, err := d.protected(p, l.Arrives)
 	if err != nil || s == nil {

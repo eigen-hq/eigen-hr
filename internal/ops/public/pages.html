@@ -32,6 +32,8 @@
 <dl class="facts">{{with .Job.Pay}}<div class="big"><dt>{{$.T "Gehalt" "Pay"}}</dt><dd>{{.}}</dd></div>{{end}}
 {{with .Job.Hours}}<div><dt>{{$.T "Arbeitszeit" "Hours"}}</dt><dd>{{.}}</dd></div>{{end}}
 {{if or .Job.Place .Job.Town}}<div><dt>{{.T "Ort" "Place"}}</dt><dd>{{.Job.Place}}{{if and .Job.Postcode .Job.Street}}{{if .Job.Place}}<br><small>{{end}}{{.Job.Street}}, {{.Job.Postcode}} {{.Job.Town}}{{if .Job.Place}}</small>{{end}}{{else if not .Job.Place}}{{.Job.Town}}{{end}}</dd></div>{{end}}
+{{if not .Job.Start.IsZero}}<div><dt>{{.T "Beginn" "Start"}}</dt><dd>{{.T .Job.Begins.DE .Job.Begins.EN}}</dd></div>{{end}}
+{{if .Job.Seats}}<div><dt>{{.T "Offene Stellen" "Openings"}}</dt><dd>{{.Job.Seats}}</dd></div>{{end}}
 {{if not .Job.Until.IsZero}}<div><dt>{{.T "Bewerben bis" "Apply by"}}</dt><dd>{{day .Job.Until}}</dd></div>{{end}}</dl>
 <div class="words">{{rich .Job.Words}}</div>
 {{if .Job.Needs}}<h2>{{.T "Das solltest du mitbringen" "What you should bring"}}</h2><div class="words"><ul>{{range .Job.Needs}}<li>{{.}}</li>{{end}}</ul></div>{{end}}

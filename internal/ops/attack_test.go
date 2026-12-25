@@ -1056,6 +1056,44 @@ func TestYesHoldsForTheWordsOneSaw(t *testing.T) {
 	}
 }
 
+// A lead who needs somebody asks with a finished ad: who looks after people hears of it, and the lead of the answer.
+func TestALeadAsksForSomebody(t *testing.T) {
+	z := newHouse(t)
+	about := func(to, words string) int {
+		return len(slices.DeleteFunc(z.sent(to), func(m mailOut) bool { return !strings.Contains(m.Subject, words) }))
+	}
+	hanna, lea := z.str(`SELECT mail FROM people WHERE id=?`, z.id["hanna"]), z.str(`SELECT mail FROM people WHERE id=?`, z.id["lea"])
+	var j, no hr.Job
+	z.lea.Must("keepJob", m{"title": "Driver (m/w/d)", "words": "We drive.", "seats": 2}, &j)
+	z.lea.Must("keepJob", m{"title": "Cook (m/w/d)", "words": "We cook."}, &no)
+	z.lea.Must("keepJob", m{"id": j.ID, "title": "Driver (m/w/d)", "words": "We drive at night.", "seats": 2}, nil)
+	if n, b := z.lea.Call("openJob", m{"id": j.ID}); n != 403 || !strings.Contains(string(b), "takes a yes from HR") || about(hanna, "sucht jemanden: Driver") != 1 {
+		t.Error(n, string(b), inJSON(z.sent(hanna)))
+	}
+	z.Assistant("hanna").Must("openJob", m{"id": j.ID}, nil)
+	c := z.cards()
+	if len(c) != 1 {
+		t.Fatal(inJSON(c))
+	}
+	_, reads := z.hanna.Call("readCard", m{"id": c[0].ID})
+	for _, w := range []string{"We drive at night.", "2 openings", "gets a mail that the ad is online"} {
+		if !strings.Contains(string(reads), w) {
+			t.Error(w, string(reads))
+		}
+	}
+	z.hanna.Must("acceptProposal", m{"id": c[0].ID}, nil)
+	z.hanna.Must("closeJob", m{"id": no.ID}, nil)
+	if about(lea, "Deine Anzeige ist online: Driver") != 1 || about(lea, "Gerade noch nicht: Cook") != 1 {
+		t.Error(inJSON(z.sent(lea)))
+	}
+	if n, b := z.lea.Call("recommendPay", m{"title": "Driver"}); n != 403 || strings.Contains(string(b), "their leads") {
+		t.Error(n, string(b))
+	}
+	if n, b := z.lea.Call("lookAtLeaving", m{"person": z.id["ben"], "by": "company"}); n != 403 || !strings.Contains(string(b), "sees to a notice here") {
+		t.Error(n, string(b))
+	}
+}
+
 // A card that sends an invitation names the address it goes to.
 func TestAccountCardNamesTheAddress(t *testing.T) {
 	z := newHouse(t)

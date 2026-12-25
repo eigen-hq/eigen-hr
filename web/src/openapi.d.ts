@@ -2315,7 +2315,7 @@ export interface paths {
         put?: never;
         /**
          * Write a job
-         * @description Writes a job to fill, or changes it; everything it holds is replaced, so read it with listJobs first. It shows to nobody outside until openJob. From a sentence such as "we need a baker for the early shift" write the whole ad yourself.
+         * @description Writes a job to fill, or changes it; everything it holds is replaced, so read it with listJobs first. It shows to nobody outside until openJob. From a sentence such as "we need a baker for the early shift" write the whole ad yourself. A lead who needs somebody calls it too: the draft then waits for the yes of who looks after people, who hear of it.
          */
         post: operations["keepJob"];
         delete?: never;
@@ -3135,7 +3135,7 @@ export interface paths {
         put?: never;
         /**
          * Work out the last day
-         * @description Answers when someone's last day would be and what leave is left, without ending anything: by the law and the contract. A notice itself only holds on paper with a signature by hand.
+         * @description Answers when someone's last day would be and what leave is left, without ending anything: by the law and the contract. A notice by the company only who looks after people can ask about. A notice itself only holds on paper with a signature by hand.
          */
         post: operations["lookAtLeaving"];
         delete?: never;
@@ -6980,6 +6980,14 @@ export interface operations {
                         town?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         until?: string;
+                        /** @description from when somebody is wanted */
+                        start?: string;
+                        /** @description how many people are wanted, where it is more than one */
+                        seats?: number;
+                        /** @description the lead who needs somebody, by name: it takes the yes of who looks after people, which is openJob; closeJob is the no */
+                        askedBy?: string;
+                        /** @description after writing it: where it lies now, and what is there already */
+                        says?: string;
                         stages?: {
                             [key: string]: number;
                         };
@@ -14159,7 +14167,7 @@ export interface operations {
                     place?: string;
                     /** @description such as 30 to 40 hours, early shift */
                     hours?: string;
-                    /** @description a range such as 2,800 to 3,200 euros a month, and what comes with it, such as extra pay at night; the numbers are read out of it. None known: recommendPay */
+                    /** @description a range such as 2,800 to 3,200 euros a month, and what comes with it, such as extra pay at night; the numbers are read out of it. None known: recommendPay, if you have it, otherwise leave it out */
                     pay?: string;
                     /** @description the least it pays before tax, in cents */
                     payFrom?: number;
@@ -14173,6 +14181,10 @@ export interface operations {
                     town?: string;
                     /** @description the last day to apply, only if there is one: the ad closes by itself after it */
                     until?: string;
+                    /** @description from when somebody is wanted; right away: today */
+                    start?: string;
+                    /** @description how many people are wanted, if more than one */
+                    seats?: number;
                     team?: string;
                     /** @description the id of who chooses and will lead */
                     lead?: string;
@@ -14211,6 +14223,14 @@ export interface operations {
                         town?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         until?: string;
+                        /** @description from when somebody is wanted */
+                        start?: string;
+                        /** @description how many people are wanted, where it is more than one */
+                        seats?: number;
+                        /** @description the lead who needs somebody, by name: it takes the yes of who looks after people, which is openJob; closeJob is the no */
+                        askedBy?: string;
+                        /** @description after writing it: where it lies now, and what is there already */
+                        says?: string;
                         stages?: {
                             [key: string]: number;
                         };
@@ -15817,6 +15837,14 @@ export interface operations {
                             town?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             until?: string;
+                            /** @description from when somebody is wanted */
+                            start?: string;
+                            /** @description how many people are wanted, where it is more than one */
+                            seats?: number;
+                            /** @description the lead who needs somebody, by name: it takes the yes of who looks after people, which is openJob; closeJob is the no */
+                            askedBy?: string;
+                            /** @description after writing it: where it lies now, and what is there already */
+                            says?: string;
                             stages?: {
                                 [key: string]: number;
                             };
@@ -18628,6 +18656,14 @@ export interface operations {
                         town?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         until?: string;
+                        /** @description from when somebody is wanted */
+                        start?: string;
+                        /** @description how many people are wanted, where it is more than one */
+                        seats?: number;
+                        /** @description the lead who needs somebody, by name: it takes the yes of who looks after people, which is openJob; closeJob is the no */
+                        askedBy?: string;
+                        /** @description after writing it: where it lies now, and what is there already */
+                        says?: string;
                         stages?: {
                             [key: string]: number;
                         };

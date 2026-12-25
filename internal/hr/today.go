@@ -1,6 +1,7 @@
 package hr
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -494,6 +495,13 @@ func (d *Do) waitApplicants() ([]Wait, error) {
 		if !d.fills(j) {
 			continue
 		}
+		if j.State == "draft" && j.Asked != "" && d.By.HR {
+			w, err := d.waitWanted(j)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, w)
+		}
 		l, err := d.Applicants(j.ID)
 		if err != nil {
 			return nil, err
@@ -526,7 +534,7 @@ func (d *Do) waitApplicants() ([]Wait, error) {
 				long++
 			}
 		}
-		title, page := strings.TrimSpace(strings.Split(j.Title, "(")[0]), "/jobs/"+j.ID
+		title, page := j.name(), "/jobs/"+j.ID
 		open := &Act{Label: Text{"Ansehen", "Look at them"}, Page: page}
 		if j.State == "closed" {
 			if waiting > 0 && !gone.IsZero() {
@@ -554,6 +562,35 @@ func (d *Do) waitApplicants() ([]Wait, error) {
 		}
 	}
 	return out, nil
+}
+
+// waitWanted is a lead who needs somebody: the ad is written and waits for a yes.
+func (d *Do) waitWanted(j Job) (Wait, error) {
+	w := Wait{ID: "wanted-" + j.ID, Kind: "applicants", Title: Text{cmp.Or(j.Asks, "Eine Leitung") + " sucht jemanden: " + j.name(), cmp.Or(j.Asks, "A lead") + " needs somebody: " + j.name()}, Page: "/jobs/" + j.ID, Due: j.Start,
+		Do: &Act{Op: "openJob", Label: Text{"Veröffentlichen", "Publish it"}, In: map[string]any{"id": j.ID}}, Other: []Act{{Label: Text{"Anzeige lesen", "Read the ad"}, Page: "/jobs/" + j.ID}, {Op: "closeJob", Label: Text{"Gerade nicht", "Not now"}, In: map[string]any{"id": j.ID}}}}
+	facts := j.Facts(d.today())
+	if facts.DE != "" {
+		w.Why = Text{strings.ToUpper(facts.DE[:1]) + facts.DE[1:] + ". ", strings.ToUpper(facts.EN[:1]) + facts.EN[1:] + ". "}
+	}
+	same, err := d.running(j)
+	if err != nil {
+		return w, err
+	}
+	if same.DE != "" {
+		w.Why.DE, w.Why.EN = w.Why.DE+same.DE+" ", w.Why.EN+same.EN+" "
+	}
+	if len(j.Notes) > 0 || strings.TrimSpace(j.Words) == "" { // first what is missing in it
+		w.Do, w.Other = &Act{Label: Text{"Ansehen", "Have a look"}, Page: w.Page}, w.Other[1:]
+		if len(j.Notes) > 0 {
+			w.Why.DE, w.Why.EN = w.Why.DE+j.Notes[0].Says.DE+" ", w.Why.EN+j.Notes[0].Says.EN+" "
+		}
+		w.Why.DE += "Danach kann die Anzeige ins Internet."
+		w.Why.EN += "After that the ad can go on the internet."
+		return w, nil
+	}
+	w.Why.DE += "Die Anzeige ist fertig. Mit deinem Ja steht sie im Internet, vorher sieht sie dort niemand."
+	w.Why.EN += "The ad is written. With your yes it is on the internet, before that nobody sees it there."
+	return w, nil
 }
 
 func (d *Do) waitDays() ([]Wait, error) {
