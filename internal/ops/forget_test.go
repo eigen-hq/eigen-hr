@@ -41,7 +41,7 @@ func TestForgottenOnRequest(t *testing.T) {
 		Mail        string
 	}
 	ai.Must("lookAtForgetting", m{"person": id}, &look)
-	if len(look.Loose) != 1 || len(look.Stays) != 2 || look.Mail != "zora.zenith@home.test" {
+	if len(look.Loose) != 1 || len(look.Stays) != 3 || look.Mail != "zora.zenith@home.test" {
 		t.Errorf("%+v", look)
 	}
 	ai.Must("forgetPerson", m{"person": id, "tell": true}, nil)
