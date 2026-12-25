@@ -899,7 +899,7 @@ func (h *HR) papers() {
 		Lacks []string `json:"lacks" jsonschema:"what is missing before it can go out: company, companyAddress, address, title, pay, until"`
 	}
 	add(h, op.Op{Name: "draftContract", Kind: op.Write, Rare: true, Title: t("Vertrag entworfen", "Drafted a contract"), Does: t("Vertrag entwerfen", "Draft a contract"),
-		About: "Writes the contract, or the change of it, for someone's latest terms, with everything the law wants in it. Calling again fills the same draft anew. lacks says what is missing: enter it with changePerson, setTerms or keepRules."},
+		About: "Writes the contract for someone's terms, with everything the law wants in it, or once it holds the change to their latest terms, which says only what is new. Calling again fills the same draft anew. lacks says what is missing: enter it with changePerson, setTerms or keepRules."},
 		func(d *hr.Do, in byPerson) (draft, error) {
 			h.about(d, in.Person)
 			p, lacks, err := d.Contract(in.Person)
@@ -938,7 +938,7 @@ func (h *HR) papers() {
 			return p, h.k.Desk.Drop(d.Ctx, ref("paper", p.ID), "") // a yes to sending it was to other words
 		})
 	add(h, op.Op{Name: "sendPaper", Kind: op.Reach, Title: t("Dokument geschickt", "Sent a paper"), Does: t("Dokument schicken", "Send a paper"), Lasting: t("Der Mensch hat es schon bekommen.", "The person has it already.").Both(), Counter: "withdrawPaper",
-		About: "Hands a draft to the person it is about: they get a mail and read it here. A contract without an end they agree to here; one with an end both sign by hand on paper."},
+		About: "Hands a draft to the person it is about: they get a mail and read it here. A contract without an end they agree to here; one with an end both sign by hand on paper, and so does a reference count; those they only read ahead."},
 		func(d *hr.Do, in byID) (hr.Paper, error) {
 			p, err := d.SendPaper(in.ID)
 			h.aboutPaper(d, p)
@@ -967,7 +967,8 @@ func (h *HR) papers() {
 			if p.Words == "" && p.File != "" {
 				return h.fileToRead(p.File), err
 			}
-			return same(p.Words), err
+			x := d.InInk(p)
+			return hr.Text{DE: strings.TrimSpace(x.DE + "\n\n" + p.Words), EN: strings.TrimSpace(x.EN + "\n\n" + p.Words)}, err
 		}))
 	add(h, op.Op{Name: "withdrawPaper", Kind: op.Reach, Rare: true, Title: t("Dokument zurückgezogen", "Took a paper back"), Does: t("Dokument zurückziehen", "Take a paper back"), Lasting: t("Die Mail dazu ist verschickt.", "The mail about it is out.").Both(),
 		About: "Takes back a paper that was sent and that nobody has agreed to yet, such as a contract or a raise with a wrong number: it can no longer be agreed to, and the person gets a short, kind mail. The terms it was about stay in the file; the answer says how they go too."},

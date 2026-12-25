@@ -855,7 +855,7 @@ export interface paths {
         put?: never;
         /**
          * Draft a contract
-         * @description Writes the contract, or the change of it, for someone's latest terms, with everything the law wants in it. Calling again fills the same draft anew. lacks says what is missing: enter it with changePerson, setTerms or keepRules.
+         * @description Writes the contract for someone's terms, with everything the law wants in it, or once it holds the change to their latest terms, which says only what is new. Calling again fills the same draft anew. lacks says what is missing: enter it with changePerson, setTerms or keepRules.
          */
         post: operations["draftContract"];
         delete?: never;
@@ -4115,7 +4115,7 @@ export interface paths {
         put?: never;
         /**
          * Send a paper
-         * @description Hands a draft to the person it is about: they get a mail and read it here. A contract without an end they agree to here; one with an end both sign by hand on paper.
+         * @description Hands a draft to the person it is about: they get a mail and read it here. A contract without an end they agree to here; one with an end both sign by hand on paper, and so does a reference count; those they only read ahead.
          */
         post: operations["sendPaper"];
         delete?: never;
@@ -5297,6 +5297,8 @@ export interface operations {
                             /** @description when the company took it back */
                             back?: string;
                         };
+                        /** @description what else has to happen, such as that it counts only signed by hand */
+                        says?: string;
                     };
                 };
             };
@@ -7939,6 +7941,8 @@ export interface operations {
                             /** @description when the company took it back */
                             back?: string;
                         };
+                        /** @description what else has to happen, such as that it counts only signed by hand */
+                        says?: string;
                         /** @description what is missing before it can go out: company, companyAddress, address, title, pay, until */
                         lacks: string[];
                     };
@@ -8007,6 +8011,8 @@ export interface operations {
                             /** @description when the company took it back */
                             back?: string;
                         };
+                        /** @description what else has to happen, such as that it counts only signed by hand */
+                        says?: string;
                     };
                 };
             };
@@ -8072,6 +8078,8 @@ export interface operations {
                             /** @description when the company took it back */
                             back?: string;
                         };
+                        /** @description what else has to happen, such as that it counts only signed by hand */
+                        says?: string;
                     };
                 };
             };
@@ -8816,6 +8824,8 @@ export interface operations {
                                 /** @description when the company took it back */
                                 back?: string;
                             };
+                            /** @description what else has to happen, such as that it counts only signed by hand */
+                            says?: string;
                         }[];
                         steps: {
                             id: string;
@@ -11042,6 +11052,8 @@ export interface operations {
                             /** @description when the company took it back */
                             back?: string;
                         };
+                        /** @description what else has to happen, such as that it counts only signed by hand */
+                        says?: string;
                     };
                 };
             };
@@ -11437,6 +11449,8 @@ export interface operations {
                                 /** @description when the company took it back */
                                 back?: string;
                             };
+                            /** @description what else has to happen, such as that it counts only signed by hand */
+                            says?: string;
                         }[];
                         steps: {
                             id: string;
@@ -12710,6 +12724,8 @@ export interface operations {
                             /** @description when the company took it back */
                             back?: string;
                         };
+                        /** @description what else has to happen, such as that it counts only signed by hand */
+                        says?: string;
                     };
                 };
             };
@@ -13186,6 +13202,8 @@ export interface operations {
                                 /** @description when the company took it back */
                                 back?: string;
                             };
+                            /** @description what else has to happen, such as that it counts only signed by hand */
+                            says?: string;
                         }[];
                         steps: {
                             id: string;
@@ -13440,6 +13458,8 @@ export interface operations {
                                 /** @description when the company took it back */
                                 back?: string;
                             };
+                            /** @description what else has to happen, such as that it counts only signed by hand */
+                            says?: string;
                         }[];
                         steps: {
                             id: string;
@@ -14294,6 +14314,8 @@ export interface operations {
                             /** @description when the company took it back */
                             back?: string;
                         };
+                        /** @description what else has to happen, such as that it counts only signed by hand */
+                        says?: string;
                     };
                 };
             };
@@ -18277,6 +18299,8 @@ export interface operations {
                             /** @description when the company took it back */
                             back?: string;
                         };
+                        /** @description what else has to happen, such as that it counts only signed by hand */
+                        says?: string;
                     };
                 };
             };
@@ -20466,6 +20490,8 @@ export interface operations {
                             /** @description when the company took it back */
                             back?: string;
                         };
+                        /** @description what else has to happen, such as that it counts only signed by hand */
+                        says?: string;
                     };
                 };
             };

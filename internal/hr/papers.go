@@ -1,6 +1,7 @@
 package hr
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -29,6 +30,7 @@ type Paper struct {
 	Agreed  string     `json:"agreed,omitempty"`
 	Seen    bool       `json:"seen"` // the person may read it
 	Proof   *Agreement `json:"proof,omitempty"`
+	Says    Text       `json:"says,omitzero" jsonschema:"what else has to happen, such as that it counts only signed by hand"`
 }
 
 // Agreement is what the company can show later: which words went where, and how
@@ -180,9 +182,11 @@ func (d *Do) written(p Person, t []Terms, i int) (Paper, []string, error) {
 		}
 	}
 	need(s.Company, "company")
-	need(s.Street+s.Town, "companyAddress")
-	need(p.Street+p.Town, "address")
-	need(p.Title, "title")
+	if i == 0 { // a change names the two and what is new
+		need(map[bool]string{true: "there"}[s.Street != "" && s.Town != ""], "companyAddress")
+		need(map[bool]string{true: "there"}[p.Street != "" && p.Town != ""], "address")
+		need(p.Title, "title")
+	}
 	if now.Pay == 0 {
 		lacks = append(lacks, "pay")
 	}
@@ -198,8 +202,10 @@ func (d *Do) written(p Person, t []Terms, i int) (Paper, []string, error) {
 	}
 	if i > 0 {
 		c.Kind, c.Title = "change", "Änderung des Vertrags ab "+german(now.Since)
+		c.Words = amendment(s, p, t[i-1], now)
+		return c, lacks, nil
 	}
-	c.Words = contract(s, p, now, i > 0)
+	c.Words = contract(s, p, now)
 	return c, lacks, nil
 }
 
@@ -300,38 +306,117 @@ func decimal(v float64) string {
 
 var kindNames = map[string]string{"mini": "eine geringfügige Beschäftigung (Minijob)", "student": "eine Beschäftigung als Werkstudent", "intern": "ein Praktikum"}
 
-func contract(s Settings, p Person, t Terms, change bool) string {
-	if t.Kind == "trainee" && !change {
-		return apprenticeship(s, p, t) + signatures(p, t, s.AtOnce, change)
+// payWords is what somebody gets, before tax.
+func payWords(t Terms) string {
+	pay, per := blank(""), "im Monat"
+	if t.Pay > 0 {
+		pay = euro(t.Pay)
+	}
+	if t.PayPer == "hour" {
+		per = "je Stunde"
+	}
+	return pay + " brutto " + per
+}
+
+// leaveWords are the days of leave, and which of them are the law's.
+func leaveWords(p Person, t Terms) []string {
+	age := -1
+	if !p.Born.IsZero() {
+		age = law.Age(p.Born, civil.YearStart(t.Since.Year()))
+	}
+	out := []string{fmt.Sprintf("(1) Du hast %s Arbeitstage Urlaub im Kalenderjahr.", decimal(t.Leave))}
+	if least := law.LeastLeave(t.Week.Days(), age); t.Leave > least {
+		out = append(out, fmt.Sprintf("(2) Davon sind %s Tage der gesetzliche Mindesturlaub. Für die übrigen Tage gilt: Im Jahr des Beginns und des Endes gibt es sie anteilig, und sie verfallen am 31. März des folgenden Jahres, auch wenn du sie wegen Krankheit nicht nehmen konntest.", decimal(least)))
+	}
+	return out
+}
+
+// amendment is the change of a contract: what is new and nothing else (section 3 NachwG), so more pay is one sentence
+// and brings no clause along that nobody spoke about.
+func amendment(s Settings, p Person, was, now Terms) string {
+	type part struct{ title, words string }
+	var l []part
+	add := func(title, words string) { l = append(l, part{title, words}) }
+	if k := kindNames[now.Kind]; k != "" && now.Kind != was.Kind {
+		add("Art der Beschäftigung", "Es handelt sich um "+k+".")
+	}
+	switch {
+	case now.Until == was.Until:
+	case now.Until.IsZero():
+		add("Ende", "Das Arbeitsverhältnis ist nicht mehr befristet.")
+	case now.Kind == "trainee":
+		add("Ende", "Die Ausbildung endet am "+german(now.Until)+".")
+	default:
+		add("Ende", limit(now))
+	}
+	if now.Week != was.Week {
+		add("Arbeitszeit", fmt.Sprintf("Die Arbeitszeit beträgt %s Stunden in der Woche, verteilt auf %d Tage: %s.", decimal(float64(now.Week.Weekly())/60), now.Week.Days(), weekWords(now.Week)))
+	}
+	if now.Pay != was.Pay || now.PayPer != was.PayPer || len(l) == 0 && now.Leave == was.Leave && now.Notice == was.Notice {
+		before := ""
+		if was.Pay > 0 && (now.Pay != was.Pay || now.PayPer != was.PayPer) {
+			before = " Bisher waren es " + strings.Replace(payWords(was), " brutto", "", 1) + "."
+		}
+		add("Vergütung", "Du bekommst "+payWords(now)+"."+before)
+	}
+	if now.Leave != was.Leave {
+		add("Urlaub", strings.Join(leaveWords(p, now), "\n\n"))
+	}
+	if now.Notice != was.Notice {
+		add("Kündigung", noticeWords(now.Notice))
+	}
+	b := &writing{}
+	fmt.Fprintf(b, "# Änderung des Arbeitsvertrags\n\nzwischen **%s** (Arbeitgeber) und **%s**\n\n", blank(s.Company), p.Name)
+	if len(l) == 1 {
+		fmt.Fprintf(b, "Ab dem %s gilt: %s\n\nAlles andere bleibt, wie es vereinbart ist.\n", german(now.Since), l[0].words)
+	} else {
+		fmt.Fprintf(b, "Ab dem %s gilt für das Arbeitsverhältnis, das am %s begonnen hat, Folgendes. Alles andere bleibt, wie es vereinbart ist.\n", german(now.Since), german(p.Start))
+		for _, x := range l {
+			b.sec(x.title, x.words)
+		}
+	}
+	return b.String() + signatures(p, now, s.AtOnce, true)
+}
+
+// limit is the end of a fixed term, with its reason.
+func limit(t Terms) string {
+	why := ""
+	if t.Reason != "" {
+		why = " Der Grund für die Befristung: " + strings.TrimSuffix(t.Reason, ".") + "."
+	}
+	return fmt.Sprintf("Das Arbeitsverhältnis ist befristet und endet am %s, ohne dass es gekündigt werden muss.%s Vorher können es beide Seiten mit den vereinbarten Fristen kündigen.", german(t.Until), why)
+}
+
+func noticeWords(months int) string {
+	if months == 0 {
+		return "Es gelten die gesetzlichen Kündigungsfristen, zurzeit vier Wochen zum 15. oder zum Ende eines Monats."
+	}
+	return fmt.Sprintf("Nach der Probezeit beträgt die Kündigungsfrist %d %s zum Ende eines Monats.", months, map[bool]string{true: "Monat", false: "Monate"}[months == 1])
+}
+
+func contract(s Settings, p Person, t Terms) string {
+	if t.Kind == "trainee" {
+		return apprenticeship(s, p, t) + signatures(p, t, s.AtOnce, false)
 	}
 	b := &writing{}
 	sec := b.sec
-	if change {
-		fmt.Fprintf(b, "# Änderung des Arbeitsvertrags\n\nzwischen **%s**, %s, %s (Arbeitgeber) und **%s**, %s, %s\n\nAb dem %s gilt für das Arbeitsverhältnis, das am %s begonnen hat, Folgendes. Alles andere bleibt, wie es vereinbart ist.\n",
-			blank(s.Company), blank(s.Street), blank(s.Town), p.Name, blank(p.Street), blank(p.Town), german(t.Since), german(p.Start))
-	} else {
-		fmt.Fprintf(b, "# Arbeitsvertrag\n\nzwischen **%s**, %s, %s (Arbeitgeber) und **%s**, %s, %s (im Folgenden „du“)\n",
-			blank(s.Company), blank(s.Street), blank(s.Town), p.Name, blank(p.Street), blank(p.Town))
-		if k := kindNames[t.Kind]; k != "" {
-			fmt.Fprintf(b, "\nEs handelt sich um %s.\n", k)
-		}
-		sec("Beginn, Tätigkeit und Arbeitsort",
-			fmt.Sprintf("(1) Das Arbeitsverhältnis beginnt am %s.", german(p.Start)),
-			fmt.Sprintf("(2) Du arbeitest als %s.", blank(p.Title)),
-			fmt.Sprintf("(3) Arbeitsort ist %s.", blank(s.Town)))
+	fmt.Fprintf(b, "# Arbeitsvertrag\n\nzwischen **%s**, %s, %s (Arbeitgeber) und **%s**, %s, %s (im Folgenden „du“)\n",
+		blank(s.Company), blank(s.Street), blank(s.Town), p.Name, blank(p.Street), blank(p.Town))
+	if k := kindNames[t.Kind]; k != "" {
+		fmt.Fprintf(b, "\nEs handelt sich um %s.\n", k)
 	}
-	if t.Kind == "intern" && !change {
+	sec("Beginn, Tätigkeit und Arbeitsort",
+		fmt.Sprintf("(1) Das Arbeitsverhältnis beginnt am %s.", german(p.Start)),
+		fmt.Sprintf("(2) Du arbeitest als %s.", blank(p.Title)),
+		fmt.Sprintf("(3) Arbeitsort ist %s.", blank(s.Town)))
+	if t.Kind == "intern" {
 		// Section 2 (1a) NachwG asks for what somebody is to learn.
 		sec("Ziele des Praktikums", fmt.Sprintf("Du lernst die Arbeit als %s kennen: Du siehst, wie ein Tag abläuft, hilfst unter Anleitung mit und probierst einzelne Aufgaben selbst aus.", blank(p.Title)))
 	}
-	if !t.Until.IsZero() && t.Kind != "trainee" {
-		why := ""
-		if t.Reason != "" {
-			why = " Der Grund für die Befristung: " + strings.TrimSuffix(t.Reason, ".") + "."
-		}
-		sec("Befristung", fmt.Sprintf("Das Arbeitsverhältnis ist befristet und endet am %s, ohne dass es gekündigt werden muss.%s Vorher können es beide Seiten mit den vereinbarten Fristen kündigen.", german(t.Until), why))
+	if !t.Until.IsZero() {
+		sec("Befristung", limit(t))
 	}
-	if !t.TrialTo.IsZero() && !change {
+	if !t.TrialTo.IsZero() {
 		sec("Probezeit", fmt.Sprintf("Bis zum %s gilt eine Probezeit. In dieser Zeit können beide Seiten mit einer Frist von zwei Wochen kündigen.", german(t.TrialTo)))
 	}
 	days := t.Week.Days()
@@ -340,29 +425,12 @@ func contract(s Settings, p Person, t Terms, change bool) string {
 		"(2) Pausen und Ruhezeiten richten sich nach dem Gesetz: bei mehr als sechs Stunden Arbeit mindestens 30 Minuten Pause, bei mehr als neun Stunden 45 Minuten, und zwischen zwei Arbeitstagen mindestens elf Stunden Ruhe.",
 		"(3) Beginn, Ende und Dauer der Arbeitszeit werden erfasst.",
 		"(4) Wenn es betrieblich nötig ist, können Überstunden angeordnet werden, soweit das Gesetz es erlaubt und sie dir zumutbar sind. Sie werden durch freie Zeit ausgeglichen oder bezahlt.")
-	per := "im Monat"
 	due := "Das Gehalt wird am Ende des Monats auf dein Konto überwiesen."
 	if t.PayPer == "hour" {
-		per, due = "je Stunde", "Der Lohn wird monatlich abgerechnet und spätestens am 15. des folgenden Monats auf dein Konto überwiesen."
+		due = "Der Lohn wird monatlich abgerechnet und spätestens am 15. des folgenden Monats auf dein Konto überwiesen."
 	}
-	pay := "________________"
-	if t.Pay > 0 {
-		pay = euro(t.Pay)
-	}
-	sec("Vergütung", fmt.Sprintf("(1) Du bekommst %s brutto %s.", pay, per), "(2) "+due)
-	age := -1
-	if !p.Born.IsZero() {
-		age = law.Age(p.Born, civil.YearStart(t.Since.Year()))
-	}
-	least, extra := law.LeastLeave(days, age), ""
-	if t.Leave > least {
-		extra = fmt.Sprintf("(2) Davon sind %s Tage der gesetzliche Mindesturlaub. Für die übrigen Tage gilt: Im Jahr des Beginns und des Endes gibt es sie anteilig, und sie verfallen am 31. März des folgenden Jahres, auch wenn du sie wegen Krankheit nicht nehmen konntest.", decimal(least))
-	}
-	sec("Urlaub", fmt.Sprintf("(1) Du hast %s Arbeitstage Urlaub im Kalenderjahr.", decimal(t.Leave)), extra)
-	if change {
-		sec("Schluss", "Mündliche Absprachen daneben gibt es nicht.")
-		return b.String() + signatures(p, t, s.AtOnce, change)
-	}
+	sec("Vergütung", "(1) Du bekommst "+payWords(t)+".", "(2) "+due)
+	sec("Urlaub", leaveWords(p, t)...)
 	if s.AtOnce { // section 2a (2) SchwarzArbG: told in writing, before the first work
 		sec("Ausweis", "Bei der Arbeit hast du immer deinen Personalausweis, Pass, Passersatz oder Ausweisersatz dabei und zeigst ihn dem Zoll auf Verlangen. Dazu bist du nach § 2a des Schwarzarbeitsbekämpfungsgesetzes verpflichtet.")
 	}
@@ -372,13 +440,9 @@ func contract(s Settings, p Person, t Terms, change bool) string {
 		"(3) Bei Krankheit wird die Vergütung nach dem Gesetz bis zu sechs Wochen weitergezahlt.",
 		careWords(s.CarePaid, t.Kind))
 	sec("Verschwiegenheit", "Über vertrauliche Angelegenheiten der Firma und ihrer Kunden bewahrst du Stillschweigen, auch nach dem Ende des Arbeitsverhältnisses. Über deine eigenen Arbeitsbedingungen darfst du sprechen.")
-	notice := "Es gelten die gesetzlichen Kündigungsfristen, zurzeit vier Wochen zum 15. oder zum Ende eines Monats."
-	if t.Notice > 0 {
-		notice = fmt.Sprintf("Nach der Probezeit beträgt die Kündigungsfrist %d %s zum Ende eines Monats.", t.Notice, map[bool]string{true: "Monat", false: "Monate"}[t.Notice == 1])
-	}
 	sec("Ende des Arbeitsverhältnisses",
 		"(1) Eine Kündigung muss schriftlich auf Papier und mit eigenhändiger Unterschrift erfolgen.",
-		"(2) "+notice+" Verlängert sich die Frist für den Arbeitgeber nach dem Gesetz, gilt sie auch für dich.",
+		"(2) "+noticeWords(t.Notice)+" Verlängert sich die Frist für den Arbeitgeber nach dem Gesetz, gilt sie auch für dich.",
 		"(3) Wer sich gegen eine Kündigung wehren will, muss innerhalb von drei Wochen, nachdem sie zugegangen ist, Klage beim Arbeitsgericht erheben.",
 		"(4) Das Arbeitsverhältnis endet spätestens mit dem Ende des Monats, in dem du die Regelaltersgrenze erreichst.")
 	sec("Weitere Angaben",
@@ -386,7 +450,7 @@ func contract(s Settings, p Person, t Terms, change bool) string {
 		"(2) Eine betriebliche Altersversorgung ist nicht vereinbart. Du kannst verlangen, dass ein Teil deines Entgelts dafür verwendet wird.",
 		"(3) Auf das Arbeitsverhältnis sind keine Tarifverträge und keine Betriebsvereinbarungen anzuwenden.")
 	sec("Schluss", "Mündliche Absprachen daneben gibt es nicht. Ist ein Teil dieses Vertrags unwirksam, bleibt der Rest gültig.")
-	return b.String() + signatures(p, t, s.AtOnce, change)
+	return b.String() + signatures(p, t, s.AtOnce, false)
 }
 
 func doctorWords(on int) string {
@@ -469,8 +533,8 @@ func (d *Do) SendPaper(id string) (Paper, error) {
 	if !d.By.HR {
 		return p, errNotYours
 	}
-	if strings.Contains(p.Words, "________________, ") || p.Kind == "contract" && strings.Contains(strings.SplitN(p.Words, "\n---\n", 2)[0], "________________") {
-		return p, fault(409, "gaps", Text{"In dem Vertrag sind noch Lücken.", "The contract has gaps."}, Text{"Wo Striche stehen, fehlt eine Angabe.", "Where there are lines, something is missing."}, Text{"Ergänze, was fehlt. Der Entwurf füllt sich dann von selbst.", "Add what is missing. The draft fills in by itself."}, "draftContract")
+	if err := d.gaps(p); err != nil {
+		return p, err
 	}
 	switch p.State {
 	case "draft":
@@ -489,7 +553,63 @@ func (d *Do) SendPaper(id string) (Paper, error) {
 	if err := d.savePaper(p); err != nil {
 		return p, err
 	}
+	p.Says = d.InInk(p)
 	return p, d.paperOut(p)
+}
+
+// gaps refuses to send what is not written to its end, and names what it lacks and where that is entered.
+func (d *Do) gaps(p Paper) error {
+	if p.Kind == "reference" {
+		var l []string
+		for _, x := range []struct{ words, what string }{{noTasks, "tasks"}, {noWord, "judgement"}} {
+			if strings.Contains(p.Words, x.words) {
+				l = append(l, x.what)
+			}
+		}
+		if len(l) == 0 {
+			return nil
+		}
+		m := Missing(l)
+		return fault(409, "gaps", Text{"Im Zeugnis fehlt noch etwas: " + m.DE + ".", "The reference still lacks something: " + m.EN + "."}, Text{"Das weiß, wer mit " + first(d.Name(p.Person)) + " gearbeitet hat. Erfinden will ich es nicht.", "Whoever worked with " + first(d.Name(p.Person)) + " knows. I do not want to make it up."}, Text{"Schreib es in den Entwurf, dann kann er hinaus.", "Write it into the draft, then it can go."}, "keepPaper")
+	}
+	body, _, _ := strings.Cut(p.Words, "\n---\n") // below it they sign
+	if !strings.Contains(p.Words, blank("")+", ") && (p.Kind != "contract" && p.Kind != "change" || !strings.Contains(body, blank(""))) {
+		return nil
+	}
+	t, err := d.terms(p.Person)
+	if err != nil {
+		return err
+	}
+	who, err := d.person(p.Person)
+	if err != nil {
+		return err
+	}
+	if i := slices.IndexFunc(t, func(t Terms) bool { return t.ID == p.Terms }); i >= 0 && p.Terms != "" {
+		_, lacks, err := d.written(who, t, i)
+		if err != nil {
+			return err
+		}
+		if len(lacks) > 0 {
+			to := map[string]string{"pay": "setTerms", "until": "setTerms", "company": "keepRules", "companyAddress": "keepRules"}[lacks[0]]
+			m := Missing(lacks)
+			return fault(409, "gaps", Text{"Im Vertrag fehlt noch etwas: " + m.DE + ".", "The contract still lacks something: " + m.EN + "."}, Text{"Dafür ist im Entwurf Platz gelassen.", "The draft leaves room for it."}, Text{"Trag es ein. Der Entwurf füllt sich dann von selbst.", "Enter it. The draft then fills in by itself."}, cmp.Or(to, "changePerson"))
+		}
+	}
+	return fault(409, "gaps", Text{"In „" + p.Title + "“ sind noch Lücken.", "“" + p.Title + "” still has gaps."}, Text{"Wo Striche stehen, fehlt eine Angabe.", "Where there are lines, something is missing."}, Text{"Schreib sie in den Entwurf, dann kann er hinaus.", "Write it into the draft, then it can go."}, "keepPaper")
+}
+
+// InInk says of a paper that a mail alone does not make it count: a contract both sign by hand, or a reference, which
+// the law wants on paper (section 109 (1) and (3) GewO).
+func (d *Do) InInk(p Paper) Text {
+	name := first(d.Name(p.Person))
+	switch {
+	case p.Kind == "reference":
+		return Text{"So bekommt " + name + " das Zeugnis nur vorab zum Lesen. Das Original gehört auf Papier: Druck es aus und unterschreib es von Hand.", "This way " + name + " only gets the reference to read ahead. The original belongs on paper: print it and sign it by hand."}
+	case p.OnPaper:
+		why := d.HandWhy(p, false)
+		return Text{"So bekommt " + name + " den Vertrag nur vorab zum Lesen. " + why.DE + " Druck ihn für jeden einmal aus.", "This way " + name + " only gets the contract to read ahead. " + why.EN + " Print one for each of you."}
+	}
+	return Text{}
 }
 
 // binds are the papers that offer something. Whoever offers a contract is bound to it until the other could
@@ -624,7 +744,7 @@ func (d *Do) AgreePaper(id string) (Paper, error) {
 	if p.State == "draft" {
 		return p, fault(409, "draft", Text{"Das ist erst ein Entwurf.", "This is only a draft."}, Text{"Zustimmen kann man erst, wenn er verschickt ist.", "It can be agreed to once it was sent."}, Text{"Schick ihn zuerst.", "Send it first."}, "sendPaper")
 	}
-	if p.OnPaper && !d.By.HR {
+	if p.OnPaper && !d.By.HR && p.Kind != "reference" { // who has their reference in hand may say so
 		return p, fault(409, "by-hand", Text{"Dieser Vertrag braucht deine Unterschrift auf Papier.", "This contract needs your signature on paper."}, d.HandWhy(p, d.By.ID == p.Person), Text{"Druck ihn aus, unterschreib und gib ihn ab.", "Print it, sign it and hand it in."}, "")
 	}
 	if !p.OnPaper && p.Person != d.By.ID {
@@ -636,7 +756,7 @@ func (d *Do) AgreePaper(id string) (Paper, error) {
 	}
 	p.Proof.Sum = p.sum()
 	switch {
-	case p.OnPaper:
+	case p.OnPaper && p.Person != d.By.ID:
 		p.Proof.Way, p.Proof.By = "paper", d.By.Name
 	case d.By.Link != "":
 		p.Proof.Way, p.Proof.By = "link", d.By.Link

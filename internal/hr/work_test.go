@@ -9,6 +9,7 @@ import (
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/law"
+	kf "github.com/eigen-hq/eigen-kit/fault"
 )
 
 func TestContract(t *testing.T) {
@@ -29,6 +30,9 @@ func TestContract(t *testing.T) {
 	}
 	_, err = hr.SendPaper(c.ID)
 	refused(t, err, "gaps")
+	if x := kf.Of(err); x.Op != "keepRules" || !strings.Contains(x.Error(), "the address of your company") {
+		t.Errorf("which fact is missing, and where does it go: %v, %s", err, x.Op)
+	}
 	s := must(hr.Settings())(t)
 	s.Street, s.Town = "Ofenweg 3", "10117 Berlin"
 	must(hr.KeepSettings(s))(t)
@@ -107,6 +111,57 @@ func TestContract(t *testing.T) {
 			}
 		}
 		must(hr.SendPaper(c.ID))(t)
+	}
+}
+
+// More pay is one sentence, and a reference with nobody's word in it stays here.
+func TestPapersSayWhatIsNewAndNoMore(t *testing.T) {
+	o := newOffice(t)
+	hr, tom := o.as("rita"), o.id["tom"]
+	for _, x := range []struct {
+		in    NewTerms
+		words string
+		not   []string
+	}{
+		{NewTerms{Pay: ptr(int64(335000))}, "Ab dem 01.02.2027 gilt: Du bekommst 3.350,00 Euro brutto im Monat. Bisher waren es 3.200,00 Euro im Monat.\n\nAlles andere bleibt, wie es vereinbart ist.", []string{"§", "Überstunden", "Urlaub", "____"}},
+		{NewTerms{Hours: 32, Days: 4}, "## § 1 Arbeitszeit\n\nDie Arbeitszeit beträgt 32 Stunden in der Woche, verteilt auf 4 Tage", []string{"Vergütung", "Überstunden", "____"}},
+	} {
+		x.in.Person, x.in.Since = tom, day("2027-02-01")
+		must(hr.SetTerms(x.in))(t)
+		c, lacks, err := hr.Contract(tom)
+		if err != nil || len(lacks) > 0 || !strings.Contains(c.Words, x.words) || slices.ContainsFunc(x.not, func(s string) bool { return strings.Contains(c.Words, s) }) {
+			t.Errorf("%v, lacks %v:\n%s", err, lacks, c.Words)
+		}
+		must(0, hr.exec(`DELETE FROM terms WHERE since = '2027-02-01'`))(t)
+	}
+	must(0, hr.exec(`UPDATE people SET title = 'Filialleitung' WHERE id = ?`, tom))(t)
+	r := must(hr.Reference(tom))(t)
+	if !strings.Contains(r.Words, "bei Bäckerei Krume als Filialleitung beschäftigt") {
+		t.Error(r.Words)
+	}
+	_, err := hr.SendPaper(r.ID)
+	refused(t, err, "gaps")
+	must(hr.KeepPaper(Paper{ID: r.ID, Words: strings.Replace(r.Words, noTasks, "Er führte die Filiale.", 1)}))(t)
+	if _, err := hr.SendPaper(r.ID); !strings.Contains(kf.Of(err).Error(), "the judgement") || strings.Contains(kf.Of(err).Error(), "tasks") {
+		t.Error(err)
+	}
+	must(hr.KeepPaper(Paper{ID: r.ID, Words: "Er führte die Filiale stets sehr gut."}))(t)
+	if x := must(hr.SendPaper(r.ID))(t); !strings.Contains(x.Says.DE, "unterschreib es von Hand") {
+		t.Errorf("%+v", x.Says)
+	}
+	ask := func(who string) (l []string) {
+		for _, w := range must(o.as(who).Waits())(t) {
+			if w.ID == r.ID {
+				l = append(l, w.Title.DE)
+			}
+		}
+		return l
+	}
+	if got := strings.Join(append(ask("rita"), ask("tom")...), " | "); got != "Hat tom das Zeugnis auf Papier? | Dein Zeugnis ist zum Lesen da" {
+		t.Error(got)
+	}
+	if x := must(o.as("tom").AgreePaper(r.ID))(t); x.State != "agreed" {
+		t.Error(x)
 	}
 }
 

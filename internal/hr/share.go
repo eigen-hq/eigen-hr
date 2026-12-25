@@ -147,6 +147,7 @@ var lackNames = map[string]Text{
 	"start": {"der erste Tag", "the first day"}, "terms": {"der Vertrag", "the contract"}, "title": {"die Stelle", "the job title"}, "team": {"das Team", "the team"}, "address": {"die Anschrift", "the address"}, "born": {"der Geburtstag", "the date of birth"},
 	"pay": {"das Gehalt", "the pay"}, "until": {"das Ende der Ausbildung", "the end of the apprenticeship"}, "iban": {"die Bankverbindung", "the bank account"}, "taxId": {"die Steuer-ID", "the tax number"},
 	"socialNo": {"die Sozialversicherungsnummer", "the social security number"}, "insurer": {"die Krankenkasse", "the health insurance"}, "company": {"der Name eurer Firma", "the name of your company"}, "companyAddress": {"die Anschrift eurer Firma", "the address of your company"},
+	"tasks": {"die Aufgaben", "the tasks"}, "judgement": {"das Urteil über Leistung und Verhalten", "the judgement on work and conduct"},
 }
 
 // Missing names what is missing the way people say it: the address and the date of birth.

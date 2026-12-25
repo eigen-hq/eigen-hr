@@ -354,6 +354,14 @@ func (d *Do) waitPapers() ([]Wait, error) {
 		case x.Person == d.By.ID && x.Kind == "raise":
 			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Title: Text{"Du bekommst mehr Gehalt", "Your pay goes up"},
 				Why: Text{"Wie viel und ab wann, steht in deinem Brief.", "How much and from when is in your letter."}, Do: &Act{Label: Text{"Lesen", "Read it"}, Page: page}, Page: page})
+		case x.Kind == "reference" && x.Person == d.By.ID:
+			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Title: Text{"Dein Zeugnis ist zum Lesen da", "Your reference is here to read"},
+				Why: Text{"Das Original bekommst du auf Papier, von Hand unterschrieben. Stimmt etwas nicht, sag es vorher.", "You get the original on paper, signed by hand. If something is wrong, say so before."}, Do: &Act{Label: Text{"Lesen", "Read it"}, Page: page}, Page: page})
+		case x.Kind == "reference":
+			n := d.Name(x.Person)
+			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Name: n, Title: Text{"Hat " + n + " das Zeugnis auf Papier?", "Does " + n + " have the reference on paper?"},
+				Why: Text{"Es zählt erst ausgedruckt und von Hand unterschrieben.", "It only counts printed and signed by hand."},
+				Do:  &Act{Op: "agreePaper", Label: Text{"Ja, übergeben", "Yes, handed over"}, In: map[string]any{"id": x.ID}}, Page: page})
 		case x.Person == d.By.ID && !x.OnPaper:
 			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Title: Text{x.Title + " liegt für dich bereit", x.Title + " is ready for you"},
 				Why: Text{"Lies ihn in Ruhe. Mit deinem Ja gilt er, und du findest ihn immer in deiner Akte.", "Take your time to read it. Your yes makes it hold, and it stays in your file."}, Do: &Act{Label: Text{"Lesen", "Read it"}, Page: page}, Page: page})
@@ -682,6 +690,12 @@ func (d *Do) OfferReturnTalk(person string) (Paper, error) {
 	return c, d.note(Note{Key: "bem-" + p.ID + "-" + l[i].Since.String()[:7], Kind: "return", About: p.ID, Words: Text{"Rückkehrgespräch für " + p.Name + " vorbereitet", "Prepared the talk with " + p.Name}})
 }
 
+// These stand in the draft of a reference until somebody who worked with them has written it.
+const (
+	noTasks = "(Hier stehen die Aufgaben.)"
+	noWord  = "(Hier steht dein Urteil. Es muss wahr und wohlwollend sein.)"
+)
+
 // Reference drafts a simple reference, the facts only: what someone did and
 // since when. How they did it is a person's word.
 func (d *Do) Reference(person string) (Paper, error) {
@@ -705,7 +719,11 @@ func (d *Do) Reference(person string) (Paper, error) {
 	if !p.Born.IsZero() {
 		born = ", geboren am " + german(p.Born) + ","
 	}
-	words := "# " + kind + "\n\n" + p.Name + born + " " + to + " bei " + s.Company + " als " + max(p.Title, "Mitarbeiter") + " beschäftigt.\n\n## Aufgaben\n\n(Hier stehen die Aufgaben.)\n\n## Leistung und Verhalten\n\n(Hier steht dein Urteil. Es muss wahr und wohlwollend sein.)\n\n" + s.Town + ", " + german(civil.Max(p.End, d.today())) + "\n"
+	as := ""
+	if p.Title != "" {
+		as = " als " + p.Title
+	}
+	words := "# " + kind + "\n\n" + p.Name + born + " " + to + " bei " + s.Company + as + " beschäftigt.\n\n## Aufgaben\n\n" + noTasks + "\n\n## Leistung und Verhalten\n\n" + noWord + "\n\n" + s.Town + ", " + german(civil.Max(p.End, d.today())) + "\n"
 	c, err := d.KeepPaper(Paper{Person: p.ID, Kind: "reference", Title: kind, Words: words})
 	if err != nil {
 		return c, err

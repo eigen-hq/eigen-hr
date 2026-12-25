@@ -395,6 +395,10 @@ func (h *HR) tellPaper(d *hr.Do, x hr.Paper) error {
 		Subject: hr.Text{DE: "Für dich: " + x.Title, EN: "For you: " + x.Title},
 		Body:    hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\nda ist ein Dokument für dich: " + x.Title + ". Du kannst es hier lesen und behalten.", EN: "Hello " + hr.First(p.Name) + ",\n\nthere is a paper for you: " + x.Title + ". You can read and keep it here."}}
 	switch {
+	case x.Kind == "reference":
+		l.Subject = hr.Text{DE: "Zum Lesen: " + x.Title, EN: "To read: " + x.Title}
+		l.Body = hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\nhier ist dein Zeugnis zum Lesen. Stimmt etwas nicht, antworte einfach auf diese Mail. Das Original bekommst du auf Papier, von Hand unterschrieben.",
+			EN: "Hello " + hr.First(p.Name) + ",\n\nhere is your reference to read. If something is wrong, just answer this mail. You get the original on paper, signed by hand."}
 	case (x.Kind == "contract" || x.Kind == "change") && x.OnPaper:
 		why := d.HandWhy(x, true)
 		l.Body = hr.Text{DE: "Hallo " + hr.First(p.Name) + ",\n\nhier ist dein Vertrag zum Lesen: " + x.Title + ". " + why.DE + " Lies ihn in Ruhe, unterschrieben wird bei uns.",

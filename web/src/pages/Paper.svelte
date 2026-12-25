@@ -20,6 +20,7 @@
   const who = $derived(staff.value?.people.find((x) => x.id === p?.person));
   const mine = $derived(p?.person === me.more.id), hr = $derived(!!me.more.hr);
   const name = $derived(who?.name ?? ""), contract = $derived(p?.kind === "contract" || p?.kind === "change");
+  const reference = $derived(p?.kind === "reference");
   let lacks = $state.raw<string[]>([]);
   // A draft knows what it still lacks only when it is drawn up; ask once.
   $effect(() => {
@@ -28,6 +29,7 @@
   let away = $state(false), back = $state(false);
   let editing = $state(false), words = $state(""), title = $state("");
   const doing = new Doing();
+  const write = () => ((words = p!.words ?? ""), (title = p!.title), (editing = true));
   const save = () => doing.do(async () => (paper.set(await api.keepPaper({ id, title, words })), (editing = false), tell(t("Gespeichert.", "Saved."), { undo: true })), true);
   const run = (f: () => Promise<Paper>, says: string) => doing.do(async () => (await f(), tell(says), paper.again()), true);
   const again = () => doing.do(async () => go("/papers/" + (await api.draftContract({ person: p!.person })).id, true), true);
@@ -74,23 +76,27 @@
               <p class="t-title">{t("Etwas fehlt noch", "Something is still missing")}</p>
               <p class="says">{t(`Im Vertrag ist Platz gelassen für: ${list(lacks.map((k) => missing[k]?.de ?? k))}. Trag es in der Akte ein, dann fülle ich ihn neu aus.`, `The contract leaves room for: ${list(lacks.map((k) => missing[k]?.en ?? k))}. Enter it in the file and I fill it in again.`)}</p>
               <div class="acts"><a class="b p l" href="/people/{p.person}">{t("Zur Akte", "To the file")}</a><button class="b l" disabled={doing.now} onclick={again}>{t("Neu ausfüllen", "Fill in again")}</button></div>
+            {:else if reference && p.words?.includes("(Hier ste")}
+              <p class="t-title">{t("Das Wichtigste fehlt noch", "The main part is still missing")}</p>
+              <p class="says">{t(`Was hat ${first(name)} gemacht, und wie gut? Das weiß, wer mit ${first(name)} gearbeitet hat. Es muss wahr und freundlich sein.`, `What did ${first(name)} do, and how well? Whoever worked with ${first(name)} knows. It has to be true and kind.`)}</p>
+              <div class="acts"><button class="b p l" onclick={write}><Icon name="write" size={14} />{t("Hineinschreiben", "Write it in")}</button></div>
             {:else}
-              <p class="t-title">{p.onPaper ? t("Diesen Vertrag unterschreibt ihr von Hand", "You sign this contract by hand") : contract ? t("Bereit zum Schicken", "Ready to send") : t("Soll es raus?", "Shall it go out?")}</p>
+              <p class="t-title">{reference ? t("Drucken und unterschreiben", "Print and sign") : p.onPaper ? t("Diesen Vertrag unterschreibt ihr von Hand", "You sign this contract by hand") : contract ? t("Bereit zum Schicken", "Ready to send") : t("Soll es raus?", "Shall it go out?")}</p>
               <p class="says">
-                {#if p.onPaper}{t("Ein Klick genügt hier nicht. Unterschreibt ihn vor dem ersten Tag auf Papier, wer und warum, steht ganz am Ende. Druck ihn für jeden einmal aus.", "A press is not enough here. Sign it on paper before the first day; who signs and why stands at the very end. Print one for each of you.")}
+                {#if reference}{t("Lies es in Ruhe durch. Ein Zeugnis zählt nur auf Papier, von Hand unterschrieben, am besten auf eurem Briefpapier.", "Read it through calmly. A reference only counts on paper, signed by hand, best on your letterhead.")}
+                {:else if p.onPaper}{t("Ein Klick genügt hier nicht. Unterschreibt ihn vor dem ersten Tag auf Papier, wer und warum, steht ganz am Ende. Druck ihn für jeden einmal aus.", "A press is not enough here. Sign it on paper before the first day; who signs and why stands at the very end. Print one for each of you.")}
                 {:else if contract}{t(`${first(name)} liest ihn hier und stimmt mit einem Klick zu. Für einen Vertrag ohne Ende genügt das.`, `${first(name)} reads it here and agrees with one press. For a contract without an end that is enough.`)}
-                {:else if p.kind === "reference"}{t(`Lies es in Ruhe durch. Ein Zeugnis gehört am Ende auf euer Briefpapier, mit Unterschrift.`, `Read it through calmly. In the end a reference belongs on your letterhead, signed.`)}
                 {:else}{t(`${first(name)} bekommt eine Mail und liest es hier.`, `${first(name)} gets a mail and reads it here.`)}{/if}
               </p>
               <div class="acts">
-                {#if p.onPaper || p.kind === "reference"}<a class="b p l" href="/api/papers/{id}.pdf" target="_blank" rel="noreferrer">{t("Drucken", "Print")}</a>
+                {#if p.onPaper || reference}<a class="b p l" href="/api/papers/{id}.pdf" target="_blank" rel="noreferrer">{t("Drucken", "Print")}</a>
                   <button class="b l" disabled={doing.now} onclick={() => run(() => api.sendPaper({ id }), t("Ist unterwegs.", "On its way."))}>{t(`Vorab an ${first(name)}`, `To ${first(name)} ahead`)}</button>
                 {:else}<button class="b p l" disabled={doing.now} onclick={() => run(() => api.sendPaper({ id }), t("Ist unterwegs.", "On its way."))}><Icon name="mail" size={14} />{t(`An ${first(name)} schicken`, `Send to ${first(name)}`)}</button>{/if}
               </div>
             {/if}
           </section>
           <section class="card"><div class="acts">
-            <button class="b l" onclick={() => ((words = p!.words ?? ""), (title = p!.title), (editing = true))}><Icon name="write" size={14} />{t("Selbst ändern", "Change it yourself")}</button>
+            <button class="b l" onclick={write}><Icon name="write" size={14} />{t("Selbst ändern", "Change it yourself")}</button>
             <button class="b l" onclick={() => talk.begin({ ref: `paper/${id}`, label: p!.title })}><Icon name="ai" size={14} />{t("Ändern lassen", "Have it changed")}</button>
           </div></section>
         {:else if p.state === "sent" && mine && contract && !p.onPaper}
@@ -101,9 +107,15 @@
           </section>
         {:else if p.state === "sent" && mine && !contract}
           <section class="card need">
-            <p class="t-title">{t("Hast du ihn gelesen?", "Have you read it?")}</p>
-            <p class="says">{t("Mit einem Klick bestätigst du, dass du ihn bekommen hast. Er bleibt in deiner Akte.", "One click says that you have got it. It stays in your file.")}</p>
+            <p class="t-title">{reference ? t("Hast du es auf Papier?", "Do you have it on paper?") : t("Hast du ihn gelesen?", "Have you read it?")}</p>
+            <p class="says">{reference ? t("Hier liest du es vorab. Stimmt etwas nicht, sag es, bevor es unterschrieben ist. Hast du das Original in der Hand, sag hier Bescheid.", "Here you read it ahead. If something is wrong, say so before it is signed. Once you have the original in your hand, say so here.") : t("Mit einem Klick bestätigst du, dass du ihn bekommen hast. Er bleibt in deiner Akte.", "One click says that you have got it. It stays in your file.")}</p>
             <div class="acts"><button class="b p l" disabled={doing.now} onclick={() => run(() => api.agreePaper({ id }), t("Danke.", "Thank you."))}>{t("Ja, habe ich", "Yes, I have")}</button></div>
+          </section>
+        {:else if p.state === "sent" && hr && reference}
+          <section class="card need">
+            <p class="t-title">{t(`Hat ${first(name)} es auf Papier?`, `Does ${first(name)} have it on paper?`)}</p>
+            <p class="says">{t(`${first(name)} kann es hier vorab lesen. Es zählt erst ausgedruckt und von Hand unterschrieben.`, `${first(name)} can read it here ahead. It only counts printed and signed by hand.`)}</p>
+            <div class="acts"><button class="b p l" disabled={doing.now} onclick={() => run(() => api.agreePaper({ id }), t("Abgelegt.", "Filed."))}>{t("Ja, übergeben", "Yes, handed over")}</button></div>
           </section>
         {:else if p.state === "sent" && hr && contract}
           <section class="card" class:need={p.onPaper}>

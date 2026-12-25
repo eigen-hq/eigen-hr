@@ -78,6 +78,18 @@ func TestAPaperIsTakenBack(t *testing.T) {
 			t.Errorf("%s of what holds for both: %d %s", op, n, b)
 		}
 	}
+
+	// A reference goes out only once somebody wrote what he did, and the card says that a mail is not enough.
+	z.hanna.Must("draftReference", m{"person": ben}, &d)
+	if n, b := ai.Call("sendPaper", m{"id": d.ID}); n == 200 || no(b).Code != "gaps" || no(b).Op != "keepPaper" || len(z.cards()) != 0 {
+		t.Errorf("a reference with nothing in it: %d %s", n, b)
+	}
+	z.hanna.Must("keepPaper", m{"id": d.ID, "words": "He baked well."}, nil)
+	ai.Must("sendPaper", m{"id": d.ID}, nil)
+	z.hanna.Must("readCard", m{"id": z.cards()[0].ID}, &card)
+	if !strings.Contains(card.Text, "print it and sign it by hand") || !strings.Contains(card.Text, "He baked well.") {
+		t.Errorf("the card for a reference: %s", card.Text)
+	}
 }
 
 // Whatever somebody's assistant asks for or does, no whole account, tax or social security number comes back.
