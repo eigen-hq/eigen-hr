@@ -222,7 +222,7 @@ func (x *example) days(today civil.Date, back int) {
 		at[p.Number] = p.ID
 	}
 	for _, c := range crew {
-		from := since(c.sub, back) - 1
+		from := since(c.sub, back)
 		sheet := did[hr.Sheet](x)(x.as(c.sub, 0).Days("me", civil.Span{From: today.Add(-from), To: today}, nil))
 		for ago := from; ago > open[c.sub]; ago-- {
 			if x.err != nil {
@@ -234,6 +234,9 @@ func (x *example) days(today civil.Date, back int) {
 			}
 			begin := c.begin + 5*r.IntN(4) - 5
 			long := d.Due + 5*r.IntN(5) - 5
+			if c.sub == "lena" { // first in, last out
+				long += 15
+			}
 			work := []law.Stretch{{From: begin, To: begin + long}}
 			if long > 360 {
 				pause := begin + 240 + 15*r.IntN(3)

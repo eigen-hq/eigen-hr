@@ -50,7 +50,7 @@ func (x *example) hours(today civil.Date) {
 		d := due("tom", today.Add(-ago))
 		if n := len(d.Work); n > 1 && d.Confirmed != "" {
 			work := append([]law.Stretch{}, d.Work...)
-			work[n-1].To += 60
+			work[n-1].To += 30
 			did[hr.Day](x)(x.as("lena", 0).TellDay(hr.Tell{Person: x.id["tom"], Day: d.Day, Work: work, Break: d.Break}))
 			break
 		}
@@ -90,7 +90,9 @@ func (h *HR) demoClock(ctx context.Context) error {
 			tap := hr.Tap{ID: "demo-" + x.id[sub], Person: x.id[sub], PIN: demoPIN, Do: "pick", At: x.now.AddDate(0, 0, -39).Unix()}
 			_, _, err = x.as(sub, 39).Press(page, tap, h.k.Config.Secret)
 		}
-		return none{}, err
+		x.now = x.now.Add(-2 * time.Hour) // when somebody last was there
+		did[string](x)(x.as("tom", 0).Try(page, hr.Tap{Person: x.id["tom"], Do: "look"}))
+		return none{}, cmp.Or(err, x.err)
 	})
 	return err
 }
