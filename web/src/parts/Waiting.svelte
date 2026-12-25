@@ -135,13 +135,16 @@
               <label class="field"><span>{t("Welcher Tag?", "Which day?")}</span><input type="date" bind:value={word} min={iso(new Date())} required /></label>
             {:else if asks.op === "tickStep"}
               <!-- svelte-ignore a11y_autofocus -->
-              <label class="field"><span>{t("Deine Worte", "Your words")}</span><textarea rows="4" bind:value={word} autofocus required></textarea></label>
+              <label class="field"><span>{t("Deine Worte", "Your words")}</span><textarea class="tall" bind:value={word} autofocus required></textarea></label>
             {:else}
               <!-- svelte-ignore a11y_autofocus -->
               <input class="in" bind:value={word} autofocus placeholder={asks.op === "decideWish" ? t("Der Grund, am besten mit einem Vorschlag", "The reason, best with a suggestion") : asks.op === "learnFromAccident" ? t("Die langen Handschuhe hängen jetzt am Ofen", "The long gloves now hang by the oven") : t("Ein Satz dazu, wenn du magst", "A sentence with it, if you like")} required={["decideWish", "learnFromAccident"].includes(asks.op ?? "")} aria-label={t("Ein Satz dazu", "A sentence with it")} />
             {/if}
-            <button class="b p l" disabled={doing.now}>{asks.asks === "day" ? t("Diesen Tag vorschlagen", "Propose this day") : asks.label}</button>
-            <button type="button" class="b q l" onclick={() => (asks = undefined)}>{t("Zurück", "Back")}</button>
+            {#snippet acts(a: Act)}
+              <button class="b p l" disabled={doing.now}>{a.asks === "day" ? t("Diesen Tag vorschlagen", "Propose this day") : a.label}</button>
+              <button type="button" class="b q l" onclick={() => (asks = undefined)}>{t("Zurück", "Back")}</button>
+            {/snippet}
+            {#if asks.op === "tickStep"}<div class="acts">{@render acts(asks)}</div>{:else}{@render acts(asks)}{/if}
           </form>
         {:else}
           <div class="acts">
@@ -158,6 +161,9 @@
 {#if given}<AccountSheet a={given} step={given.step} onclose={() => (given = undefined)} ondone={again} />{/if}
 
 <style>
+  form.stack .tall {
+    min-height: 96px;
+  }
   .w {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

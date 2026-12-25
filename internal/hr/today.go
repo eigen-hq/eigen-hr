@@ -515,7 +515,7 @@ func (d *Do) waitSteps() ([]Wait, error) {
 			w.Do = &Act{Op: "draftReference", Label: Text{"Entwurf machen", "Draft it"}, In: map[string]any{"person": p.ID}}
 			w.Other = []Act{done}
 		case "reference/tasks", "reference/judgement":
-			w.Do, w.Page = &Act{Op: "tickStep", Label: Text{"Weitergeben", "Pass it on"}, In: done.In, Asks: "said"}, ""
+			w.Do, w.Page = &Act{Op: "tickStep", Label: Text{"Antworten", "Answer"}, In: done.In, Asks: "said"}, ""
 		case "in/things", "out/computer":
 			w.Do = &done
 			if err := d.handing(&w, p, s.Plan); err != nil {

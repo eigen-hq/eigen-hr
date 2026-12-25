@@ -25,7 +25,7 @@ func TestFromADayOn(t *testing.T) {
 		t.Errorf("%s: %s", p.Street, says)
 	}
 	f := must(tom.File(""))(t)
-	if len(f.Coming) != 3 || f.Coming[0].Says.DE != "Ab dem 1. Februar 2027: Straße Gasse 3" || f.Person.Street != "Weg 5" {
+	if len(f.Coming) != 1 || f.Coming[0].Says.DE != "Ab dem 1. Februar 2027: Straße Gasse 3, Ort 10999 Berlin, Krankenkasse AOK" || f.Person.Street != "Weg 5" {
 		t.Errorf("%+v", f.Coming)
 	}
 	if f := must(o.as("lena").File(o.id["tom"]))(t); len(f.Coming) != 0 {
@@ -33,7 +33,7 @@ func TestFromADayOn(t *testing.T) {
 	}
 	tom = o.as("tom")
 	must(tom.ChangePerson(Change{Street: ptr("Weg 5a")}))(t)
-	if s := tom.Said().DE; s != "Ab dem 1. Februar 2027: Straße Gasse 3, das bleibt eingetragen." {
+	if s := tom.Said().DE; s != "Ab dem 1. Februar 2027: Straße Gasse 3, Ort 10999 Berlin, Krankenkasse AOK. Das bleibt eingetragen." {
 		t.Error(s)
 	}
 	must(tom.ChangePerson(Change{From: move, Insurer: ptr("")}))(t) // as it is today: called off
@@ -47,7 +47,7 @@ func TestFromADayOn(t *testing.T) {
 	if s := hr.Said().DE; s != "ali leitet ab dem 1. Februar 2027 mia und tom. An dem Tag schreibe ich allen, die es betrifft. Bis dahin sieht es nur das Personal." {
 		t.Error(s)
 	}
-	if a, b := must(o.as("tom").File(""))(t), must(hr.File(o.id["tom"]))(t); len(a.Coming) != 2 || len(b.Coming) != 3 || a.Person.Lead != o.id["lena"] {
+	if a, b := must(o.as("tom").File(""))(t), must(hr.File(o.id["tom"]))(t); len(a.Coming) != 1 || len(a.Coming[0].Change) != 2 || len(b.Coming[0].Change) != 3 || b.Coming[0].Change["lead"] != o.id["ali"] || a.Person.Lead != o.id["lena"] {
 		t.Errorf("he sees %+v, she sees %+v", a.Coming, b.Coming)
 	}
 	_, err = hr.ChangePerson(Change{ID: o.id["tom"], TeamTo: ptr(o.id["ali"])})

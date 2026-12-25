@@ -7,13 +7,12 @@ import (
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 )
 
-// Coming is a detail of somebody's file that changes on a day to come. Until
-// then the old one holds.
+// Coming is what changes in somebody's file on a day to come. Until then the
+// old holds.
 type Coming struct {
-	Day   civil.Date `json:"day"`
-	Field string     `json:"field" jsonschema:"as changePerson has it; with from this day and the value of today it is called off"`
-	Value string     `json:"value"`
-	Says  Text       `json:"says"`
+	Day    civil.Date        `json:"day"`
+	Change map[string]string `json:"change" jsonschema:"the new values by their names in changePerson; with from this day and the value of today one is called off"`
+	Says   Text              `json:"says"`
 }
 
 // details are what can start on a day. What the company changes about
@@ -40,13 +39,24 @@ var detailNames = func() map[string]Text {
 const oursOnly = `field IN ('title', 'team', 'lead', 'region')`
 
 func (d *Do) comingOf(person string) ([]Coming, error) {
-	l, err := list(d, func(r scanner) (c Coming, err error) { return c, r.Scan(&c.Field, &c.Value, &c.Day) }, `SELECT field, value, day FROM coming WHERE person = ? AND (? OR NOT `+oursOnly+`) ORDER BY day, rowid`, person, d.By.HR)
-	for i, c := range l {
-		l[i].Says = Text{"Ab dem " + long(c.Day).DE + ": ", "From " + long(c.Day).EN + ": "}
-		x := d.comingWord(c.Field, c.Value)
-		l[i].Says.DE, l[i].Says.EN = l[i].Says.DE+x.DE, l[i].Says.EN+x.EN
+	type row struct {
+		field, value string
+		day          civil.Date
 	}
-	return l, err
+	l, err := list(d, func(r scanner) (x row, err error) { return x, r.Scan(&x.field, &x.value, &x.day) }, `SELECT field, value, day FROM coming WHERE person = ? AND (? OR NOT `+oursOnly+`) ORDER BY day, rowid`, person, d.By.HR)
+	var out []Coming
+	for i, x := range l {
+		w := d.comingWord(x.field, x.value)
+		if i == 0 || l[i-1].day != x.day {
+			out = append(out, Coming{x.day, map[string]string{}, Text{"Ab dem " + long(x.day).DE + ": ", "From " + long(x.day).EN + ": "}})
+		} else {
+			w = Text{", " + w.DE, ", " + w.EN}
+		}
+		c := &out[len(out)-1]
+		c.Change[x.field] = x.value
+		c.Says = Text{c.Says.DE + w.DE, c.Says.EN + w.EN}
+	}
+	return out, err
 }
 
 func (d *Do) comingWord(field, value string) Text {
@@ -131,8 +141,11 @@ func (d *Do) stillComes(p Person, c Change) error {
 	}
 	l, err := d.comingOf(p.ID)
 	for _, x := range l {
-		if _, ok := m[x.Field]; ok {
-			d.tell(Text{x.Says.DE + ", das bleibt eingetragen.", x.Says.EN + ", that stays entered."})
+		for k := range m {
+			if _, ok := x.Change[k]; ok {
+				d.tell(Text{x.Says.DE + ". Das bleibt eingetragen.", x.Says.EN + ". That stays entered."})
+				break
+			}
 		}
 	}
 	return err

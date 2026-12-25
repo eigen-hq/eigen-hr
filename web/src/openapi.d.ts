@@ -9504,9 +9504,10 @@ export interface operations {
                         coming?: {
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
-                            /** @description as changePerson has it; with from this day and the value of today it is called off */
-                            field: string;
-                            value: string;
+                            /** @description the new values by their names in changePerson; with from this day and the value of today one is called off */
+                            change: {
+                                [key: string]: string;
+                            };
                             says: string;
                         }[];
                         /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
@@ -12359,9 +12360,10 @@ export interface operations {
                         coming?: {
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
-                            /** @description as changePerson has it; with from this day and the value of today it is called off */
-                            field: string;
-                            value: string;
+                            /** @description the new values by their names in changePerson; with from this day and the value of today one is called off */
+                            change: {
+                                [key: string]: string;
+                            };
                             says: string;
                         }[];
                         /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
@@ -14378,9 +14380,10 @@ export interface operations {
                         coming?: {
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
-                            /** @description as changePerson has it; with from this day and the value of today it is called off */
-                            field: string;
-                            value: string;
+                            /** @description the new values by their names in changePerson; with from this day and the value of today one is called off */
+                            change: {
+                                [key: string]: string;
+                            };
                             says: string;
                         }[];
                         /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
@@ -14669,9 +14672,10 @@ export interface operations {
                         coming?: {
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
-                            /** @description as changePerson has it; with from this day and the value of today it is called off */
-                            field: string;
-                            value: string;
+                            /** @description the new values by their names in changePerson; with from this day and the value of today one is called off */
+                            change: {
+                                [key: string]: string;
+                            };
                             says: string;
                         }[];
                         /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */

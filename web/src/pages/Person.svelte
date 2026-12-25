@@ -63,7 +63,10 @@
   const doing = new Doing();
   const tick = (s: Step) => doing.do(async () => (await api.tickStep({ id: s.id, undo: !!s.done || undefined }), file.again()));
   /** What was to change stays as it is today. */
-  const stay = (c: NonNullable<Folder["coming"]>[number]) => doing.do(async () => (await api.changePerson({ id, from: c.day, [c.field]: c.field === "insurer" ? (f!.payFacts?.insurer ?? "") : (((p as Record<string, unknown>)[c.field] as string) ?? "") }), tell(t("Dann bleibt es, wie es ist.", "Then it stays as it is."), { undo: true }), file.again()), true);
+  const stay = (c: NonNullable<Folder["coming"]>[number]) => {
+    const today = { ...p, insurer: f!.payFacts?.insurer } as Record<string, unknown>, change = Object.fromEntries(Object.keys(c.change).map((k) => [k, today[k] ?? ""]));
+    return doing.do(async () => (await api.changePerson({ id, from: c.day, ...change }), tell(t("Dann bleibt es, wie es ist.", "Then it stays as it is."), { undo: true }), file.again()), true);
+  };
   const whose = (s: Step) => (s.who === "app" ? t("mache ich", "I do it") : s.who === "it" ? "IT" : s.who === "lead" ? (lead ? first(lead.name) : t("Leitung", "Lead")) : s.who === "person" ? (p ? first(p.name) : "") : t("Personal", "HR"));
   // The end of a fixed term is known from the first day on: only a plan for leaving says that they go.
   const leaves = $derived(f?.stage === "left" || !!f?.steps.some((s) => s.plan === "out"));
@@ -232,7 +235,7 @@
               {#if p.born}<dt>{t("Geboren", "Born")}</dt><dd>{longDay(p.born)}</dd>{/if}
               {#if p.number}<dt>{t("Personalnummer", "Staff number")}</dt><dd>{p.number}</dd>{/if}
             </dl>
-            {#if f.coming?.length}<ul class="soon">{#each f.coming as c (c.field)}<li><span>{c.says}</span><button class="lk" disabled={doing.now} aria-label={t(`Doch nicht: ${c.says}`, `Call it off: ${c.says}`)} onclick={() => stay(c)}>{t("Doch nicht", "Call it off")}</button></li>{/each}</ul>{/if}
+            {#if f.coming?.length}<ul class="soon">{#each f.coming as c (c.day)}<li><span>{c.says}</span><button class="lk" disabled={doing.now} aria-label={t(`Doch nicht: ${c.says}`, `Call it off: ${c.says}`)} onclick={() => stay(c)}>{t("Doch nicht", "Call it off")}</button></li>{/each}</ul>{/if}
             {#if f.payFacts}
               <h3>{t("Für den Lohn", "For the payroll")}<button class="lk" onclick={() => (sheet = "facts")}>{t("Ändern", "Change")}</button></h3>
               <dl class="kv">
@@ -284,6 +287,9 @@
     gap: 12px;
     align-items: baseline;
     justify-content: space-between;
+  }
+  .soon button {
+    flex: none;
   }
   .fi {
     display: flex;

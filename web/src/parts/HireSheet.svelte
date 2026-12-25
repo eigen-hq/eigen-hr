@@ -90,7 +90,7 @@
     </div>
     {#if !whom}<label class="field"><span>{t("Private Mailadresse, für alles vor dem ersten Tag", "Private mail address, for everything before the first day")}</span><input type="email" bind:value={mail} /></label>{/if}
     {#if wish}<label class="field"><span>{t("Warum gerade jetzt?", "Why now?")}</span><textarea bind:value={why} rows="2" maxlength="600"></textarea></label>{/if}
-    <div aria-live="polite">{#if seen?.says}<p class="says small">{seen.says}</p>{/if}</div>
+    <div aria-live="polite">{#if seen?.says}<p class="says small">{seen.says}</p>{/if}{#each seen?.advice ?? [] as a (a.code)}<p class="says small"><b>{a.title}.</b> {a.why}</p>{/each}</div>
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </form>{/if}
   {#snippet foot()}
