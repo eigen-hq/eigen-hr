@@ -431,7 +431,7 @@ func outsideWait(a Accident, today civil.Date) Wait {
 	w.Why = Text{a.Name + " hat sich " + on.DE + " bei euch verletzt.", a.Name + " got hurt at your place " + on.EN + "."}
 	switch a.Firm {
 	case "none":
-		w.Due, w.Urgent = liableBy(a), liableBy(a).Sub(today) < 2
+		w.Due, w.law, w.Urgent = liableBy(a), true, liableBy(a).Sub(today) < 2
 		w.Title = Text{"Eurer Haftpflichtversicherung Bescheid sagen, bis " + by.DE, "Tell your liability insurance by " + by.EN}
 		w.Why = also(w.Why, Text{"Für Kundschaft und Besuch ist sie zuständig, und sie will es binnen einer Woche wissen. Versprecht vorher kein Geld.", "It is there for customers and visitors, and wants to know within a week. Promise no money before."})
 	case "":

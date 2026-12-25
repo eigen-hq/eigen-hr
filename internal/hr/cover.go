@@ -1280,6 +1280,8 @@ func (r *crew) waitLead() (out []Wait) {
 // pressing orders what waits by what happens when: first what cannot wait
 // until tomorrow, then what a law wants done by a day in the next two weeks,
 // the nearest first, then the rest as it came, and last what has days to spare.
+// What the app itself lacks to do its work, and a mail that did not get out,
+// are for today.
 func pressing(today civil.Date) func(a, b Wait) int {
 	rank := func(w Wait) int {
 		switch {
@@ -1287,6 +1289,8 @@ func pressing(today civil.Date) func(a, b Wait) int {
 			return -1
 		case w.later:
 			return 16
+		case w.Kind == "setup", w.Kind == "mail":
+			return 0
 		case w.law && w.Due.Sub(today) <= 14:
 			return max(0, w.Due.Sub(today)) // what is overdue is for today
 		}
