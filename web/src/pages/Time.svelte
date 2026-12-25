@@ -111,6 +111,7 @@
               </span>
             </button>
             {#if d.lines.length}<p class="lines">{#each d.lines as l (l.id)}<span>{all.value?.projects.find((p) => p.id === l.project)?.name ?? ""} {hours(l.minutes)}{l.note ? `, ${l.note}` : ""}</span>{/each}</p>{/if}
+            {#each (d.proposed?.lines ?? []).filter((l) => l.from) as l (l.project)}<p class="lines">{t(`${hours(l.minutes)} auf ${l.name}, wie an den meisten Tagen`, `${hours(l.minutes)} on ${l.name}, as on most days`)}</p>{/each}
             {#if d.look && mine}<div class="lines look"><Avatar name={d.byName ?? "?"} size={24} /><span>{d.was ? t(`${first(d.byName ?? "")} hat den Tag geändert. Du hattest ${hours(d.was.minutes)}.`, `${first(d.byName ?? "")} changed the day. You had ${hours(d.was.minutes)}.`) : t(`${first(d.byName ?? "")} hat den Tag für dich eingetragen.`, `${first(d.byName ?? "")} entered the day for you.`)}</span><button class="b" disabled={doing.now} onclick={() => agree(d)}>{t("Passt so", "That is right")}</button></div>{/if}
             {#each bad as f (f.code)}<p class="lines warn"><Icon name="info" size={14} /><span>{f.says}</span></p>{/each}
           </li>

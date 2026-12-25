@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"io/fs"
+	"strings"
 	"testing"
 	"time"
 
@@ -266,6 +267,29 @@ func TestTime(t *testing.T) {
 	}
 	must(o.as("lena").MarkBilled(Billed{IDs: []string{l[0].ID}, Invoice: "RE-1", Release: true}))(t)
 	must(tom.TellDay(Tell{Day: day("2027-01-13"), Work: work, Lines: []TellLine{}}))(t)
+
+	// An hour once is no habit. What most days go into is proposed, and the card says so before a yes books it.
+	card := func(at time.Time) string {
+		o.at = at
+		w := must(o.as("mia").waitDays())(t)
+		if len(w) != 1 {
+			t.Fatalf("her open days: %+v", w)
+		}
+		return w[0].Why.DE
+	}
+	book := func(on, minutes int) {
+		o.at = time.Date(2027, 1, on, 20, 0, 0, 0, time.UTC)
+		must(o.as("mia").TellDay(Tell{Work: work, Lines: []TellLine{{Project: "Torten", Minutes: minutes}}}))(t)
+	}
+	book(13, 60)
+	if why := card(time.Date(2027, 1, 15, 9, 0, 0, 0, time.UTC)); strings.Contains(why, "Torten") {
+		t.Errorf("after one hour once: %s", why)
+	}
+	book(14, 480)
+	book(15, 480)
+	if why := card(time.Date(2027, 1, 19, 9, 0, 0, 0, time.UTC)); !strings.Contains(why, "stehen 5:15 h auf „Torten“, wie an den meisten") {
+		t.Errorf("before her yes: %s", why)
+	}
 
 	// The clock, and the account: half an hour more than due.
 	o.at = time.Date(2027, 1, 14, 7, 0, 0, 0, time.UTC)

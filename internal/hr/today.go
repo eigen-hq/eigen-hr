@@ -652,7 +652,7 @@ func (d *Do) waitDays() ([]Wait, error) {
 	if err != nil || p.Start.IsZero() || p.Stage(d.today()) != "here" {
 		return nil, err
 	}
-	s, err := d.Days(p.ID, civil.Span{From: d.today().Add(-60), To: d.today().Add(-1)}, nil)
+	s, err := d.Days(p.ID, civil.Span{From: d.today().Add(-365), To: d.today().Add(-1)}, nil) // as far as a yes reaches
 	if err != nil || s.Open == 0 {
 		return nil, err
 	}
@@ -671,8 +671,36 @@ func (d *Do) waitDays() ([]Wait, error) {
 			why = Text{why.DE + " Am " + short(x.Day).DE + " hast du dich nicht abgemeldet, da habe ich " + end + " Uhr eingesetzt.", why.EN + " On " + short(x.Day).EN + " you did not clock out, so I put in " + end + "."}
 		}
 	}
+	why = also(why, books(s.Days))
 	return []Wait{{ID: "days", Kind: "days", Person: p.ID, Title: t, Why: why,
 		Do: &Act{Label: Text{"Ansehen", "Have a look"}, Page: "/time"}, Other: []Act{{Op: "confirmDays", Label: Text{"Stimmt so", "That is right"}}}, Page: "/time"}}, nil
+}
+
+// books names the projects a yes to the proposals of some days would put time on, as somebody may be billed for it.
+func books(l []Day) Text {
+	ids, name, sum := []string{}, map[string]string{}, map[string]int{}
+	for _, x := range l {
+		if x.Proposed == nil {
+			continue
+		}
+		for _, b := range x.Proposed.Lines {
+			if b.From == "" { // it stands there already
+				continue
+			}
+			if sum[b.Project] == 0 {
+				ids, name[b.Project] = append(ids, b.Project), b.Name
+			}
+			sum[b.Project] += b.Minutes
+		}
+	}
+	if len(ids) == 0 {
+		return Text{}
+	}
+	de, en := []string{}, []string{}
+	for _, id := range ids {
+		de, en = append(de, clock(sum[id])+" auf „"+name[id]+"“"), append(en, clock(sum[id])+" on “"+name[id]+"”")
+	}
+	return Text{"Mit deinem Ja stehen " + and(de, "und") + ", wie an den meisten deiner Tage.", "With your yes " + and(en, "and") + " are booked, as on most of your days."}
 }
 
 // waitPeople is what only concerns who looks after people.

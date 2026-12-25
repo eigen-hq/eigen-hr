@@ -125,6 +125,7 @@
                 {:else}{t("Drück einfach, wenn du anfängst. Nach ein paar Tagen kenne ich deine Zeiten.", "Just press when you start. After a few days I know your hours.")}{/if}
               </p>
               <DayBar work={shown} idea={!told.length} {running} {now} range={axis([...shown, { from: Math.min(now, 1200), to: Math.min(now, 1380) }])} ticks height={18} />
+              {#if !told.length && over}{#each d.proposed?.lines ?? [] as l (l.project)}<p class="says small">{t(`${hours(l.minutes)} davon auf ${l.name}, wie an den meisten Tagen.`, `${hours(l.minutes)} of it on ${l.name}, as on most days.`)}</p>{/each}{/if}
               <div class="acts">
                 {#if running}
                   <button class="b p l" disabled={doing.now} onclick={() => run(() => api.stopWork({}), t("Schönen Feierabend!", "Enjoy your evening!"))}><Icon name="stop" size={14} />{t("Feierabend", "Done for today")}</button>

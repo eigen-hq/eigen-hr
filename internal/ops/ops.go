@@ -796,7 +796,7 @@ func (h *HR) time() {
 			return d.TellDay(in.Tell)
 		})
 	add(h, op.Op{Name: "confirmDays", Kind: op.Write, Title: t("Tage bestätigt", "Confirmed days"), Does: t("Tage bestätigen", "Confirm days"),
-		About: "Takes the proposals for all untold days of a stretch as they are, up to yesterday. Only when the person said that is how it was."},
+		About: "Takes the proposals for all untold days of a stretch as they are, up to yesterday, with the projects they name (proposed.lines in getDays): say those with their hours first. Only when the person said that is how it was."},
 		func(d *hr.Do, in days) (hr.Sheet, error) {
 			if err := h.byPerson(d); err != nil {
 				return hr.Sheet{}, err

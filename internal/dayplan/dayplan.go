@@ -1,6 +1,6 @@
 // Package dayplan proposes what a day looked like, so nobody fills in a form:
 // the hours from how this person usually works, the projects from their
-// calendar and from what they booked lately. A rule, no model. It is only a
+// calendar and from what their days usually go into. A rule, no model. It is only a
 // proposal: working time counts once the person says that is how it was.
 package dayplan
 
@@ -36,9 +36,10 @@ type Project struct {
 	Number   string
 }
 
-// Line is time on a project. An empty project is work on none.
+// Line is time on a project. What stands on none has no line.
 type Line struct {
 	Project string `json:"project"`
+	Name    string `json:"name,omitempty"`
 	Minutes int    `json:"minutes"`
 	Note    string `json:"note"`
 	// From says where the line comes from: calendar, lately, or empty for
@@ -135,11 +136,51 @@ func hours(day civil.Date, due int, minor bool, past []Past, events []Event) ([]
 	return []law.Stretch{{From: start, To: noon}, {From: noon + rest, To: max(start+due+rest, last)}}, usual
 }
 
+// lookBack is how many of the last days of work show what somebody's days
+// usually go into.
+const lookBack = 5
+
+// usually is what somebody's days go into, in minutes of the sum of their last
+// five days of work. A project is in it only when it stood on more than half of
+// those days, and on two at least: an hour once is no habit, and a yes to a
+// proposal would bill it. Time on no project is part of the sum, and whole says
+// that there was none.
+func usually(past []Past) (share map[string]int, sum int, whole bool) {
+	share = map[string]int{}
+	on, n, booked := map[string]int{}, 0, 0
+	for _, d := range past {
+		worked := law.Worked{Work: d.Work, Breaks: d.Break}.Minutes()
+		if worked == 0 {
+			continue
+		}
+		if n == lookBack {
+			break
+		}
+		n, sum = n+1, sum+worked
+		had := map[string]bool{}
+		for _, l := range d.Lines {
+			if l.Project == "" || l.Minutes <= 0 {
+				continue
+			}
+			if booked, share[l.Project] = booked+l.Minutes, share[l.Project]+l.Minutes; !had[l.Project] {
+				had[l.Project], on[l.Project] = true, on[l.Project]+1
+			}
+		}
+	}
+	for id := range share {
+		if on[id] < 2 || on[id]*2 <= n {
+			delete(share, id)
+		}
+	}
+	return share, sum, booked >= sum
+}
+
 // split puts the calendar's meetings on their projects and spreads the rest
-// as the person booked lately.
+// over what the person's days usually go into.
 func split(total int, past []Past, events []Event, projects []Project) (out []Line) {
 	left := total
 	add := func(l Line) {
+		l.Name = projects[slices.IndexFunc(projects, func(p Project) bool { return p.ID == l.Project })].Name
 		for i := range out {
 			if out[i].Project == l.Project && out[i].From == l.From {
 				out[i].Minutes += l.Minutes
@@ -164,27 +205,12 @@ func split(total int, past []Past, events []Event, projects []Project) (out []Li
 	if left <= 0 {
 		return out
 	}
-	// The last five confirmed days say what else is going on.
-	share, sum := map[string]int{}, 0
-	for i, n := 0, 0; i < len(past) && n < 5; i++ {
-		if len(past[i].Lines) == 0 {
-			continue
+	share, sum, whole := usually(past)
+	ids := []string{}
+	for _, p := range projects { // one that is closed since is not among them
+		if share[p.ID] > 0 {
+			ids = append(ids, p.ID)
 		}
-		n++
-		for _, l := range past[i].Lines {
-			if l.Project != "" && !slices.ContainsFunc(projects, func(p Project) bool { return p.ID == l.Project }) {
-				continue // closed since
-			}
-			share[l.Project] += l.Minutes
-			sum += l.Minutes
-		}
-	}
-	if sum == 0 {
-		return out
-	}
-	ids := make([]string, 0, len(share))
-	for id := range share {
-		ids = append(ids, id)
 	}
 	sort.Slice(ids, func(i, k int) bool {
 		if share[ids[i]] != share[ids[k]] {
@@ -199,8 +225,9 @@ func split(total int, past []Past, events []Event, projects []Project) (out []Li
 			rest -= n
 		}
 	}
-	// Rounding leaves a little over: the largest share takes it.
-	if rest > 0 && rest < 2*quarter {
+	// Rounding leaves a little over: where whole days go on projects, the
+	// largest share takes it.
+	if whole && rest > 0 && rest < 2*quarter {
 		for i := range out {
 			if out[i].From == "lately" {
 				out[i].Minutes += rest

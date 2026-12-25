@@ -715,7 +715,7 @@ export interface paths {
         put?: never;
         /**
          * Confirm days
-         * @description Takes the proposals for all untold days of a stretch as they are, up to yesterday. Only when the person said that is how it was.
+         * @description Takes the proposals for all untold days of a stretch as they are, up to yesterday, with the projects they name (proposed.lines in getDays): say those with their hours first. Only when the person said that is how it was.
          */
         post: operations["confirmDays"];
         delete?: never;
@@ -7740,6 +7740,7 @@ export interface operations {
                                 break: number;
                                 lines: {
                                     project: string;
+                                    name?: string;
                                     minutes: number;
                                     note: string;
                                     from?: string;
@@ -10491,6 +10492,7 @@ export interface operations {
                                 break: number;
                                 lines: {
                                     project: string;
+                                    name?: string;
                                     minutes: number;
                                     note: string;
                                     from?: string;
@@ -13193,6 +13195,7 @@ export interface operations {
                                 break: number;
                                 lines: {
                                     project: string;
+                                    name?: string;
                                     minutes: number;
                                     note: string;
                                     from?: string;
@@ -22442,6 +22445,7 @@ export interface operations {
                             break: number;
                             lines: {
                                 project: string;
+                                name?: string;
                                 minutes: number;
                                 note: string;
                                 from?: string;
@@ -22597,6 +22601,7 @@ export interface operations {
                             break: number;
                             lines: {
                                 project: string;
+                                name?: string;
                                 minutes: number;
                                 note: string;
                                 from?: string;
@@ -23426,6 +23431,7 @@ export interface operations {
                             break: number;
                             lines: {
                                 project: string;
+                                name?: string;
                                 minutes: number;
                                 note: string;
                                 from?: string;
