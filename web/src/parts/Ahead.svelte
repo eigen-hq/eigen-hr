@@ -9,6 +9,7 @@
     if (me.more.plan) names.push("plan");
     if (me.more.hr || me.more.lead) names.push("jobs", "job", "applicant", "proofs");
     if (me.more.hr) names.push("payroll", "raise");
+    names.push("accident");
     let stop = false;
     const wait = setTimeout(async () => {
       // Without a connection they come when they are opened.

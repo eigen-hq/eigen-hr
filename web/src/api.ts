@@ -60,3 +60,6 @@ export type Slip = Slips["slips"][number];
 export type Confirmation = Out<"/api/getConfirmation">;
 export type HouseRule = Out<"/api/listHouseRules">["rules"][number];
 export type PayRound = Out<"/api/getPayRound">;
+export type Accident = Out<"/api/listAccidents">["accidents"][number];
+export type AccidentPaper = Out<"/api/getAccident">;
+export type AccidentAsk = AccidentPaper["asks"][number];
