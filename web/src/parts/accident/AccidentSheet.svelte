@@ -56,7 +56,7 @@
   <Sheet title={paper ? (hurt ? t(`Der Unfall von ${its}`, `${its}'s accident`) : t("Gute Besserung", "Get well soon")) : person ? t(`${its} hat sich verletzt`, `${its} got hurt`) : me?.more.hr || me?.more.lead ? t("Hat sich jemand verletzt?", "Did somebody get hurt?") : t("Hast du dich verletzt?", "Did you get hurt?")} {onclose}>
     {#if !paper}
       <form class="stack" id="hurt" onsubmit={(e) => (e.preventDefault(), words.trim() && save())}>
-        <p class="hint"><Icon name="warn" size={16} /><span>{t("Ist es schlimm, ruf zuerst ", "If it is bad, first call ")}<a href="tel:112">112</a>{t(". Das hier hat Zeit.", ". This can wait.")}</span></p>
+        <p class="hint"><Icon name="warn" size={16} /><span>{t("Ist es schlimm, ruf zuerst ", "If it is bad, first call ")}<a href="tel:112">112</a>{t(". Das hier hat Zeit.", ". This can wait.")}{#if person || me?.more.hr || me?.more.lead}{" "}{t("Ist jemand gestorben oder schwer verletzt, oder sind es mehrere, ruf danach gleich eure Unfallversicherung und die Arbeitsschutzbehörde an.", "If somebody died or is badly hurt, or several people are, call your accident insurer and the state's safety authority right after.")}{/if}</span></p>
         <!-- svelte-ignore a11y_autofocus -->
         <label class="field"><span>{t("Was ist passiert? Ein Satz reicht.", "What happened? One sentence is enough.")}</span><textarea bind:value={words} rows="3" maxlength="4000" autofocus placeholder={person ? t("Ist auf der Treppe ausgerutscht, das Knie ist geprellt", "Slipped on the stairs, the knee is bruised") : t("Ich habe mich am Blech verbrannt, linker Unterarm", "I burnt myself on a tray, left forearm")}></textarea></label>
         {#if !person && staff.value?.length}
