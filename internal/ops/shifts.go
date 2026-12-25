@@ -39,8 +39,8 @@ func (h *HR) planLetters(d *hr.Do, about string, l []hr.Letter) error {
 // shifts are the plan's operations. How it writes itself is in the package
 // shiftplan, who may do what in hr.
 func (h *HR) shifts() {
-	add(h, op.Op{Name: "getPlan", Kind: op.Read, Title: t("Schichtplan ansehen", "Look at the shift plan"),
-		About: "A team's shifts in a week: who works when, what is open, and for who plans the team also why somebody stands there, hours planned against hours due, who does not know yet what changed (tell), and whom it cannot reach (says). A week that is not out (state draft) wrote itself from what the team needs, hours, time off, rest and fairness; only its lead sees it. State none: nobody has said yet what the team needs, see getNeed."},
+	add(h, op.Op{Name: "getPlan", Kind: op.Read, Brief: op.Short(briefPlan), Title: t("Schichtplan ansehen", "Look at the shift plan"),
+		About: "A team's shifts in a week: who works when, what is open (a shift without a name), and for who plans the team also why somebody stands there, hours planned against hours due, who does not know yet what changed (tell), and whom it cannot reach (says). A week that is not out (state draft) wrote itself from what the team needs, hours, time off, rest and fairness; only its lead sees it. State none: nobody has said yet what the team needs, see getNeed."},
 		func(d *hr.Do, in byWeek) (hr.Plan, error) { return d.Plan(in.Team, in.Week) })
 	type ownShifts struct {
 		Person string `json:"person,omitempty" jsonschema:"left out: the person asking"`

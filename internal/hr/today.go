@@ -20,6 +20,7 @@ type Today struct {
 	Sick   *SickState `json:"sick,omitempty"`
 	Next   *Absence   `json:"next,omitempty"` // their next time off
 	Waits  []Wait     `json:"waits"`
+	Asked  []Asked    `json:"asked" jsonschema:"what they wait for from others, nothing to do about it: say it when they ask whether something arrived or where it stands"`
 	Did    []Note     `json:"did"`
 	Away   []Mate     `json:"away"`
 	Coming []Mate     `json:"coming"`
@@ -105,7 +106,7 @@ func first(name string) string {
 
 // Today puts the start page together for who asks.
 func (d *Do) Today() (Today, error) {
-	out := Today{Waits: []Wait{}, Did: []Note{}, Away: []Mate{}, Coming: []Mate{}, Years: []Mate{}}
+	out := Today{Waits: []Wait{}, Asked: []Asked{}, Did: []Note{}, Away: []Mate{}, Coming: []Mate{}, Years: []Mate{}}
 	today := d.today()
 	if d.By.ID != "" {
 		p, err := d.person(d.By.ID)
@@ -173,6 +174,9 @@ func (d *Do) Today() (Today, error) {
 		}
 	}
 	if out.Waits, err = d.Waits(); err != nil {
+		return out, err
+	}
+	if out.Asked, err = d.asked(); err != nil {
 		return out, err
 	}
 	out.Did, err = d.did()

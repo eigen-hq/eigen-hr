@@ -558,6 +558,15 @@ func TestSwap(t *testing.T) {
 	if _, _, err := mia.TakeShift(mine.ID); code(err) != "settled" {
 		t.Errorf("Mia takes what was meant for Ali: %v", err)
 	}
+	waits := func(d *Do) (l []string) {
+		for _, a := range must(d.asked())(t) {
+			l = append(l, a.Title.DE+", "+a.Who)
+		}
+		return l
+	}
+	if l := waits(tom); !slices.Equal(l, []string{"Ob ali deine Schicht am 21.1. mit dir tauscht, ali"}) {
+		t.Errorf("Tom waits for Ali: %v", l)
+	}
 	w := must(ali.Waits())(t)
 	if w[0].Title.DE != "tom möchte mit dir tauschen" || w[0].Do.Op != "takeShift" {
 		t.Fatalf("Ali's card: %+v", w[0])
@@ -570,6 +579,9 @@ func TestSwap(t *testing.T) {
 	}
 	if w := must(lena.Waits())(t); w[0].Do.Op != "decideShift" || w[0].Title.DE != "tom und ali möchten tauschen" {
 		t.Errorf("Lena's card: %+v", w[0])
+	}
+	if l := append(waits(tom), waits(ali)...); !slices.Contains(l, "Ein Ja dazu, dass du deine Schicht am 21.1. abgibst, lena") || !slices.Contains(l, "Ein Ja dazu, dass du die Schicht am 21.1. übernimmst, lena") {
+		t.Errorf("both wait for Lena: %v", l)
 	}
 	p, letters, err := lena.DecideShift(mine.ID, true)
 	if err != nil || of(p, o.id["ali"], "2027-01-21") == nil || of(p, o.id["tom"], "2027-01-22") == nil || of(p, o.id["tom"], "2027-01-21") != nil || !slices.Equal(to(letters), []string{"ali", "tom"}) || len(p.Tell) > 0 {

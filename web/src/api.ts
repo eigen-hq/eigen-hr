@@ -9,6 +9,7 @@ type In<P extends keyof paths> = paths[P] extends { post: { requestBody: { conte
 
 export type Today = Out<"/api/getToday">;
 export type Wait = Today["waits"][number];
+export type Asked = Today["asked"][number];
 export type Act = NonNullable<Wait["do"]>;
 export type Sheet = Out<"/api/getDays">;
 export type Day = Sheet["days"][number];

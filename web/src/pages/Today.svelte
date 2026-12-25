@@ -17,6 +17,7 @@
   import LeaveSheet from "../parts/LeaveSheet.svelte";
   import NextShift from "../parts/NextShift.svelte";
   import SickSheet from "../parts/SickSheet.svelte";
+  import Asked from "../parts/Asked.svelte";
   import Away from "../parts/Away.svelte";
   import Waiting from "../parts/Waiting.svelte";
   import { account, add, clock, days, dayName, holiday, hours, iso, kind, longDay, span } from "../words.ts";
@@ -82,6 +83,7 @@
         {#if !n && !v.sick}
           <section class="card"><Empty mood="happy" title={t("Alles erledigt", "All done")} text={t("Wenn etwas eine Entscheidung braucht, steht es hier, mit einer Empfehlung dazu.", "When something needs a decision, it stands here with a recommendation.")} /></section>
         {/if}
+        {#if v.asked.length}<Asked asked={v.asked} />{/if}
         {#if v.did.length}
           <section class="card">
             <h2 class="ct"><Icon name="ai" />{t("Schon für dich erledigt", "Already done for you")}{#if v.did.length > 5 && !whole}<button class="lk end" onclick={() => (whole = true)}>{t(`Alle ${v.did.length}`, `All ${v.did.length}`)}</button>{/if}</h2>

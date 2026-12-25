@@ -617,6 +617,49 @@ func TestUsername(t *testing.T) {
 	}
 }
 
+// An assistant reads the long answers without what every line repeats, and nothing that is open is missing.
+func TestLongAnswersInShort(t *testing.T) {
+	s := open(t)
+	reads := func(user, name string, in m) string {
+		t.Helper()
+		p := bakery[slices.IndexFunc(bakery, func(p who.Person) bool { return p.Username == user })]
+		p.Via, p.Lang = who.Assistant, "de"
+		raw, _ := json.Marshal(in)
+		_, text, err := s.k.R.Tell(who.With(t.Context(), p), name, raw)
+		if err != nil {
+			t.Fatal(name, err)
+		}
+		return string(text)
+	}
+	s.as("carla.weiss", "askHR", m{"words": "Gibt es Jobräder?"}, nil)
+	for _, c := range []struct {
+		user, op string
+		in       m
+		most     int
+		has, not []string
+	}{
+		{"rita.sommer", "getProofs", m{}, 13000, []string{`"fine":["`, `"state":"late"`, `Darf ich die Teigmaschine selbst reinigen`, `"unconfirmed":true`}, []string{`"key"`, `"state":"ok"`}},
+		{"rita.sommer", "getPlan", m{}, 6000, []string{`"why"`, `"from":240`, `"planned"`}, []string{`"team":"Backstube","day"`}},
+		{"klara.busch", "getDays", m{}, 2500, []string{`"balance"`, `"name":"Neue Rezepte"`}, []string{`"managers"`, `"minutes":0`}},
+		{"carla.weiss", "getToday", m{}, 6000, []string{`Deine Frage: Gibt es Jobräder?`}, nil},
+	} {
+		text := reads(c.user, c.op, c.in)
+		if len(text) > c.most {
+			t.Errorf("%s: %d characters", c.op, len(text))
+		}
+		for _, w := range c.has {
+			if !strings.Contains(text, w) {
+				t.Errorf("%s lacks %s in %s", c.op, w, text)
+			}
+		}
+		for _, w := range c.not {
+			if strings.Contains(text, w) {
+				t.Errorf("%s has %s in %s", c.op, w, text)
+			}
+		}
+	}
+}
+
 // Who sees every file and where all pay goes changes for an AI only with a yes to a card that says so.
 func TestAnAssistantOpensNoFileToAnyone(t *testing.T) {
 	s := open(t)

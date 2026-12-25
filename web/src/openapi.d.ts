@@ -1855,7 +1855,7 @@ export interface paths {
         put?: never;
         /**
          * Look at the shift plan
-         * @description A team's shifts in a week: who works when, what is open, and for who plans the team also why somebody stands there, hours planned against hours due, who does not know yet what changed (tell), and whom it cannot reach (says). A week that is not out (state draft) wrote itself from what the team needs, hours, time off, rest and fairness; only its lead sees it. State none: nobody has said yet what the team needs, see getNeed.
+         * @description A team's shifts in a week: who works when, what is open (a shift without a name), and for who plans the team also why somebody stands there, hours planned against hours due, who does not know yet what changed (tell), and whom it cannot reach (says). A week that is not out (state draft) wrote itself from what the team needs, hours, time off, rest and fairness; only its lead sees it. State none: nobody has said yet what the team needs, see getNeed.
          */
         post: operations["getPlan"];
         delete?: never;
@@ -1875,7 +1875,7 @@ export interface paths {
         put?: never;
         /**
          * See proofs
-         * @description Where everyone stands with proofs (health office, first aid, driving licence, work permits), with safety briefings and texts to confirm, and who was handed what. For who looks after people about everyone, for a lead about their team and there only what someone may do. And everything that runs out within a year in one list (ends): trial periods, fixed terms, last days, permits, licences, courses. Use it for: is everything there for an inspection, who still has to confirm, who knows first aid, who has a key, what ends soon.
+         * @description Where everyone stands with proofs (health office, first aid, driving licence, work permits), with safety briefings and texts to confirm, and who was handed what. For who looks after people about everyone, for a lead about their team and there only what someone may do. And everything that runs out within a year in one list (ends): trial periods, fixed terms, last days, permits, licences, courses. In a topic, people are those with something to do and fine the names of who is all right; the days of one person are in getPersonProofs. Use it for: is everything there for an inspection, who still has to confirm, who knows first aid, who has a key, what ends soon.
          */
         post: operations["getProofs"];
         delete?: never;
@@ -2015,7 +2015,7 @@ export interface paths {
         put?: never;
         /**
          * What is up today
-         * @description The person's start page: their working day, their leave, what waits for them (each with the one recommended step, ready to call, and the day it is due), what the app did by itself, who is away and who starts soon. Use it for: what is up, what do I have to do, who is away today.
+         * @description The person's start page: their working day, their leave, what waits for them (waits: each with the one recommended step, ready to call, and the day it is due; proposals: cards for their yes, see getProposal), what they wait for from others (asked: with whom it lies and until when), what the app did by itself, who is away and who starts soon. Use it for: what is up, what do I have to do, who is away today, did anybody answer me yet.
          */
         post: operations["getToday"];
         delete?: never;
@@ -13355,6 +13355,24 @@ export interface operations {
                             urgent?: boolean;
                             /** @description a day, such as 2026-12-24; empty: none */
                             due?: string;
+                        }[];
+                        /** @description what they wait for from others, nothing to do about it: say it when they ask whether something arrived or where it stands */
+                        asked: {
+                            /** @description leave, back (days of a leave somebody gives back), wish (other hours, parental leave, care), question, confirmation, talk, shift (one to give away, to swap or to take) or job */
+                            kind: string;
+                            id: string;
+                            title: string;
+                            /** @description who answers, by name; left out: who looks after people */
+                            who?: string;
+                            /** @description any colleague may answer, such as who takes a shift */
+                            all?: boolean;
+                            /** @description the day it was asked */
+                            since?: string;
+                            /** @description the last day for an answer, where there is one */
+                            by?: string;
+                            /** @description without an answer by then it counts as a yes */
+                            silence?: boolean;
+                            page?: string;
                         }[];
                         did: {
                             person?: string;

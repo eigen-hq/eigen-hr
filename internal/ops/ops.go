@@ -231,8 +231,8 @@ func (h *HR) Setup(k *app.Kit) error {
 func ref(kind, id string) string { return kind + "/" + id }
 
 func (h *HR) people() {
-	add(h, op.Op{Name: "getToday", Kind: op.Read, Title: t("Was heute ansteht", "What is up today"),
-		About: "The person's start page: their working day, their leave, what waits for them (each with the one recommended step, ready to call, and the day it is due), what the app did by itself, who is away and who starts soon. Use it for: what is up, what do I have to do, who is away today."},
+	add(h, op.Op{Name: "getToday", Kind: op.Read, Brief: op.Short(h.briefToday), Title: t("Was heute ansteht", "What is up today"),
+		About: "The person's start page: their working day, their leave, what waits for them (waits: each with the one recommended step, ready to call, and the day it is due; proposals: cards for their yes, see getProposal), what they wait for from others (asked: with whom it lies and until when), what the app did by itself, who is away and who starts soon. Use it for: what is up, what do I have to do, who is away today, did anybody answer me yet."},
 		func(d *hr.Do, _ none) (hr.Today, error) { return d.Today() })
 	type staff struct {
 		People []hr.Card `json:"people"`
@@ -756,7 +756,7 @@ func (h *HR) time() {
 		From   civil.Date `json:"from,omitzero" jsonschema:"left out: Monday of this week"`
 		To     civil.Date `json:"to,omitzero" jsonschema:"left out: today"`
 	}
-	add(h, op.Op{Name: "getDays", Kind: op.Read, Title: t("Arbeitszeit ansehen", "See working time"),
+	add(h, op.Op{Name: "getDays", Kind: op.Read, Brief: op.Short(briefDays), Title: t("Arbeitszeit ansehen", "See working time"),
 		About: "Someone's days: when they worked (minutes from midnight), what is due, holidays and time off, what went into which project, what the law says about it (findings), the balance of hours. A day nobody told yet has a proposal of how it most likely was: it does not count until confirmed."},
 		func(d *hr.Do, in days) (hr.Sheet, error) {
 			if in.To.IsZero() {
