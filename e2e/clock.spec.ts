@@ -76,6 +76,12 @@ test("an hours account adds up to what one sees, and is put right with a reason"
   await expect(sheet.getByText("Am Montag war früher Schluss.")).toBeVisible();
   expect([await total(), await parts()]).toEqual([before - 90, before - 90]);
   const lena = await as("lena.vogt", 390);
+  // Her hours as a table to hand over; of others only who looks after people gets them.
+  await lena.goto("/time");
+  await lena.getByRole("button", { name: "Als Tabelle" }).click();
+  await expect(lena.getByRole("dialog").getByLabel("Von wem?")).toHaveCount(0);
+  const [file] = await Promise.all([lena.waitForEvent("download"), lena.getByRole("button", { name: "Herunterladen" }).click()]);
+  expect(file.suggestedFilename()).toMatch(/^Arbeitszeiten von Lena Vogt, .*\.xlsx$/);
   await lena.goto("/time?account=1");
   await expect(lena.getByRole("dialog").getByText("Richtiggestellt von Rita")).toBeVisible();
 });

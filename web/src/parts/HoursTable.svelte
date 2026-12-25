@@ -14,7 +14,7 @@
 
 <Sheet title={!all ? t("Deine Arbeitszeiten als Tabelle", "Your working time as a table") : t("Arbeitszeiten als Tabelle", "Working time as a table")} {onclose}>
   <div class="stack">
-    <p class="says">{t("Für jeden Arbeitstag Beginn, Ende, Pause und Dauer. Warum jemand weg war, steht nicht darin.", "Begin, end, break and length of every day worked. Why somebody was away is not in it.")}{all ? t(" So eine Liste will der Zoll sehen, vor allem bei Minijobs.", " Customs asks for such a list, above all for mini jobs.") : ""}</p>
+    <p class="says">{all ? t("Für jeden Arbeitstag Beginn, Ende, Pause und Dauer. Warum jemand weg war, steht nicht darin. So eine Liste will der Zoll sehen, vor allem bei Minijobs.", "Begin, end, break and length of every day worked. Why somebody was away is not in it. Customs asks for such a list, above all for mini jobs.") : t("Für jeden Arbeitstag Beginn, Ende, Pause und Dauer. Warum du mal weg warst, steht nicht darin.", "Begin, end, break and length of every day you worked. Why you were away is not in it.")}</p>
     {#if all}
       <label class="field"><span>{t("Von wem?", "Whose?")}</span><select bind:value={whose} data-first>
         <option value="">{name || t("Nur von mir", "Only mine")}</option>
