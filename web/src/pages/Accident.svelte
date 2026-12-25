@@ -2,7 +2,7 @@
   // One accident: what was written down, what is still open, and the report to
   // the accident insurer as soon as it is needed. A person sends it.
   import Icon from "@cell/ui/Icon.svelte";
-  import { data, Doing, first, go, t, tell, type Me } from "@cell/app";
+  import { data, Doing, first, go, t, tell, titled, type Me } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import { api } from "../api.ts";
   import Asks from "../parts/accident/Asks.svelte";
@@ -15,6 +15,7 @@
   const id = part(1);
   const one = data(() => api.getAccident({ id }), tables);
   const a = $derived(one.value);
+  titled(() => a && t("Arbeitsunfall", "Accident at work"));
   const mine = $derived(a?.person === me.more.id), hr = $derived(!!me.more.hr);
   const its = $derived(first(a?.name ?? "")), today = iso(new Date());
   const waits = $derived(!!a?.due && !a.reported);

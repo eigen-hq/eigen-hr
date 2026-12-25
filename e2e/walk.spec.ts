@@ -25,6 +25,9 @@ test("a wish in the way comes with other days, for the lead to suggest", async (
   await card.getByRole("button", { name: "Andere Tage vorschlagen" }).click();
   await expect(p.getByText("Gesagt. Die Antwort ist unterwegs.")).toBeVisible();
   await expect(p.locator("article", { hasText: "Tom möchte" })).toHaveCount(0);
+  // A mail from this morning still links to it.
+  await p.goto("/?wait=leave_settled");
+  await expect(p.getByText("Was du öffnen wolltest, ist schon erledigt.")).toBeVisible();
   const t = await as("tom.brandt");
   await t.goto("/leave");
   await expect(t.getByText("würde es gehen, magst du das nehmen?")).toBeVisible();

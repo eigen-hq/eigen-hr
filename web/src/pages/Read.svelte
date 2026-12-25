@@ -3,7 +3,7 @@
   // print. The yes is the reader's own, and so is the question.
   import { tick } from "svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { data, Doing, fileURL, go, t, tell } from "@cell/app";
+  import { data, Doing, fileURL, go, t, tell, titled } from "@cell/app";
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Prose from "@cell/app/Prose.svelte";
@@ -16,6 +16,7 @@
   // Asked about something: it comes back once it was answered.
   const left = $derived(all.value?.filter((x) => id || (!later.includes(x.id) && !x.mine?.asks)) ?? []);
   const x = $derived<Told | undefined>(left[0]);
+  titled(() => x?.title ?? t("Zum Lesen", "To read"));
   const mine = $derived(x?.mine);
   const waits = $derived(!!mine && (x!.held ? mine.state === "said" : mine.state !== "ok"));
   const doing = new Doing();

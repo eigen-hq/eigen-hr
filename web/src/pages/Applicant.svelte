@@ -3,7 +3,7 @@
   // words, and pressing a point shows where they said it. A person decides.
   import Lost from "../parts/Lost.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { ago, at, call, data, day, Doing, fileURL, first, go, t, talk, tell, when, type Me, type Proposal as P } from "@cell/app";
+  import { ago, at, call, data, day, Doing, fileURL, first, go, t, talk, tell, titled, when, type Me, type Proposal as P } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Menu from "@cell/app/Menu.svelte";
@@ -24,6 +24,7 @@
   const jobs = data(() => api.listJobs({}), ["jobs"]);
   const staff = data(() => api.listStaff({}), ["people"]);
   const a = $derived(one.value), job = $derived(jobs.value?.jobs.find((j) => j.id === a?.job));
+  titled(() => a?.name);
   const texts = $derived([{ from: "letter", name: t("Das Anschreiben", "The letter"), text: a?.words ?? "", id: "", unsure: !!a?.unsure }, ...(a?.files ?? []).map((f) => ({ from: f.name, name: f.name, text: f.text ?? "", id: f.id ?? "", unsure: !!f.unsure }))].filter((x) => x.text || x.id));
   let lit = $state("");
   const met = $derived(a?.read.filter((r) => r.quote) ?? []), open = $derived(a?.read.filter((r) => !r.quote) ?? []);

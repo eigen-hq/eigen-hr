@@ -2,7 +2,7 @@
   // One job: who applied and what they say to what it needs, in their own
   // words and in the order they came. No grades and no ranking.
   import Icon from "@cell/ui/Icon.svelte";
-  import { ago, data, Doing, t, talk, tell, upload, when, type Me } from "@cell/app";
+  import { ago, data, Doing, t, talk, tell, titled, upload, when, type Me } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
@@ -20,6 +20,7 @@
   const jobs = data(() => api.listJobs({}), ["jobs", "applicants"]);
   const people = data(() => api.listApplicants({ job: id }), ["applicants", "remarks", "meets"]);
   const j = $derived(jobs.value?.jobs.find((x) => x.id === id));
+  titled(() => j?.title);
   const all = $derived(people.value?.applicants ?? []);
   const stages: [string, string][] = [["new", t("Neu", "New")], ["talk", t("Gespräch", "Interview")], ["offer", t("Angebot", "Offer")], ["hired", t("Eingestellt", "Hired")], ["no", t("Absage", "Turned down")]];
   const groups = $derived(stages.map(([k, w]) => ({ k, w, l: all.filter((a) => a.stage === k) })).filter((g) => g.l.length));

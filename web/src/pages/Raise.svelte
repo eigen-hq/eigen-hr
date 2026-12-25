@@ -1,7 +1,7 @@
 <script lang="ts">
   // Once a year: what everyone has, what it would be with a raise, and one
   // yes. The bars are money and nothing else: how someone works is not here.
-  import { data, day, Doing, first, list, money, num, t, tell } from "@cell/app";
+  import { data, day, Doing, first, list, money, num, t, tell, titled } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import { api, type PayRound } from "../api.ts";
@@ -18,6 +18,7 @@
   const count = () => (clearTimeout(due), (due = setTimeout(() => (ask = built()), 250)));
   const round = data(() => api.getPayRound(ask), ["terms", "papers", "people", "settings"]);
   const r = $derived(round.value);
+  titled(() => t("Gehaltsrunde", "Pay round"));
   // The last round is the place to start from.
   let begun = false;
   $effect(() => {

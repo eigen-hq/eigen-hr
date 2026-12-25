@@ -3,7 +3,7 @@
   // people reads it as it will go out, and says yes.
   import Lost from "../parts/Lost.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { data, day, Doing, first, go, t, tell, type Me } from "@cell/app";
+  import { data, day, Doing, first, go, t, tell, titled, type Me } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import Prose from "@cell/app/Prose.svelte";
   import { part } from "../words.ts";
@@ -13,6 +13,7 @@
   const id = part(1);
   const one = data(() => api.getConfirmation({ id }), ["confirmations", "people", "terms", "absences", "settings"]);
   const c = $derived(one.value), mine = $derived(c?.person === me.more.id), may = $derived(!!me.more.hr && !c?.mine && !c?.closed);
+  titled(() => c?.title);
   const doing = new Doing();
   let words = $state<string>(), no = $state(false), why = $state("");
   const yes = () =>

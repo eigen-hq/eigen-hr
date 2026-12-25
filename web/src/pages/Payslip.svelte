@@ -3,7 +3,7 @@
   // for afterwards. The months beside it are one press away.
   import Lost from "../parts/Lost.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { data, fileURL, month, t, type Me } from "@cell/app";
+  import { data, fileURL, month, t, titled, type Me } from "@cell/app";
   import { api } from "../api.ts";
   import Sides from "../parts/Sides.svelte";
   import { longDay, part } from "../words.ts";
@@ -11,6 +11,7 @@
   const id = part(1);
   const slip = data(() => api.getPayslip({ id }), []);
   const s = $derived(slip.value), mine = $derived(s?.person === me.more.id);
+  titled(() => s && t(`Abrechnung ${month(s.month)}`, `Payslip ${month(s.month)}`));
   const others = data(async () => (s?.person ? (await api.listPayslips({ person: s.person })).slips : []), ["payslips"]);
   const at = $derived(others.value?.findIndex((x) => x.id === id) ?? -1);
   const older = $derived(at >= 0 ? others.value![at + 1] : undefined), newer = $derived(at > 0 ? others.value![at - 1] : undefined);

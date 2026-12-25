@@ -2,7 +2,7 @@
   // A month for the payroll: worked out by itself, what is open named, and
   // one press to hand it over. The payroll itself is someone else's work.
   import Icon from "@cell/ui/Icon.svelte";
-  import { data, day, Doing, money, month as monthYear, num, t, tell, type Me } from "@cell/app";
+  import { data, day, Doing, money, month as monthYear, num, t, tell, titled, type Me } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
@@ -15,6 +15,7 @@
   const one = data(() => api.getMonth({ month }), ["days", "absences", "months", "extras", "terms", "payfacts", "people"]);
   const rules = data(() => api.getRules({}), ["settings"]);
   const m = $derived(one.value);
+  titled(() => m && t(`Lohn ${monthYear(m.first)}`, `Payroll ${monthYear(m.first)}`));
   const key = $derived(m?.first.slice(0, 7) ?? "");
   const files = data(async () => (key ? api.getMonthFiles({ month: key }) : undefined), ["days", "absences", "months", "extras", "settings"]);
   const slips = data(async () => (key ? api.getPayslips({ month: key }) : undefined), ["payslips", "terms", "extras", "notes", "people"]);

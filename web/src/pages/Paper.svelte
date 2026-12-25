@@ -3,7 +3,7 @@
   // over, and to say yes to.
   import Lost from "../parts/Lost.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { data, day, Doing, fileURL, first, go, list, t, talk, tell, when, type Me } from "@cell/app";
+  import { data, day, Doing, fileURL, first, go, list, t, talk, tell, titled, when, type Me } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import Prose from "@cell/app/Prose.svelte";
   import { api, type Paper } from "../api.ts";
@@ -15,6 +15,7 @@
   const paper = data(() => api.getPaper({ id }), ["papers"]);
   const staff = data(() => api.listStaff({}), ["people"]);
   const p = $derived(paper.value);
+  titled(() => p?.title);
   const who = $derived(staff.value?.people.find((x) => x.id === p?.person));
   const mine = $derived(p?.person === me.more.id), hr = $derived(!!me.more.hr);
   const name = $derived(who?.name ?? ""), contract = $derived(p?.kind === "contract" || p?.kind === "change");

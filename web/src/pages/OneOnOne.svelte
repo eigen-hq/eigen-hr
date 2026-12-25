@@ -4,7 +4,7 @@
   // and the other one's yes.
   import Lost from "../parts/Lost.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { data, daysTo, Doing, first, go, t, tell, type Me } from "@cell/app";
+  import { data, daysTo, Doing, first, go, t, tell, titled, type Me } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Menu from "@cell/app/Menu.svelte";
@@ -23,6 +23,7 @@
   const doing = new Doing();
 
   const at = (d: string) => `${dayName(d)}, ${longDay(d)}`;
+  titled(() => x && t(`Gespräch mit ${other}`, `Talk with ${other}`));
   const head = $derived.by(() => {
     if (!x) return ["", ""];
     if (x.state === "asked") return x.turn ? [t(`${other} möchte mit dir sprechen`, `${other} would like to talk with you`), t("Ein Grund steht nicht dabei, und das ist in Ordnung so. Außer dir weiß niemand davon.", "There is no reason with it, and that is fine. Nobody but you knows about it.")] : [t(`${other} sucht einen Tag`, `${other} is looking for a day`), t("Du hörst von mir, sobald er steht.", "You hear from me as soon as there is one.")];

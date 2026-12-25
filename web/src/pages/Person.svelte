@@ -3,7 +3,7 @@
   // time off, their papers. They see their own, their lead a part of it.
   import Lost from "../parts/Lost.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { data, day, daysTo, Doing, fileURL, first, go, list, money, t, tell, upload, type Me } from "@cell/app";
+  import { data, day, daysTo, Doing, fileURL, first, go, list, money, t, tell, titled, upload, type Me } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Log from "@cell/app/Log.svelte";
   import Menu, { type Item } from "@cell/app/Menu.svelte";
@@ -40,6 +40,7 @@
   const staff = data(() => api.listStaff({}), ["people"]);
   const f = $derived(file.value);
   const p = $derived(f?.person);
+  titled(() => p?.name);
   const mine = $derived(id === me.more.id), hr = $derived(!!me.more.hr);
   const lead = $derived(staff.value?.people.find((x) => x.id === p?.lead));
   const now = $derived(f?.terms.findLast((x) => daysTo(x.since) <= 0) ?? f?.terms[0]);

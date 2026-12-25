@@ -2,7 +2,7 @@
   // The day at a glance: what waits for this person, their own day, their
   // leave, and who is not here.
   import Icon from "@cell/ui/Icon.svelte";
-  import { data, day, daysTo, Doing, first, later, list as names, net, t, tell, type Data, type Me } from "@cell/app";
+  import { at, data, day, daysTo, Doing, first, later, list as names, net, t, tell, type Data, type Me } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
@@ -34,6 +34,12 @@
   const now = $derived(tick.getHours() * 60 + tick.getMinutes());
   const hello = $derived(now < 5 * 60 ? t("Hallo", "Hello") : now < 11 * 60 ? t("Guten Morgen", "Good morning") : now < 18 * 60 ? t("Hallo", "Hello") : t("Guten Abend", "Good evening"));
   const n = $derived(waits.length + (made.value?.length ?? 0));
+  // A link in a mail or on another page may name what is settled by now.
+  const named = at.query.get("wait");
+  let settled = $state<boolean>();
+  $effect(() => {
+    if (v && settled === undefined) settled = !!named && !waits.some((w) => w.id === named);
+  });
   const words = [t("Nichts", "Nothing"), t("Eine Sache", "One thing"), t("Zwei Dinge", "Two things"), t("Drei Dinge", "Three things"), t("Vier Dinge", "Four things"), t("Fünf Dinge", "Five things"), t("Sechs Dinge", "Six things")];
   const says = $derived(
     v?.sick ? t("Gute Besserung.", "Get well soon.") : !n ? t("Hier wartet nichts auf dich.", "Nothing is waiting for you.") : `${words[n] ?? t(`${n}\u00a0Dinge`, `${n}\u00a0things`)} ${n === 1 ? t("wartet auf dich.", "is waiting for you.") : t("warten auf dich.", "are waiting for you.")}`,
@@ -70,6 +76,7 @@
     <div class="cols">
       <div class="stack">
         {#each made.value ?? [] as p (p.id)}<section class="card ready"><Proposal {p} again={() => (made.again(), today.again())} /></section>{/each}
+        {#if settled && n}<p class="card settled" role="status"><Icon name="check" size={16} />{t("Was du öffnen wolltest, ist schon erledigt. Das hier wartet noch.", "What you wanted to open is settled already. This is what still waits.")}</p>{/if}
         {#if waits.length}<Waiting {waits} again={today.again} />{/if}
         {#if !n && !v.sick}
           <section class="card"><Empty mood="happy" title={t("Alles erledigt", "All done")} text={t("Wenn etwas eine Entscheidung braucht, steht es hier, mit einer Empfehlung dazu.", "When something needs a decision, it stands here with a recommendation.")} /></section>
@@ -171,6 +178,15 @@
 {:else if sheet === "day" && d}<DaySheet day={d} onclose={() => (sheet = undefined)} ondone={today.again} />{/if}
 
 <style>
+  .settled {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .settled > :global(svg) {
+    flex: none;
+    color: var(--ok);
+  }
   .tall {
     height: 320px;
   }
