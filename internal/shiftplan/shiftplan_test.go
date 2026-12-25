@@ -226,6 +226,47 @@ func TestFillKeepsAndFinds(t *testing.T) {
 	}
 }
 
+// Whoever is new is never alone in a shift: with two of them, two of them are
+// no company either, and nobody leaves them alone to fill a gap.
+func TestFillLeavesNobodyAlone(t *testing.T) {
+	people := []Person{worker("a", 30, 5), worker("b", 30, 5), worker("n", 30, 5), worker("o", 30, 5)}
+	people[2].Paired, people[3].Paired = true, true
+	team := New(people, nil)
+	all := []Shift{}
+	for w := range 4 {
+		all = append(all, team.Fill(mon.Add(7*w), shop(w, 1, 2), true)...)
+	}
+	with := 0
+	for _, s := range all {
+		if s.Person != "n" && s.Person != "o" {
+			continue
+		}
+		with++
+		for at := s.From; at < s.To; at += 30 {
+			if !slices.ContainsFunc(all, func(x Shift) bool {
+				return x.Day == s.Day && (x.Person == "a" || x.Person == "b") && x.From <= at && x.To > at
+			}) {
+				t.Fatalf("%s is alone at %d on %s", s.Person, at/60, s.Day)
+			}
+		}
+	}
+	if with < 20 {
+		t.Errorf("only %d shifts for the new ones", with)
+	}
+	early := at(28, 6, 14)
+	if hits := team.Check("n", early); len(hits) != 1 || hits[0].Reason != Alone {
+		t.Errorf("alone from six to two: %+v", hits)
+	}
+	team.Put(at(28, 5, 10, "a"))
+	if hits := team.Check("n", early); len(hits) != 1 {
+		t.Errorf("alone from ten to two: %+v", hits)
+	}
+	team.Put(at(28, 9.5, 18, "b"))
+	if hits := team.Check("n", early); len(hits) != 0 {
+		t.Errorf("one after the other is there: %+v", hits)
+	}
+}
+
 func TestCover(t *testing.T) {
 	a, b, c := worker("a", 30, 5), worker("b", 30, 5), worker("c", 30, 5)
 	c.Away[mon] = true

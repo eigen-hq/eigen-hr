@@ -96,6 +96,9 @@ type Person struct {
 	// Strict: not a minute more than agreed, as with a mini job, which ends
 	// where its pay limit does (section 8 (1) no. 1 SGB IV).
 	Strict bool
+	// Paired: never alone in a shift, such as somebody new. Who may be alone
+	// has to be there the whole time.
+	Paired bool
 	// Enough: in the weeks of these Mondays no shift beside the need for them.
 	Enough map[civil.Date]bool
 }
@@ -116,6 +119,7 @@ const (
 	Row      Reason = "row"      // more than six days in a row
 	Cannot   Reason = "cannot"   // they said that they cannot then
 	Skill    Reason = "skill"    // it takes something else
+	Alone    Reason = "alone"    // nobody who may be alone would be there with them
 	OverTime Reason = "overtime" // more than the contract agrees on
 	Birth    Reason = "birth"    // before a birth other hours hold
 	Quiet    Reason = "quiet"    // not then, and who plans learns no more than that
@@ -136,6 +140,7 @@ type Hit struct {
 
 type member struct {
 	Person
+	team    *Team
 	on      map[civil.Date]Shift
 	planned map[civil.Date]int // minutes by Monday
 	days    map[civil.Date]int // days with a shift by Monday
@@ -159,7 +164,7 @@ type Team struct {
 func New(people []Person, have []Shift) *Team {
 	t := &Team{byID: map[string]*member{}}
 	for _, p := range people {
-		m := &member{Person: p, on: map[civil.Date]Shift{}, planned: map[civil.Date]int{}, days: map[civil.Date]int{}, after: map[civil.Date]int{}, carry: p.Carry, sundays: p.Sundays}
+		m := &member{Person: p, team: t, on: map[civil.Date]Shift{}, planned: map[civil.Date]int{}, days: map[civil.Date]int{}, after: map[civil.Date]int{}, carry: p.Carry, sundays: p.Sundays}
 		t.members, t.byID[p.ID] = append(t.members, m), m
 	}
 	slices.SortFunc(t.members, func(a, b *member) int { return cmp.Compare(a.ID, b.ID) })
@@ -200,6 +205,46 @@ func (t *Team) move(s Shift, n int) {
 	if s.To > 19*60 {
 		m.late += n
 	}
+}
+
+// alone says whether nobody else who may be alone is there for a part of the
+// time.
+func (m *member) alone(s Shift) bool {
+	for at := s.From; at < s.To; {
+		until := at
+		for _, o := range m.team.members {
+			for by := -1; by < 2 && o != m && !o.Paired; by++ {
+				if x, ok := o.on[s.Day.Add(by)]; ok && x.From+1440*by <= at {
+					until = max(until, x.To+1440*by)
+				}
+			}
+		}
+		if until == at {
+			return true
+		}
+		at = until
+	}
+	return false
+}
+
+// left is how many who should not be are alone on a day.
+func (t *Team) left(day civil.Date) (n int) {
+	for _, m := range t.members {
+		if s, ok := m.on[day]; ok && m.Paired && m.alone(s) {
+			n++
+		}
+	}
+	return n
+}
+
+// Alone says whether somebody who should not be is alone in the shift they have.
+func (t *Team) Alone(person string, day civil.Date) bool {
+	m := t.byID[person]
+	if m == nil || !m.Paired {
+		return false
+	}
+	s, ok := m.on[day]
+	return ok && m.alone(s)
 }
 
 // Planned is what someone's shifts add up to in the week of this Monday.
@@ -330,6 +375,9 @@ func (m *member) check(s Shift, quick bool) (out []Hit) {
 	if !Can(m.Title, s.Skill) && add(Hit{Reason: Skill}) {
 		return out
 	}
+	if m.Paired && m.alone(s) && add(Hit{Reason: Alone}) {
+		return out
+	}
 	// Half a shift over is as near to the contract as half a shift short.
 	due := m.Due[mon] + m.carry
 	if m.loose {
@@ -446,10 +494,14 @@ func (t *Team) Fill(mon civil.Date, shifts []Shift, extra bool) []Shift {
 			beside = append(beside, s)
 			continue
 		}
-		if s.Person != "" && !s.Hand && !stays(s) {
-			s.Person = ""
-		}
 		out = append(out, s)
+	}
+	for _, paired := range []bool{false, true} { // who may not be alone comes after whom they are with
+		for i, s := range out {
+			if m := t.byID[s.Person]; s.Person != "" && !s.Hand && (m != nil && m.Paired) == paired && !stays(s) {
+				out[i].Person = ""
+			}
+		}
 	}
 	can := make([][]bool, len(out))
 	left := []int{}
@@ -503,7 +555,11 @@ func (t *Team) Fill(mon civil.Date, shifts []Shift, extra bool) []Shift {
 		out[i].Why = t.why(out[i], best, others, can[i])
 		t.give(&out[i], best)
 		for _, k := range left {
-			can[k][best] = len(t.members[best].check(out[k], true)) == 0
+			for p, m := range t.members {
+				if p == best || m.Paired {
+					can[k][p] = len(m.check(out[k], true)) == 0
+				}
+			}
 		}
 	}
 	// A gap is worse than a long week after a long week.
@@ -581,8 +637,9 @@ func (t *Team) shuffle(out []Shift, gap int, seen map[int]bool, deep int) bool {
 			if was.Person != m.ID || was.Hand || seen[i] {
 				continue
 			}
+			lone := t.left(was.Day)
 			t.Take(was)
-			if len(m.check(out[gap], true)) == 0 {
+			if t.left(was.Day) == lone && len(m.check(out[gap], true)) == 0 {
 				t.give(&out[gap], k)
 				out[i].Person = ""
 				if t.shuffle(out, i, seen, deep-1) {
@@ -678,8 +735,9 @@ func (t *Team) Step(s Shift) (mover string, from Shift, fill string, ok bool) {
 		if !has || o.ID == s.ID || !o.Extra && o.From == s.From && o.To == s.To && o.Skill == s.Skill {
 			continue
 		}
+		lone := t.left(o.Day)
 		t.Take(o)
-		if len(m.check(s, true)) == 0 {
+		if t.left(o.Day) == lone && len(m.check(s, true)) == 0 {
 			c, by := m.cost(s), ""
 			if !o.Extra {
 				c += 10000 // a second person has to come

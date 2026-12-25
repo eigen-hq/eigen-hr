@@ -445,6 +445,67 @@ func TestEnoughAreThere(t *testing.T) {
 	}
 }
 
+// Somebody who is never to be alone stands only where another one is there too, and a plan that is out says where
+// they are not.
+func TestNeverAlone(t *testing.T) {
+	o := newOffice(t)
+	lena, mia := o.as("lena"), o.as("mia")
+	week := [7]int{0, 1, 1, 1, 1, 1, 0}
+	for _, who := range []string{"tom", "ali"} {
+		all := []shiftplan.Block{}
+		for d := range 7 {
+			all = append(all, shiftplan.Block{Weekday: time.Weekday(d), To: 1440})
+		}
+		must(o.as(who).KeepTimes("", all))(t)
+	}
+	must(lena.KeepNeed("", []Need{{From: 480, To: 780, Week: week}, {From: 780, To: 1080, Week: week}}))(t)
+	alone := func() (n int) {
+		for _, mon := range []string{"2027-01-18", "2027-01-25", "2027-02-01"} {
+			p := must(lena.Plan("", day(mon)))(t)
+			for _, s := range p.Shifts {
+				if s.Person == o.id["mia"] && !slices.ContainsFunc(p.Shifts, func(x Shift) bool {
+					return x.Day == s.Day && x.Person != "" && x.Person != s.Person && x.From <= s.From && x.To >= s.To
+				}) {
+					n++
+				}
+			}
+		}
+		return n
+	}
+	if alone() == 0 {
+		t.Fatal("nothing to tell apart")
+	}
+	if _, err := mia.KeepPaired("", true); code(err) != "not-yours" {
+		t.Errorf("she cannot say so herself: %v", err)
+	}
+	if got := must(lena.KeepPaired(o.id["mia"], true))(t); !got.NotAlone || got.Says != nil || alone() != 0 {
+		t.Errorf("%d times alone: %+v", alone(), got)
+	}
+	must(mia.KeepTimes("", []shiftplan.Block{{Weekday: 2, From: 840, To: 1440}}))(t)
+	if got := must(mia.KeepTimes("", nil))(t); !got.NotAlone {
+		t.Error("other times forget it")
+	}
+	// By hand it can be, after a word about it.
+	p := must(lena.Plan("", day("2027-01-18")))(t)
+	late := p.Shifts[slices.IndexFunc(p.Shifts, func(s Shift) bool { return s.Day == day("2027-01-19") && s.Person == "" })]
+	if mine := of(p, o.id["mia"], "2027-01-19"); mine != nil {
+		must(lena.DropShift(mine.ID))(t)
+	}
+	if _, err := lena.MoveShift(ShiftMove{Shift: late.ID, Person: o.id["mia"]}); code(err) != "better-not" || !strings.Contains(saysDE(err), "mia soll nie allein arbeiten") {
+		t.Fatalf("alone in the morning: %v", saysDE(err))
+	}
+	p = must(lena.MoveShift(ShiftMove{Shift: late.ID, Person: o.id["mia"], Anyway: true}))(t)
+	if x := of(p, o.id["mia"], late.Day.String()); x == nil || !strings.Contains(x.Why.DE, "zeitweise allein") {
+		t.Errorf("the plan says so: %+v", x)
+	}
+	if got := must(lena.KeepPaired(o.id["mia"], true))(t); got.Says == nil || !strings.HasPrefix(got.Says.DE, "Im Plan steht mia aber noch allein: Dienstag, 19.1.") {
+		t.Errorf("where she is alone still: %+v", got.Says)
+	}
+	if got := must(lena.KeepPaired(o.id["mia"], false))(t); got.NotAlone || alone() == 0 {
+		t.Error("and no longer")
+	}
+}
+
 // Days off for extra hours lie where no shift stays empty, by the plan that is
 // out and by the one in the making, and no Saturday makes up for them.
 func TestTimeInLieuLeavesNoHole(t *testing.T) {

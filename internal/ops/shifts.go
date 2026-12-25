@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -71,7 +72,7 @@ func (h *HR) shifts() {
 		Needs []need `json:"needs" jsonschema:"all kinds of shifts of the team; replaces the list, so read it with getNeed first"`
 	}
 	add(h, op.Op{Name: "keepNeed", Kind: op.Write, Rare: true, Title: t("Gesagt, wie viele es braucht", "Said how many it takes"), Does: t("Sagen, wie viele es braucht", "Say how many it takes"),
-		About: "Says what a team needs from now on, also other numbers for single days such as Christmas Eve. Every week that is not out writes itself anew from it. For who leads the team."},
+		About: "Says what a team needs from now on: kinds of shifts from when to when and how many people each, so two until closing are two in the late shift; also other numbers for single days such as Christmas Eve. That somebody is never alone is keepTimes with notAlone. Every week that is not out writes itself anew from it. For who leads the team."},
 		func(d *hr.Do, in keepNeed) (hr.Needs, error) {
 			l := []hr.Need{}
 			for _, n := range in.Needs {
@@ -260,15 +261,31 @@ func (h *HR) shifts() {
 		To      civil.Clock  `json:"to" jsonschema:"until when; 24:00 is the end of the day"`
 	}
 	type times struct {
-		Person string     `json:"person,omitempty" jsonschema:"left out: the person asking"`
-		Day    civil.Date `json:"day,omitzero" jsonschema:"only this one day: \"cannot on Wednesday\". What holds every week stays"`
-		Works  bool       `json:"works,omitempty" jsonschema:"with day: that day works after all"`
-		Times  []stretch  `json:"times,omitempty" jsonschema:"with day: the hours that do not work, left out: the whole day. Without: all times of the week they cannot work; replaces the list. \"Tuesdays not after 2 pm\" is weekday 2 from 14:00 to 24:00"`
+		Person   string     `json:"person,omitempty" jsonschema:"left out: the person asking"`
+		Day      civil.Date `json:"day,omitzero" jsonschema:"only this one day: \"cannot on Wednesday\". What holds every week stays"`
+		Works    bool       `json:"works,omitempty" jsonschema:"with day: that day works after all"`
+		Times    []stretch  `json:"times,omitempty" jsonschema:"with day: the hours that do not work, left out: the whole day. Without: all times of the week they cannot work; replaces the list. \"Tuesdays not after 2 pm\" is weekday 2 from 14:00 to 24:00"`
+		NotAlone *bool      `json:"notAlone,omitempty" jsonschema:"true: the plan gives them only shifts in which somebody who may be alone is there the whole time, such as for new people, apprentices and minors; false: no longer. Only who leads them says so"`
 	}
 	add(h, op.Op{Name: "keepTimes", Kind: op.Write, Title: t("Gesagt, wann es nicht geht", "Said when it does not work"), Does: t("Sagen, wann es nicht geht", "Say when it does not work"),
-		About: "Keeps when somebody cannot work, every week or on a single day (day); a plan that is not out goes around it at once. It costs no leave: the hours stay due and lie on other days. Never ask why. says names shifts they still have then. What somebody said themselves (firm) their lead cannot change."},
+		About: "Keeps when somebody cannot work, every week or on a single day (day), or that they are never alone in a shift (notAlone); a plan that is not out goes around it at once. It costs no leave: the hours stay due and lie on other days. Never ask why. says names shifts they still have then. What somebody said themselves (firm) their lead cannot change."},
 		func(d *hr.Do, in times) (hr.MyShifts, error) {
 			h.about(d, in.Person)
+			var alone *hr.Text
+			if in.NotAlone != nil {
+				out, err := d.KeepPaired(in.Person, *in.NotAlone)
+				if err != nil || in.Day.IsZero() && in.Times == nil {
+					return out, err
+				}
+				alone = out.Says
+			}
+			says := func(out hr.MyShifts, err error) (hr.MyShifts, error) {
+				if alone != nil && out.Says != nil {
+					alone = &hr.Text{DE: out.Says.DE + " " + alone.DE, EN: out.Says.EN + " " + alone.EN}
+				}
+				out.Says = cmp.Or(alone, out.Says)
+				return out, err
+			}
 			l := []shiftplan.Block{}
 			for _, x := range in.Times {
 				l = append(l, shiftplan.Block{Weekday: x.Weekday, From: x.From.Min, To: x.To.Min})
@@ -277,13 +294,13 @@ func (h *HR) shifts() {
 			case in.Day.IsZero() && in.Times == nil:
 				return hr.MyShifts{}, fault.New(400, "times", "Wann geht es nicht? | Ich habe weder einen Tag noch Zeiten bekommen. | Nenn den Tag, oder die Zeiten in der Woche.", "When does it not work? | I got neither a day nor times. | Name the day, or the times of the week.")
 			case in.Day.IsZero():
-				return d.KeepTimes(in.Person, l)
+				return says(d.KeepTimes(in.Person, l))
 			case in.Works:
 				l = nil
 			case len(l) == 0:
 				l = []shiftplan.Block{{To: 1440}}
 			}
-			return d.KeepDay(in.Person, in.Day, l)
+			return says(d.KeepDay(in.Person, in.Day, l))
 		})
 }
 

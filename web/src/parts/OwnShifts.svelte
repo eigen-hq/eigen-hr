@@ -82,6 +82,7 @@
     <section class="card">
       <h2 class="ct"><Icon name="clock" />{t("Wann es bei dir nicht geht", "When it does not work for you")}</h2>
       <p class="says">{nots.length ? nots.map(([d, w]) => `${d} ${w}`).join("; ") + "." : t("Der Plan weiß von nichts. Musst du dienstags um zwei weg, sag es hier einmal.", "The plan knows of nothing. If you have to leave at two on Tuesdays, say it here once.")}</p>
+      {#if v.notAlone}<p class="says">{t("In einer Schicht bist du nie allein, es ist immer jemand dabei.", "You are never alone in a shift, somebody is always there with you.")}</p>{/if}
       <div class="acts gap"><button class="b l" onclick={() => (edit = true)}>{nots.length ? t("Ändern", "Change") : t("Zeiten sagen", "Say when")}</button></div>
     </section>
   </div>

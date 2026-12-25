@@ -62,6 +62,8 @@ type PlanPerson struct {
 	Due     int               `json:"due,omitempty"`     // minutes the contract asks of the week
 	Away    []civil.Date      `json:"away"`              // never why
 	Cannot  []shiftplan.Block `json:"cannot,omitempty"`
+	// NotAlone: the plan never leaves them alone in a shift.
+	NotAlone bool `json:"notAlone,omitempty"`
 }
 
 // teams are the teams the asker may look at: who looks after people plans
@@ -209,7 +211,7 @@ func (r *crew) show(t PlanTeam, all []PlanTeam, mon civil.Date) Plan {
 		}
 		if t.Lead {
 			n := planned[x.ID]
-			l.Planned, l.Due, l.Cannot = &n, r.wants(x, mon), r.cannot[x.ID]
+			l.Planned, l.Due, l.Cannot, l.NotAlone = &n, r.wants(x, mon), r.cannot[x.ID], r.paired[x.ID]
 			for i := range 7 {
 				if day := mon.Add(i); r.quiet(x, day) && !r.By.HR {
 					l.Due += r.jobs[x.ID].Due(x.state(r.set), day)
@@ -285,6 +287,9 @@ func (r *crew) reason(s Shift) Text {
 		return why
 	}
 	n := first(p.Name)
+	if r.put.Alone(p.ID, s.Day) {
+		return Text{n + " wäre hier zeitweise allein, und das soll nicht sein.", n + " would be alone here for a while, which is not to be."}
+	}
 	mon := s.Day.Monday()
 	is, due := r.put.Planned(p.ID, mon), r.wants(p, mon)
 	sum := Text{fmt.Sprintf("In dieser Woche sind es %s, vereinbart sind %s.", clock(is), clock(due)), fmt.Sprintf("That makes %s this week, %s are agreed.", clock(is), clock(due))}
@@ -308,10 +313,10 @@ func (r *crew) reason(s Shift) Text {
 	case s.why == shiftplan.Turn:
 		return say("Die anderen hatten zuletzt mehr Wochenenden.", "The others had more weekends lately.")
 	case s.why == shiftplan.Extra && is > due:
-		if less := is - s.minutes(r.jobs[p.ID].MinorOn(s.Day)); less < due {
+		if less := is - s.minutes(r.jobs[p.ID].MinorOn(s.Day)); is-due < due-less {
 			return say("Mehr als nötig, sonst wären es für "+n+" nur "+clock(less)+".", "More than needed, or "+n+" would have only "+clock(less)+".")
 		}
-		return say("Mehr als nötig, weil "+n+" noch Stunden fehlen.", "More than needed, because "+n+" is still short of hours.")
+		return say("Mehr als nötig, weil es für "+n+" in den Wochen davor zu wenig war.", "More than needed, because "+n+" had too few in the weeks before.")
 	case s.why == shiftplan.Extra:
 		return say("Mehr als nötig, damit "+n+" auf die vereinbarten Stunden kommt.", "More than needed, so "+n+" gets the hours agreed.")
 	case s.why == shiftplan.Hours:
@@ -371,6 +376,8 @@ func hitText(h shiftplan.Hit, name string, s Shift) Text {
 		return Text{v("erwartet", "erwartest") + " ein Kind: höchstens achteinhalb Stunden am Tag, zwischen 6 und 20 Uhr, nicht mehr Stunden als vereinbart, und sonntags und an Feiertagen nur, wenn " + map[bool]string{true: "du es selbst willst.", false: "sie es selbst will."}[me], en("expects", "expect") + " a child: at most eight and a half hours a day, between 6 and 20 o'clock, no more hours than agreed, and on Sundays and public holidays only if " + map[bool]string{true: "you want to.", false: "she wants to."}[me]}
 	case shiftplan.Skill:
 		return Text{"Für diese Schicht braucht es " + s.Skill + ".", "This shift takes " + s.Skill + "."}
+	case shiftplan.Alone:
+		return Text{v("soll", "sollst") + " nie allein arbeiten, und in dieser Schicht wäre nicht die ganze Zeit jemand dabei.", en("is", "are") + " never to work alone, and nobody would be there with " + map[bool]string{true: "you", false: name}[me] + " the whole time."}
 	case shiftplan.Cannot:
 		day := s.Day.Weekday()
 		on := Text{" kann " + weekdays[day].DE, " cannot work on " + day.String() + "s"}

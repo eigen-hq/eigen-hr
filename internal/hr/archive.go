@@ -74,7 +74,7 @@ var parts = []part{
 		{"day", Text{"Tag", "Day"}, asDay}, {"work", Text{"Gearbeitet", "Worked"}, asWork}, {"brk", Text{"Pause", "Break"}, asMin}, {"note", Text{"Notiz", "Note"}, asIs}, {"confirmed", Text{"Bestätigt", "Confirmed"}, asTime}}},
 	{table: "corrections", Text: Text{"Stunden berichtigt", "Hours put right"}, order: "day DESC", cols: []column{
 		{"day", Text{"Tag", "Day"}, asDay}, {"minutes", Text{"Dazu oder weg", "Added or taken off"}, asMin}, {"why", Text{"Warum", "Why"}, asIs}, {"by", Text{"Von", "By"}, asIs}, {"at", Text{"Wann", "When"}, asDate}}},
-	{table: "cannot", Text: Text{"Wann es nie geht", "Times that never work"}, cols: []column{{"times", Text{"Zeiten", "Times"}, asTimes}}},
+	{table: "cannot", Text: Text{"Wann es nie geht", "Times that never work"}, cols: []column{{"times", Text{"Zeiten", "Times"}, asTimes}, {"paired", Text{"Nie allein in einer Schicht", "Never alone in a shift"}, asYes}}},
 	{table: "homes", Text: Text{"Arbeit zu Hause", "Work from home"}, order: "day", cols: []column{
 		{"day", Text{"Wann", "When"}, asHome}, {"here", Text{"Doch bei der Arbeit", "At work after all"}, asYes}}},
 	{table: "x_teamdays", Text: Text{"Freie Tage des Teams im eigenen Kalender", "Days off of the team in one's own calendar"}, cols: []column{

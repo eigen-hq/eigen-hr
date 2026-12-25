@@ -816,10 +816,12 @@ type MyShifts struct {
 	Shifts []MyShift         `json:"shifts"` // from today on
 	Free   []Shift           `json:"free"`   // open or offered, and they could take it, or wish to and wait for a yes
 	Cannot []shiftplan.Block `json:"cannot"` // the times they said they cannot, and single days
-	Says   *Text             `json:"says,omitempty"`
-	To     civil.Date        `json:"to,omitzero"`
-	Swaps  string            `json:"swaps"`
-	Trades []Shift           `json:"trades,omitempty"` // colleagues' shifts that fit for the one asked about
+	// NotAlone: the plan never leaves them alone in a shift.
+	NotAlone bool       `json:"notAlone,omitempty"`
+	Says     *Text      `json:"says,omitempty"`
+	To       civil.Date `json:"to,omitzero"`
+	Swaps    string     `json:"swaps"`
+	Trades   []Shift    `json:"trades,omitempty"` // colleagues' shifts that fit for the one asked about
 }
 
 // Trades are the shifts of colleagues that would fit for one of the asker's.
@@ -849,7 +851,7 @@ func (d *Do) Shifts(person string) (MyShifts, error) {
 	if err != nil {
 		return out, err
 	}
-	out.Swaps = r.set.Swaps
+	out.Swaps, out.NotAlone = r.set.Swaps, r.paired[p.ID]
 	for _, b := range r.cannot[p.ID] {
 		// A day off in a plan nobody has seen is news for later.
 		if plans := d.By.HR || d.By.ID != p.ID; plans || b.Firm || b.Day.IsZero() {
@@ -960,14 +962,69 @@ func (d *Do) keepBlocks(person string, times []shiftplan.Block, about func(shift
 	return out, err
 }
 
+// KeepPaired keeps whether the plan may leave somebody alone in a shift. Who
+// leads them says so, not they themselves.
+func (d *Do) KeepPaired(person string, paired bool) (MyShifts, error) {
+	p, err := d.may(person)
+	if err == nil {
+		err = d.leftBy(p, d.today(), Text{}, "")
+	}
+	if err == nil && p.ID == d.By.ID && !d.By.HR {
+		err = d.notYours(p)
+	}
+	if err != nil {
+		return MyShifts{}, err
+	}
+	if err := d.exec(`INSERT INTO cannot (person, times, paired) VALUES (?, '[]', ?) ON CONFLICT (person) DO UPDATE SET paired = excluded.paired`, p.ID, paired); err != nil {
+		return MyShifts{}, err
+	}
+	if err := d.exec(`DELETE FROM cannot WHERE person = ? AND times = '[]' AND paired = 0`, p.ID); err != nil {
+		return MyShifts{}, err
+	}
+	out, err := d.Shifts(p.ID)
+	if err != nil || !paired {
+		return out, err
+	}
+	r, err := d.crew(p.Team)
+	if err != nil {
+		return out, err
+	}
+	l := slices.DeleteFunc(slices.Clone(r.rows), func(s Shift) bool {
+		_, isOut := r.out[s.Day.Monday()]
+		return s.Person != p.ID || s.gone || !s.Hand && !isOut || s.Day.Before(d.today()) || !r.put.Alone(p.ID, s.Day)
+	})
+	if len(l) > 0 {
+		n, at := first(p.Name), whenAll(l)
+		out.Says = &Text{"Im Plan steht " + n + " aber noch allein: " + at.DE + ". Das ändert sich nicht von selbst. Gib die Schicht jemand anderem, oder plan jemanden dazu.", "But " + n + " is still alone in the plan: " + at.EN + ". That does not change by itself. Give the shift to somebody else, or plan somebody beside them."}
+	}
+	return out, nil
+}
+
 func (d *Do) keepTimes(person string, times []shiftplan.Block) error {
 	if len(times) == 0 {
-		return d.exec(`DELETE FROM cannot WHERE person = ?`, person)
+		if err := d.exec(`DELETE FROM cannot WHERE person = ? AND paired = 0`, person); err != nil {
+			return err
+		}
+		return d.exec(`UPDATE cannot SET times = '[]' WHERE person = ?`, person)
 	}
 	slices.SortFunc(times, func(a, b shiftplan.Block) int {
 		return cmp.Or(a.Day.Sub(b.Day), (int(a.Weekday)+6)%7*1440+a.From-(int(b.Weekday)+6)%7*1440-b.From)
 	})
 	return d.exec(`INSERT INTO cannot (person, times) VALUES (?, ?) ON CONFLICT (person) DO UPDATE SET times = excluded.times`, person, asJSON(times))
+}
+
+// whenAll says when some shifts are, the first three of them.
+func whenAll(l []Shift) (at Text) {
+	for i, s := range l[:min(3, len(l))] {
+		if i > 0 {
+			at.DE, at.EN = at.DE+"; ", at.EN+"; "
+		}
+		at.DE, at.EN = at.DE+s.When().DE, at.EN+s.When().EN
+	}
+	if n := len(l) - 3; n > 0 {
+		at.DE, at.EN = fmt.Sprintf("%s; und noch %d", at.DE, n), fmt.Sprintf("%s; and %d more", at.EN, n)
+	}
+	return at
 }
 
 // stillOn names the shifts somebody still has at times they cannot work: a plan
@@ -980,16 +1037,7 @@ func (d *Do) stillOn(p Person, times []shiftplan.Block) (*Text, error) {
 	if err != nil || len(l) == 0 {
 		return nil, err
 	}
-	var at Text
-	for i, s := range l[:min(3, len(l))] {
-		if i > 0 {
-			at.DE, at.EN = at.DE+"; ", at.EN+"; "
-		}
-		at.DE, at.EN = at.DE+s.When().DE, at.EN+s.When().EN
-	}
-	if n := len(l) - 3; n > 0 {
-		at.DE, at.EN = fmt.Sprintf("%s; und noch %d", at.DE, n), fmt.Sprintf("%s; and %d more", at.EN, n)
-	}
+	at := whenAll(l)
 	if p.ID == d.By.ID {
 		return &Text{"Da stehst du aber schon im Plan: " + at.DE + ". Das ändert sich nicht von selbst. Biete die Schicht den anderen an, oder sprich mit deiner Leitung.", "But you are in the plan then already: " + at.EN + ". That does not change by itself. Offer the shift to the others, or talk to who leads you."}, nil
 	}

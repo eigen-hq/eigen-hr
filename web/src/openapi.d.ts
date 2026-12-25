@@ -2395,7 +2395,7 @@ export interface paths {
         put?: never;
         /**
          * Say how many it takes
-         * @description Says what a team needs from now on, also other numbers for single days such as Christmas Eve. Every week that is not out writes itself anew from it. For who leads the team.
+         * @description Says what a team needs from now on: kinds of shifts from when to when and how many people each, so two until closing are two in the late shift; also other numbers for single days such as Christmas Eve. That somebody is never alone is keepTimes with notAlone. Every week that is not out writes itself anew from it. For who leads the team.
          */
         post: operations["keepNeed"];
         delete?: never;
@@ -2555,7 +2555,7 @@ export interface paths {
         put?: never;
         /**
          * Say when it does not work
-         * @description Keeps when somebody cannot work, every week or on a single day (day); a plan that is not out goes around it at once. It costs no leave: the hours stay due and lie on other days. Never ask why. says names shifts they still have then. What somebody said themselves (firm) their lead cannot change.
+         * @description Keeps when somebody cannot work, every week or on a single day (day), or that they are never alone in a shift (notAlone); a plan that is not out goes around it at once. It costs no leave: the hours stay due and lie on other days. Never ask why. says names shifts they still have then. What somebody said themselves (firm) their lead cannot change.
          */
         post: operations["keepTimes"];
         delete?: never;
@@ -5267,6 +5267,7 @@ export interface operations {
                                 /** @description who leads the team cannot change it */
                                 firm?: boolean;
                             }[];
+                            notAlone?: boolean;
                         }[];
                         shifts: {
                             id: string;
@@ -5924,6 +5925,7 @@ export interface operations {
                                 /** @description who leads the team cannot change it */
                                 firm?: boolean;
                             }[];
+                            notAlone?: boolean;
                         }[];
                         shifts: {
                             id: string;
@@ -8161,6 +8163,7 @@ export interface operations {
                                 /** @description who leads the team cannot change it */
                                 firm?: boolean;
                             }[];
+                            notAlone?: boolean;
                         }[];
                         shifts: {
                             id: string;
@@ -9070,6 +9073,7 @@ export interface operations {
                                 /** @description who leads the team cannot change it */
                                 firm?: boolean;
                             }[];
+                            notAlone?: boolean;
                         }[];
                         shifts: {
                             id: string;
@@ -12430,6 +12434,7 @@ export interface operations {
                                 /** @description who leads the team cannot change it */
                                 firm?: boolean;
                             }[];
+                            notAlone?: boolean;
                         }[];
                         shifts: {
                             id: string;
@@ -12976,6 +12981,7 @@ export interface operations {
                             /** @description who leads the team cannot change it */
                             firm?: boolean;
                         }[];
+                        notAlone?: boolean;
                         says?: null | string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         to?: string;
@@ -15923,6 +15929,8 @@ export interface operations {
                         /** @description until when; 24:00 is the end of the day */
                         to: string | number;
                     }[];
+                    /** @description true: the plan gives them only shifts in which somebody who may be alone is there the whole time, such as for new people, apprentices and minors; false: no longer. Only who leads them says so */
+                    notAlone?: null | boolean;
                 };
             };
         };
@@ -15991,6 +15999,7 @@ export interface operations {
                             /** @description who leads the team cannot change it */
                             firm?: boolean;
                         }[];
+                        notAlone?: boolean;
                         says?: null | string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         to?: string;
@@ -18966,6 +18975,7 @@ export interface operations {
                                 /** @description who leads the team cannot change it */
                                 firm?: boolean;
                             }[];
+                            notAlone?: boolean;
                         }[];
                         shifts: {
                             id: string;
@@ -20333,6 +20343,7 @@ export interface operations {
                                 /** @description who leads the team cannot change it */
                                 firm?: boolean;
                             }[];
+                            notAlone?: boolean;
                         }[];
                         shifts: {
                             id: string;
@@ -21449,6 +21460,7 @@ export interface operations {
                                 /** @description who leads the team cannot change it */
                                 firm?: boolean;
                             }[];
+                            notAlone?: boolean;
                         }[];
                         shifts: {
                             id: string;
