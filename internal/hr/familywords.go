@@ -99,7 +99,8 @@ func (d *Do) waitFamily() ([]Wait, error) {
 		case "parental":
 			by := long(k.ParentalBy)
 			w.Title = t.Title
-			w.Why = Text{"Soll sie gleich nach der Geburt beginnen, sag es bis zum " + by.DE + ". Ablehnen kann sie niemand.", "If it is to begin right after the birth, say so by " + by.EN + ". Nobody can refuse it."}
+			// Before the best days it stands here only for two days.
+			w.Why = Text{"Soll sie gleich nach der Geburt beginnen, melde sie " + d.Stretch(k.ParentalBest.From, k.ParentalBy).DE + " an. Ab dann darf dir die Firma auch nicht mehr kündigen. Ablehnen kann sie niemand.", "If it is to begin right after the birth, ask for it " + d.Stretch(k.ParentalBest.From, k.ParentalBy).EN + ". From then on the company may not give you notice either. Nobody can refuse it."}
 			if c.Role == "mother" {
 				w.Why = Text{"Soll sie direkt an den Mutterschutz anschließen, sag es bis zum " + by.DE + ". Ablehnen kann sie niemand.", "If it is to follow right on the protection, say so by " + by.EN + ". Nobody can refuse it."}
 			}
@@ -243,9 +244,15 @@ func (d *Do) LookAtChild(due civil.Date, role string) (out ChildLook, err error)
 	}
 	if role == "parent" {
 		out.TellBy = civil.Max(today, k.ParentalBy)
-		say("Möchtest du von der Geburt an Elternzeit, "+by.DE+". Ablehnen kann sie niemand.", "If you would like parental leave from the birth on, "+by.EN+". Nobody can refuse it.")
 		// Section 18 (1) BEEG: from the asking on, eight weeks before at the earliest.
-		say("Kündigen kann dir die Firma dann nicht mehr, frühestens ab acht Wochen vor dem Beginn und bis die Elternzeit vorbei ist.", "The company cannot give you notice then, from eight weeks before it begins at the earliest and until it is over.")
+		if since := k.ParentalBest.From; since.After(today) {
+			week := d.Stretch(since, k.ParentalBy)
+			say("Möchtest du von der Geburt an Elternzeit, melde sie am besten "+week.DE+" an. Ablehnen kann sie niemand.", "If you would like parental leave from the birth on, it is best to ask for it "+week.EN+". Nobody can refuse it.")
+			say("Mach es nicht früher: Vor einer Kündigung schützt sie dich erst ab dem "+long(since).DE+", und dann bis sie vorbei ist.", "Do not ask sooner: it protects you from a notice only from "+long(since).EN+" on, and then until it is over.")
+		} else {
+			say("Möchtest du von der Geburt an Elternzeit, "+by.DE+". Ablehnen kann sie niemand.", "If you would like parental leave from the birth on, "+by.EN+". Nobody can refuse it.")
+			say("Sobald du es sagst und bis sie vorbei ist, darf dir die Firma nicht mehr kündigen.", "Once you say so and until it is over, the company may not give you notice.")
+		}
 		say("Vorher musst du nichts sagen.", "You do not have to say anything before that.")
 	} else {
 		// Section 3 MuSchG.

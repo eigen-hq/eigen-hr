@@ -139,7 +139,10 @@ type Kid struct {
 	Rests      *civil.Span `json:"rests,omitempty"`     // when she does not work around the birth
 	ParentalBy civil.Date  `json:"parentalBy,omitzero"` // the last day to ask for parental leave from the first possible day on
 	ParentalAt civil.Date  `json:"parentalAt,omitzero"` // that first day
-	SafeTo     civil.Date  `json:"safeTo,omitzero"`     // no notice until then
+	// ParentalBest are the best days to ask for it; none for a mother, whom the
+	// birth protects from a notice until then anyway.
+	ParentalBest civil.Span `json:"parentalBest,omitzero"`
+	SafeTo       civil.Date `json:"safeTo,omitzero"` // no notice until then
 }
 
 func kid(c Child) *Kid {
@@ -149,7 +152,18 @@ func kid(c Child) *Kid {
 		k.Rests, k.ParentalAt, k.SafeTo = &s, s.To.Add(1), law.SafeAfterBirth(c.day(), s)
 	}
 	k.ParentalBy = law.ParentalBy(c.day(), k.ParentalAt)
+	k.ParentalBest, _ = k.best(k.ParentalAt)
 	return k
+}
+
+// best are the days to ask for parental leave from a day on, if asking sooner
+// leaves somebody without the protection from a notice.
+func (k *Kid) best(from civil.Date) (civil.Span, bool) {
+	s := law.ParentalBest(k.day(), from)
+	if k.Role == "mother" && !s.From.After(k.SafeTo.Add(1)) {
+		return civil.Span{}, false
+	}
+	return s, true
 }
 
 // Family opens it. Who leads someone reads of a child when they were told,
@@ -378,7 +392,7 @@ func (d *Do) follow(p Person, c Child) error {
 	steps := []planned{}
 	if c.Role == "parent" {
 		if c.Born.IsZero() {
-			steps = append(steps, planned{"parental", "person", soon(kid(c).ParentalBy.Add(-14))})
+			steps = append(steps, planned{"parental", "person", soon(kid(c).ParentalBest.From)})
 		}
 		return d.plan(p.ID, "family", steps)
 	}
@@ -758,6 +772,7 @@ type ParentalLook struct {
 	Binds  civil.Date `json:"binds,omitzero"`
 	Back   civil.Date `json:"back,omitzero"` // the first day of work after the last section
 	Wishes []Wish     `json:"wishes"`        // what needs a yes, once it is asked for
+	Says   []Text     `json:"says" jsonschema:"what else they have to know, such as the best days to ask for it: say it"`
 }
 
 // Leg is a section of parental leave.
@@ -767,6 +782,9 @@ type Leg struct {
 	// asked for too late.
 	Holds civil.Date `json:"holds"`
 	Asks  bool       `json:"asks,omitempty"` // the fourth section: only with a yes
+	// Best are the days to ask for it. Sooner leaves them without the
+	// protection from a notice until the first of them, later is too late.
+	Best civil.Span `json:"best,omitzero"`
 }
 
 // LookAtParental answers what a wish for parental leave comes to.
@@ -834,7 +852,9 @@ func (d *Do) lookAtParental(p Person, c Child, k ParentalAsk) (out ParentalLook,
 		} else {
 			all = append(slices.Clone(all), s)
 		}
-		out.Sections = append(out.Sections, Leg{Span: s, Holds: law.ParentalFrom(d.today(), c.day(), s.From), Asks: len(all) > 3})
+		leg := Leg{Span: s, Holds: law.ParentalFrom(d.today(), c.day(), s.From), Asks: len(all) > 3}
+		leg.Best, _ = x.best(s.From)
+		out.Sections = append(out.Sections, leg)
 		out.Back = civil.Max(out.Back, s.To)
 	}
 	if len(k.Sections) == 0 {
@@ -858,8 +878,38 @@ func (d *Do) lookAtParental(p Person, c Child, k ParentalAsk) (out ParentalLook,
 	if two := c.day().AddMonths(24).Add(-1); len(had) == 0 && k.Sections[0].From.Before(two) {
 		out.Binds = two
 	}
-	out.Back, err = d.workday(p, out.Back.Add(1))
+	if out.Back, err = d.workday(p, out.Back.Add(1)); err != nil {
+		return out, err
+	}
+	out.Says, err = d.whenToAsk(p, c, out.Sections[0])
 	return out, err
+}
+
+// whenToAsk says when parental leave is best asked for. It is never refused for
+// being early: it is their right, and they know why they ask.
+func (d *Do) whenToAsk(p Person, c Child, s Leg) ([]Text, error) {
+	today := d.today()
+	if s.Best.From.IsZero() || today.After(s.Best.To) {
+		return []Text{}, nil
+	}
+	since, by, week := long(s.Best.From), long(s.Best.To), d.Stretch(s.Best.From, s.Best.To)
+	if p.ID != d.By.ID {
+		if !s.Best.From.After(today) {
+			return []Text{}, nil
+		}
+		return []Text{{"Wegen der Elternzeit darf die Firma " + first(p.Name) + " ab dem " + since.DE + " nicht mehr kündigen.", "Because of the parental leave the company may not give " + first(p.Name) + " notice from " + since.EN + " on."}}, nil
+	}
+	if !s.Best.From.After(today) {
+		return []Text{{"Jetzt ist die beste Zeit dafür: Sobald du fragst, darf dir die Firma nicht mehr kündigen, und bis zum " + by.DE + " gilt jeder Tag.", "Now is the best time for it: once you ask, the company may not give you notice, and until " + by.EN + " every day holds."}}, nil
+	}
+	x := Text{"Am besten meldest du sie erst " + week.DE + " an. Vor einer Kündigung schützt dich die Elternzeit ab dem " + since.DE + ", auch wenn du sie früher anmeldest. Nach dem " + by.DE + " ist es für die ersten Tage zu spät.",
+		"It is best to ask for it only " + week.EN + ". Parental leave protects you from a notice from " + since.EN + " on, even if you ask for it sooner. After " + by.EN + " it is too late for the first days."}
+	if n, _, err := one(d, count, `SELECT count(*) FROM steps WHERE person = ? AND plan = 'family' AND key = 'parental' AND done = '' AND due = ?`, p.ID, s.Best.From); err != nil {
+		return nil, err
+	} else if n > 0 && c.ID != "" {
+		x = also(x, Text{"Ich erinnere dich daran.", "I remind you."})
+	}
+	return []Text{x}, nil
 }
 
 // TakeParental enters parental leave. It is a right: whoever asks in time has
@@ -914,6 +964,9 @@ func (d *Do) TakeParental(k ParentalAsk) (ParentalLook, error) {
 		if err := d.makeRoom(p.ID, sure, a.ID, timeOff...); err != nil {
 			return out, err
 		}
+	}
+	if s := out.Sections[0].Best.From; s.After(d.today()) && p.ID == d.By.ID { // no advice any more, only what holds
+		out.Says[0] = Text{"Vor einer Kündigung schützt dich die Elternzeit ab dem " + long(s).DE + ".", "Parental leave protects you from a notice from " + long(s).EN + " on."}
 	}
 	return out, d.parentalChanged(p)
 }

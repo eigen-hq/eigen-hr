@@ -69,7 +69,7 @@
     remindInterview: { ...plain, yes: { de: "Erinnern", en: "Remind them" }, did: { de: "Ist unterwegs.", en: "On its way." } },
     cancelInterview: { ...plain, yes: { de: "Absagen", en: "Call it off" }, did: { de: "Abgesagt.", en: "Called off." } },
     nameHR: { ...plain, yes: { de: "Ja, sie dürfen das", en: "Yes, they may" }, did: { de: "Gilt ab jetzt.", en: "Holds from now on." } },
-    takeParentalLeave: { ...plain, yes: { de: "Ja, so melde ich sie an", en: "Yes, that is what I ask for" }, did: { de: "Angemeldet. Die Bescheinigung liegt bei der Personalabteilung.", en: "Asked for. The certificate is with who looks after people." } },
+    takeParentalLeave: { ...plain, later: true, yes: { de: "Ja, so melde ich sie an", en: "Yes, that is what I ask for" }, did: { de: "Angemeldet. Die Bescheinigung liegt bei der Personalabteilung.", en: "Asked for. The certificate is with who looks after people." } },
     tellPayrollOfChild: { ...plain, yes: { de: "Melden", en: "Tell them" }, did: { de: "Ist unterwegs.", en: "On its way." } },
     keepStandIn: { ...plain, yes: { de: "Ja, so machen wir es", en: "Yes, let us do that" }, did: { de: "Gilt ab jetzt.", en: "Holds from now on." } },
     keepClosing: { ...plain, yes: { de: "Eintragen und allen schreiben", en: "Enter it and write to all" }, did: { de: "Eingetragen, alle bekommen eine Mail.", en: "Entered, everyone gets a mail." } },

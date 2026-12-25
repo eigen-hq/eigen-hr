@@ -3235,7 +3235,7 @@ export interface paths {
         put?: never;
         /**
          * Work out parental leave
-         * @description Answers what parental leave between certain days comes to, without entering it: from which day it holds for certain (holds, later than from when it was asked for too late), to which day the answer binds, and the first day back.
+         * @description Answers what parental leave between certain days comes to, without entering it: from which day it holds for certain (holds, later than from when it was asked for too late), the best days to ask for it (best: sooner, they are not protected from a notice yet), to which day the answer binds, and the first day back. Say what stands in says.
          */
         post: operations["lookAtParentalLeave"];
         delete?: never;
@@ -4435,7 +4435,7 @@ export interface paths {
         put?: never;
         /**
          * Take parental leave
-         * @description Enters parental leave. It is a right, nobody has to agree; the certificate is drafted at once. The part before holds, and a fourth section, waits for a yes (wishes). Look with lookAtParentalLeave first and say what it answers. For fewer hours instead of being away use askHours, to come back sooner or later moveReturn.
+         * @description Enters parental leave. It is a right, nobody has to agree; the certificate is drafted at once. A child still on its way has to be told of first (tellChild). The part before holds, and a fourth section, waits for a yes (wishes). Look with lookAtParentalLeave first and say what it answers. Before the best days to ask, their yes can be for the first of them (acceptProposal with at); refuse nobody who wants it now. For fewer hours instead of being away use askHours, to come back sooner or later moveReturn.
          */
         post: operations["takeParentalLeave"];
         delete?: never;
@@ -7127,6 +7127,12 @@ export interface operations {
                         parentalBy?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         parentalAt?: string;
+                        parentalBest?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            from: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            to: string;
+                        };
                         /** @description a day, such as 2026-12-24; empty: none */
                         safeTo?: string;
                         news: boolean;
@@ -10590,6 +10596,12 @@ export interface operations {
                             parentalBy?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             parentalAt?: string;
+                            parentalBest?: {
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                from: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                to: string;
+                            };
                             /** @description a day, such as 2026-12-24; empty: none */
                             safeTo?: string;
                         };
@@ -18227,6 +18239,12 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             holds: string;
                             asks?: boolean;
+                            best?: {
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                from: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                to: string;
+                            };
                         }[];
                         /** @description a day, such as 2026-12-24; empty: none */
                         binds?: string;
@@ -18255,6 +18273,8 @@ export interface operations {
                             answer?: string;
                             says: string;
                         }[];
+                        /** @description what else they have to know, such as the best days to ask for it: say it */
+                        says: string[];
                     };
                 };
             };
@@ -22949,6 +22969,12 @@ export interface operations {
                             /** @description a day, such as 2026-12-24; empty: none */
                             holds: string;
                             asks?: boolean;
+                            best?: {
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                from: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                to: string;
+                            };
                         }[];
                         /** @description a day, such as 2026-12-24; empty: none */
                         binds?: string;
@@ -22977,6 +23003,8 @@ export interface operations {
                             answer?: string;
                             says: string;
                         }[];
+                        /** @description what else they have to know, such as the best days to ask for it: say it */
+                        says: string[];
                     };
                 };
             };
@@ -23303,6 +23331,12 @@ export interface operations {
                         parentalBy?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         parentalAt?: string;
+                        parentalBest?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            from: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            to: string;
+                        };
                         /** @description a day, such as 2026-12-24; empty: none */
                         safeTo?: string;
                         news: boolean;

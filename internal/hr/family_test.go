@@ -242,6 +242,35 @@ func TestALossAfterTheBirth(t *testing.T) {
 	}
 }
 
+// Asked for too early it protects nobody from a notice yet: whoever asks reads
+// when it does, and nobody stops them (section 18 (1) BEEG).
+func TestParentalAskedTooEarly(t *testing.T) {
+	o := newOffice(t)
+	ali := o.as("ali")
+	due, ask := day("2027-05-12"), ParentalAsk{Sections: []Section{{To: day("2027-07-11")}}}
+	if x := must(ali.LookAtChild(due, "parent"))(t); !strings.Contains(x.Says[0].DE, "melde sie am besten vom 17.3. bis 23.3. an.") || !strings.Contains(x.Says[1].DE, "erst ab dem 17. März 2027") {
+		t.Errorf("a child ahead: %q", x.Says)
+	}
+	ali.TellChild(TellChild{Role: "parent", Due: due})
+	l := must(ali.LookAtParental(ask))(t)
+	if l.Sections[0].Best != span("2027-03-17", "2027-03-23") || len(l.Says) == 0 || !strings.HasPrefix(l.Says[0].DE, "Am besten meldest du sie erst vom 17.3. bis 23.3. an.") || !strings.HasSuffix(l.Says[0].DE, "Ich erinnere dich daran.") {
+		t.Errorf("not yet: %+v", l)
+	}
+	same(t, "nothing to do before", todo(t, ali))
+	o.on("2027-03-17")
+	ali = o.as("ali")
+	if w := must(ali.waitFamily())(t); len(w) != 1 || !strings.Contains(w[0].Why.DE, "melde sie vom 17.3. bis 23.3. an. Ab dann darf dir die Firma auch nicht mehr kündigen") {
+		t.Errorf("reminded on the first good day: %+v", w)
+	}
+	if l = must(ali.LookAtParental(ask))(t); !strings.HasPrefix(l.Says[0].DE, "Jetzt ist die beste Zeit dafür") {
+		t.Errorf("now: %q", l.Says)
+	}
+	o.on("2027-01-13")
+	if l = must(o.as("ali").TakeParental(ask))(t); l.Sections[0].Holds != due || l.Says[0].DE != "Vor einer Kündigung schützt dich die Elternzeit ab dem 17. März 2027." {
+		t.Errorf("it is his right all the same: %+v", l)
+	}
+}
+
 func TestParentalLeaveOfTheOther(t *testing.T) {
 	o := newOffice(t)
 	ali, id := o.as("ali"), o.id["ali"]

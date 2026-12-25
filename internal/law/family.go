@@ -77,9 +77,17 @@ func ParentalFrom(asked, born, from civil.Date) civil.Date {
 	return civil.Max(from, asked.Add(1+7*parentalWeeks(born, from)))
 }
 
+// ParentalBest are the days to ask for parental leave from a day on: the asking
+// protects from a notice from eight weeks before it on, fourteen after the third
+// birthday (section 18 (1) BEEG), and a week later it is too late for all of it.
+func ParentalBest(born, from civil.Date) civil.Span {
+	by := ParentalBy(born, from)
+	return civil.Span{From: by.Add(-6), To: by}
+}
+
 // ParentalSafeFrom is the first day without a notice before parental leave.
 func ParentalSafeFrom(asked, born, from civil.Date) civil.Date {
-	return civil.Max(asked, from.Add(-7*(parentalWeeks(born, from)+1)))
+	return civil.Max(asked, ParentalBest(born, from).From)
 }
 
 // What may be wrong with a wish for parental leave.

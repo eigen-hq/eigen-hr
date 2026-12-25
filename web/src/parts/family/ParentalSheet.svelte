@@ -75,6 +75,7 @@
           {:else}{t("Das ist ein Recht, niemand muss zustimmen.", "This is a right, nobody has to agree.")}{/if}
           {t("In der Zeit gibt es kein Gehalt. Das Elterngeld beantragst du bei der Elterngeldstelle, die Bescheinigung dafür kommt von hier.", "There is no pay in that time. You apply for the parental allowance yourself, the certificate for it comes from here.")}
         </p>
+        {#each seen.says as s (s)}<p class="says">{s}</p>{/each}
         {#if seen.binds}<p class="says small">{t(`Bis zum ${longDay(seen.binds)} legst du dich damit fest. Was danach kommt, kannst du später sagen.`, `Until ${longDay(seen.binds)} this binds you. What comes after you can say later.`)}</p>{/if}
       {/if}
       {#if doing.fault}<Fault fault={doing.fault} small />{/if}

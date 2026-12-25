@@ -65,12 +65,17 @@ func (h *HR) family() {
 			return q, h.tellLoss(d, q, in)
 		})
 	add(h, op.Op{Name: "lookAtParentalLeave", Kind: op.Read, Rare: true, Title: t("Elternzeit ausrechnen", "Work out parental leave"),
-		About: "Answers what parental leave between certain days comes to, without entering it: from which day it holds for certain (holds, later than from when it was asked for too late), to which day the answer binds, and the first day back."},
+		About: "Answers what parental leave between certain days comes to, without entering it: from which day it holds for certain (holds, later than from when it was asked for too late), the best days to ask for it (best: sooner, they are not protected from a notice yet), to which day the answer binds, and the first day back. Say what stands in says."},
 		func(d *hr.Do, in hr.ParentalAsk) (hr.ParentalLook, error) { return d.LookAtParental(in) })
 	add(h, op.Op{Name: "takeParentalLeave", Kind: op.Reach, Rare: true, Title: t("Elternzeit genommen", "Took parental leave"), Does: t("Elternzeit nehmen", "Take parental leave"),
-		About: "Enters parental leave. It is a right, nobody has to agree; the certificate is drafted at once. The part before holds, and a fourth section, waits for a yes (wishes). Look with lookAtParentalLeave first and say what it answers. For fewer hours instead of being away use askHours, to come back sooner or later moveReturn."},
+		About: "Enters parental leave. It is a right, nobody has to agree; the certificate is drafted at once. A child still on its way has to be told of first (tellChild). The part before holds, and a fourth section, waits for a yes (wishes). Look with lookAtParentalLeave first and say what it answers. Before the best days to ask, their yes can be for the first of them (acceptProposal with at); refuse nobody who wants it now. For fewer hours instead of being away use askHours, to come back sooner or later moveReturn."},
 		func(d *hr.Do, in hr.ParentalAsk) (hr.ParentalLook, error) {
 			quietly(d, in.Person)
+			if l, err := d.LookAtParental(in); err == nil {
+				for _, x := range l.Says { // before their yes
+					mind(d, x)
+				}
+			}
 			x, err := d.TakeParental(in)
 			if err != nil {
 				return x, err

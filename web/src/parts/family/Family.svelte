@@ -55,7 +55,10 @@
     }
     if (c.born) return later.length ? "" : name ? "" : t("Bis zum dritten Geburtstag kannst du Elternzeit nehmen, auch in Abschnitten.", "Until the third birthday you can take parental leave, in parts too.");
     if (later.length) return t(`Die Elternzeit beginnt ${later[0]!.from === c.due ? "mit der Geburt" : `am ${longDay(later[0]!.from)}`}. Kommt das Kind früher oder später, rückt alles mit.`, `Parental leave begins ${later[0]!.from === c.due ? "with the birth" : `on ${longDay(later[0]!.from)}`}. If the child comes sooner or later, everything moves along.`);
-    return name || c.parentalBy! < today ? "" : t(`Möchtest du von Anfang an Elternzeit, sag es bis zum ${longDay(c.parentalBy!)}. Ablehnen kann sie niemand.`, `If you want parental leave from the start, say so by ${longDay(c.parentalBy!)}. Nobody can refuse it.`);
+    if (name || c.parentalBy! < today) return "";
+    const from = c.parentalBest!.from;
+    return from > today ? t(`Möchtest du von Anfang an Elternzeit, melde sie zwischen dem ${longDay(from)} und dem ${longDay(c.parentalBy!)} an. Früher schützt sie dich noch nicht vor einer Kündigung. Ich erinnere dich.`, `If you want parental leave from the start, ask for it between ${longDay(from)} and ${longDay(c.parentalBy!)}. Sooner, it does not protect you from a notice yet. I remind you.`)
+      : t(`Möchtest du von Anfang an Elternzeit, sag es bis zum ${longDay(c.parentalBy!)}. Ablehnen kann sie niemand.`, `If you want parental leave from the start, say so by ${longDay(c.parentalBy!)}. Nobody can refuse it.`);
   });
   const marks = $derived(
     ([

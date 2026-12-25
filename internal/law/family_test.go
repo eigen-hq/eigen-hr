@@ -52,6 +52,12 @@ func TestParental(t *testing.T) {
 	if by := ParentalBy(born, d("2027-03-02")); by != d("2027-01-11") {
 		t.Error(by)
 	}
+	// Eight weeks before at the earliest, fourteen after the third birthday (section 18 (1) BEEG).
+	for from, since := range map[string]string{"2027-03-02": "2027-01-05", "2030-01-10": "2029-10-04"} {
+		if s := ParentalBest(born, d(from)); s.From != d(since) || s.Days() != 7 || ParentalFrom(s.To, born, d(from)) != d(from) || ParentalSafeFrom(s.From.Add(-30), born, d(from)) != s.From {
+			t.Errorf("the best week to ask for %s: %v", from, s)
+		}
+	}
 	for _, c := range []struct{ asked, from, holds string }{
 		{"2027-01-11", "2027-03-02", "2027-03-02"},
 		{"2027-01-12", "2027-03-02", "2027-03-03"},
