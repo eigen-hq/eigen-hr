@@ -240,7 +240,7 @@ func (s Shift) at() Text {
 // nobody named it asks who fits best. It answers with the letters to send.
 func (d *Do) AskForCover(ids, people []string) (Plan, []Letter, error) {
 	var r *crew
-	lines := map[string][]Shift{}
+	lines, asked := map[string][]Shift{}, []Person{}
 	var first1 Shift
 	for _, id := range ids {
 		x, s, err := d.planShift(id)
@@ -270,6 +270,9 @@ func (d *Do) AskForCover(ids, people []string) (Plan, []Letter, error) {
 			if err := d.exec(`INSERT INTO x_asks (shift, person, at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING`, s.ID, p, d.stamp()); err != nil {
 				return Plan{}, nil, err
 			}
+			if q, _ := x.who(p); lines[p] == nil {
+				asked = append(asked, q)
+			}
 			lines[p] = append(lines[p], s)
 		}
 		if len(ask) > 0 {
@@ -283,12 +286,8 @@ func (d *Do) AskForCover(ids, people []string) (Plan, []Letter, error) {
 		return Plan{}, nil, fault(409, "nobody", Text{"Es ist niemand übrig, den ich fragen könnte.", "There is nobody left I could ask."}, Text{"Wer kann, ist schon gefragt. Bei den anderen spricht etwas dagegen.", "Who can has been asked already. Something speaks against the others."}, Text{"Schau, woran es liegt, oder streich die Schicht.", "See what it is, or take the shift out."}, "findCover")
 	}
 	letters := []Letter{}
-	for _, p := range r.people {
-		l := lines[p.ID]
-		if len(l) == 0 {
-			continue
-		}
-		at := Text{}
+	for _, p := range asked {
+		at, l := Text{}, lines[p.ID]
 		for _, s := range l {
 			at.DE += "\n" + s.at().DE
 			at.EN += "\n" + s.at().EN
