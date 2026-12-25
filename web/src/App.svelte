@@ -7,24 +7,10 @@
   import Plain from "./parts/Plain.svelte";
   import Shown from "./parts/Shown.svelte";
   import MailCard from "./parts/MailCard.svelte";
-  import ApplicantPage from "./pages/Applicant.svelte";
-  import Confirmation from "./pages/Confirmation.svelte";
-  import Job from "./pages/Job.svelte";
-  import Jobs from "./pages/Jobs.svelte";
-  import Leave from "./pages/Leave.svelte";
-  import Paper from "./pages/Paper.svelte";
-  import Payroll from "./pages/Payroll.svelte";
-  import Raise from "./pages/Raise.svelte";
-  import Payslip from "./pages/Payslip.svelte";
-  import People from "./pages/People.svelte";
-  import Person from "./pages/Person.svelte";
-  import Plan from "./pages/Plan.svelte";
-  import Proofs from "./pages/Proofs.svelte";
-  import Read from "./pages/Read.svelte";
-  import Settings from "./pages/Settings.svelte";
-  import Team from "./pages/Team.svelte";
-  import Time from "./pages/Time.svelte";
+  import Ahead from "./parts/Ahead.svelte";
+  import Route from "./parts/Route.svelte";
   import Today from "./pages/Today.svelte";
+  import type { Name } from "./routes.svelte.ts";
 
   things((ref) => {
     const [kind, id] = ref.split("/");
@@ -126,35 +112,39 @@
   const made = data(async () => (await call<{ proposals: Proposal[] }>("listProposals", { state: "open" })).proposals.filter((p) => !p.talk), ["proposal"]);
   // An answer that is drafted already stands as its own card, not twice.
   const waits = $derived((today.value?.waits ?? []).filter((w) => !made.value?.some((p) => p.ref === "applicant/" + w.id.replace(/^wrote-/, ""))));
+
+  /** Which page an address opens, and what it gets. */
+  const where = (me: Me): [Name, Record<string, unknown>] | undefined => {
+    const [a, b, c] = parts;
+    const mine = a === "me" || (a === "people" && b === "me");
+    if (mine || (a === "people" && b)) return ["person", { id: mine ? me.more.id : b, view: a === "me" ? b : c }];
+    if (a === "payroll" && b === "raise" && me.more.hr) return ["raise", {}];
+    if (b) {
+      const one = ({ papers: "paper", payslips: "payslip", confirmations: "confirmation", jobs: "job", applicants: "applicant" } as const)[a!];
+      if (one) return [one, { id: b }];
+    }
+    switch (a) {
+      case "time": return ["time", { person: at.query.get("person") ?? undefined }];
+      case "read": return ["read", { id: b }];
+      case "payroll": return ["payroll", { month: b }];
+      case "plan": case "leave": case "team": case "people": case "proofs": case "jobs": case "settings": return [a, {}];
+    }
+    return undefined;
+  };
 </script>
 
 <Start>
   {#snippet children(me)}
     <Frame title="HR" {me} areas={areas(me, waits.length + (made.value?.length ?? 0))} tabs={tabs(me)} {on} {find} ideas={ideas(me)}>
+      {@const route = where(me)}
       {#key parts.slice(0, 2).join("/")}
         {#if !parts.length}<Today {me} {today} {made} {waits} />
-        {:else if parts[0] === "time"}<Time {me} person={at.query.get("person") ?? undefined} />
-        {:else if parts[0] === "plan"}<Plan {me} />
-        {:else if parts[0] === "leave"}<Leave {me} />
-        {:else if parts[0] === "team"}<Team {me} />
-        {:else if parts[0] === "me"}<Person {me} id={me.more.id} view={parts[1]} />
-        {:else if parts[0] === "people" && parts[1]}<Person {me} id={parts[1] === "me" ? me.more.id : parts[1]} view={parts[2]} />
-        {:else if parts[0] === "people"}<People {me} />
-        {:else if parts[0] === "proofs"}<Proofs {me} />
-        {:else if parts[0] === "read"}<Read id={parts[1]} />
-        {:else if parts[0] === "papers" && parts[1]}<Paper {me} id={parts[1]} />
-        {:else if parts[0] === "payslips" && parts[1]}<Payslip {me} id={parts[1]} />
-        {:else if parts[0] === "confirmations" && parts[1]}<Confirmation {me} id={parts[1]} />
-        {:else if parts[0] === "jobs" && parts[1]}<Job {me} id={parts[1]} />
-        {:else if parts[0] === "jobs"}<Jobs {me} />
-        {:else if parts[0] === "applicants" && parts[1]}<ApplicantPage {me} id={parts[1]} />
-        {:else if parts[0] === "payroll" && parts[1] === "raise" && me.more.hr}<Raise />
-        {:else if parts[0] === "payroll"}<Payroll {me} month={parts[1]} />
-        {:else if parts[0] === "settings"}<Settings {me} />
+        {:else if route}<Route {me} name={route[0]} give={route[1]} />
         {:else}
           <div class="page"><Empty mood="think" title={t("Diese Seite gibt es nicht.", "This page does not exist.")} text={t("Vielleicht ist der Link alt.", "The link may be old.")}><button class="b p l" onclick={() => go("/")}>{t("Zum heutigen Tag", "To today")}</button></Empty></div>
         {/if}
       {/key}
     </Frame>
+    <Ahead {me} />
   {/snippet}
 </Start>

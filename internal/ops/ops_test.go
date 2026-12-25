@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"mime/multipart"
@@ -15,6 +16,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"testing/fstest"
@@ -42,7 +44,11 @@ func TestMain(m *testing.M) {
 			return
 		}
 	}
-	os.Exit(m.Run())
+	code := m.Run()
+	if bakedIn != "" {
+		os.RemoveAll(bakedIn)
+	}
+	os.Exit(code)
 }
 
 type shop struct {
@@ -52,15 +58,39 @@ type shop struct {
 	url string
 }
 
-func open(t *testing.T) *shop {
-	h := &HR{}
+// bakedIn is where the example lies, to be cleared away at the end.
+var bakedIn string
+
+// baked is the example bakery as it is when nobody has touched it. Building it
+// takes longer than most tests, so it is built once and each test gets a copy.
+var baked = sync.OnceValues(func() (dir string, err error) {
+	if dir, err = os.MkdirTemp("", "bakery"); err != nil {
+		return dir, err
+	}
+	bakedIn = dir
+	h, ctx := &HR{}, context.Background()
 	a := h.app(fstest.MapFS{"index.html": {Data: []byte("<html>")}}, "test")
-	ctx, cancel := context.WithCancel(context.Background())
-	k, err := app.New(ctx, a, slog.New(slog.DiscardHandler), true, t.TempDir())
+	k, err := app.New(ctx, a, slog.New(slog.DiscardHandler), true, dir)
+	if err != nil {
+		return dir, err
+	}
+	return dir, errors.Join(a.Demo(who.With(ctx, who.App(who.Rule, "de")), k), k.DB.Close())
+})
+
+func open(t *testing.T) *shop {
+	example, err := baked()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := a.Demo(who.With(ctx, who.App(who.Rule, "de")), k); err != nil {
+	dir := t.TempDir()
+	if err := os.CopyFS(dir, os.DirFS(example)); err != nil {
+		t.Fatal(err)
+	}
+	h := &HR{}
+	a := h.app(fstest.MapFS{"index.html": {Data: []byte("<html>")}}, "test")
+	ctx, cancel := context.WithCancel(context.Background())
+	k, err := app.New(ctx, a, slog.New(slog.DiscardHandler), true, dir)
+	if err != nil {
 		t.Fatal(err)
 	}
 	over := make(chan struct{})
