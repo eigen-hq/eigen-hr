@@ -24,6 +24,8 @@ type HouseRule struct {
 	Answer   string `json:"answer"`
 	By       string `json:"by"`
 	At       string `json:"at"`
+	Says     Text   `json:"says,omitzero" jsonschema:"after writing it: who hears of it"`
+	Next     *Act   `json:"next,omitempty" jsonschema:"after writing it: the call that has everyone read and confirm it, when they should know"`
 }
 
 const questionCols = `q.id, coalesce(q.person, ''), coalesce(p.name, ''), q.words, q.asked, q.answer, q.answered, coalesce(b.name, '')`
@@ -37,7 +39,7 @@ func scanQuestion(r scanner) (q Question, err error) {
 func (d *Do) HouseRules() ([]HouseRule, error) {
 	return list(d, func(r scanner) (h HouseRule, err error) {
 		q, err := scanQuestion(r)
-		return HouseRule{q.ID, q.Words, q.Answer, q.By, q.Answered}, err
+		return HouseRule{ID: q.ID, Question: q.Words, Answer: q.Answer, By: q.By, At: q.Answered}, err
 	}, `SELECT `+questionCols+questionFrom+`WHERE q.person IS NULL ORDER BY q.words COLLATE NOCASE`)
 }
 
@@ -126,6 +128,8 @@ func (d *Do) KeepHouseRule(h HouseRule) (HouseRule, error) {
 		return h, errNoAnswer
 	}
 	h.By, h.At = d.Name(d.By.ID), d.stamp()
+	h.Says = Text{"Sie steht jetzt bei den Hausregeln. Eine Nachricht hat niemand bekommen. Sollen alle sie kennen, gib sie ihnen zum Lesen und Bestätigen.", "It stands with the house rules now. Nobody got a message. If everyone should know it, give it to them to read and confirm."}
+	h.Next = &Act{Op: "giveBriefing", Label: Text{"Allen zum Lesen geben", "Give it to everyone to read"}, In: map[string]any{"title": h.Question, "words": h.Answer}}
 	if h.ID == "" {
 		h.ID = newID("q")
 		return h, d.exec(`INSERT INTO questions (id, words, asked, answer, answered, answered_by, opened) VALUES (?1, ?2, ?4, ?3, ?4, ?5, ?4)`, h.ID, h.Question, h.Answer, h.At, d.By.ID)

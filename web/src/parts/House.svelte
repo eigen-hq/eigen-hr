@@ -7,6 +7,7 @@
   import Fault from "@cell/app/Fault.svelte";
   import { api, type HouseRule } from "../api.ts";
   import Answer from "./Answer.svelte";
+  import GiveSheet from "./GiveSheet.svelte";
   import { looksAfter } from "./hr.ts";
   let { me }: { me: Me } = $props();
   const hr = $derived(!!me.more.hr);
@@ -32,7 +33,8 @@
   let at = $state<string>();
   let edit = $state.raw<{ id?: string }>(), title = $state(""), words = $state("");
   const change = (r?: HouseRule) => ((edit = { id: r?.id }), (title = r?.question ?? ""), (words = r?.answer ?? ""), (doing.fault = undefined));
-  const save = () => doing.do(async () => (await api.keepHouseRule({ id: edit!.id, question: title, answer: words }), (edit = undefined), tell(t("Gilt ab jetzt.", "Holds from now on."), { undo: true })), true);
+  let kept = $state.raw<HouseRule>(), giving = $state(false);
+  const save = () => doing.do(async () => ((kept = await api.keepHouseRule({ id: edit!.id, question: title, answer: words })), (edit = undefined), tell(t("Gilt ab jetzt.", "Holds from now on."), { undo: true })), true);
   const drop = (r: HouseRule) => doing.do(async () => (await api.dropHouseRule({ id: r.id }), tell(t("Hausregel gelöscht.", "Rule deleted."), { undo: true })));
 
   let box = $state<HTMLElement>();
@@ -67,6 +69,7 @@
       {/if}
     {/each}
     {#if edit && !edit.id}{@render writing()}{/if}
+    {#if kept && !edit}<div class="mine"><span><b>{kept.question}</b><small>{kept.says}</small></span><button class="b" onclick={() => (giving = true)}>{kept.next?.label}</button></div>{/if}
     <input class="in" type="search" bind:value={q} placeholder={hr ? t("Regel suchen", "Find a rule") : t("Was möchtest du wissen?", "What would you like to know?")} aria-label={hr ? t("Regel suchen", "Find a rule") : t("Was möchtest du wissen?", "What would you like to know?")} />
     {#if shown.length}
       <ul class="rs">
@@ -84,6 +87,8 @@
     {#if doing.fault && !edit}<Fault fault={doing.fault} small />{/if}
   </div>
 </section>
+
+{#if giving && kept}<GiveSheet {me} text={{ title: kept.question, words: kept.answer }} onclose={() => (giving = false)} ondone={() => (kept = undefined)} />{/if}
 
 <style>
   .ct button {

@@ -2,6 +2,7 @@ package hr
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
@@ -16,9 +17,17 @@ func TestWorkFromHome(t *testing.T) {
 		t.Error("nobody said anything, and it shows")
 	}
 	due := must(mia.Today())(t).Day.Due
+	// A rule about it stands in the answer, and whoever writes one hears that nobody is told.
+	must(rita.KeepHouseRule(HouseRule{Question: "Darf mein Hund mit?", Answer: "Freitags, zu Hause ist er lieber."}))(t)
+	if r := must(rita.KeepHouseRule(HouseRule{Question: "Wie ist das mit Homeoffice?", Answer: "Nach Absprache, höchstens zwei Tage die Woche."}))(t); r.Next == nil || r.Next.Op != "giveBriefing" || r.Next.In["words"] != r.Answer || !strings.Contains(r.Says.DE, "Eine Nachricht hat niemand bekommen.") {
+		t.Errorf("%+v", r)
+	}
 	h := must(mia.WorkFromHome(SayHome{Weekdays: &[]int{3, 5, 3}, Home: []civil.Date{day("2027-01-14"), day("2027-01-15")}, Here: []civil.Date{day("2027-01-22")}}))(t)
 	if !slices.Equal(h.Weekdays, []int{3, 5}) || !slices.Equal(h.Days, []HomeDay{{day("2027-01-14"), true}, {day("2027-01-22"), false}}) {
 		t.Errorf("what is kept: %+v", h)
+	}
+	if h.Rule != "Nach Absprache, höchstens zwei Tage die Woche." {
+		t.Errorf("the house rule is not named: %q", h.Rule)
 	}
 	if x := home(mia); x == nil || !x.Now || len(x.Mates) != 0 {
 		t.Errorf("Mia's own day: %+v", x)

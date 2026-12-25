@@ -2295,7 +2295,7 @@ export interface paths {
         put?: never;
         /**
          * Write a house rule
-         * @description Writes a house rule for everyone, or changes one. Only for who looks after people.
+         * @description Writes a house rule for everyone, or changes one. It tells nobody: when everyone should hear of it, giveBriefing comes next (next is that call). Only for who looks after people.
          */
         post: operations["keepHouseRule"];
         delete?: never;
@@ -4615,7 +4615,7 @@ export interface paths {
         put?: never;
         /**
          * Say who works from home
-         * @description Keeps when somebody works from home, every week or on single days. They work, so it is no time off and nothing is counted; nobody has to agree. "I am at home tomorrow" may also mean ill or off: ask when it is not clear.
+         * @description Keeps when somebody works from home, every week or on single days. They work, so it is no time off and nothing is counted; nobody has to agree. A house rule about it stands in the answer (rule). "I am at home tomorrow" may also mean ill or off: ask when it is not clear.
          */
         post: operations["workFromHome"];
         delete?: never;
@@ -10097,6 +10097,8 @@ export interface operations {
                             day: string;
                             home: boolean;
                         }[];
+                        /** @description what a house rule says about working from home, word for word. Nobody counts it: when what was said goes past it, say so */
+                        rule?: string;
                     };
                 };
             };
@@ -14089,6 +14091,18 @@ export interface operations {
                         answer: string;
                         by: string;
                         at: string;
+                        /** @description after writing it: who hears of it */
+                        says?: string;
+                        /** @description after writing it: the call that has everyone read and confirm it, when they should know */
+                        next?: {
+                            op: string;
+                            label: string;
+                            in?: {
+                                [key: string]: unknown;
+                            };
+                            asks?: string;
+                            page?: string;
+                        };
                     };
                 };
             };
@@ -15708,6 +15722,18 @@ export interface operations {
                             answer: string;
                             by: string;
                             at: string;
+                            /** @description after writing it: who hears of it */
+                            says?: string;
+                            /** @description after writing it: the call that has everyone read and confirm it, when they should know */
+                            next?: {
+                                op: string;
+                                label: string;
+                                in?: {
+                                    [key: string]: unknown;
+                                };
+                                asks?: string;
+                                page?: string;
+                            };
                         }[];
                     };
                 };
@@ -22374,6 +22400,8 @@ export interface operations {
                             day: string;
                             home: boolean;
                         }[];
+                        /** @description what a house rule says about working from home, word for word. Nobody counts it: when what was said goes past it, say so */
+                        rule?: string;
                     };
                 };
             };
