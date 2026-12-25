@@ -7,6 +7,7 @@
   import Plain from "./parts/Plain.svelte";
   import MailCard from "./parts/MailCard.svelte";
   import ApplicantPage from "./pages/Applicant.svelte";
+  import Confirmation from "./pages/Confirmation.svelte";
   import Job from "./pages/Job.svelte";
   import Jobs from "./pages/Jobs.svelte";
   import Leave from "./pages/Leave.svelte";
@@ -22,7 +23,7 @@
 
   things((ref) => {
     const [kind, id] = ref.split("/");
-    return { person: `/people/${id}`, paper: `/papers/${id}`, job: `/jobs/${id}`, applicant: `/applicants/${id}`, month: `/payroll/${id}`, payslip: `/payslips/${id}`, project: "/time", leave: "/leave" }[kind ?? ""];
+    return { person: `/people/${id}`, paper: `/papers/${id}`, job: `/jobs/${id}`, applicant: `/applicants/${id}`, month: `/payroll/${id}`, payslip: `/payslips/${id}`, confirmation: `/confirmations/${id}`, project: "/time", leave: "/leave" }[kind ?? ""];
   });
   const plain = { card: Plain };
   cards({
@@ -49,6 +50,8 @@
     closeAccount: { ...plain, yes: { de: "Schließen", en: "Close it" } },
     handOverMonth: { ...plain, yes: { de: "Übergeben", en: "Hand over" }, did: { de: "Der Monat ist beim Lohn.", en: "The month is with the payroll." } },
     handOutPayslips: { ...plain, yes: { de: "Austeilen", en: "Hand out" }, did: { de: "Verteilt.", en: "Handed out." } },
+    askForConfirmation: { ...plain, yes: { de: "Ja, anfragen", en: "Yes, ask for it" } },
+    handOutConfirmation: { ...plain, yes: { de: "Bestätigen und aushändigen", en: "Confirm and hand out" }, did: { de: "Ausgehändigt.", en: "Handed out." } },
     askPayrollOffice: { ...plain, yes: { de: "Fragen", en: "Ask" }, did: { de: "Ist unterwegs.", en: "On its way." } },
     deleteApplicant: { ...plain, yes: { de: "Für immer löschen", en: "Delete for good" } },
   });
@@ -79,7 +82,7 @@
   ];
   const on = (a: Area) => {
     const p = "/" + (parts[0] ?? "");
-    const home: Record<string, string> = { "/": "/", "/time": "/time", "/leave": "/leave", "/team": "/leave", "/people": "/people", "/me": "/people", "/papers": "/people", "/payslips": "/people", "/jobs": "/jobs", "/applicants": "/jobs", "/payroll": "/payroll" };
+    const home: Record<string, string> = { "/": "/", "/time": "/time", "/leave": "/leave", "/team": "/leave", "/people": "/people", "/me": "/people", "/papers": "/people", "/payslips": "/people", "/confirmations": "/people", "/jobs": "/jobs", "/applicants": "/jobs", "/payroll": "/payroll" };
     return home[p] === a.href;
   };
   const tabs = $derived(
@@ -92,9 +95,9 @@
   const ideas = (me: Me) =>
     me.more.hr
       ? [t("Wer hat nächste Woche Urlaub?", "Who is off next week?"), t("Nele fängt am 4. Januar an, ist alles bereit?", "Nele starts on 4 January, is everything ready?"), t("Schreib eine Stelle für den Laden aus", "Write a job ad for the shop"), t("Was fehlt noch für den Lohn?", "What is still missing for the payroll?")]
-      : [t("Ich bin krank", "I am ill"), t("Ich möchte Anfang Februar eine Woche frei", "I would like a week off in early February"), t("Gestern war ich bis 17 Uhr da", "Yesterday I was here until 5 pm"), t("Wie viel Urlaub habe ich noch?", "How much leave do I have left?")];
+      : [t("Ich bin krank", "I am ill"), t("Ich möchte Anfang Februar eine Woche frei", "I would like a week off in early February"), t("Gestern war ich bis 17 Uhr da", "Yesterday I was here until 5 pm"), t("Wie viel Urlaub habe ich noch?", "How much leave do I have left?"), t("Ich brauche eine Bescheinigung für meinen Vermieter", "I need a confirmation for my landlord")];
 
-  const today = data(() => api.getToday({}), ["people", "absences", "days", "papers", "steps", "applicants", "jobs", "months", "payslips", "settings", "terms", "proposal", "notes"]);
+  const today = data(() => api.getToday({}), ["people", "absences", "days", "papers", "steps", "applicants", "jobs", "months", "payslips", "confirmations", "questions", "settings", "terms", "proposal", "notes"]);
 </script>
 
 <Start>
@@ -110,6 +113,7 @@
         {:else if parts[0] === "people"}<People {me} />
         {:else if parts[0] === "papers" && parts[1]}<Paper {me} id={parts[1]} />
         {:else if parts[0] === "payslips" && parts[1]}<Payslip {me} id={parts[1]} />
+        {:else if parts[0] === "confirmations" && parts[1]}<Confirmation {me} id={parts[1]} />
         {:else if parts[0] === "jobs" && parts[1]}<Job {me} id={parts[1]} />
         {:else if parts[0] === "jobs"}<Jobs {me} />
         {:else if parts[0] === "applicants" && parts[1]}<ApplicantPage {me} id={parts[1]} />

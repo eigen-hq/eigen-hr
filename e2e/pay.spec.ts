@@ -54,3 +54,55 @@ test("payslips come back, one is wrong, and everyone finds theirs", async ({ bro
   await lead.goto(new URL(t.url()).pathname);
   await expect(lead.getByText("gibt es nicht")).toBeVisible();
 });
+
+test("a paper for the landlord: said in a sentence, confirmed with one press, read by nobody else", async ({ browser }) => {
+  const t = await as(browser, "tom.brandt", 390);
+  await t.goto("/me");
+  await t.getByRole("button", { name: "Bescheinigung" }).click();
+  const sheet = t.getByRole("dialog");
+  await expect(sheet.getByText("3.150 Euro brutto im Monat")).toBeVisible();
+  // What is nobody's business goes, and the letter follows at once.
+  await sheet.getByRole("button", { name: "Gehalt" }).click();
+  await expect(sheet.getByText("3.150")).toHaveCount(0);
+  await sheet.getByRole("button", { name: "Rita darum bitten" }).click();
+  await expect(t.getByText("wartet auf ein Ja")).toBeVisible();
+
+  const p = await as(browser, "rita.sommer");
+  await p.goto("/");
+  await p.getByRole("button", { name: "Tom Brandt braucht eine Bescheinigung für die Wohnung" }).click();
+  await p.getByRole("button", { name: "Lesen" }).click();
+  await expect(p.getByText("Er ist nicht gekündigt")).toBeVisible();
+  await p.getByRole("button", { name: "Bestätigen und aushändigen" }).click();
+  await expect(p).toHaveURL(/papers/);
+  const paper = new URL(p.url()).pathname;
+
+  await t.goto("/");
+  await expect(t.getByText("Fertig: Bescheinigung für die Wohnung")).toBeVisible();
+  await t.goto(paper);
+  await expect(t.getByText("Rita Sommer", { exact: true })).toBeVisible();
+  const made = await t.request.get(`/api${paper}.pdf`);
+  expect((await made.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  const lead = await as(browser, "lena.vogt");
+  expect((await lead.request.get(`/api${paper}.pdf`)).status()).toBe(404);
+});
+
+test("a question is answered once and is a house rule for the next one", async ({ browser }) => {
+  const p = await as(browser, "rita.sommer");
+  await p.goto("/settings#house");
+  const box = p.locator("#house");
+  await box.getByRole("button", { name: "Antworten" }).click();
+  await box.getByLabel("Deine Antwort an Carla").fill("Ja, bis zu vier Wochen im Jahr innerhalb der EU. Sag uns zwei Wochen vorher Bescheid.");
+  await box.getByLabel("Gilt für alle: als Hausregel behalten").check();
+  await box.getByLabel(/Die Frage, ohne Persönliches/).fill("Darf ich eine Zeit lang aus dem Ausland arbeiten?");
+  await box.getByRole("button", { name: "Antworten" }).click();
+  await expect(box.getByText("Darf ich eine Zeit lang aus dem Ausland arbeiten?")).toBeVisible();
+
+  const c = await as(browser, "carla.weiss", 390);
+  await c.goto("/");
+  await c.getByRole("button", { name: "Rita Sommer hat dir geantwortet" }).click();
+  await expect(c.getByText("bis zu vier Wochen im Jahr")).toBeVisible();
+  const t = await as(browser, "tom.brandt", 390);
+  await t.goto("/me");
+  await t.getByLabel("Was möchtest du wissen?").fill("Kann ich im Ausland arbeiten?");
+  await expect(t.getByText("Sag uns zwei Wochen vorher Bescheid.")).toBeVisible();
+});

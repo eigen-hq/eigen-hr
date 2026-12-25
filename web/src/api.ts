@@ -33,3 +33,5 @@ export type LeaveLook = Out<"/api/lookAtLeave">;
 export type { S as Schemas };
 export type Slips = Out<"/api/getPayslips">;
 export type Slip = Slips["slips"][number];
+export type Confirmation = Out<"/api/getConfirmation">;
+export type HouseRule = Out<"/api/listHouseRules">["rules"][number];

@@ -9,6 +9,7 @@
   import Look from "@cell/app/Look.svelte";
   import { api, type Rules } from "../api.ts";
   import { dayName, longDay, regions } from "../words.ts";
+  import House from "../parts/House.svelte";
   let { me }: { me: Me } = $props();
   const may = $derived(!!me.more.hr || me.person.admin);
   const rules = data(async () => (may ? api.getRules({}) : undefined), ["settings", "freedays"]);
@@ -39,6 +40,7 @@
 <div class="page">
   <header class="head"><h1 class="headline">{may ? t("So arbeitet ihr.", "How you work.") : t("Einstellungen", "Settings")}</h1>{#if may}<p class="lead">{t("Alles hier funktioniert auch, ohne dass du etwas änderst. Was du änderst, gilt sofort.", "Everything here works without you changing anything. What you change holds at once.")}</p>{/if}</header>
   {#if rules.fault}<Fault fault={rules.fault} again={rules.again} />{/if}
+  <House {me} />
   <div class="grid2">
     {#if may && s}
       <section class="card" id="company">

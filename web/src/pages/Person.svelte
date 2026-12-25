@@ -15,10 +15,12 @@
   import EndSheet from "../parts/EndSheet.svelte";
   import LeaveSheet from "../parts/LeaveSheet.svelte";
   import LeftSheet from "../parts/LeftSheet.svelte";
+  import House from "../parts/House.svelte";
   import MySlips from "../parts/MySlips.svelte";
   import PaperSheet from "../parts/PaperSheet.svelte";
   import SickSheet from "../parts/SickSheet.svelte";
   import TermsSheet from "../parts/TermsSheet.svelte";
+  import Wanted from "../parts/Wanted.svelte";
   import { contracts, days, hours, kind, longDay, missing, papers, span, steps, week, weekLetters } from "../words.ts";
   let { me, id, view }: { me: Me; id: string; view?: string } = $props();
   const file = data(() => api.getPerson({ person: id }), ["people", "terms", "payfacts", "absences", "papers", "steps", "settings"]);
@@ -167,6 +169,7 @@
             {:else}<a class="row" href="/papers/{x.id}"><Icon name={x.state === "draft" ? "write" : x.kind === "letter" ? "mail" : "files"} size={16} /><span class="mid"><b class="cut">{x.title}</b><small>{t(papers[x.kind]?.de ?? "", papers[x.kind]?.en ?? "")}, {day(x.agreed || x.sent || x.made)}</small></span>{#if stateOf(x)}<span class="tag">{stateOf(x)}</span>{/if}</a>{/if}
           {:else}<p class="mute pad">{t("Noch nichts abgelegt.", "Nothing filed yet.")}</p>{/each}
         </div>
+        {#if (hr || mine) && p.start}<Wanted {me} {id} name={p.name} leaves={!!p.end} />{/if}
       </section>
 
       {#if hr || mine}
@@ -192,6 +195,7 @@
           {/if}
         </section>
       {/if}
+      {#if mine && !hr}<House {me} />{/if}
     </div>
     {#if hr}<details class="card"><summary>{t("Was in dieser Akte passiert ist", "What happened in this file")}</summary><div class="lg"><Log ref="person/{id}" limit={20} tables={["people", "terms", "absences", "papers"]} /></div></details>{/if}
   {/if}
