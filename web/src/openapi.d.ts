@@ -84,6 +84,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/answerBriefing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cleared up a question
+         * @description Says that someone's question about a text or briefing was answered in a talk; they are then asked to confirm it.
+         */
+        post: operations["answerBriefing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/askAboutBriefing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Asked about a text
+         * @description Puts a question about a text or briefing to who holds it. It counts as confirmed only after the answer.
+         */
+        post: operations["askAboutBriefing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/askLeave": {
         parameters: {
             query?: never;
@@ -204,6 +244,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/confirmBriefing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read and understood
+         * @description The person's own word that they read a text, or were there and understood a briefing. Show them the words first (getReading). If something is unclear, askAboutBriefing instead.
+         */
+        post: operations["confirmBriefing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/confirmDays": {
         parameters: {
             query?: never;
@@ -218,6 +278,26 @@ export interface paths {
          * @description Takes the proposals for all untold days of a stretch as they are, up to yesterday. Only when the person said that is how it was.
          */
         post: operations["confirmDays"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/confirmThings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmed what they got
+         * @description The person confirms that they have what they were handed, or says what is not right about it.
+         */
+        post: operations["confirmThings"];
         delete?: never;
         options?: never;
         head?: never;
@@ -304,6 +384,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/draftBriefing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Drafted a text
+         * @description Answers a ready text for a small company in Germany, filled in with its name and trade: safety briefing, hygiene, privacy notice, complaints, house rules. It keeps nothing. Show it, change what the person wants, then giveBriefing with the same key.
+         */
+        post: operations["draftBriefing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/draftContract": {
         parameters: {
             query?: never;
@@ -338,6 +438,46 @@ export interface paths {
          * @description Starts a reference for someone with the facts. The tasks and the judgement come from who worked with them: ask, then write them in with keepPaper. It has to be true and kind.
          */
         post: operations["draftReference"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dropProof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deleted a proof
+         * @description Takes a proof that was entered by mistake out of the file, with its picture. The one before it holds again.
+         */
+        post: operations["dropProof"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/endBriefing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stopped asking for a text
+         * @description Stops asking people to confirm a text or to hold a briefing. Who confirmed what stays on record.
+         */
+        post: operations["endBriefing"];
         delete?: never;
         options?: never;
         head?: never;
@@ -418,6 +558,26 @@ export interface paths {
          * @description One application with its words, files, notes and what it says to each need.
          */
         post: operations["getApplicant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getBriefing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open a text
+         * @description One text people confirm, or the points of a briefing somebody holds, with its words, and older versions for who gave it. Ids come from getProofs or getToday.
+         */
+        post: operations["getBriefing"];
         delete?: never;
         options?: never;
         head?: never;
@@ -584,6 +744,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/getPersonProofs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See proofs and things handed out
+         * @description One person's proofs with their dates, the briefings and texts they confirmed, and what they were handed. Without a person: the asker's own.
+         */
+        post: operations["getPersonProofs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getProofs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See proofs
+         * @description Where everyone stands with proofs (health office, first aid, driving licence, work permits), with safety briefings and texts to confirm, and who was handed what. For who looks after people about everyone, for a lead about their team and there only what someone may do. Use it for: is everything there for an inspection, who still has to confirm, who knows first aid, who has a key.
+         */
+        post: operations["getProofs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/getProposal": {
         parameters: {
             query?: never;
@@ -598,6 +798,26 @@ export interface paths {
          * @description One prepared step as it is: what it would do with which input, why, and whether it is decided. They look at proposal/12: read number 12 here.
          */
         post: operations["getProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getReading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See what is to read
+         * @description What the asker still has to read or confirm, with the words: house rules, privacy notice, safety briefing. Each is confirmed with confirmBriefing.
+         */
+        post: operations["getReading"];
         delete?: never;
         options?: never;
         head?: never;
@@ -664,6 +884,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/giveBriefing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gave something to read
+         * @description Gives people a text or a file to read and confirm, or plans a briefing their leads hold in person (held). For everyone, teams or job titles; a lead gives it to their own people. With an id it changes one that is there: new words are a new version, everyone is asked again and the old one is kept. Start from draftBriefing where there is one.
+         */
+        post: operations["giveBriefing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/handOutThings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entered what was handed out
+         * @description Notes in someone's file what they were handed: a key, an apron, a till code, a phone, a company card, a car. They confirm it with one press, and it comes back on the list when they leave. For who leads them and who looks after people.
+         */
+        post: operations["handOutThings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/handOverMonth": {
         parameters: {
             query?: never;
@@ -718,6 +978,26 @@ export interface paths {
          * @description Takes someone new in: their file, their terms, the plan for the first day (contract, account, computer, payroll). A name and the first day are enough to begin; ask for hours and pay if they are not said. For an applicant use hireApplicant, for a whole list readStaffList.
          */
         post: operations["hirePerson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/holdBriefing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entered a briefing
+         * @description Says that a briefing was held in person, with whom and when; each of them then confirms it themselves. Only when the person says it took place.
+         */
+        post: operations["holdBriefing"];
         delete?: never;
         options?: never;
         head?: never;
@@ -844,6 +1124,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/keepProof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entered a proof
+         * @description Keeps a proof in someone's file: hygiene (the health office's sheet for work with food), measles, firstaid, licence (driving), forklift, driver (code 95), right (permission to work), youth (check-up under 18), training or own (both with a title). People enter their own, who looks after people enters it for others. A driving licence is entered by who saw the original, a lead or who looks after people: person and kind are enough. The newer one takes the place of the old one.
+         */
+        post: operations["keepProof"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/keepRules": {
         parameters: {
             query?: never;
@@ -858,6 +1158,26 @@ export interface paths {
          * @description Changes the company's rules; only what is given changes. For who looks after people and for admins. Who looks after people is named with nameHR, where the payroll goes with namePayroll.
          */
         post: operations["keepRules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/keepTrade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set up proofs for the trade
+         * @description Says what the company does, and from then on the app looks after the proofs and briefings that belong to it: it asks people in time and reminds them. Recommend all of it and leave out only what the person does not want (without). It also sets that contracts are signed on paper and new people registered before the first hour where the trade asks for it.
+         */
+        post: operations["keepTrade"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1124,6 +1444,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lookAtTrade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See what the trade needs
+         * @description Answers which proofs, briefings and texts a company needs for what it does, each with its reason, and whether its trade registers new people before their first hour. It changes nothing; without trades it answers for the ones chosen before. Then keepTrade.
+         */
+        post: operations["lookAtTrade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mailApplicant": {
         parameters: {
             query?: never;
@@ -1364,6 +1704,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/readProof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a proof
+         * @description Reads an uploaded proof, such as a photo of a certificate, and answers what kind it is, whose, from when and until when. It keeps nothing: show the person what was read, then keepProof with the same file.
+         */
+        post: operations["readProof"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/readStaffList": {
         parameters: {
             query?: never;
@@ -1404,6 +1764,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/remindAbout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sent a kind reminder
+         * @description Mails people once more about a proof, a text to confirm or hours that are missing, at most once a day. The app reminds twice by itself, so only when someone asks for it.
+         */
+        post: operations["remindAbout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/say": {
         parameters: {
             query?: never;
@@ -1438,6 +1818,26 @@ export interface paths {
          * @description Says that someone is sick, or moves the end of it. Answers to when a doctor's note is due, to when the company pays, and which days of leave come back. Never ask or write down what they have. Wish them well.
          */
         post: operations["saySick"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/seenLine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a notice
+         * @description Takes a notice about the number of people off the start page, once someone read it.
+         */
+        post: operations["seenLine"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1544,6 +1944,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/suggestThings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See what to hand out
+         * @description What the last people with the same job were handed and this person does not have yet: keys, apron, till code, phone.
+         */
+        post: operations["suggestThings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/takeMail": {
         parameters: {
             query?: never;
@@ -1578,6 +1998,26 @@ export interface paths {
          * @description Opens a month again that was handed over by mistake. Tell who runs the payroll: what they were sent, they have.
          */
         post: operations["takeMonthBack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/takeThingsBack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entered what came back
+         * @description Notes that someone gave back what they were handed, all of it or single things.
+         */
+        post: operations["takeThingsBack"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1950,6 +2390,143 @@ export interface operations {
                         sent?: string;
                         agreed?: string;
                         seen: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    answerBriefing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    person: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        done: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    askAboutBriefing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    question: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        /** @description the draft it came from: safety, hygiene, privacy, equal, idcard, report, house */
+                        key?: string;
+                        title: string;
+                        /** @description somebody holds it in person */
+                        held: boolean;
+                        /** @description it comes back after so many months; 0: once */
+                        every?: number;
+                        aim: {
+                            /** @description only who this person leads */
+                            lead?: string;
+                            teams?: string[];
+                            /** @description people with one of these job titles */
+                            titles?: string[];
+                            /** @description everyone but these teams */
+                            notTeams?: string[];
+                        };
+                        /** @description the version that holds */
+                        no: number;
+                        by: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        since: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        renewed: string;
+                        words?: string;
+                        file?: string;
+                        byWho?: string;
+                        /** @description where it stands for the person asking */
+                        mine?: {
+                            /** @description the kind of proof, or the briefing's id */
+                            topic: string;
+                            /** @description proof, read (a text to confirm) or held (a briefing in person) */
+                            sort: string;
+                            title: string;
+                            /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
+                            state: string;
+                            /** @description when it runs out or comes back */
+                            until?: string;
+                            /** @description when it is to be there */
+                            due?: string;
+                            /** @description the day it was given, read or held */
+                            on?: string;
+                            file?: string;
+                            /** @description the proof's own id */
+                            id?: string;
+                            /** @description they say they have none to show */
+                            lost?: boolean;
+                            /** @description a question they have about it */
+                            asks?: string;
+                            /** @description signed on paper */
+                            paper?: boolean;
+                            /** @description somebody looks at the original; a picture does not do */
+                            seen?: boolean;
+                            key?: string;
+                        };
+                        /** @description the versions before, for who looks after people */
+                        old?: {
+                            no: number;
+                            words?: string;
+                            file?: string;
+                            at: string;
+                        }[];
                     };
                 };
             };
@@ -2360,6 +2937,104 @@ export interface operations {
             };
         };
     };
+    confirmBriefing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        /** @description the draft it came from: safety, hygiene, privacy, equal, idcard, report, house */
+                        key?: string;
+                        title: string;
+                        /** @description somebody holds it in person */
+                        held: boolean;
+                        /** @description it comes back after so many months; 0: once */
+                        every?: number;
+                        aim: {
+                            /** @description only who this person leads */
+                            lead?: string;
+                            teams?: string[];
+                            /** @description people with one of these job titles */
+                            titles?: string[];
+                            /** @description everyone but these teams */
+                            notTeams?: string[];
+                        };
+                        /** @description the version that holds */
+                        no: number;
+                        by: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        since: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        renewed: string;
+                        words?: string;
+                        file?: string;
+                        byWho?: string;
+                        /** @description where it stands for the person asking */
+                        mine?: {
+                            /** @description the kind of proof, or the briefing's id */
+                            topic: string;
+                            /** @description proof, read (a text to confirm) or held (a briefing in person) */
+                            sort: string;
+                            title: string;
+                            /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
+                            state: string;
+                            /** @description when it runs out or comes back */
+                            until?: string;
+                            /** @description when it is to be there */
+                            due?: string;
+                            /** @description the day it was given, read or held */
+                            on?: string;
+                            file?: string;
+                            /** @description the proof's own id */
+                            id?: string;
+                            /** @description they say they have none to show */
+                            lost?: boolean;
+                            /** @description a question they have about it */
+                            asks?: string;
+                            /** @description signed on paper */
+                            paper?: boolean;
+                            /** @description somebody looks at the original; a picture does not do */
+                            seen?: boolean;
+                            key?: string;
+                        };
+                        /** @description the versions before, for who looks after people */
+                        old?: {
+                            no: number;
+                            words?: string;
+                            file?: string;
+                            at: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     confirmDays: {
         parameters: {
             query?: never;
@@ -2463,6 +3138,56 @@ export interface operations {
                             }[];
                             managers: string[];
                             url?: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    confirmThings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description what is not right, in a few words; left out: it is all there */
+                    wrong?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        things: {
+                            id: string;
+                            person: string;
+                            name: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            given: string;
+                            /** @description when they confirmed it */
+                            said?: string;
+                            /** @description what they say is not right */
+                            wrong?: string;
+                            /** @description when it came back */
+                            back?: string;
                         }[];
                     };
                 };
@@ -2693,6 +3418,53 @@ export interface operations {
             };
         };
     };
+    draftBriefing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description safety (the yearly safety briefing), hygiene, privacy (GDPR article 13), equal (complaints under the AGG), idcard (carry an ID), report (reporting wrongdoing), house (house rules) */
+                    key: string;
+                    /** @description for safety and house: what is special here, in the company's own words */
+                    wish?: string;
+                    /** @description id of who takes complaints and questions; left out: who asks */
+                    contact?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        key: string;
+                        title: string;
+                        words: string;
+                        held: boolean;
+                        every?: number;
+                        why: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     draftContract: {
         parameters: {
             query?: never;
@@ -2781,6 +3553,116 @@ export interface operations {
                         sent?: string;
                         agreed?: string;
                         seen: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    dropProof: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        kind: string;
+                        title?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        issued?: string;
+                        /** @description the last day it holds; empty: for good */
+                        until?: string;
+                        file?: string;
+                        /** @description kept; none: they need none; lost: they have none to show */
+                        state: string;
+                        at: string;
+                        /** @description a newer one took its place */
+                        over?: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    endBriefing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        /** @description the draft it came from: safety, hygiene, privacy, equal, idcard, report, house */
+                        key?: string;
+                        title: string;
+                        /** @description somebody holds it in person */
+                        held: boolean;
+                        /** @description it comes back after so many months; 0: once */
+                        every?: number;
+                        aim: {
+                            /** @description only who this person leads */
+                            lead?: string;
+                            teams?: string[];
+                            /** @description people with one of these job titles */
+                            titles?: string[];
+                            /** @description everyone but these teams */
+                            notTeams?: string[];
+                        };
+                        /** @description the version that holds */
+                        no: number;
+                        by: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        since: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        renewed: string;
                     };
                 };
             };
@@ -3205,6 +4087,104 @@ export interface operations {
                         fair?: {
                             days: number;
                         };
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    getBriefing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        /** @description the draft it came from: safety, hygiene, privacy, equal, idcard, report, house */
+                        key?: string;
+                        title: string;
+                        /** @description somebody holds it in person */
+                        held: boolean;
+                        /** @description it comes back after so many months; 0: once */
+                        every?: number;
+                        aim: {
+                            /** @description only who this person leads */
+                            lead?: string;
+                            teams?: string[];
+                            /** @description people with one of these job titles */
+                            titles?: string[];
+                            /** @description everyone but these teams */
+                            notTeams?: string[];
+                        };
+                        /** @description the version that holds */
+                        no: number;
+                        by: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        since: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        renewed: string;
+                        words?: string;
+                        file?: string;
+                        byWho?: string;
+                        /** @description where it stands for the person asking */
+                        mine?: {
+                            /** @description the kind of proof, or the briefing's id */
+                            topic: string;
+                            /** @description proof, read (a text to confirm) or held (a briefing in person) */
+                            sort: string;
+                            title: string;
+                            /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
+                            state: string;
+                            /** @description when it runs out or comes back */
+                            until?: string;
+                            /** @description when it is to be there */
+                            due?: string;
+                            /** @description the day it was given, read or held */
+                            on?: string;
+                            file?: string;
+                            /** @description the proof's own id */
+                            id?: string;
+                            /** @description they say they have none to show */
+                            lost?: boolean;
+                            /** @description a question they have about it */
+                            asks?: string;
+                            /** @description signed on paper */
+                            paper?: boolean;
+                            /** @description somebody looks at the original; a picture does not do */
+                            seen?: boolean;
+                            key?: string;
+                        };
+                        /** @description the versions before, for who looks after people */
+                        old?: {
+                            no: number;
+                            words?: string;
+                            file?: string;
+                            at: string;
+                        }[];
                     };
                 };
             };
@@ -3866,6 +4846,230 @@ export interface operations {
             };
         };
     };
+    getPersonProofs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description their id from listStaff; left out: the person asking */
+                    person?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        proofs: {
+                            /** @description the kind of proof, or the briefing's id */
+                            topic: string;
+                            /** @description proof, read (a text to confirm) or held (a briefing in person) */
+                            sort: string;
+                            title: string;
+                            /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
+                            state: string;
+                            /** @description when it runs out or comes back */
+                            until?: string;
+                            /** @description when it is to be there */
+                            due?: string;
+                            /** @description the day it was given, read or held */
+                            on?: string;
+                            file?: string;
+                            /** @description the proof's own id */
+                            id?: string;
+                            /** @description they say they have none to show */
+                            lost?: boolean;
+                            /** @description a question they have about it */
+                            asks?: string;
+                            /** @description signed on paper */
+                            paper?: boolean;
+                            /** @description somebody looks at the original; a picture does not do */
+                            seen?: boolean;
+                            key?: string;
+                        }[];
+                        briefs: {
+                            /** @description the kind of proof, or the briefing's id */
+                            topic: string;
+                            /** @description proof, read (a text to confirm) or held (a briefing in person) */
+                            sort: string;
+                            title: string;
+                            /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
+                            state: string;
+                            /** @description when it runs out or comes back */
+                            until?: string;
+                            /** @description when it is to be there */
+                            due?: string;
+                            /** @description the day it was given, read or held */
+                            on?: string;
+                            file?: string;
+                            /** @description the proof's own id */
+                            id?: string;
+                            /** @description they say they have none to show */
+                            lost?: boolean;
+                            /** @description a question they have about it */
+                            asks?: string;
+                            /** @description signed on paper */
+                            paper?: boolean;
+                            /** @description somebody looks at the original; a picture does not do */
+                            seen?: boolean;
+                            key?: string;
+                        }[];
+                        things: {
+                            id: string;
+                            person: string;
+                            name: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            given: string;
+                            /** @description when they confirmed it */
+                            said?: string;
+                            /** @description what they say is not right */
+                            wrong?: string;
+                            /** @description when it came back */
+                            back?: string;
+                        }[];
+                        /** @description what they may do, for who leads them: drive, lift with the forklift, first aid */
+                        may: string[];
+                        /** @description the company uses proofs, briefings or hands things out */
+                        used: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    getProofs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        watch: {
+                            /** @description what the company does */
+                            trades: string[];
+                            /** @description the kinds of proof the app asks people for */
+                            proofs: string[];
+                            /** @description teams that do not work with open food */
+                            noFood: string[];
+                            /** @description since when; empty: nobody has said what the company does */
+                            since?: string;
+                            seen?: string[];
+                        };
+                        /** @description new people are registered before their first hour, contracts are on paper, hours are noted within seven days */
+                        atOnce: boolean;
+                        topics: {
+                            id: string;
+                            sort: string;
+                            title: string;
+                            why: string;
+                            /** @description months until it comes back */
+                            every?: number;
+                            /** @description who gave it */
+                            by?: string;
+                            /** @description the asker may change it */
+                            mine?: boolean;
+                            /** @description the original has to be shown to someone */
+                            seen?: boolean;
+                            /** @description about health or where someone is from: for who looks after people alone, and not on a list for an inspector by itself */
+                            quiet?: boolean;
+                            /** @description for how many people something is to do */
+                            open: number;
+                            people: {
+                                person: string;
+                                name: string;
+                                /** @description their first day, while it is still to come */
+                                starts?: string;
+                                /** @description they have no account, so they sign on paper */
+                                noAccount?: boolean;
+                                /** @description the kind of proof, or the briefing's id */
+                                topic: string;
+                                /** @description proof, read (a text to confirm) or held (a briefing in person) */
+                                sort: string;
+                                title: string;
+                                /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
+                                state: string;
+                                /** @description when it runs out or comes back */
+                                until?: string;
+                                /** @description when it is to be there */
+                                due?: string;
+                                /** @description the day it was given, read or held */
+                                on?: string;
+                                file?: string;
+                                /** @description the proof's own id */
+                                id?: string;
+                                /** @description they say they have none to show */
+                                lost?: boolean;
+                                /** @description a question they have about it */
+                                asks?: string;
+                                /** @description signed on paper */
+                                paper?: boolean;
+                                /** @description somebody looks at the original; a picture does not do */
+                                seen?: boolean;
+                                key?: string;
+                            }[];
+                        }[];
+                        /** @description what people have been handed and still have */
+                        things: {
+                            person: string;
+                            name: string;
+                            things: {
+                                id: string;
+                                person: string;
+                                name: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                given: string;
+                                /** @description when they confirmed it */
+                                said?: string;
+                                /** @description what they say is not right */
+                                wrong?: string;
+                                /** @description when it came back */
+                                back?: string;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     getProposal: {
         parameters: {
             query?: never;
@@ -3938,6 +5142,104 @@ export interface operations {
             };
         };
     };
+    getReading: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        texts: {
+                            id: string;
+                            /** @description the draft it came from: safety, hygiene, privacy, equal, idcard, report, house */
+                            key?: string;
+                            title: string;
+                            /** @description somebody holds it in person */
+                            held: boolean;
+                            /** @description it comes back after so many months; 0: once */
+                            every?: number;
+                            aim: {
+                                /** @description only who this person leads */
+                                lead?: string;
+                                teams?: string[];
+                                /** @description people with one of these job titles */
+                                titles?: string[];
+                                /** @description everyone but these teams */
+                                notTeams?: string[];
+                            };
+                            /** @description the version that holds */
+                            no: number;
+                            by: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            since: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            renewed: string;
+                            words?: string;
+                            file?: string;
+                            byWho?: string;
+                            /** @description where it stands for the person asking */
+                            mine?: {
+                                /** @description the kind of proof, or the briefing's id */
+                                topic: string;
+                                /** @description proof, read (a text to confirm) or held (a briefing in person) */
+                                sort: string;
+                                title: string;
+                                /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
+                                state: string;
+                                /** @description when it runs out or comes back */
+                                until?: string;
+                                /** @description when it is to be there */
+                                due?: string;
+                                /** @description the day it was given, read or held */
+                                on?: string;
+                                file?: string;
+                                /** @description the proof's own id */
+                                id?: string;
+                                /** @description they say they have none to show */
+                                lost?: boolean;
+                                /** @description a question they have about it */
+                                asks?: string;
+                                /** @description signed on paper */
+                                paper?: boolean;
+                                /** @description somebody looks at the original; a picture does not do */
+                                seen?: boolean;
+                                key?: string;
+                            };
+                            /** @description the versions before, for who looks after people */
+                            old?: {
+                                no: number;
+                                words?: string;
+                                file?: string;
+                                at: string;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     getRules: {
         parameters: {
             query?: never;
@@ -3972,6 +5274,7 @@ export interface operations {
                             lapse: string;
                             doctorOn: number;
                             lang: string;
+                            atOnce: boolean;
                             adviser: string;
                             payroll: string;
                             datev: {
@@ -4294,6 +5597,141 @@ export interface operations {
                             years?: number;
                         }[];
                         new?: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    giveBriefing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description to change one that is there */
+                    id?: string;
+                    /** @description of the draft it came from */
+                    key?: string;
+                    title?: string;
+                    /** @description the text, as Markdown */
+                    words?: string;
+                    /** @description or an uploaded file */
+                    file?: number;
+                    /** @description true: their leads hold it in person, the words are the points to talk about */
+                    held?: null | boolean;
+                    /** @description months until it comes back; 0: once */
+                    every?: null | number;
+                    /** @description who it is for; left out: everyone */
+                    aim?: {
+                        /** @description only who this person leads */
+                        lead?: string;
+                        teams?: string[];
+                        /** @description people with one of these job titles */
+                        titles?: string[];
+                        /** @description everyone but these teams */
+                        notTeams?: string[];
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        /** @description the draft it came from: safety, hygiene, privacy, equal, idcard, report, house */
+                        key?: string;
+                        title: string;
+                        /** @description somebody holds it in person */
+                        held: boolean;
+                        /** @description it comes back after so many months; 0: once */
+                        every?: number;
+                        aim: {
+                            /** @description only who this person leads */
+                            lead?: string;
+                            teams?: string[];
+                            /** @description people with one of these job titles */
+                            titles?: string[];
+                            /** @description everyone but these teams */
+                            notTeams?: string[];
+                        };
+                        /** @description the version that holds */
+                        no: number;
+                        by: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        since: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        renewed: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    handOutThings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    person: string;
+                    /** @description one name each, such as Ladenschlüssel */
+                    things: string[];
+                    /** @description left out: today */
+                    on?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        things: {
+                            id: string;
+                            person: string;
+                            name: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            given: string;
+                            /** @description when they confirmed it */
+                            said?: string;
+                            /** @description what they say is not right */
+                            wrong?: string;
+                            /** @description when it came back */
+                            back?: string;
+                        }[];
                     };
                 };
             };
@@ -4821,6 +6259,72 @@ export interface operations {
             };
         };
     };
+    holdBriefing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    /** @description ids of who was there */
+                    people: string[];
+                    /** @description left out: today */
+                    day?: string;
+                    /** @description they signed on paper, so nobody has to confirm any more */
+                    paper?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        /** @description the draft it came from: safety, hygiene, privacy, equal, idcard, report, house */
+                        key?: string;
+                        title: string;
+                        /** @description somebody holds it in person */
+                        held: boolean;
+                        /** @description it comes back after so many months; 0: once */
+                        every?: number;
+                        aim: {
+                            /** @description only who this person leads */
+                            lead?: string;
+                            teams?: string[];
+                            /** @description people with one of these job titles */
+                            titles?: string[];
+                            /** @description everyone but these teams */
+                            notTeams?: string[];
+                        };
+                        /** @description the version that holds */
+                        no: number;
+                        by: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        since: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        renewed: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     keepBalances: {
         parameters: {
             query?: never;
@@ -4957,6 +6461,7 @@ export interface operations {
                             lapse: string;
                             doctorOn: number;
                             lang: string;
+                            atOnce: boolean;
                             adviser: string;
                             payroll: string;
                             datev: {
@@ -5191,6 +6696,69 @@ export interface operations {
             };
         };
     };
+    keepProof: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description left out: the person asking */
+                    person?: string;
+                    /** @description hygiene, measles, firstaid, licence, forklift, driver, right, youth, training or own */
+                    kind: string;
+                    /** @description only for training and own */
+                    title?: string;
+                    /** @description the day on it */
+                    issued?: string;
+                    /** @description the last day it holds, if it says one; the app works the rest out */
+                    until?: string;
+                    /** @description the uploaded photo or file */
+                    file?: number;
+                    /** @description left out: they have it. none: they need none. lost: they have none to show */
+                    state?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        kind: string;
+                        title?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        issued?: string;
+                        /** @description the last day it holds; empty: for good */
+                        until?: string;
+                        file?: string;
+                        /** @description kept; none: they need none; lost: they have none to show */
+                        state: string;
+                        at: string;
+                        /** @description a newer one took its place */
+                        over?: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     keepRules: {
         parameters: {
             query?: never;
@@ -5268,6 +6836,7 @@ export interface operations {
                             lapse: string;
                             doctorOn: number;
                             lang: string;
+                            atOnce: boolean;
                             adviser: string;
                             payroll: string;
                             datev: {
@@ -5285,6 +6854,87 @@ export interface operations {
                             day: string;
                             name: string;
                             share: number;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    keepTrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description what the company does, one or more: food, hospitality, shop, craft, building, care, logistics, cleaning, beauty, security, events, office, other */
+                    trades?: string[];
+                    /** @description left out: as the trade says. True where new people have to be registered with social security before their first hour (section 28a (4) SGB IV) */
+                    atOnce?: null | boolean;
+                    /** @description keys of recommendations the company does not want */
+                    without?: string[];
+                    /** @description teams that do not work with open food; left out: the ones that look like an office */
+                    noFood?: string[];
+                    /** @description id of who takes complaints and questions; left out: who asks */
+                    contact?: string;
+                    /** @description the company wants none of it; it is not asked again */
+                    notToday?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        watch: {
+                            /** @description what the company does */
+                            trades: string[];
+                            /** @description the kinds of proof the app asks people for */
+                            proofs: string[];
+                            /** @description teams that do not work with open food */
+                            noFood: string[];
+                            /** @description since when; empty: nobody has said what the company does */
+                            since?: string;
+                            seen?: string[];
+                        };
+                        /** @description everything one can choose */
+                        kinds: {
+                            key: string;
+                            title: string;
+                        }[];
+                        /** @description new people are registered before the first hour, contracts are on paper, everyone's hours are noted within seven days */
+                        atOnce: boolean;
+                        advice: {
+                            key: string;
+                            /** @description proof, read or held */
+                            sort: string;
+                            title: string;
+                            why: string;
+                            /** @description looked after already */
+                            on: boolean;
+                            /** @description the text people get, filled in */
+                            words?: string;
+                        }[];
+                        /** @description only where the company works with food */
+                        teams?: {
+                            team: string;
+                            food: boolean;
                         }[];
                     };
                 };
@@ -6041,6 +7691,87 @@ export interface operations {
             };
         };
     };
+    lookAtTrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description what the company does, one or more: food, hospitality, shop, craft, building, care, logistics, cleaning, beauty, security, events, office, other */
+                    trades?: string[];
+                    /** @description left out: as the trade says. True where new people have to be registered with social security before their first hour (section 28a (4) SGB IV) */
+                    atOnce?: null | boolean;
+                    /** @description keys of recommendations the company does not want */
+                    without?: string[];
+                    /** @description teams that do not work with open food; left out: the ones that look like an office */
+                    noFood?: string[];
+                    /** @description id of who takes complaints and questions; left out: who asks */
+                    contact?: string;
+                    /** @description the company wants none of it; it is not asked again */
+                    notToday?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        watch: {
+                            /** @description what the company does */
+                            trades: string[];
+                            /** @description the kinds of proof the app asks people for */
+                            proofs: string[];
+                            /** @description teams that do not work with open food */
+                            noFood: string[];
+                            /** @description since when; empty: nobody has said what the company does */
+                            since?: string;
+                            seen?: string[];
+                        };
+                        /** @description everything one can choose */
+                        kinds: {
+                            key: string;
+                            title: string;
+                        }[];
+                        /** @description new people are registered before the first hour, contracts are on paper, everyone's hours are noted within seven days */
+                        atOnce: boolean;
+                        advice: {
+                            key: string;
+                            /** @description proof, read or held */
+                            sort: string;
+                            title: string;
+                            why: string;
+                            /** @description looked after already */
+                            on: boolean;
+                            /** @description the text people get, filled in */
+                            words?: string;
+                        }[];
+                        /** @description only where the company works with food */
+                        teams?: {
+                            team: string;
+                            food: boolean;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     mailApplicant: {
         parameters: {
             query?: never;
@@ -6257,6 +7988,7 @@ export interface operations {
                             lapse: string;
                             doctorOn: number;
                             lang: string;
+                            atOnce: boolean;
                             adviser: string;
                             payroll: string;
                             datev: {
@@ -6326,6 +8058,7 @@ export interface operations {
                             lapse: string;
                             doctorOn: number;
                             lang: string;
+                            atOnce: boolean;
                             adviser: string;
                             payroll: string;
                             datev: {
@@ -6769,6 +8502,61 @@ export interface operations {
             };
         };
     };
+    readProof: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the uploaded photo, PDF or document */
+                    file: number;
+                    /** @description left out: the person asking */
+                    person?: string;
+                    /** @description what it should be, if that is known */
+                    kind?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        kind?: string;
+                        title?: string;
+                        /** @description whose it is, as it stands there */
+                        name?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        issued?: string;
+                        /** @description the last day it holds; empty: for good, or not known */
+                        until?: string;
+                        /** @description read from a photo, so it needs a closer look */
+                        byEye?: boolean;
+                        /** @description nothing could be read: the person enters the days */
+                        unread?: boolean;
+                        /** @description what is odd about it, for the person to look at */
+                        notes: string[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     readStaffList: {
         parameters: {
             query?: never;
@@ -6957,6 +8745,47 @@ export interface operations {
             };
         };
     };
+    remindAbout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description what is missing: a kind of proof, the id of a text (both from getProofs), or hours */
+                    topic: string;
+                    /** @description left out: everyone from whom it is missing */
+                    person?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description who got a mail now; nobody: they were reminded today already, or are off or ill */
+                        people: string[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     say: {
         parameters: {
             query?: never;
@@ -7104,6 +8933,42 @@ export interface operations {
                         backDays?: number;
                         needsWord?: boolean;
                     };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    seenLine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description its key, from getToday */
+                    line: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -7454,6 +9319,44 @@ export interface operations {
             };
         };
     };
+    suggestThings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description their id from listStaff; left out: the person asking */
+                    person?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        things: string[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     takeMail: {
         parameters: {
             query?: never;
@@ -7618,6 +9521,57 @@ export interface operations {
                         sentTo?: string;
                         sentBy?: string;
                         late?: string[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    takeThingsBack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    person: string;
+                    /** @description of the things, from getPersonProofs; left out: everything they have */
+                    ids?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        things: {
+                            id: string;
+                            person: string;
+                            name: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            given: string;
+                            /** @description when they confirmed it */
+                            said?: string;
+                            /** @description what they say is not right */
+                            wrong?: string;
+                            /** @description when it came back */
+                            back?: string;
+                        }[];
                     };
                 };
             };

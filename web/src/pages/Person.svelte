@@ -16,6 +16,7 @@
   import LeaveSheet from "../parts/LeaveSheet.svelte";
   import LeftSheet from "../parts/LeftSheet.svelte";
   import PaperSheet from "../parts/PaperSheet.svelte";
+  import ProofCard from "../parts/ProofCard.svelte";
   import SickSheet from "../parts/SickSheet.svelte";
   import TermsSheet from "../parts/TermsSheet.svelte";
   import { contracts, days, hours, kind, longDay, missing, papers, span, steps, week, weekLetters } from "../words.ts";
@@ -168,6 +169,8 @@
         </div>
       </section>
 
+      <ProofCard {me} {id} name={p.name} />
+
       {#if hr || mine}
         <section class="card">
           <h2 class="ct"><Icon name="user" />{t("Angaben", "Details")}<button class="lk end" onclick={() => (sheet = "edit")}>{t("Ändern", "Change")}</button></h2>
@@ -191,7 +194,7 @@
         </section>
       {/if}
     </div>
-    {#if hr}<details class="card"><summary>{t("Was in dieser Akte passiert ist", "What happened in this file")}</summary><div class="lg"><Log ref="person/{id}" limit={20} tables={["people", "terms", "absences", "papers"]} /></div></details>{/if}
+    {#if hr}<details class="card"><summary>{t("Was in dieser Akte passiert ist", "What happened in this file")}</summary><div class="lg"><Log ref="person/{id}" limit={20} tables={["people", "terms", "absences", "papers", "proofs", "things"]} /></div></details>{/if}
   {/if}
 </div>
 

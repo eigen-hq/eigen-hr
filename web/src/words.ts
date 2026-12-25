@@ -75,6 +75,8 @@ export const steps: Record<string, T> = {
   "in/computer": { de: "Computer vorbereiten", en: "Prepare a computer" },
   "in/firstday": { de: "Den ersten Tag planen", en: "Plan the first day" },
   "in/hello": { de: "Dem Team Bescheid sagen", en: "Tell the team" },
+  "in/atonce": { de: "Vor der ersten Stunde anmelden", en: "Register before the first hour" },
+  "in/things": { de: "Schlüssel und Kleidung ausgeben", en: "Hand out keys and clothes" },
   "in/trial": { de: "Über die Probezeit sprechen", en: "Talk about the trial period" },
   "out/notice": { de: "Kündigung oder Vereinbarung ablegen", en: "File the notice or agreement" },
   "out/leave": { de: "Resturlaub planen", en: "Plan the leave that is left" },
@@ -82,6 +84,7 @@ export const steps: Record<string, T> = {
   "out/handover": { de: "Aufgaben übergeben", en: "Hand over the work" },
   "out/reference": { de: "Zeugnis schreiben", en: "Write the reference" },
   "out/computer": { de: "Computer und Schlüssel zurücknehmen", en: "Take back computer and keys" },
+  "out/permit": { de: "Der Ausländerbehörde Bescheid geben", en: "Tell the immigration office" },
   "out/payroll": { de: "Bei der Lohnabrechnung abmelden", en: "Sign off with the payroll" },
 };
 const holidays: Record<string, string> = {

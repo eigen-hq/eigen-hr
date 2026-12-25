@@ -3,7 +3,7 @@
   // its reason and the one step that is best, the others wait as a line.
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
-  import { call, Doing, go, t, talk, tell } from "@cell/app";
+  import { call, Doing, first, go, t, talk, tell } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import { openAccount, type Handover } from "../account.ts";
@@ -17,16 +17,21 @@
   /** The step that still wants a word or a day from the person. */
   let asks = $state.raw<Act>(), word = $state(""), all = $state(false);
   let given = $state.raw<Handover & { step: string }>();
-  const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", doctor: "files", term: "calendar", letter: "mail", reference: "write", setup: "set" };
+  const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", doctor: "files", term: "calendar", letter: "mail", reference: "write", setup: "set", proof: "shield", read: "bk", thing: "key", line: "info" };
   const shown = $derived(all ? waits : waits.slice(0, 6));
 
-  const did: Record<string, () => string> = {
+  const did: Record<string, (out: any) => string> = {
     decideLeave: () => t("Gesagt. Die Antwort ist unterwegs.", "Said. The answer is on its way."),
     confirmDays: () => t("Danke, die Tage zählen.", "Thank you, the days count."),
     raiseToMinimumWage: () => t("Angehoben. In der Akte steht, ab wann.", "Raised. The file says from when."),
     tickStep: () => t("Abgehakt.", "Ticked off."),
     recovered: () => t("Schön, dass du wieder da bist.", "Good to have you back."),
     tellPayroll: () => t("Die Mail ans Lohnbüro ist unterwegs.", "The mail to the payroll office is on its way."),
+    remindAbout: (out) => (out.people.length ? t(`Erinnert: ${out.people.map(first).join(", ")}.`, `Reminded: ${out.people.map(first).join(", ")}.`) : t("Heute ging schon eine Mail raus. Oder sie sind gerade nicht da.", "A mail went out today already. Or they are away right now.")),
+    answerBriefing: () => t("Gut. Jetzt fehlt nur noch die Bestätigung.", "Good. Now only the yes is missing."),
+    confirmThings: () => t("Danke.", "Thank you."),
+    handOutThings: () => t("Eingetragen. Es wird mit einem Klick bestätigt.", "Entered. It is confirmed with one press."),
+    takeThingsBack: () => t("Eingetragen, alles ist zurück.", "Entered, everything is back."),
     closeAccount: () => t("Das Konto schließt am letzten Tag von selbst.", "The account closes by itself on the last day."),
   };
   async function press(a: Act, w: Wait, value?: string) {
@@ -44,7 +49,7 @@
       asks = undefined;
       picked = undefined;
       if (/^draft|^offerReturnTalk/.test(a.op)) return go("/papers/" + out.id);
-      tell(did[a.op]?.() ?? t("Erledigt.", "Done."), { undo: true });
+      tell(did[a.op]?.(out) ?? t("Erledigt.", "Done."), { undo: true });
       again();
     }, true);
   }

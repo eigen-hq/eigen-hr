@@ -8,6 +8,7 @@
   import Log from "@cell/app/Log.svelte";
   import Look from "@cell/app/Look.svelte";
   import { api, type Rules } from "../api.ts";
+  import TradeCard from "../parts/TradeCard.svelte";
   import { dayName, longDay, regions } from "../words.ts";
   let { me }: { me: Me } = $props();
   const may = $derived(!!me.more.hr || me.person.admin);
@@ -52,6 +53,7 @@
           <label class="field"><span>{t("Bundesland, für die Feiertage", "State, for the public holidays")}</span><select value={s.region} onchange={set("region")}>{#each regions as [k, n] (k)}<option value={k}>{n}</option>{/each}</select></label>
         </div>
       </section>
+      {#if me.more.hr}<TradeCard />{/if}
       <section class="card" id="who">
         <h2 class="ct"><Icon name="team" />{t("Wer kümmert sich um das Personal?", "Who looks after people?")}</h2>
         <p class="says small">{t("Diese Menschen sehen alle Akten, auch Gehälter. Solange hier niemand steht, sind es die Admins der Plattform.", "They see every file, pay included. While nobody stands here, the platform's admins do it.")}</p>

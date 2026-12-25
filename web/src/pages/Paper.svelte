@@ -61,7 +61,7 @@
             {:else}
               <p class="t-title">{p.onPaper ? t("Diesen Vertrag unterschreibt ihr von Hand", "This contract you both sign by hand") : contract ? t("Bereit zum Schicken", "Ready to send") : t("Soll es raus?", "Shall it go out?")}</p>
               <p class="says">
-                {#if p.onPaper}{t("Er ist befristet. Das gilt nur, wenn beide ihn vor dem ersten Tag auf Papier unterschreiben. Druck ihn zweimal aus.", "It has an end. That only holds when both sign it on paper before the first day. Print it twice.")}
+                {#if p.onPaper}{t("Das Gesetz will ihn auf Papier, von beiden unterschrieben, und zwar vor dem ersten Tag. Druck ihn zweimal aus.", "The law wants it on paper, signed by both, before the first day. Print it twice.")}
                 {:else if contract}{t(`${first(name)} liest ihn hier und stimmt mit einem Klick zu. Für einen Vertrag ohne Ende genügt das.`, `${first(name)} reads it here and agrees with one press. For a contract without an end that is enough.`)}
                 {:else if p.kind === "reference"}{t(`Lies es in Ruhe durch. Ein Zeugnis gehört am Ende auf euer Briefpapier, mit Unterschrift.`, `Read it through calmly. In the end a reference belongs on your letterhead, signed.`)}
                 {:else}{t(`${first(name)} bekommt eine Mail und liest es hier.`, `${first(name)} gets a mail and reads it here.`)}{/if}
