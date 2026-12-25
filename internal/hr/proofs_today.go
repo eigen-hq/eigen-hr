@@ -115,8 +115,8 @@ func (d *Do) waitMine(s *shelf, p Person) ([]Wait, error) {
 			n = Text{join(fresh), join(fresh)}
 		}
 		out = append(out, Wait{ID: "things", Kind: "thing", Title: Text{"Hast du das bekommen? " + n.DE, "Did you get this? " + n.EN},
-			Why:   Text{"Dann weiß jeder, wer was hat. Zurück gibst du es erst, wenn du es nicht mehr brauchst.", "Then everyone knows who has what. You give it back only when you no longer need it."},
-			Do:    &Act{Op: "confirmThings", Label: Text{"Ja, habe ich", "Yes, I have it"}},
+			Why: Text{"Dann weiß jeder, wer was hat. Zurück gibst du es erst, wenn du es nicht mehr brauchst.", "Then everyone knows who has what. You give it back only when you no longer need it."},
+			Do:  &Act{Op: "confirmThings", Label: Text{"Ja, habe ich", "Yes, I have it"}},
 			Other: []Act{{Op: "confirmThings", Label: Text{"Stimmt nicht ganz", "Not quite right"}, Asks: "wrong",
 				In: map[string]any{"wrong": Text{"Da stimmt etwas nicht.", "Something is not right."}.In(rules.Lang)}}}, Page: "/me"}) // also without a sentence
 	}
