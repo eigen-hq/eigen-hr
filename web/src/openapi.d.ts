@@ -12566,6 +12566,8 @@ export interface operations {
                                 key?: string;
                             }[];
                         }[];
+                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+                        hidden?: string;
                         /** @description what people have been handed and still have */
                         things: {
                             person: string;

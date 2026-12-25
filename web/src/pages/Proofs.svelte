@@ -51,7 +51,7 @@
     { icon: "todo" as const, name: t("Hier hängt es", "Here it is stuck"), topics: stuck, steps: true },
     { icon: "clock" as const, name: t("Läuft von selbst", "Runs by itself"), topics: open.filter((x) => !needs(x)), steps: false },
   ].filter((g) => g.topics.length));
-  const headline = $derived(!v ? " " : fresh ? t("Was braucht ihr, wenn jemand prüft?", "What do you need when someone checks?") : !v.topics.length ? t("Hier steht noch nichts.", "Nothing here yet.") : !open.length ? t("Alles da.", "All there.") : !stuck.length ? t("Alles läuft.", "All is running.") : stuck.length === 1 ? t(`Eins hängt: ${stuck[0]!.title}.`, `One is stuck: ${stuck[0]!.title}.`) : t(`Bei ${stuck.length} Themen hängt es.`, `${stuck.length} topics are stuck.`));
+  const headline = $derived(!v ? " " : fresh ? t("Was braucht ihr, wenn jemand prüft?", "What do you need when someone checks?") : !v.topics.length ? t("Hier steht noch nichts.", "Nothing here yet.") : !open.length ? (v.hidden ? t("Alles da, was du siehst.", "All there that you see.") : t("Alles da.", "All there.")) : !stuck.length ? t("Alles läuft.", "All is running.") : stuck.length === 1 ? t(`Eins hängt: ${stuck[0]!.title}.`, `One is stuck: ${stuck[0]!.title}.`) : t(`Bei ${stuck.length} Themen hängt es.`, `${stuck.length} topics are stuck.`));
 
   // The list to show: every proof on a line. What is about health or where
   // someone is from is left out until somebody asks for exactly that.
@@ -88,7 +88,7 @@
       <div>
         <p class="eyebrow">{t("Nachweise", "Proofs")}</p>
         <h1 class="headline">{headline}</h1>
-        {#if v && !fresh}<p class="lead">{hr ? t("Ich frage alle rechtzeitig selbst. Was hängt, steht oben.", "I ask everyone in time by myself. What is stuck stands at the top.") : t("So steht es um dein Team. Papiere sehen nur die Menschen selbst und wer sich um Personal kümmert.", "This is how your team stands. The papers are seen only by the people themselves and who looks after people.")}</p>{/if}
+        {#if v && !fresh}<p class="lead">{hr ? t("Ich frage alle rechtzeitig selbst. Was hängt, steht oben.", "I ask everyone in time by myself. What is stuck stands at the top.") : `${t("So steht es um dein Team.", "This is how your team stands.")} ${v.hidden ?? ""}`}</p>{/if}
       </div>
       {#if v && !fresh}<div class="acts">
         {#if hr}<a class="b q l" href="/accidents">{t("Unfälle", "Accidents")}</a>{/if}
@@ -123,7 +123,7 @@
           </section>
         {/each}
       {:else if v.topics.length}
-        <section class="card"><Empty mood="happy" title={t("Alles da, für alle", "All there, for everyone")} text={t("Kommt jemand zur Kontrolle, zeig einfach die Liste. Ich melde mich, bevor etwas abläuft.", "If someone comes to check, just show the list. I get in touch before something runs out.")} /></section>
+        <section class="card"><Empty mood="happy" title={v.hidden ? t("Alles da, was du siehst", "All there that you see") : t("Alles da, für alle", "All there, for everyone")} text={!hr ? t("Ich melde mich, bevor etwas abläuft.", "I get in touch before something runs out.") : t("Kommt jemand zur Kontrolle, zeig einfach die Liste. Ich melde mich, bevor etwas abläuft.", "If someone comes to check, just show the list. I get in touch before something runs out.")} /></section>
       {/if}
       <div class="grid2">
         {#if there.length && open.length}

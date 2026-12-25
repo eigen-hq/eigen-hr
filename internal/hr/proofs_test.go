@@ -139,6 +139,9 @@ func TestProofs(t *testing.T) {
 		t.Errorf("a lead sees when papers run out: %q", got)
 	}
 	lena := must(o.as("lena").Proofs())(t)
+	if !strings.HasPrefix(lena.Hidden.DE, "Nicht dabei: ") || !strings.Contains(lena.Hidden.DE, "Bescheinigung vom Gesundheitsamt") || strings.Contains(lena.Hidden.DE, "Führerschein") || must(o.as("rita").Proofs())(t).Hidden.DE != "" {
+		t.Errorf("a lead hears what is left out: %+v", lena.Hidden)
+	}
 	for _, x := range lena.Topics {
 		for _, m := range x.People {
 			if m.State == "soon" && !m.Seen || x.ID == "right" || x.ID == "hygiene" || x.Sort == "proof" && (!m.Until.IsZero() || m.File != "" || !m.On.IsZero()) {
