@@ -441,11 +441,12 @@ func (h *HR) mayUndo(ctx context.Context, e store.Entry) error {
 		counter = cmp.Or(counter, o.Counter) // it may be older than the way back
 	}
 	if e.Undone == 0 && (e.Lasting != "" || counter != "") {
-		why, next := t(words.Read(e.Lasting, "de"), words.Read(e.Lasting, "en")), t("Schreib am besten selbst kurz, was sich geändert hat.", "Best write a line yourself on what has changed.")
+		head, why, next := t("Das lässt sich nicht zurücknehmen.", "This cannot be taken back."), t(words.Read(e.Lasting, "de"), words.Read(e.Lasting, "en")), t("Schreib am besten selbst kurz, was sich geändert hat.", "Best write a line yourself on what has changed.")
 		if o := h.k.R.Get(counter); o != nil {
+			head = t("Das nimmst du auf einem anderen Weg zurück.", "You take this back another way.")
 			next = t("Dafür gibt es einen eigenen Weg: "+o.Doing().De+".", "There is a way of its own: "+o.Doing().En+".")
 		}
-		return fault.New(409, "lasting", "Das lässt sich nicht zurücknehmen. | "+why.De+" | "+next.De, "This cannot be taken back. | "+why.En+" | "+next.En).Then(counter)
+		return fault.New(409, "lasting", head.De+" | "+why.De+" | "+next.De, head.En+" | "+why.En+" | "+next.En).Then(counter)
 	}
 	_, err := Look(ctx, h, func(d *hr.Do) (none, error) { return none{}, d.MayTakeBack(e.ID) })
 	return err

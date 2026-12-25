@@ -842,6 +842,53 @@ func TestAgreedLeaveHoldsAgainstUndo(t *testing.T) {
 	}
 }
 
+// What an act did is named with its days, what goes on beside it stays unsaid, and the way back is the real one.
+func TestTheLogNamesTheDays(t *testing.T) {
+	z := newHouse(t)
+	z.hanna.Must("keepBalances", m{"people": []m{{"person": z.id["ben"], "left": 30}}}, nil)
+	said := func(op string) string {
+		return z.str(`SELECT note FROM kit_act WHERE op=? ORDER BY id DESC LIMIT 1`, op)
+	}
+	z.ben.Must("askLeave", m{"kind": "leave", "first": "2026-05-04", "last": "2026-05-06"}, nil)
+	z.ben.Must("tellDay", m{"day": "2026-03-10", "work": []m{{"from": "8:00", "to": "16:30"}}, "break": 30}, nil)
+	z.ben.Must("saySick", m{"first": "2026-03-02", "last": "2026-03-03"}, nil)
+	for op, want := range map[string]string{"askLeave": "Ben Berg, vom 4.5. bis 6.5.", "tellDay": "Ben Berg, am 10.3.", "saySick": "Ben Berg, vom 2.3. bis 3.3."} {
+		if s := said(op); !strings.Contains(s, want) {
+			t.Errorf("the log says of %s: %q, not %q", op, s, want)
+		}
+	}
+	_, b := z.Assistant("ben").Call("undo", m{"act": z.last("askLeave")})
+	if s := string(b); strings.Contains(s, "cannot be taken back") || !strings.Contains(s, "another way") || !strings.Contains(s, "cancelAbsence") {
+		t.Errorf("leave can be given back, and undo says: %s", s)
+	}
+
+	// A cure is on the lead's calendar as days off and nothing else.
+	was := len(z.mails(""))
+	z.ben.Must("askLeave", m{"kind": "cure", "first": "2026-06-01", "last": "2026-06-19", "approved": true}, nil)
+	if s := said("askLeave"); strings.Contains(s, "Kur") || !strings.Contains(s, "1.6. bis 19.6.") {
+		t.Errorf("the log says of a cure: %q", s)
+	}
+	for _, l := range z.mails("")[was:] {
+		if strings.Contains(l, "Lea") && (strings.Contains(l, "Kur") || strings.Contains(l, "Reha")) {
+			t.Errorf("Lea learns why Ben is away: %s", l)
+		}
+	}
+
+	// Parental leave in another year has its year once, and it is best asked for later.
+	z.ben.Must("tellChild", m{"role": "parent", "due": "2026-12-20"}, nil)
+	in := m{"sections": []m{{"from": "2027-02-01", "to": "2027-03-31"}}}
+	z.Assistant("ben").Must("takeParentalLeave", in, nil)
+	if _, b := z.ben.Call("readCard", m{"id": z.count(`SELECT max(id) FROM proposal`)}); !strings.Contains(string(b), "7 Dec") {
+		t.Errorf("the card does not say when to ask best: %s", b)
+	}
+	was = len(z.mails(""))
+	z.ben.Must("takeParentalLeave", in, nil)
+	l := strings.Join(z.mails("")[was:], "\n")
+	if !strings.Contains(l, "31.3.2027") || strings.Contains(l, "2027 2027") || strings.Contains(l, "2027..") {
+		t.Errorf("the mails on parental leave: %s", l)
+	}
+}
+
 // Leave that was taken cannot be taken back afterwards by who took it.
 func TestTakenLeaveStaysTaken(t *testing.T) {
 	z := newHouse(t)
