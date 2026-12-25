@@ -873,6 +873,7 @@ func (h *HR) jobs() {
 			return j, err
 		})
 	h.ads()
+	h.raises()
 	type ofJob struct {
 		Job string `json:"job"`
 	}

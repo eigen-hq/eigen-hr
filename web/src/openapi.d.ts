@@ -764,6 +764,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/getPayRound": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See the pay round
+         * @description What everyone earns and since when, and what it would be with a raise: percent or euros for all, single people set on their own, and what it costs the company in a month. Writes nothing, so try numbers here first and name the sum. Without a number it shows today, or the round that is under way. Only for who looks after people. It says nothing about how anyone works; never compare people by that.
+         */
+        post: operations["getPayRound"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/getPayslip": {
         parameters: {
             query?: never;
@@ -938,6 +958,26 @@ export interface paths {
          * @description Hands the payslips of a month to the people they are for: all that fit, or the ones named. Everyone finds theirs in their file and gets a mail that says so, without the payslip in it. Whoever has no account gets it printed. Look at getPayslips first and say what is held back and why.
          */
         post: operations["handOutPayslips"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/handOutRaises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Handed out the letters on pay
+         * @description Gives everyone the letter about their new pay that raisePay drafted: they get a mail without the amount and read it here. It has to be there on the day the new pay begins at the latest. Who has no account gets it printed.
+         */
+        post: operations["handOutRaises"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1738,6 +1778,26 @@ export interface paths {
          * @description Puts a prepared step off until a day or time; it comes back by itself.
          */
         post: operations["postponeProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/raisePay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Raised the pay
+         * @description Writes a pay round: the new pay in everyone's terms from the day on, and a letter for each as a draft. Nobody hears of it before handOutRaises. Done again with other numbers it replaces what was not handed out yet. Look at getPayRound first and only do it when they agreed to the sum. For one person alone use setTerms.
+         */
+        post: operations["raisePay"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4677,6 +4737,87 @@ export interface operations {
             };
         };
     };
+    getPayRound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the first day of the new pay; left out: the next month, from October on the new year */
+                    since?: string;
+                    /** @description for everyone, such as 3.5 */
+                    percent?: number;
+                    /** @description so much more a month for full time, in cents, instead of percent or on top of it; part time gets its share, who is paid by the hour the same for each hour */
+                    cents?: number;
+                    /** @description who gets something else than the others */
+                    own?: {
+                        person: string;
+                        /** @description the new gross pay in cents, by the month or the hour as today; the pay of today for no raise */
+                        pay: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        since: string;
+                        people: {
+                            person: string;
+                            name: string;
+                            title?: string;
+                            /** @description before the round, gross in cents */
+                            pay: number;
+                            new: number;
+                            /** @description month or hour */
+                            per: string;
+                            /** @description minutes a week */
+                            weekly: number;
+                            /** @description since when they have had this pay for their hours */
+                            from: string;
+                            /** @description own: set for them alone; wage: lifted to the minimum wage; trainee: apprentices and interns have pay of their own and stay out unless set; later: another pay is agreed already from the day in later; unknown: nobody entered their pay; told: they have their letter */
+                            why?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            later?: string;
+                            /** @description their letter, once the round is written */
+                            paper?: string;
+                        }[];
+                        /** @description what all of them get in a month today, gross in cents, without what the company pays into social security */
+                        now: number;
+                        /** @description and with the raise */
+                        new: number;
+                        /** @description the round before this one: a good place to start */
+                        last?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            since: string;
+                            percent: number;
+                        };
+                        /** @description letters that are written and not handed out yet */
+                        drafts?: number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     getPayslip: {
         parameters: {
             query?: never;
@@ -5493,6 +5634,43 @@ export interface operations {
                         /** @description how many are held back */
                         waiting: number;
                         month: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    handOutRaises: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        people: number;
+                        /** @description who has no account: print their letter */
+                        print?: string[];
                     };
                 };
             };
@@ -8228,6 +8406,89 @@ export interface operations {
                         at: string;
                         decidedBy?: string;
                         decidedAt?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    raisePay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the first day of the new pay; left out: the next month, from October on the new year */
+                    since?: string;
+                    /** @description for everyone, such as 3.5 */
+                    percent?: number;
+                    /** @description so much more a month for full time, in cents, instead of percent or on top of it; part time gets its share, who is paid by the hour the same for each hour */
+                    cents?: number;
+                    /** @description who gets something else than the others */
+                    own?: {
+                        person: string;
+                        /** @description the new gross pay in cents, by the month or the hour as today; the pay of today for no raise */
+                        pay: number;
+                    }[];
+                    /** @description a sentence of the one who decides that goes into every letter, such as thanks for the year */
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        since: string;
+                        people: {
+                            person: string;
+                            name: string;
+                            title?: string;
+                            /** @description before the round, gross in cents */
+                            pay: number;
+                            new: number;
+                            /** @description month or hour */
+                            per: string;
+                            /** @description minutes a week */
+                            weekly: number;
+                            /** @description since when they have had this pay for their hours */
+                            from: string;
+                            /** @description own: set for them alone; wage: lifted to the minimum wage; trainee: apprentices and interns have pay of their own and stay out unless set; later: another pay is agreed already from the day in later; unknown: nobody entered their pay; told: they have their letter */
+                            why?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            later?: string;
+                            /** @description their letter, once the round is written */
+                            paper?: string;
+                        }[];
+                        /** @description what all of them get in a month today, gross in cents, without what the company pays into social security */
+                        now: number;
+                        /** @description and with the raise */
+                        new: number;
+                        /** @description the round before this one: a good place to start */
+                        last?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            since: string;
+                            percent: number;
+                        };
+                        /** @description letters that are written and not handed out yet */
+                        drafts?: number;
                     };
                 };
             };

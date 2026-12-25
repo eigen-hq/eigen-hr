@@ -258,6 +258,11 @@ func (d *Do) File(id string) (File, error) {
 	if f.Terms, err = d.terms(p.ID); err != nil {
 		return f, err
 	}
+	if !d.By.HR {
+		if f.Terms, err = list(d, scanTerms, `SELECT `+termsCols+` FROM terms WHERE person = ? AND `+untold+` ORDER BY since`, p.ID); err != nil {
+			return f, err
+		}
+	}
 	facts, err := d.payFacts(p.ID)
 	if err != nil {
 		return f, err

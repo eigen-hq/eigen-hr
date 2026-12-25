@@ -12,7 +12,7 @@ import (
 type Paper struct {
 	ID      string `json:"id"`
 	Person  string `json:"person"`
-	Kind    string `json:"kind"` // contract, change, certificate, reference, letter, other
+	Kind    string `json:"kind"` // contract, change, raise, certificate, reference, letter, other
 	Title   string `json:"title"`
 	Words   string `json:"words,omitempty"`
 	File    string `json:"file,omitempty"`

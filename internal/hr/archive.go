@@ -45,7 +45,7 @@ var parts = []part{
 	{table: "payfacts", Text: Text{"Für den Lohn", "For the payroll"}, cols: []column{
 		{"iban", Text{"Bankverbindung", "Bank account"}, asIs}, {"tax_id", Text{"Steuernummer", "Tax number"}, asIs}, {"social_no", Text{"Sozialversicherungsnummer", "Social security number"}, asIs},
 		{"insurer", Text{"Krankenkasse", "Health insurance"}, asIs}, {"private_insured", Text{"Privat versichert", "Privately insured"}, asYes}}},
-	{table: "terms", Text: Text{"Was vereinbart ist", "What is agreed"}, order: "since", cols: []column{
+	{table: "terms", Text: Text{"Was vereinbart ist", "What is agreed"}, only: untold, order: "since", cols: []column{
 		{"since", Text{"Ab", "From"}, asDay}, {"kind", Text{"Vertrag", "Contract"}, of(jobKinds)}, {"until", Text{"Bis", "Until"}, asDay}, {"trial_to", Text{"Probezeit bis", "Trial until"}, asDay}, {"week", Text{"Stunden in der Woche", "Hours a week"}, asWeek},
 		{"leave", Text{"Urlaubstage im Jahr", "Days of leave a year"}, asNum}, {"pay", Text{"Euro brutto", "Euros before tax"}, asCents}, {"pay_per", Text{"je", "per"}, of(map[string]Text{"month": {"Monat", "month"}, "hour": {"Stunde", "hour"}})}, {"why", Text{"Anlass", "Reason"}, asIs}}},
 	{table: "absences", Text: Text{"Freie Tage und Krankheit", "Time off and sickness"}, order: "first DESC", cols: []column{

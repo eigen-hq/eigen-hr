@@ -1,10 +1,14 @@
 package ops
 
-import "github.com/eigen-hq/eigen-hr/internal/hr"
+import (
+	"github.com/eigen-hq/eigen-hr/internal/civil"
+	"github.com/eigen-hq/eigen-hr/internal/hr"
+)
 
 // papers is what people asked for: a letter Tom has long had, one that waits for Rita's yes, a
 // question to her, and the answers that became house rules.
 func (x *example) papers() {
+	x.lastRound()
 	c := did[hr.Confirmation](x)(x.as("tom", 41).AskForConfirmation(hr.WantConfirmation{For: "bank"}))
 	p := did[hr.Paper](x)(x.as("rita", 40).HandOutConfirmation(c.ID, ""))
 	did[none](x)(none{}, x.as("tom", 40).OpenedPaper(p.ID))
@@ -21,4 +25,19 @@ func (x *example) papers() {
 		did[hr.HouseRule](x)(x.as(r.by, r.ago).KeepHouseRule(hr.HouseRule{Question: r.question, Answer: r.answer}))
 	}
 	did[hr.Question](x)(x.as("carla", 1).AskHR("Darf ich im März zwei Wochen aus Spanien arbeiten? Meine Schwester bekommt ein Kind, und ich würde ihr gern helfen."))
+}
+
+// lastRound is the pay round before: three percent for everyone but the two in the shops who are
+// due this time.
+func (x *example) lastRound() {
+	on := civil.YearStart(x.Day().AddMonths(-3).Year())
+	for _, c := range crew {
+		start := civil.Must(c.start)
+		if c.per == "hour" || c.sub == "paul" || c.sub == "klara" || !start.Before(on) {
+			continue
+		}
+		before := (c.pay*100/103 + 500) / 1000 * 1000
+		did[hr.Terms](x)(x.as("rita", 45).SetTerms(hr.NewTerms{Person: x.id[c.sub], Since: start, Pay: &before}))
+		did[hr.Terms](x)(x.as("rita", 45).SetTerms(hr.NewTerms{Person: x.id[c.sub], Since: on, Pay: ptr(c.pay), Why: "Gehaltsrunde"}))
+	}
 }
