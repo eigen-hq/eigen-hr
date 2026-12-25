@@ -50,7 +50,7 @@
       title = amount = "";
       one.again();
     }, true);
-  const drop = (x: Month["extras"][number]) => doing.do(async () => (await api.keepExtra({ id: x.id, person: x.person, month: key, title: x.title }), tell(t("Weg.", "Gone."), { undo: true }), one.again()));
+  const drop = (x: Month["extras"][number]) => doing.do(async () => (await api.keepExtra({ id: x.id }), tell(t("Weg.", "Gone."), { undo: true }), one.again()));
   const to = $derived(rules.value?.settings.adviser ?? "");
   function load(f: { name: string; type: string; data: unknown }) {
     const raw = Uint8Array.from(atob(String(f.data)), (c) => c.charCodeAt(0)), a = document.createElement("a");

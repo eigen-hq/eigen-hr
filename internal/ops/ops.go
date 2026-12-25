@@ -1406,18 +1406,19 @@ func (h *HR) month() {
 			return out, err
 		})
 	type extra struct {
-		ID      string   `json:"id,omitempty"`
-		Person  string   `json:"person"`
-		Month   string   `json:"month" jsonschema:"such as 2026-12"`
-		Title   string   `json:"title" jsonschema:"such as bonus"`
+		ID      string   `json:"id,omitempty" jsonschema:"of one that is to change; then only what is new, and nothing else takes it back"`
+		Person  string   `json:"person,omitempty"`
+		Month   string   `json:"month,omitempty" jsonschema:"such as 2026-12"`
+		Title   string   `json:"title,omitempty" jsonschema:"such as bonus"`
 		Cents   op.Cents `json:"cents,omitempty" jsonschema:"gross, with its currency, 500 €, or in whole cents, 50000"`
 		Minutes int      `json:"minutes,omitempty" jsonschema:"overtime to pay out instead of taking it as time off"`
 	}
 	add(h, op.Op{Name: "keepExtra", Kind: op.Write, Rare: true, Title: t("Einmalzahlung eingetragen", "Entered a one-off"), Does: t("Einmalzahlung eintragen", "Enter a one-off"),
-		About: "Adds a bonus or overtime paid out to a month; with an id and neither cents nor minutes it is taken back."},
+		About: "Adds a bonus or overtime paid out to a month (person, month, title and how much). With the id from getMonth it changes one, and takes it back if nothing new is said."},
 		func(d *hr.Do, in extra) (hr.Extra, error) {
-			h.about(d, in.Person)
-			return d.KeepExtra(hr.Extra{ID: in.ID, Person: in.Person, Month: first(in.Month), Title: in.Title, Cents: int64(in.Cents), Minutes: in.Minutes})
+			x, err := d.KeepExtra(hr.Extra{ID: in.ID, Person: in.Person, Month: first(in.Month), Title: in.Title, Cents: int64(in.Cents), Minutes: in.Minutes})
+			store.Note(d.Ctx, ref("person", x.Person), d.Name(x.Person)+" ("+t(strings.TrimSuffix(x.Says.DE, "."), strings.TrimSuffix(x.Says.EN, ".")).Both()+")")
+			return x, err
 		})
 	type send struct {
 		Month string `json:"month"`

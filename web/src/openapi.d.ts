@@ -2315,7 +2315,7 @@ export interface paths {
         put?: never;
         /**
          * Enter a one-off
-         * @description Adds a bonus or overtime paid out to a month; with an id and neither cents nor minutes it is taken back.
+         * @description Adds a bonus or overtime paid out to a month (person, month, title and how much). With the id from getMonth it changes one, and takes it back if nothing new is said.
          */
         post: operations["keepExtra"];
         delete?: never;
@@ -11206,6 +11206,7 @@ export interface operations {
                             cents: number;
                             minutes: number;
                             by: string;
+                            says?: string;
                         }[];
                         sent?: string;
                         sentTo?: string;
@@ -13939,6 +13940,7 @@ export interface operations {
                             cents: number;
                             minutes: number;
                             by: string;
+                            says?: string;
                         }[];
                         sent?: string;
                         sentTo?: string;
@@ -14931,12 +14933,13 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description of one that is to change; then only what is new, and nothing else takes it back */
                     id?: string;
-                    person: string;
+                    person?: string;
                     /** @description such as 2026-12 */
-                    month: string;
+                    month?: string;
                     /** @description such as bonus */
-                    title: string;
+                    title?: string;
                     /** @description gross, with its currency, 500 €, or in whole cents, 50000 */
                     cents?: number | string;
                     /** @description overtime to pay out instead of taking it as time off */
@@ -14961,6 +14964,7 @@ export interface operations {
                         cents: number;
                         minutes: number;
                         by: string;
+                        says?: string;
                     };
                 };
             };
@@ -22899,6 +22903,7 @@ export interface operations {
                             cents: number;
                             minutes: number;
                             by: string;
+                            says?: string;
                         }[];
                         sent?: string;
                         sentTo?: string;

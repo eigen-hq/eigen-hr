@@ -715,6 +715,9 @@ func TestSaidAsPeopleDo(t *testing.T) {
 			t.Errorf("%s: %v %s", c.op, err, text)
 		}
 	}
+	if text, err := says("rita.sommer", "listLog", m{"ref": "person/" + tom, "limit": 1}); err != nil || !strings.Contains(text, "Tom Brandt (Prämie: 500 Euro, mit dem Lohn für ") {
+		t.Errorf("the log does not say how much: %v %s", err, text)
+	}
 	if _, err := says("rita.sommer", "setTerms", m{"person": tom, "since": "2027-05-01", "pay": "3200"}); err == nil {
 		t.Error("3200 is euros or cents, and it was not asked")
 	}

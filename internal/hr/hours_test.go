@@ -58,7 +58,20 @@ func TestHoursAccount(t *testing.T) {
 	if a := adds(t, tom, "me"); a.Balance != 31*60 || a.Advice != nil {
 		t.Errorf("twenty hours paid out: %+v", a)
 	}
-	must(hr.KeepExtra(Extra{ID: x.ID, Month: x.Month}))(t)
+	// With its id only what is new is said, and nothing new takes it back.
+	for _, c := range []struct {
+		in   Extra
+		want string
+	}{
+		{Extra{Minutes: 1320}, "Überstunden: 22 Stunden statt 20 Stunden, mit dem Lohn für Februar 2027."},
+		{Extra{Title: "Mehrarbeit", Month: day("2027-03-01")}, "Mehrarbeit: 22 Stunden, mit dem Lohn für März 2027."},
+		{Extra{Cents: 40000}, "Mehrarbeit: 400 Euro statt 22 Stunden, mit dem Lohn für März 2027."},
+		{Extra{}, "Mehrarbeit über 400 Euro zurückgenommen."},
+	} {
+		if c.in.ID = x.ID; must(hr.KeepExtra(c.in))(t).Says.DE != c.want {
+			t.Errorf("%+v does not say %q", c.in, c.want)
+		}
+	}
 
 	// Put right by who looks after people, with a reason the person reads.
 	if _, err := o.as("lena").CorrectHours(Correct{Person: o.id["tom"], Minutes: 60, Why: "x"}); code(err) != "not-yours" {
