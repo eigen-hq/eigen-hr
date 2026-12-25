@@ -101,4 +101,14 @@ func TestTheQuestionSaysItAll(t *testing.T) {
 			}
 		}
 	}
+	// A talk is prepared and not sent before the yes.
+	sent := func() bool { return strings.Contains(strings.Join(z.mails(""), "\n"), "die Urlaubsplanung") }
+	n, b := z.Assistant("lea").Call("proposeOneOnOne", m{"person": z.id["ben"], "day": "2026-05-12", "at": 840, "about": "die Urlaubsplanung"})
+	if n != 200 || !strings.Contains(string(b), `"waits":true`) || !strings.Contains(string(b), "14:00") || sent() {
+		t.Errorf("a talk goes out unasked: %d %s", n, b)
+	}
+	z.lea.Must("acceptProposal", m{"id": z.count(`SELECT max(id) FROM proposal`)}, nil)
+	if !sent() {
+		t.Error("no mail after the yes")
+	}
 }

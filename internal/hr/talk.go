@@ -1,6 +1,7 @@
 package hr
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -29,16 +30,18 @@ type Talk struct {
 	Lead     string     `json:"lead" jsonschema:"who talks with them"`
 	Name     string     `json:"name"`
 	LeadName string     `json:"leadName"`
-	Yearly   bool       `json:"yearly" jsonschema:"the one a year; false: somebody asked for it"`
-	State    string     `json:"state" jsonschema:"asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done"`
+	Yearly   bool       `json:"yearly" jsonschema:"the one a year; false: any other"`
+	State    string     `json:"state" jsonschema:"asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done; ahead: there is none yet, and mine is kept for the next yearly one, about on day"`
 	Day      civil.Date `json:"day,omitzero"`
+	At       int        `json:"at,omitempty" jsonschema:"when that day, in minutes from midnight; missing: nobody named a time"`
+	About    string     `json:"about,omitempty" jsonschema:"what it is about, if they said so"`
 	Turn     bool       `json:"turn" jsonschema:"the next step is the asker's"`
 	Mine     *Thoughts  `json:"mine,omitempty" jsonschema:"what the asker thought about before"`
 	Theirs   *Thoughts  `json:"theirs,omitempty" jsonschema:"what the other one lets them read"`
 	Points   []Point    `json:"points" jsonschema:"what was agreed"`
 	Facts    []TalkFact `json:"facts,omitempty" jsonschema:"what both know, the same for both, for a yearly talk that is still to come"`
 	Suggest  civil.Date `json:"suggest,omitzero" jsonschema:"where the asker is to pick a day: the first quiet one that suits both"`
-	Says     *Text      `json:"says,omitempty" jsonschema:"who reads what of it"`
+	Says     *Text      `json:"says,omitempty" jsonschema:"who reads what of it, or what a step did besides"`
 
 	by, at string
 	told   bool
@@ -61,11 +64,11 @@ type Point struct {
 	Done  civil.Date `json:"done,omitzero"`
 }
 
-const talkCols = `t.id, t.person, t.lead, (SELECT name FROM people WHERE id = t.person), (SELECT name FROM people WHERE id = t.lead), t.yearly, t.state, t.day, t.by, t.at, t.told`
+const talkCols = `t.id, t.person, t.lead, (SELECT name FROM people WHERE id = t.person), (SELECT name FROM people WHERE id = t.lead), t.yearly, t.state, t.day, t.begins, t.about, t.by, t.at, t.told`
 
 func scanTalk(r scanner) (t Talk, err error) {
 	t.Points = []Point{}
-	return t, r.Scan(&t.ID, &t.Person, &t.Lead, &t.Name, &t.LeadName, &t.Yearly, &t.State, &t.Day, &t.by, &t.at, &t.told)
+	return t, r.Scan(&t.ID, &t.Person, &t.Lead, &t.Name, &t.LeadName, &t.Yearly, &t.State, &t.Day, &t.At, &t.About, &t.by, &t.at, &t.told)
 }
 
 func scanPoint(r scanner) (p Point, err error) {
@@ -177,7 +180,11 @@ type Talks struct {
 	Name   string     `json:"name"`
 	With   string     `json:"with,omitempty" jsonschema:"who talks with them once a year, by name"`
 	Can    bool       `json:"can,omitempty" jsonschema:"the asker may propose a day for the yearly talk"`
+	May    bool       `json:"may,omitempty" jsonschema:"the asker may propose any other talk"`
 	Last   civil.Date `json:"last,omitzero" jsonschema:"when the last yearly talk was"`
+	Next   civil.Date `json:"next,omitzero" jsonschema:"about when the next yearly talk is due, while none is under way"`
+	Due    *Text      `json:"due,omitempty" jsonschema:"that in a sentence, and who does what then"`
+	Ahead  *Thoughts  `json:"ahead,omitempty" jsonschema:"what the asker noted for the next yearly talk"`
 	Now    []Talk     `json:"now" jsonschema:"what is under way"`
 	Before []Talk     `json:"before" jsonschema:"what was, the newest first"`
 	// Open is what somebody else agreed on with them and is still to do.
@@ -207,7 +214,8 @@ func (d *Do) Talks(person string) (Talks, error) {
 	if err != nil {
 		return Talks{}, err
 	}
-	out := Talks{Person: p.ID, Name: p.Name, Now: []Talk{}, Before: []Talk{}, Open: []Point{}, Can: does && s.Talks && p.Stage(d.today()) == "here"}
+	out := Talks{Person: p.ID, Name: p.Name, Now: []Talk{}, Before: []Talk{}, Open: []Point{}, May: !mine && (does || d.By.HR) && p.Stage(d.today()) == "here"}
+	out.Can = does && s.Talks && out.May
 	people, err := d.HRPeople()
 	if err != nil {
 		return out, err
@@ -259,7 +267,61 @@ func (d *Do) Talks(person string) (Talks, error) {
 		}
 	}
 	out.Says = reads(out.With, people, mine || does, d.By)
+	if out.With == "" || !s.Talks {
+		return out, nil
+	}
+	if !slices.ContainsFunc(out.Now, func(t Talk) bool { return t.Yearly }) {
+		if out.Next = nextTalk(p, out.Last); !out.Next.IsZero() {
+			out.Due = dueText(out.Next, out.With, mine, does, d.today())
+		}
+	}
+	if mine || does {
+		x, ok, err := one(d, scanThoughts, `SELECT well, change, next, shared FROM x_ahead WHERE person = ? AND by = ?`, p.ID, d.By.ID)
+		if err != nil {
+			return out, err
+		}
+		if ok {
+			out.Ahead = &x
+		}
+	}
 	return out, nil
+}
+
+// nextTalk is about when the next yearly talk is due: a year after the last,
+// not in the first half year, and not right after the app came (waitTalks). None
+// before a farewell.
+func nextTalk(p Person, last civil.Date) civil.Date {
+	next := civil.Max(p.Start.AddMonths(6), p.TimeFrom.Add(28))
+	if !last.IsZero() {
+		next = last.AddMonths(12)
+	}
+	if p.Start.IsZero() || !p.End.IsZero() && next.After(p.End.Add(-90)) {
+		return civil.Date{}
+	}
+	return next
+}
+
+func dueText(next civil.Date, with string, mine, does bool, today civil.Date) *Text {
+	who := Text{first(with) + " bekommt dann von mir einen passenden Tag vorgeschlagen.", "I then suggest a day that fits to " + first(with) + "."}
+	if does {
+		who = Text{"Ich schlage dir dann einen passenden Tag vor.", "I then suggest a day that fits to you."}
+	}
+	when := Text{"Das nächste jährliche Gespräch steht um den " + long(next).DE + " an.", "The next yearly talk is due around " + long(next).EN + "."}
+	if !next.After(today) {
+		when = Text{"Das jährliche Gespräch ist jetzt dran.", "The yearly talk is due now."}
+		switch who = (Text{first(with) + " kann jederzeit einen Tag vorschlagen.", first(with) + " can propose a day at any time."}); {
+		case mine:
+			who = also(who, Text{"Du kannst auch selbst danach fragen.", "You can ask for it yourself too."})
+		case does:
+			who = Text{"Schlag einen Tag vor, wann es euch passt.", "Propose a day whenever it suits the two of you."}
+		}
+	}
+	x := also(when, who)
+	return &x
+}
+
+func scanThoughts(r scanner) (x Thoughts, err error) {
+	return x, r.Scan(&x.Well, &x.Change, &x.Next, &x.Shared)
 }
 
 // reads says in two sentences who reads what of a talk.
@@ -288,53 +350,99 @@ func reads(with string, people []Person, does bool, by Actor) Text {
 var errTwice = fault(409, "one-already", Text{"Ihr habt schon eines vor euch.", "You have one ahead already."}, Text{"Zwei Gespräche nebeneinander braucht niemand.", "Nobody needs two talks side by side."}, Text{"Nimm das, das schon da ist. Den Tag könnt ihr ändern.", "Take the one that is there. You can change the day."}, "moveOneOnOne")
 
 func (d *Do) begin(t Talk) (Talk, error) {
-	if _, open, err := one(d, text, `SELECT id FROM x_talks WHERE person = ? AND lead = ? AND state IN ('asked', 'set')`, t.Person, t.Lead); err != nil || open {
+	// The one a year and another one get along with each other.
+	if _, open, err := one(d, text, `SELECT id FROM x_talks WHERE person = ? AND lead = ? AND yearly = ? AND state IN ('asked', 'set')`, t.Person, t.Lead, t.Yearly); err != nil || open {
 		if err == nil {
 			err = errTwice
 		}
 		return t, err
 	}
-	if err := d.exec(`DELETE FROM x_talks WHERE person = ? AND lead = ? AND state = 'off'`, t.Person, t.Lead); err != nil {
+	t.ID = newID("o")
+	if err := d.exec(`INSERT INTO x_talks (id, person, lead, yearly, state, day, begins, about, by, at, made) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10)`, t.ID, t.Person, t.Lead, t.Yearly, t.State, t.Day, t.At, t.About, d.By.ID, d.stamp()); err != nil {
 		return t, err
 	}
-	t.ID = newID("o")
-	if err := d.exec(`INSERT INTO x_talks (id, person, lead, yearly, state, day, by, at, made) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8)`, t.ID, t.Person, t.Lead, t.Yearly, t.State, t.Day, d.By.ID, d.stamp()); err != nil {
-		return t, err
+	if t.Yearly {
+		if err := d.exec(`DELETE FROM x_talks WHERE person = ? AND lead = ? AND yearly AND state = 'off'`, t.Person, t.Lead); err != nil {
+			return t, err
+		}
+		// What the two noted for it while there was none.
+		if err := d.exec(`INSERT INTO x_thoughts (talk, by, well, change, next, shared) SELECT ?1, by, well, change, next, shared FROM x_ahead WHERE person = ?2 AND by IN (?2, ?3)`, t.ID, t.Person, t.Lead); err != nil {
+			return t, err
+		}
+		if err := d.exec(`DELETE FROM x_ahead WHERE person = ?`, t.Person); err != nil {
+			return t, err
+		}
 	}
 	t, _, err := d.talk(t.ID)
 	return t, err
 }
 
-// ProposeTalk sets a day for the yearly talk with somebody. Without a day the
-// app takes the first quiet one that suits both.
-func (d *Do) ProposeTalk(person string, day civil.Date) (Talk, error) {
-	p, err := d.may(person)
+// NewTalk is a talk somebody proposes to somebody they lead or look after.
+type NewTalk struct {
+	Person string     `json:"person" jsonschema:"their id from listStaff"`
+	Yearly bool       `json:"yearly,omitempty" jsonschema:"only for the talk once a year, with three questions to think about; left out: any other talk"`
+	Day    civil.Date `json:"day,omitzero" jsonschema:"left out: the first quiet day that suits both"`
+	At     int        `json:"at,omitempty" jsonschema:"when that day, in minutes from midnight: 14:00 is 840; only if they named a time"`
+	About  string     `json:"about,omitempty" jsonschema:"what it is about, in the asker's words: the other one reads it and need not worry. Not for the yearly one"`
+}
+
+// ProposeTalk sets a day for a talk with somebody. Without a day the app takes
+// the first quiet one that suits both.
+func (d *Do) ProposeTalk(n NewTalk) (Talk, error) {
+	p, err := d.may(n.Person)
 	if err != nil {
 		return Talk{}, err
 	}
-	if !d.talks(p) {
-		return Talk{}, fault(403, "not-with-them", Text{"Dieses Gespräch führt jemand anderes.", "Somebody else has this talk."}, Text{"Einmal im Jahr spricht mit einem Menschen, wer ihn direkt leitet.", "Once a year, who leads somebody directly talks with them."}, Text{"Möchtest du selbst mit jemandem reden, frag einfach danach.", "If you would like to talk with somebody yourself, just ask for it."}, "askForOneOnOne")
-	}
-	if s, err := d.Settings(); err != nil {
-		return Talk{}, err
-	} else if !s.Talks {
-		return Talk{}, fault(409, "talks-off", Text{"Das jährliche Gespräch ist bei euch ausgeschaltet.", "The yearly talk is turned off here."}, Text{"So steht es in den Einstellungen.", "That is what the settings say."}, Text{"Reden könnt ihr trotzdem jederzeit. Wer sich um Personal kümmert, kann es wieder einschalten.", "You can talk at any time all the same. Who looks after people can turn it on again."}, "keepRules")
+	if !n.Yearly {
+		if p.ID == d.By.ID || !d.talks(p) && !d.By.HR {
+			return Talk{}, fault(403, "not-with-them", Text{"Das geht nur mit Menschen, die du leitest.", "This only works with people you lead."}, Text{"Einen Termin schlägt hier vor, wer jemanden direkt leitet oder sich um Personal kümmert.", "Here a day is proposed by who leads somebody directly or looks after people."}, Text{"Sprich " + first(p.Name) + " einfach an. Willst du mit deiner Leitung reden, frag hier danach.", "Just speak to " + first(p.Name) + ". If you want to talk with who leads you, ask for it here."}, "askForOneOnOne")
+		}
+		if n.About = strings.TrimSpace(n.About); len(n.About) > 400 {
+			return Talk{}, errMuch
+		}
+	} else if !d.talks(p) {
+		return Talk{}, fault(403, "not-with-them", Text{"Dieses Gespräch führt jemand anderes.", "Somebody else has this talk."}, Text{"Einmal im Jahr spricht mit einem Menschen, wer ihn direkt leitet.", "Once a year, who leads somebody directly talks with them."}, Text{"Möchtest du aus einem anderen Grund mit " + first(p.Name) + " reden, geht das auch ohne das jährliche Gespräch.", "If you would like to talk with " + first(p.Name) + " for another reason, that works without the yearly talk."}, "proposeOneOnOne")
+	} else if n.About = ""; !d.yearlyOn() {
+		return Talk{}, errTalksOff
 	}
 	if p.Stage(d.today()) != "here" {
 		return Talk{}, bad("not-here", Text{first(p.Name) + " arbeitet gerade nicht hier.", first(p.Name) + " does not work here at the moment."}, Text{"Das Gespräch ist für Menschen, die da sind.", "The talk is for people who are here."}, Text{"Warte bis nach dem ersten Tag.", "Wait until after the first day."})
 	}
-	if day.IsZero() {
-		if day, err = d.quietDay(p, d.By.ID, d.today().Add(7), true); err != nil {
+	if n.Day.IsZero() {
+		soon := 1
+		if n.Yearly {
+			soon = 7
+		}
+		if n.Day, err = d.quietDay(p, d.By.ID, d.today().Add(soon), n.Yearly); err != nil {
 			return Talk{}, err
 		}
 	}
-	if err := d.sensible(day); err != nil {
+	if err := d.sensible(n.Day, n.At); err != nil {
 		return Talk{}, err
 	}
-	return d.begin(Talk{Person: p.ID, Lead: d.By.ID, Yearly: true, State: "set", Day: day})
+	// They asked for one before: this is the day for it.
+	if id, ok, err := one(d, text, `SELECT id FROM x_talks WHERE person = ? AND lead = ? AND by = person AND state = 'asked'`, p.ID, d.By.ID); err != nil {
+		return Talk{}, err
+	} else if ok && !n.Yearly {
+		t, _, err := d.talk(id)
+		if err != nil {
+			return t, err
+		}
+		t.At, t.About = n.At, n.About
+		if err := d.exec(`UPDATE x_talks SET about = ? WHERE id = ?`, t.About, t.ID); err != nil {
+			return t, err
+		}
+		return t, d.step(&t, "set", n.Day)
+	}
+	return d.begin(Talk{Person: p.ID, Lead: d.By.ID, Yearly: n.Yearly, State: "set", Day: n.Day, At: n.At, About: n.About})
 }
 
-func (d *Do) sensible(day civil.Date) error {
+var errTalksOff = fault(409, "talks-off", Text{"Das jährliche Gespräch ist bei euch ausgeschaltet.", "The yearly talk is turned off here."}, Text{"So steht es in den Einstellungen.", "That is what the settings say."}, Text{"Reden könnt ihr trotzdem jederzeit. Wer sich um Personal kümmert, kann es wieder einschalten.", "You can talk at any time all the same. Who looks after people can turn it on again."}, "keepRules")
+
+func (d *Do) sensible(day civil.Date, at int) error {
+	if at < 0 || at >= 1440 || at > 0 && day == d.today() && at < d.minute() {
+		return bad("at", Text{"Um wie viel Uhr?", "At what time?"}, Text{"Diese Uhrzeit gibt es nicht, oder sie ist heute schon vorbei.", "That time does not exist, or it has passed today."}, Text{"Nenn eine andere Uhrzeit oder nur den Tag.", "Name another time, or only the day."})
+	}
 	if day.Before(d.today()) || day.After(d.today().Add(366)) {
 		return bad("day", Text{"An welchem Tag?", "On which day?"}, Text{"Der Tag muss vor euch liegen, höchstens ein Jahr.", "The day has to lie ahead, a year at most."}, Text{"Wähl einen Tag ab heute.", "Pick a day from today on."})
 	}
@@ -361,8 +469,9 @@ func (d *Do) AskForTalk(with string) (Talk, error) {
 	return d.begin(Talk{Person: me.ID, Lead: with, State: "asked"})
 }
 
-// MoveTalk sets the day, or another one. Either of the two may.
-func (d *Do) MoveTalk(id string, day civil.Date) (Talk, error) {
+// MoveTalk sets the day, or another one, or another time. Either of the two
+// may. What is not said stays.
+func (d *Do) MoveTalk(id string, day civil.Date, at int) (Talk, error) {
 	t, _, err := d.talk(id)
 	if err != nil {
 		return t, err
@@ -370,7 +479,13 @@ func (d *Do) MoveTalk(id string, day civil.Date) (Talk, error) {
 	if t.State != "asked" && t.State != "set" {
 		return t, errTalked
 	}
-	if err := d.sensible(day); err != nil {
+	if day.IsZero() {
+		day = t.Day
+	}
+	if at != 0 {
+		t.At = at
+	}
+	if err := d.sensible(day, t.At); err != nil {
 		return t, err
 	}
 	return t, d.step(&t, "set", day)
@@ -380,13 +495,13 @@ var errTalked = fault(409, "talked", Text{"Das Gespräch war schon.", "The talk 
 
 func (d *Do) step(t *Talk, state string, day civil.Date) error {
 	t.State, t.Day, t.Turn = state, day, false
-	return d.exec(`UPDATE x_talks SET state = ?, day = ?, by = ?, at = ?, told = 0 WHERE id = ?`, t.State, t.Day, d.By.ID, d.stamp(), t.ID)
+	return d.exec(`UPDATE x_talks SET state = ?, day = ?, begins = ?, by = ?, at = ?, told = 0 WHERE id = ?`, t.State, t.Day, t.At, d.By.ID, d.stamp(), t.ID)
 }
 
 // DropTalk calls a talk off that has not been yet. What was written for it
-// goes too. After one of the yearly ones the app leaves the two in peace for
-// four weeks (round.talks) before it finds a day again; who takes back what
-// they just did starts over at once.
+// goes too; for a yearly one each keeps their own for the next. After that one
+// the app leaves the two in peace for four weeks (round.talks) before it finds
+// a day again; who takes back what they just did starts over at once.
 func (d *Do) DropTalk(id string) (Talk, error) {
 	t, _, err := d.talk(id)
 	if err != nil {
@@ -398,6 +513,11 @@ func (d *Do) DropTalk(id string) (Talk, error) {
 	if t.State == "asked" && t.Turn {
 		name := first(t.With(d.By.ID))
 		return t, fault(409, "asked-for", Text{name + " wartet auf einen Tag.", name + " is waiting for a day."}, Text{"Wer um ein Gespräch bittet, bekommt eines.", "Who asks for a talk gets one."}, Text{"Schlag einen Tag vor, es darf auch ein späterer sein.", "Propose a day, a later one is fine too."}, "moveOneOnOne")
+	}
+	if t.Yearly {
+		if err := d.exec(`INSERT OR REPLACE INTO x_ahead (person, by, well, change, next, shared, at) SELECT ?1, by, well, change, next, shared, ?3 FROM x_thoughts WHERE talk = ?2`, t.Person, t.ID, d.stamp()); err != nil {
+			return t, err
+		}
 	}
 	t.State = "gone"
 	since, _ := time.Parse(time.RFC3339, t.at)
@@ -419,10 +539,8 @@ func (d *Do) KeepThoughts(id string, x Thoughts) (Talk, error) {
 	if t.State != "asked" && t.State != "set" {
 		return t, errTalked
 	}
-	for _, s := range []*string{&x.Well, &x.Change, &x.Next} {
-		if *s = strings.TrimSpace(*s); len(*s) > 4000 {
-			return t, errMuch
-		}
+	if err := x.tidy(); err != nil {
+		return t, err
 	}
 	if x.Well+x.Change+x.Next == "" {
 		err = d.exec(`DELETE FROM x_thoughts WHERE talk = ? AND by = ?`, t.ID, d.By.ID)
@@ -433,6 +551,68 @@ func (d *Do) KeepThoughts(id string, x Thoughts) (Talk, error) {
 		return t, err
 	}
 	return d.OneTalk(id)
+}
+
+func (x *Thoughts) tidy() error {
+	for _, s := range []*string{&x.Well, &x.Change, &x.Next} {
+		if *s = strings.TrimSpace(*s); len(*s) > 4000 {
+			return errMuch
+		}
+	}
+	return nil
+}
+
+// ThinkAhead keeps what somebody thinks about for the yearly talk with a
+// person. Is there one under way, it goes there; else it waits for the next one
+// and nobody else hears of it.
+func (d *Do) ThinkAhead(person string, x Thoughts) (Talk, error) {
+	l, err := d.Talks(person)
+	if err != nil {
+		return Talk{}, err
+	}
+	mine := l.Person == d.By.ID
+	if i := slices.IndexFunc(l.Now, func(t Talk) bool { return t.Yearly && t.State != "said" }); i >= 0 {
+		return d.KeepThoughts(l.Now[i].ID, x)
+	}
+	p, err := d.person(l.Person)
+	switch {
+	case err != nil:
+		return Talk{}, err
+	case !d.yearlyOn():
+		return Talk{}, errTalksOff
+	case !mine && !d.talks(p) || l.With == "":
+		return Talk{}, fault(403, "not-with-them", Text{"Dieses Gespräch führst nicht du.", "You do not have this talk."}, Text{"Einmal im Jahr spricht mit einem Menschen, wer ihn direkt leitet. Nur die beiden schreiben etwas dafür auf.", "Once a year, who leads somebody directly talks with them. Only the two write something down for it."}, Text{"Sprich mit der Leitung, wenn du etwas beitragen willst.", "Talk to who leads them if you want to add something."}, "")
+	}
+	if err := x.tidy(); err != nil {
+		return Talk{}, err
+	}
+	t := Talk{Person: p.ID, Lead: cmp.Or(p.Lead, d.By.ID), Name: p.Name, LeadName: l.With, Yearly: true, State: "ahead", Day: l.Next, Points: []Point{}, Says: &Text{}}
+	if x.Well+x.Change+x.Next == "" {
+		return t, d.exec(`DELETE FROM x_ahead WHERE person = ? AND by = ?`, p.ID, d.By.ID)
+	}
+	t.Mine = &x
+	with := first(t.With(d.By.ID))
+	*t.Says = Text{"Das liest nur du, auch wenn der Tag feststeht.", "Only you read this, also once there is a day."}
+	if x.Shared {
+		*t.Says = Text{with + " kann es lesen, sobald der Tag feststeht. Bis dahin liest es nur du.", with + " can read it once there is a day. Until then only you do."}
+	}
+	if !t.Day.IsZero() && t.Day.After(d.today()) {
+		*t.Says = also(Text{"Ich lege es zum nächsten jährlichen Gespräch, etwa " + monthOf(t.Day).DE + ".", "I put it with the next yearly talk, about " + monthOf(t.Day).EN + "."}, *t.Says)
+	} else {
+		*t.Says = also(Text{"Ich lege es zum nächsten jährlichen Gespräch.", "I put it with the next yearly talk."}, *t.Says)
+	}
+	return t, d.exec(`INSERT OR REPLACE INTO x_ahead (person, by, well, change, next, shared, at) VALUES (?, ?, ?, ?, ?, ?, ?)`, p.ID, d.By.ID, x.Well, x.Change, x.Next, x.Shared, d.stamp())
+}
+
+func monthOf(d civil.Date) Text {
+	y := d.Time().Format(" 2006")
+	return Text{"im " + monthName(d).DE + y, "in " + monthName(d).EN + y}
+}
+
+// yearlyOn says whether the company has the yearly talk.
+func (d *Do) yearlyOn() bool {
+	s, err := d.Settings()
+	return err != nil || s.Talks
 }
 
 var errMuch = bad("much", Text{"Das ist sehr viel Text.", "That is a lot of text."}, Text{"Ein paar Sätze reichen, den Rest besprecht ihr.", "A few sentences do, the rest you talk about."}, Text{"Kürz es etwas.", "Shorten it a little."})
@@ -464,7 +644,7 @@ func (d *Do) KeepAgreements(id string, l []Point) (Talk, error) {
 	}
 	day, state := t.Day, "said"
 	if day.IsZero() || day.After(d.today()) {
-		day = d.today() // they met sooner
+		day, t.At = d.today(), 0 // they met sooner
 	}
 	if len(l) == 0 {
 		state = "done"
@@ -477,9 +657,20 @@ func (d *Do) KeepAgreements(id string, l []Point) (Talk, error) {
 			return t, err
 		}
 	}
+	planned, set := t.Day, t.State == "set"
 	if err := d.step(&t, state, day); err != nil {
 		return t, err
 	}
+	other := first(t.With(d.By.ID))
+	says := Text{other + " bekommt eine Mail und liest es. Es gilt, sobald " + other + " Ja sagt.", other + " gets a mail and reads it. It counts as soon as " + other + " says yes."}
+	if state == "done" {
+		says = Text{other + " bekommt eine Mail und kann noch etwas ergänzen.", other + " gets a mail and can still add something."}
+	}
+	if set && planned.After(day) {
+		at := OnDay(planned)
+		says = also(Text{"Damit habt ihr heute gesprochen, und der Termin " + at.DE + " entfällt.", "So you talked today, and the talk " + at.EN + " is off."}, says)
+	}
+	t.Says = &says
 	return t, d.fillTalk(&t)
 }
 
@@ -587,6 +778,15 @@ func (d *Do) quietDay(p Person, lead string, from civil.Date, alone bool) (civil
 // OnDay is a day with its name: on Wednesday, 13 January.
 func OnDay(d civil.Date) Text {
 	return Text{fmt.Sprintf("am %s, %d. %s", daysDE[d.Weekday()], d.Day(), monthName(d).DE), "on " + d.Time().Format("Monday, 2 January")}
+}
+
+// When is the day of a talk, with the time if there is one.
+func (t Talk) When() Text {
+	at := OnDay(t.Day)
+	if t.At > 0 {
+		at = Text{at.DE + " um " + hhmm(t.At) + " Uhr", at.EN + " at " + hhmm(t.At)}
+	}
+	return at
 }
 
 // LetterTo is a mail to one of the two about their talk.

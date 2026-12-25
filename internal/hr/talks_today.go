@@ -88,8 +88,8 @@ func dueWait(p Person, was, day, today civil.Date) Wait {
 	w := Wait{ID: "talk-" + p.ID, Kind: "talk", Person: p.ID, Name: p.Name, later: true, Title: Text{"Zeit für ein Gespräch mit " + name, "Time for a talk with " + name},
 		Why: Text{"Einmal im Jahr in Ruhe reden hilft euch beiden. " + strings.ToUpper(at.DE[:1]) + at.DE[1:] + " seid ihr beide da. " + name + " bekommt eine freundliche Mail mit drei Fragen zum Nachdenken, ohne Noten und ohne Bogen. Von selbst findet es meist nicht statt.",
 			"Talking in peace once a year helps you both. You are both here " + at.EN + ". " + name + " gets a kind mail with three questions to think about, no grades and no form. By itself it mostly does not happen."},
-		Do: &Act{Op: "proposeOneOnOne", Label: Text{"Tag vorschlagen", "Propose the day"}, In: map[string]any{"person": p.ID, "day": day}},
-		Other: []Act{{Op: "proposeOneOnOne", Label: Text{"Anderer Tag", "Another day"}, In: map[string]any{"person": p.ID}, Asks: "day"},
+		Do: &Act{Op: "proposeOneOnOne", Label: Text{"Tag vorschlagen", "Propose the day"}, In: map[string]any{"person": p.ID, "yearly": true, "day": day}},
+		Other: []Act{{Op: "proposeOneOnOne", Label: Text{"Anderer Tag", "Another day"}, In: map[string]any{"person": p.ID, "yearly": true}, Asks: "day"},
 			{Op: "putOff", Label: Text{"Jetzt nicht", "Not now"}, In: map[string]any{"wait": "talk-" + p.ID}}}}
 	if !was.IsZero() {
 		at := monthName(was)
@@ -227,9 +227,12 @@ func (r *round) talks() error {
 		}
 		for _, id := range who {
 			if t.State == "set" {
-				with := first(t.With(id))
+				with, at := first(t.With(id)), Text{"morgen", "tomorrow"}
+				if t.At > 0 {
+					at = Text{"morgen um " + hhmm(t.At) + " Uhr", "tomorrow at " + hhmm(t.At)}
+				}
 				x.Subject = Text{"Morgen: Zeit mit " + with, "Tomorrow: time with " + with}
-				x.Body = Text{"morgen sprecht ihr miteinander, du und " + with + ". Passt es doch nicht, wähl einfach einen anderen Tag.", "tomorrow the two of you talk, you and " + with + ". If it does not suit after all, just pick another day."}
+				x.Body = Text{at.DE + " sprecht ihr miteinander, du und " + with + ". Passt es doch nicht, wähl einfach einen anderen Tag.", at.EN + " the two of you talk, you and " + with + ". If it does not suit after all, just pick another day."}
 			}
 			if err := tell(id, x); err != nil {
 				return err

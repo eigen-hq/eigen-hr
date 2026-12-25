@@ -1,16 +1,24 @@
 package hr
 
-import "github.com/eigen-hq/eigen-hr/internal/civil"
+import (
+	"time"
+
+	"github.com/eigen-hq/eigen-hr/internal/civil"
+)
 
 // goneGrowth lets go of what a talk left: what one thought about before goes
-// after a year, and what the two agreed on three years after the year. So do
-// courses, after the year they were in or were asked for: by then nobody can
+// after a year, for a talk that never came three months later, and what the two
+// agreed on three years after the year. So do courses, after the year they were in or were asked for: by then nobody can
 // claim anything over them (sections 195 and 199 BGB). Talks are in no log, so
 // they are deleted right here.
 func (d *Do) goneGrowth(g *Gone) error {
 	keep := civil.YearStart(d.today().Year() - 3)
 	const old = `absence IN (SELECT id FROM absences WHERE max(last, substr(asked, 1, 10)) < ?1)`
 	if err := d.exec(`DELETE FROM x_thoughts WHERE talk IN (SELECT id FROM x_talks WHERE coalesce(nullif(day, ''), substr(made, 1, 10)) < ?)`, d.today().AddMonths(-12)); err != nil {
+		return err
+	}
+	// What waited for a talk that never came, and what somebody noted who does not lead them any more.
+	if err := d.exec(`DELETE FROM x_ahead WHERE at < ?1 OR by <> person AND by <> (SELECT coalesce(nullif(lead, ''), x_ahead.by) FROM people WHERE id = x_ahead.person)`, d.Now.UTC().AddDate(0, -15, 0).Format(time.RFC3339)); err != nil {
 		return err
 	}
 	if err := d.exec(`DELETE FROM x_talks WHERE coalesce(nullif(day, ''), substr(made, 1, 10)) < ?`, keep); err != nil {
@@ -37,7 +45,10 @@ func talkParts(whole bool) []part {
 		talks.only, agreed.only = "yearly = 1 AND state = 'done'", "who = 'company'"
 		return []part{talks, agreed}
 	}
+	talks.cols = append(talks.cols, column{"about", Text{"Worum es ging", "What it was about"}, asIs})
+	ahead := part{table: "x_ahead", Text: Text{"Für das nächste Gespräch aufgeschrieben", "Written for the next talk"}, of: `person = ?1 AND by = ?1`, cols: []column{
+		{"well", Text{"Was läuft gut", "What goes well"}, asIs}, {"change", Text{"Was soll anders werden", "What should change"}, asIs}, {"next", Text{"Was kommt als Nächstes", "What comes next"}, asIs}}}
 	thoughts := part{table: "x_thoughts", Text: Text{"Vor einem Gespräch aufgeschrieben", "Written before a talk"}, of: `talk IN (SELECT id FROM x_talks WHERE person = ?1) AND (by = ?1 OR shared = 1)`, cols: []column{
 		{"by", Text{"Von", "By"}, asIs}, {"well", Text{"Was läuft gut", "What goes well"}, asIs}, {"change", Text{"Was soll anders werden", "What should change"}, asIs}, {"next", Text{"Was kommt als Nächstes", "What comes next"}, asIs}}}
-	return []part{talks, agreed, thoughts}
+	return []part{talks, agreed, thoughts, ahead}
 }

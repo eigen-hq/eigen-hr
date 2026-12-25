@@ -44,7 +44,7 @@ func (x *example) growth(today civil.Date, paper int64) {
 		for wd := on.Weekday(); wd == 0 || wd == 6; wd = on.Weekday() {
 			on = on.Add(-1)
 		}
-		t := did[hr.Talk](x)(x.as(lead, ago+12).ProposeTalk(x.id[sub], on))
+		t := did[hr.Talk](x)(x.as(lead, ago+12).ProposeTalk(hr.NewTalk{Person: x.id[sub], Yearly: true, Day: on}))
 		if x.err != nil {
 			return t
 		}

@@ -3,8 +3,6 @@ package hr
 import (
 	"strings"
 	"testing"
-
-	"github.com/eigen-hq/eigen-hr/internal/civil"
 )
 
 // In a bakery of five in Berlin: who asks early and with the paper has a right,
@@ -122,7 +120,7 @@ func TestWhenToTalk(t *testing.T) {
 	if id, w := talkFor(t, o.as("lena")); id != o.id["ali"] || w.Do.In["day"] != day("2027-03-02") {
 		t.Errorf("Ali, after his leave: %+v", w)
 	}
-	a := must(o.as("lena").ProposeTalk(o.id["ali"], civil.Date{}))(t)
+	a := must(o.as("lena").ProposeTalk(NewTalk{Person: o.id["ali"], Yearly: true}))(t)
 	if a.Day != day("2027-03-02") {
 		t.Errorf("the same day without naming it: %+v", a)
 	}
@@ -149,7 +147,7 @@ func TestWhenToTalk(t *testing.T) {
 	if id, _ := talkFor(t, hr); id != "" {
 		t.Errorf("turned off: %s", id)
 	}
-	if _, err := hr.ProposeTalk(o.id["lena"], civil.Date{}); code(err) != "talks-off" {
+	if _, err := hr.ProposeTalk(NewTalk{Person: o.id["lena"], Yearly: true}); code(err) != "talks-off" {
 		t.Errorf("nor by hand: %v", err)
 	}
 }
@@ -159,12 +157,12 @@ func TestWhenToTalk(t *testing.T) {
 func TestTalkThatWillNotBe(t *testing.T) {
 	o := newOffice(t).on("2027-02-15")
 	tom, none, ali := o.id["tom"], "", o.id["ali"]
-	a := must(o.as("lena").ProposeTalk(tom, civil.Date{}))(t)
+	a := must(o.as("lena").ProposeTalk(NewTalk{Person: tom, Yearly: true}))(t)
 	must(o.as("lena").DropTalk(a.ID))(t)
 	if id, _ := talkFor(t, o.as("lena")); id != tom {
 		t.Errorf("undone, so it is asked again: %s", id)
 	}
-	a = must(o.as("lena").ProposeTalk(tom, civil.Date{}))(t)
+	a = must(o.as("lena").ProposeTalk(NewTalk{Person: tom, Yearly: true}))(t)
 	must(o.as("tom").DropTalk(a.ID))(t)
 	if _, err := o.as("lena").OneTalk(a.ID); code(err) != "gone" {
 		t.Errorf("called off: %v", err)
@@ -178,7 +176,7 @@ func TestTalkThatWillNotBe(t *testing.T) {
 		t.Errorf("four weeks later it is time: %s", id)
 	}
 
-	a = must(o.as("lena").ProposeTalk(tom, day("2027-03-24")))(t)
+	a = must(o.as("lena").ProposeTalk(NewTalk{Person: tom, Day: day("2027-03-24"), Yearly: true}))(t)
 	if x := must(o.as("lena").OneTalk(a.ID))(t); len(x.Facts) == 0 {
 		t.Error("she leads him: the facts are there")
 	}
@@ -201,16 +199,82 @@ func TestTalkThatWillNotBe(t *testing.T) {
 	}
 }
 
+// A talk that is not the yearly one has a time, says what it is about and stays
+// out of what is counted once a year. A thought for that one can be kept before
+// there is a day.
+func TestAnotherTalk(t *testing.T) {
+	o := newOffice(t).on("2027-02-15")
+	tom := o.id["tom"]
+	l := must(o.as("tom").Talks(""))(t)
+	if l.Next != day("2027-02-10") || l.Due == nil || l.Due.DE != "Das jährliche Gespräch ist jetzt dran. lena kann jederzeit einen Tag vorschlagen. Du kannst auch selbst danach fragen." {
+		t.Errorf("when the next one is: %+v %+v", l.Next, l.Due)
+	}
+	x := must(o.as("tom").ThinkAhead("", Thoughts{Next: "Mehr Verantwortung"}))(t)
+	if x.State != "ahead" || !strings.Contains(x.Says.DE, "Das liest nur du") {
+		t.Errorf("kept for later: %+v", x)
+	}
+	must(o.as("lena").ThinkAhead(tom, Thoughts{Well: "Das Brot", Shared: true}))(t)
+	if _, err := o.as("rita").ThinkAhead(tom, Thoughts{Well: "x"}); code(err) != "not-with-them" {
+		t.Errorf("Rita has no part in it: %v", err)
+	}
+
+	// He asked, she names a day: that is one talk. At an hour, and about something.
+	asked := must(o.as("tom").AskForTalk(""))(t)
+	a := must(o.as("lena").ProposeTalk(NewTalk{Person: tom, Day: day("2027-03-02"), At: 14 * 60, About: "der neue Ofen"}))(t)
+	if a.ID != asked.ID || a.Yearly || a.When().DE != "am Dienstag, 2. März um 14:00 Uhr" {
+		t.Errorf("a talk at two: %+v", a)
+	}
+	if y := must(o.as("tom").MoveTalk(a.ID, day("2027-03-03"), 0))(t); y.At != 14*60 || y.Day != day("2027-03-03") {
+		t.Errorf("another day, the same hour: %+v", y)
+	}
+	if s := asJSON(must(o.on("2027-03-02").app().Round())(t)); strings.Count(s, "morgen um 14:00 Uhr sprecht ihr") != 2 {
+		t.Errorf("the day before: %s", s)
+	}
+	for who, want := range map[string]string{"ali": "not-yours", "mia": "not-yours"} {
+		if _, err := o.as(who).ProposeTalk(NewTalk{Person: tom}); code(err) != want {
+			t.Errorf("%s: %v", who, err)
+		}
+	}
+	must(o.as("rita").ProposeTalk(NewTalk{Person: tom, Day: day("2027-03-04")}))(t) // who looks after people may
+	if l := must(o.as("lena").Talks(tom))(t); !l.Last.IsZero() || len(l.Now) != 1 || l.Ahead == nil || l.Ahead.Well != "Das Brot" {
+		t.Errorf("it is not the yearly one, and Rita's is not Lena's: %+v", l)
+	}
+
+	// The yearly one goes beside it and has what both noted. Called off, each keeps their own.
+	y := must(o.as("lena").ProposeTalk(NewTalk{Person: tom, Yearly: true, Day: day("2027-03-10")}))(t)
+	mine := must(o.as("tom").OneTalk(y.ID))(t)
+	if mine.Mine == nil || mine.Mine.Next != "Mehr Verantwortung" || mine.Theirs == nil || mine.Theirs.Well != "Das Brot" {
+		t.Errorf("what was noted before: %+v %+v", mine.Mine, mine.Theirs)
+	}
+	if s := asJSON(must(o.as("lena").OneTalk(y.ID))(t)); strings.Contains(s, "Verantwortung") {
+		t.Errorf("Lena reads what he keeps: %s", s)
+	}
+	must(o.as("lena").DropTalk(y.ID))(t)
+	if l := must(o.as("tom").Talks(""))(t); l.Ahead == nil || l.Ahead.Next != "Mehr Verantwortung" || !l.Next.Before(day("2027-03-02")) {
+		t.Errorf("for the next one: %+v", l.Ahead)
+	}
+
+	// Written down before the day: the answer says that the day is off.
+	k := must(o.as("lena").KeepAgreements(a.ID, []Point{{Words: "Tom macht den Lehrgang", Who: "person"}}))(t)
+	if k.Says == nil || !strings.Contains(k.Says.DE, "der Termin am Mittwoch, 3. März entfällt") || k.At != 0 {
+		t.Errorf("the date is gone without a word: %+v", k.Says)
+	}
+	must(o.on("2028-06-05").app().Due())(t)
+	if n, _, _ := one(o.as("rita"), count, `SELECT count(*) FROM x_ahead`); n != 0 {
+		t.Errorf("fifteen months later %d thoughts are still kept", n)
+	}
+}
+
 // One talk from the first word to the next year, and who reads what of it.
 func TestTalk(t *testing.T) {
 	o := newOffice(t).on("2027-02-15")
 	id := o.id["tom"]
-	talk := must(o.as("lena").ProposeTalk(id, day("2027-02-24")))(t)
-	if _, err := o.as("lena").ProposeTalk(id, day("2027-02-25")); code(err) != "one-already" {
+	talk := must(o.as("lena").ProposeTalk(NewTalk{Person: id, Day: day("2027-02-24"), Yearly: true}))(t)
+	if _, err := o.as("lena").ProposeTalk(NewTalk{Person: id, Day: day("2027-02-25"), Yearly: true}); code(err) != "one-already" {
 		t.Errorf("one at a time: %v", err)
 	}
 	for who, want := range map[string]string{"rita": "not-with-them", "ali": "not-yours"} {
-		if _, err := o.as(who).ProposeTalk(id, day("2027-02-25")); code(err) != want {
+		if _, err := o.as(who).ProposeTalk(NewTalk{Person: id, Day: day("2027-02-25"), Yearly: true}); code(err) != want {
 			t.Errorf("%s: %v", who, err)
 		}
 	}
@@ -308,8 +372,8 @@ func TestTalk(t *testing.T) {
 	if _, err := o.as("lena").OneTalk(talk.ID); code(err) != "gone" {
 		t.Errorf("Lena leads him no more: %v", err)
 	}
-	if l := must(o.as("tom").Talks(""))(t); len(l.Before) != 1 || len(l.Before[0].Points) != 3 {
-		t.Errorf("Tom keeps all of it: %+v", l)
+	if l := must(o.as("tom").Talks(""))(t); len(l.Before) != 1 || len(l.Before[0].Points) != 3 || l.Next != day("2028-02-24") || !strings.Contains(l.Due.DE, "um den 24. Februar 2028 an. ali bekommt") {
+		t.Errorf("Tom keeps all of it, and knows when the next one is: %+v %+v", l, l.Due)
 	}
 
 	// A year later the thoughts are gone, three years after the year the rest.
@@ -350,7 +414,7 @@ func TestAskForTalk(t *testing.T) {
 	if s := asJSON(must(o.as("lena").Talks(o.id["tom"]))(t)); strings.Contains(s, a.ID) || len(must(o.as("lena").waitTalks())(t)) != 0 {
 		t.Errorf("Lena learns nothing of it: %s", s)
 	}
-	must(o.as("rita").MoveTalk(a.ID, day("2027-01-14")))(t)
+	must(o.as("rita").MoveTalk(a.ID, day("2027-01-14"), 0))(t)
 	b := must(o.as("tom").AskForTalk(""))(t)
 	if s := asJSON(must(o.as("rita").Talks(o.id["tom"]))(t)); strings.Contains(s, b.ID) {
 		t.Errorf("nor Rita of the one with Lena: %s", s)

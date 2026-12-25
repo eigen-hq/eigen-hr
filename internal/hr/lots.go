@@ -30,7 +30,7 @@ var payLot = lot{Text{"Name, Vertragsdaten, Gehalt, freie Tage und Abrechnungen"
 
 // lots are the parts of a file. A table about a person that is missing here fails a test.
 var lots = []lot{
-	{Text{"Gespräche, Fragen und Notizen", "Talks, questions and notes"}, []string{"x_talks", "questions", "confirmations", "notes", "later"}, nil, Text{}, false},
+	{Text{"Gespräche, Fragen und Notizen", "Talks, questions and notes"}, []string{"x_talks", "x_ahead", "questions", "confirmations", "notes", "later"}, nil, Text{}, false},
 	{Text{"Was zu Kindern gesagt wurde", "What was said about children"}, []string{"children"}, nil, Text{}, false},
 	{Text{"Schichten, Vertretung und Tage zu Hause", "Shifts, stand-ins and days at home"}, []string{"shifts", "planned", "cannot", "standins", "homes", "x_teamdays", "x_pins", "x_far", "x_presses", "x_asks"}, nil, Text{}, false},
 	{Text{"Schritte beim Ankommen und Gehen", "Steps of coming and going"}, []string{"steps"}, nil, Text{}, false},

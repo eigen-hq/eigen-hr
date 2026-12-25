@@ -78,7 +78,7 @@ collective agreement has rules of its own on top, which the app does not know.
 | The file of someone who left | The end of the third year after (BGB 195, 199) |
 | What the pay rests on: terms, absences, months, extras, the details for the payroll | The end of the sixth year after (EStG 41, AO 147). Why someone was away goes with the file |
 | A wish that was answered | Three years after the end of the year it was for, like claims from work (BGB 195) |
-| What someone wrote down before a talk | A year. Nobody else reads it unless they let the other one |
+| What someone wrote down before a talk | A year, 15 months for a talk that has no day yet. Nobody else reads it unless they let the other one |
 | What two people agreed on in a talk, a course with its recognition | The end of the third year after (BGB 195, 199) |
 | A child someone told of | Its eighth birthday, when parental leave is over for good (BEEG 15 (2)). After a loss: only that it ended, until nobody may give notice for it any more, 30 days at least |
 | PINs for the clock | Three days after someone's last day; which presses a clock has sent, three days |

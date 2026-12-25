@@ -77,17 +77,20 @@ func TestATalkStaysBetweenTwo(t *testing.T) {
 func TestOnlyWhatWasSaid(t *testing.T) {
 	s := open(t)
 	id := s.talk("tom.brandt")
-	s.k.AI.URL, s.k.AI.HTTP = "http://model.test/v1", &http.Client{Transport: answers(`{"points":[{"quote":"Tom backt ab März das Brot.","who":"person"},{"quote":"Tom wird befördert","who":"company"},{"quote":"Tom ist langsam","who":"boss"}]}`)}
+	s.k.AI.URL, s.k.AI.HTTP = "http://model.test/v1", &http.Client{Transport: answers(`{"points":[{"quote":"Tom backt ab März das Brot, ich besorge das Mehl.","who":"lead"},{"quote":"Tom wird befördert","who":"company"},{"quote":"Tom ist langsam","who":"boss"}]}`)}
 	var out sortedOut
-	s.as("lena.vogt", "sortAgreements", m{"id": id, "words": "Tom backt ab März das Brot. Tom ist langsam"}, &out)
-	if len(out.Points) != 1 || out.Points[0].Words != "Tom backt ab März das Brot" || out.Points[0].Day.Time().Month() != 3 || len(out.Rest) != 1 {
+	s.as("lena.vogt", "sortAgreements", m{"id": id, "words": "Tom backt ab März das Brot, ich besorge das Mehl. Tom ist langsam"}, &out)
+	if p := out.Points; len(p) != 2 || p[0].Words != "Tom backt ab März das Brot" || p[0].Who != "person" || p[0].Day.Time().Month() != 3 || p[1].Words != "ich besorge das Mehl" || p[1].Who != "lead" || !p[1].Day.IsZero() || len(out.Rest) != 1 {
 		t.Errorf("%+v", out)
 	}
-	for q, want := range map[string]string{"Ich zeige dir die Kasse": "lead", "Tom hilft Lena": "person", "Lena hilft Tom": "lead", "Tom bekommt den Samstag frei": "lead", "Die Firma zahlt den Kurs für Tom": "company", "Es war schön": ""} {
-		got := ""
-		if l := splitPoints(q, "Tom", "Lena", false); len(l) > 0 {
-			got = l[0].Who
+	for q, want := range map[string]string{"Ich zeige dir die Kasse": "lead", "Tom hilft Lena": "person", "Lena hilft Tom": "lead", "Tom bekommt den Samstag frei": "lead", "Die Firma zahlt den Kurs für Tom": "company", "Es war schön": "",
+		"Tom macht bis März den Lehrgang, ich melde ihn an": "person lead", "Ich frage nach dem Kurs und die Firma zahlt ihn": "lead company", "Tom übt das Brot, dafür zeigt Lena ihm den Ofen": "person lead",
+		"Tom und ich backen die Torte": "lead", "Tom lernt bis März, wie ich den Teig mache": "lead"} {
+		var who []string
+		for _, p := range splitPoints(q, "Tom", "Lena", false) {
+			who = append(who, p.Who)
 		}
+		got := strings.Join(who, " ")
 		if got != want {
 			t.Errorf("%s: %s", q, got)
 		}
