@@ -448,6 +448,8 @@ func TestAnAssistantOpensNoFileToAnyone(t *testing.T) {
 		{"namePayroll", m{"mail": "lohn@fremd.example"}, "Alle Gehälter gehen künftig an lohn@fremd.example"},
 		{"handOverMonth", m{"month": "2026-01"}, "Lohnmonat 2026-01 an " + before.Adviser + " übergeben"},
 		{"tellPayroll", m{"person": nele}, "Dem Lohnbüro von Nele Friedrich schreiben, an " + before.Adviser},
+		{"askPayrollOffice", m{"month": "2026-01", "person": nele}, "Beim Lohnbüro nach der Abrechnung von Nele Friedrich fragen, an " + before.Adviser},
+		{"handOutRaises", m{}, "Die Briefe zum neuen Gehalt austeilen"},
 	} {
 		out, code := run(c.op, c.in)
 		w, ok := out.(desk.Waiting)

@@ -84,6 +84,7 @@ make e2e       # the ways people take, and every page in both tones, in a browse
 | `internal/hr` | People, time off, times, papers, applicants, and what waits for whom |
 | `internal/ops` | The operations, the agent, mail, the public pages for applicants, the example |
 | `internal/roster`, `dayplan`, `payroll`, `civil` | Reading a list of staff; what a day probably was; the files for the payroll; days without a clock |
+| `internal/pdf`, `letter` | Reading, splitting and drawing the PDFs of the payroll office, in a process of its own; letters as PDFs |
 | `web` | Its pages, in Svelte 5 with the building blocks of [eigen-ui](https://github.com/eigen-hq/eigen-ui) |
 | `kit` | What every app of this kind needs, a copy from [eigen-crm](https://github.com/eigen-hq/eigen-crm); never changed here |
 
