@@ -101,7 +101,7 @@ func (h *HR) shifts() {
 		To   civil.Clock `json:"to"`
 	}
 	add(h, op.Op{Name: "addShift", Kind: op.Write, Title: t("Schicht dazugelegt", "Added a shift"), Does: t("Schicht dazulegen", "Add a shift"),
-		About: "Puts one more shift into a week, beside what the team needs. For the same change every week use keepNeed."},
+		About: "Puts one more shift into a week, beside what the team needs (added: its id). For the same change every week use keepNeed."},
 		func(d *hr.Do, in extra) (hr.Plan, error) {
 			in.NewShift.From, in.NewShift.To = in.From.Min, in.To.Since(in.From)
 			out, err := d.AddShift(in.NewShift)
@@ -133,6 +133,10 @@ func (h *HR) shifts() {
 			return out, h.planLetters(d, "plan-"+out.Monday.String(), l)
 		}, op.Card(func(ctx context.Context, in byWeek) (string, string) {
 			title := t("Den nächsten Plan ans Team schicken", "Send the next plan to the team")
+			week := ""
+			if p, err := Look(ctx, h, func(d *hr.Do) (hr.Plan, error) { return d.Plan(in.Team, in.Week) }); err == nil {
+				week = ref("plan", p.Monday.String())
+			}
 			if !in.Week.IsZero() {
 				at := hr.Stretch(in.Week.Monday(), in.Week.Monday().Add(6))
 				title = t("Plan "+at.DE+" ans Team schicken", "Send the plan "+at.EN+" to the team")
@@ -140,7 +144,9 @@ func (h *HR) shifts() {
 			if in.Team != "" {
 				title = t(title.De+": "+in.Team, title.En+": "+in.Team)
 			}
-			return title.In(who.From(ctx).Lang), ""
+			return title.In(who.From(ctx).Lang), week
+		}), op.Again(func(_ context.Context, waits, now byWeek) bool {
+			return waits.Team == now.Team || waits.Team == "" || now.Team == ""
 		}))
 	add(h, op.Op{Name: "findCover", Kind: op.Read, Title: t("Vertretung suchen", "Look for cover"),
 		About: "Who can take a shift by the rules (rest, hours, what it takes, not away), who fits best first, then who could at other times (from, to: moveShift with them), and what speaks against the others. swap: the way over two people, moveShift with its person and fill. For who leads the team."},
@@ -150,21 +156,25 @@ func (h *HR) shifts() {
 		People []string `json:"people,omitempty" jsonschema:"whom to ask; left out: the best three for each, or everybody who can when it is less than a day away"`
 	}
 	add(h, op.Op{Name: "askForCover", Kind: op.Reach, Title: t("Gefragt, wer einspringen kann", "Asked who can step in"), Does: t("Fragen, wer einspringen kann", "Ask who can step in"), Lasting: t("Die Fragen sind schon raus.", "The questions are out already.").Both(),
-		About: "Asks people of the team by mail and on their page whether they can take open shifts. The first yes gets a shift, the others hear that it is settled."},
+		About: "Asks people of the team by mail and on their page whether they can take open shifts. The first yes gets a shift, the others hear that it is settled. Who was named and cannot be asked is left out (left): say why."},
 		func(d *hr.Do, in askCover) (hr.Plan, error) {
 			out, l, err := d.AskForCover(in.Shifts, in.People)
 			if err != nil {
 				return out, err
 			}
+			if out.Left != nil {
+				mind(d, *out.Left)
+			}
 			h.plan(d, out.Team, out.Monday)
 			return out, h.planLetters(d, "cover", l)
 		}, op.Card(func(ctx context.Context, in askCover) (string, string) {
-			title := t("Das Team fragen, wer einspringen kann", "Ask the team who can step in")
-			if len(in.Shifts) == 1 {
+			title, week := t("Das Team fragen, wer einspringen kann", "Ask the team who can step in"), ""
+			if len(in.Shifts) > 0 {
 				if c, err := Look(ctx, h, func(d *hr.Do) (hr.Cover, error) { return d.FindCover(in.Shifts[0]) }); err == nil {
+					week = ref("plan", c.Shift.Day.Monday().String())
 					at, whom := c.Shift.When(), []string{}
 					for _, p := range c.People {
-						if slices.Contains(in.People, p.ID) || len(in.People) == 0 && slices.Contains(c.Ask, p.ID) {
+						if p.Can && slices.Contains(in.People, p.ID) || len(in.People) == 0 && slices.Contains(c.Ask, p.ID) {
 							whom = append(whom, p.Name)
 						}
 					}
@@ -174,7 +184,9 @@ func (h *HR) shifts() {
 			if n := len(in.Shifts); n > 1 {
 				title = t(fmt.Sprintf("Das Team fragen, wer in %d Schichten einspringen kann", n), fmt.Sprintf("Ask the team who can step in for %d shifts", n))
 			}
-			return title.In(who.From(ctx).Lang), ""
+			return title.In(who.From(ctx).Lang), week
+		}), op.Again(func(_ context.Context, waits, now askCover) bool {
+			return slices.ContainsFunc(now.Shifts, func(id string) bool { return slices.Contains(waits.Shifts, id) })
 		}))
 	add(h, op.Op{Name: "takeShift", Kind: op.Write, Title: t("Schicht übernommen", "Took a shift"), Does: t("Schicht übernehmen", "Take a shift"), Lasting: t("Die anderen wissen es schon.", "The others know already.").Both(), Counter: "offerShift",
 		About: "The asker takes an open shift, or one a colleague offers. A shift offered for one of the asker's own (swap) is swapped: that one goes to the colleague. The rules are checked again; the first one gets it. Where the lead decides on swaps the answer has a wish: the lead is asked, and nothing has changed yet. Only when they said they can."},

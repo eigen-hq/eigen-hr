@@ -115,7 +115,7 @@ export interface paths {
         put?: never;
         /**
          * Add a shift
-         * @description Puts one more shift into a week, beside what the team needs. For the same change every week use keepNeed.
+         * @description Puts one more shift into a week, beside what the team needs (added: its id). For the same change every week use keepNeed.
          */
         post: operations["addShift"];
         delete?: never;
@@ -295,7 +295,7 @@ export interface paths {
         put?: never;
         /**
          * Ask who can step in
-         * @description Asks people of the team by mail and on their page whether they can take open shifts. The first yes gets a shift, the others hear that it is settled.
+         * @description Asks people of the team by mail and on their page whether they can take open shifts. The first yes gets a shift, the others hear that it is settled. Who was named and cannot be asked is left out (left): say why.
          */
         post: operations["askForCover"];
         delete?: never;
@@ -5290,6 +5290,10 @@ export interface operations {
                             asked?: number;
                             cannot?: number;
                         }[];
+                        /** @description addShift: the id of the new shift */
+                        added?: string;
+                        /** @description askForCover: who was named and is not asked, and why */
+                        left?: null | string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
@@ -5943,6 +5947,10 @@ export interface operations {
                             asked?: number;
                             cannot?: number;
                         }[];
+                        /** @description addShift: the id of the new shift */
+                        added?: string;
+                        /** @description askForCover: who was named and is not asked, and why */
+                        left?: null | string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
@@ -8176,6 +8184,10 @@ export interface operations {
                             asked?: number;
                             cannot?: number;
                         }[];
+                        /** @description addShift: the id of the new shift */
+                        added?: string;
+                        /** @description askForCover: who was named and is not asked, and why */
+                        left?: null | string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
@@ -9081,6 +9093,10 @@ export interface operations {
                             asked?: number;
                             cannot?: number;
                         }[];
+                        /** @description addShift: the id of the new shift */
+                        added?: string;
+                        /** @description askForCover: who was named and is not asked, and why */
+                        left?: null | string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
@@ -12437,6 +12453,10 @@ export interface operations {
                             asked?: number;
                             cannot?: number;
                         }[];
+                        /** @description addShift: the id of the new shift */
+                        added?: string;
+                        /** @description askForCover: who was named and is not asked, and why */
+                        left?: null | string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
@@ -18969,6 +18989,10 @@ export interface operations {
                             asked?: number;
                             cannot?: number;
                         }[];
+                        /** @description addShift: the id of the new shift */
+                        added?: string;
+                        /** @description askForCover: who was named and is not asked, and why */
+                        left?: null | string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
@@ -20332,6 +20356,10 @@ export interface operations {
                             asked?: number;
                             cannot?: number;
                         }[];
+                        /** @description addShift: the id of the new shift */
+                        added?: string;
+                        /** @description askForCover: who was named and is not asked, and why */
+                        left?: null | string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */
@@ -21444,6 +21472,10 @@ export interface operations {
                             asked?: number;
                             cannot?: number;
                         }[];
+                        /** @description addShift: the id of the new shift */
+                        added?: string;
+                        /** @description askForCover: who was named and is not asked, and why */
+                        left?: null | string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         first: string;
                         /** @description a day, such as 2026-12-24; empty: none */

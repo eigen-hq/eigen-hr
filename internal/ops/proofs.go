@@ -40,7 +40,7 @@ func (h *HR) proofs() {
 			return d.KeepTrade(in)
 		}, op.Card(func(ctx context.Context, in hr.TradeIn) (string, string) {
 			if in.NotToday {
-				return t("Um Nachweise und Texte kümmert ihr euch selbst", "You look after proofs and texts yourselves").In(who.From(ctx).Lang), ""
+				return t("Um Nachweise und Texte kümmert ihr euch selbst", "You look after proofs and texts yourselves").In(who.From(ctx).Lang), ref("settings", "trade")
 			}
 			x, _ := Look(ctx, h, func(d *hr.Do) (hr.TradeLook, error) { return d.LookAtTrade(in) })
 			var de, en []string
@@ -49,7 +49,7 @@ func (h *HR) proofs() {
 					de, en = append(de, k.Title.DE), append(en, k.Title.EN)
 				}
 			}
-			return t("Nachweise und Texte einrichten: "+strings.Join(de, ", "), "Set up proofs and texts: "+strings.Join(en, ", ")).In(who.From(ctx).Lang), ""
+			return t("Nachweise und Texte einrichten: "+strings.Join(de, ", "), "Set up proofs and texts: "+strings.Join(en, ", ")).In(who.From(ctx).Lang), ref("settings", "trade")
 		}))
 	h.proofPapers()
 	h.briefings()

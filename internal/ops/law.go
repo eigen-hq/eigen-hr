@@ -45,15 +45,15 @@ func (h *HR) law() {
 			return d.KeepStandIn(in.Person, in.StandIn)
 		}, op.Card(func(ctx context.Context, in standin) (string, string) {
 			x, err := Look(ctx, h, func(d *hr.Do) (x struct {
-				lead, by string
-				after    civil.Date
+				id, lead, by string
+				after        civil.Date
 			}, err error) {
 				s, err := d.StandInOf(in.Person, civil.Date{}, civil.Date{})
 				if err != nil {
 					return x, err
 				}
 				p, _, err := d.Lead(s.Person)
-				if x.lead, x.by = p.Name, d.Name(in.StandIn); d.By.HR && !p.End.IsZero() && s.Leads > 0 {
+				if x.id, x.lead, x.by = p.ID, p.Name, d.Name(in.StandIn); d.By.HR && !p.End.IsZero() && s.Leads > 0 {
 					x.after = p.End.Add(1)
 				}
 				return x, err
@@ -62,13 +62,13 @@ func (h *HR) law() {
 				return "", ""
 			}
 			if in.StandIn == "" {
-				return t("Niemand vertritt "+x.lead+" mehr", "Nobody stands in for "+x.lead+" any more").In(who.From(ctx).Lang), ""
+				return t("Niemand vertritt "+x.lead+" mehr", "Nobody stands in for "+x.lead+" any more").In(who.From(ctx).Lang), ref("person", x.id)
 			}
 			if !x.after.IsZero() {
 				at := hr.OnDay(x.after)
-				return t(x.by+" vertritt "+x.lead+" und leitet ab "+strings.TrimPrefix(at.DE, "am ")+", das Team", x.by+" stands in for "+x.lead+" and leads the team from "+strings.TrimPrefix(at.EN, "on ")+" on").In(who.From(ctx).Lang), ""
+				return t(x.by+" vertritt "+x.lead+" und leitet ab "+strings.TrimPrefix(at.DE, "am ")+", das Team", x.by+" stands in for "+x.lead+" and leads the team from "+strings.TrimPrefix(at.EN, "on ")+" on").In(who.From(ctx).Lang), ref("person", x.id)
 			}
-			return t(x.by+" vertritt "+x.lead+" und sieht dann, was die Leitung sieht", x.by+" stands in for "+x.lead+" and then sees what the lead sees").In(who.From(ctx).Lang), ""
+			return t(x.by+" vertritt "+x.lead+" und sieht dann, was die Leitung sieht", x.by+" stands in for "+x.lead+" and then sees what the lead sees").In(who.From(ctx).Lang), ref("person", x.id)
 		}))
 
 	type closings struct {
@@ -116,7 +116,7 @@ func (h *HR) law() {
 			l, _ := Look(ctx, h, func(d *hr.Do) ([]hr.Closing, error) { return d.Closings() })
 			for _, c := range l {
 				if c.ID == in.ID {
-					return title(ctx, c, 0, "Betriebsferien %[1]s zurücknehmen und allen schreiben", "Take back the closing days %[1]s and write to everyone"), ""
+					return title(ctx, c, 0, "Betriebsferien %[1]s zurücknehmen und allen schreiben", "Take back the closing days %[1]s and write to everyone"), ref("closing", c.ID)
 				}
 			}
 			return "", ""
@@ -136,9 +136,9 @@ func (h *HR) law() {
 			return a, err
 		}, op.Card(func(ctx context.Context, in answer) (string, string) {
 			if in.Yes {
-				return t("Die Tage der Betriebsferien ohne Lohn nehmen", "Take the closing days without pay").In(who.From(ctx).Lang), ""
+				return t("Die Tage der Betriebsferien ohne Lohn nehmen", "Take the closing days without pay").In(who.From(ctx).Lang), ref("leave", in.ID)
 			}
-			return t("Die Tage der Betriebsferien nicht ohne Lohn nehmen", "Not take the closing days without pay").In(who.From(ctx).Lang), ""
+			return t("Die Tage der Betriebsferien nicht ohne Lohn nehmen", "Not take the closing days without pay").In(who.From(ctx).Lang), ref("leave", in.ID)
 		}))
 }
 

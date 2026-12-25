@@ -451,10 +451,11 @@ func (s Shift) When() Text {
 }
 
 // AskForCover asks people of the team whether they can take open shifts. With
-// nobody named it asks who fits best. It answers with the letters to send.
+// nobody named it asks who fits best. It answers with the letters to send, and
+// the plan says who was named and is not asked (Left).
 func (d *Do) AskForCover(ids, people []string) (Plan, []Letter, error) {
 	var r *crew
-	lines, asked := map[string][]Shift{}, []Person{}
+	lines, asked, against := map[string][]Shift{}, []Person{}, map[string]Text{}
 	var first1 Shift
 	why := Text{"Die Schicht ist schon vergeben.", "The shift is taken already."}
 	for _, id := range ids {
@@ -476,13 +477,32 @@ func (d *Do) AskForCover(ids, people []string) (Plan, []Letter, error) {
 		if len(people) > 0 {
 			ask = []string{}
 			for _, p := range c.People {
-				if p.Can && slices.Contains(people, p.ID) {
+				if !slices.Contains(people, p.ID) {
+					continue
+				}
+				if p.Can {
 					ask = append(ask, p.ID)
+				} else {
+					against[p.ID] = p.Says
+				}
+			}
+			for _, id := range people {
+				if _, ok := x.who(id); !ok {
+					why, err := d.otherTeam(id, x.team)
+					if err != nil {
+						return Plan{}, nil, err
+					}
+					against[id] = why
 				}
 			}
 		}
 		if len(ask) == 0 {
-			why = x.nobody(s, c, people)
+			if why = (Text{}); len(people) == 0 {
+				why = x.nobody(s, c)
+			}
+			for _, id := range people {
+				why = also(why, against[id])
+			}
 		}
 		for _, p := range ask {
 			if err := d.exec(`INSERT INTO x_asks (shift, person, at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING`, s.ID, p, d.stamp()); err != nil {
@@ -511,27 +531,46 @@ func (d *Do) AskForCover(ids, people []string) (Plan, []Letter, error) {
 			at.EN += "\n" + s.When().EN
 		}
 		letters = append(letters, Letter{To: p, Page: "/", Button: Text{"Antworten", "Answer"}, Subject: Text{"Kannst du einspringen? " + l[0].When().DE, "Can you step in? " + l[0].When().EN},
-			Body: Text{"Hallo " + first(p.Name) + ",\n\nim Plan ist etwas frei geworden:\n" + at.DE + "\n\nKannst du? Wer zuerst zusagt, hat die Schicht. Geht es nicht, genügt ein Nein, einen Grund brauchst du nicht.",
-				"Hello " + first(p.Name) + ",\n\nsomething has become free in the plan:\n" + at.EN + "\n\nCan you? The first yes gets the shift. If it does not work, a no is enough, you need no reason."}})
+			Body: Text{"Hallo " + first(p.Name) + ",\n\nim Plan ist etwas frei:\n" + at.DE + "\n\nKannst du? Wer zuerst zusagt, hat die Schicht. Geht es nicht, genügt ein Nein, einen Grund brauchst du nicht.",
+				"Hello " + first(p.Name) + ",\n\nsomething is free in the plan:\n" + at.EN + "\n\nCan you? The first yes gets the shift. If it does not work, a no is enough, you need no reason."}})
 	}
 	p, err := d.Plan(r.team, first1.Day)
+	for _, id := range people {
+		if says := against[id]; lines[id] == nil && says.DE != "" {
+			n := d.Name(id)
+			left := also(Text{n + " frage ich nicht.", "I do not ask " + n + "."}, says)
+			if p.Left != nil {
+				left = also(*p.Left, left)
+			}
+			p.Left = &left
+		}
+	}
 	return p, letters, err
 }
 
-// nobody says why there is nobody to ask for a shift: what speaks against who
-// was named, that everybody is asked, or what way there is instead.
-func (r *crew) nobody(s Shift, c Cover, people []string) (why Text) {
-	for _, p := range c.People {
-		switch {
-		case slices.Contains(people, p.ID):
-			why = also(why, p.Says)
-		case len(people) == 0 && p.Asked:
-			return Text{"Wer kann, ist schon gefragt.", "Who can has been asked already."}
-		}
+// otherTeam says why somebody who was named is not in the plan of a team.
+func (d *Do) otherTeam(id, team string) (Text, error) {
+	p, err := d.person(id)
+	if err != nil {
+		return Text{}, err
 	}
-	if why.DE == "" {
-		why, _ = r.gap(s)
+	n := first(p.Name)
+	if !p.End.IsZero() && p.End.Before(d.today()) {
+		return Text{n + " arbeitet nicht mehr hier.", n + " no longer works here."}, nil
 	}
+	if p.Team == "" || p.Team == team {
+		return Text{n + " gehört nicht zum Team " + team + ".", n + " is not in the team " + team + "."}, nil
+	}
+	return Text{n + " arbeitet im Team " + p.Team + " und kennt diesen Plan nicht.", n + " works in the team " + p.Team + " and does not know this plan."}, nil
+}
+
+// nobody says why there is nobody to ask for a shift: that everybody is asked,
+// or what way there is instead.
+func (r *crew) nobody(s Shift, c Cover) Text {
+	if slices.ContainsFunc(c.People, func(p CoverPerson) bool { return p.Asked }) {
+		return Text{"Wer kann, ist schon gefragt.", "Who can has been asked already."}
+	}
+	why, _ := r.gap(s)
 	return why
 }
 

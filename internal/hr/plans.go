@@ -31,6 +31,8 @@ type Plan struct {
 	Days   []PlanDay    `json:"days"`
 	People []PlanPerson `json:"people"`
 	Shifts []Shift      `json:"shifts"`
+	Added  string       `json:"added,omitempty" jsonschema:"addShift: the id of the new shift"`
+	Left   *Text        `json:"left,omitempty" jsonschema:"askForCover: who was named and is not asked, and why"`
 	First  civil.Date   `json:"first"` // the weeks there are to look at
 	Last   civil.Date   `json:"last"`
 }
@@ -711,7 +713,9 @@ func (d *Do) AddShift(n NewShift) (Plan, error) {
 			return Plan{}, err
 		}
 	}
-	return d.Plan(r.team, s.Day)
+	p, err := d.Plan(r.team, s.Day)
+	p.Added = s.ID
+	return p, err
 }
 
 // DropShift takes a shift out: that day it takes one person less.

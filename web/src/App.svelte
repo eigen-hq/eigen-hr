@@ -40,7 +40,7 @@
 
   things((ref) => {
     const [kind, id] = ref.split("/");
-    return { wait: `/?wait=${id}`, person: `/people/${id}`, paper: `/papers/${id}`, job: `/jobs/${id}`, applicant: `/applicants/${id}`, month: `/payroll/${id}`, payslip: `/payslips/${id}`, confirmation: `/confirmations/${id}`, briefing: `/read/${id}`, accident: `/accidents/${id}`, project: "/time", rule: `/settings?rule=${id}#house`, leave: "/leave", plan: `/plan?week=${id}`, team: "/team", calendar: "/settings#calendar" }[kind ?? ""];
+    return { wait: `/?wait=${id}`, person: `/people/${id}`, paper: `/papers/${id}`, job: `/jobs/${id}`, applicant: `/applicants/${id}`, month: `/payroll/${id}`, payslip: `/payslips/${id}`, confirmation: `/confirmations/${id}`, briefing: `/read/${id}`, accident: `/accidents/${id}`, project: "/time", rule: `/settings?rule=${id}#house`, question: "/settings#house", settings: "/settings", leave: "/leave", plan: `/plan?week=${id}`, team: "/team", calendar: "/settings#calendar" }[kind ?? ""];
   });
   const plain = { card: Plain };
   cards({

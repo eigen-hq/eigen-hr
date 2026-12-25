@@ -548,7 +548,7 @@ func (h *HR) people() {
 				}
 				return out, nil
 			})
-			return title.In(who.From(ctx).Lang), ""
+			return title.In(who.From(ctx).Lang), ref("settings", "people")
 		}))
 	type adviser struct {
 		Mail string `json:"mail" jsonschema:"mail address of who runs the payroll; empty: nobody"`
@@ -567,9 +567,9 @@ func (h *HR) people() {
 			return d.Rules()
 		}, op.Card(func(ctx context.Context, in adviser) (string, string) {
 			if in.Mail == "" {
-				return t("Gehälter gehen an niemanden mehr", "Pay goes to nobody any more").In(who.From(ctx).Lang), ""
+				return t("Gehälter gehen an niemanden mehr", "Pay goes to nobody any more").In(who.From(ctx).Lang), ref("settings", "payroll")
 			}
-			return t("Alle Gehälter gehen künftig an "+in.Mail, "All pay goes to "+in.Mail+" from now on").In(who.From(ctx).Lang), ""
+			return t("Alle Gehälter gehen künftig an "+in.Mail, "All pay goes to "+in.Mail+" from now on").In(who.From(ctx).Lang), ref("settings", "payroll")
 		}))
 	type free struct {
 		Day   civil.Date `json:"day"`
@@ -1461,7 +1461,7 @@ func (h *HR) month() {
 			if err != nil {
 				return "", ""
 			}
-			return t("Noch einmal an "+m.To+" schicken: "+m.Subject, "Send again to "+m.To+": "+m.Subject).In(who.From(ctx).Lang), ""
+			return t("Noch einmal an "+m.To+" schicken: "+m.Subject, "Send again to "+m.To+": "+m.Subject).In(who.From(ctx).Lang), ref("mail", strconv.FormatInt(in.ID, 10))
 		}), shows(h, func(d *hr.Do, in byMail) (hr.Text, error) {
 			m, err := d.LostMail(in.ID)
 			return same(h.veil(m.Text)), err

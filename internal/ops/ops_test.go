@@ -697,6 +697,36 @@ func TestSaidAsPeopleDo(t *testing.T) {
 			t.Errorf("%s: %v %s", c.op, err, text)
 		}
 	}
+	// One card per question: asking again about the same shift takes the place of the card that waits. Who is
+	// named and not asked stands on it.
+	sunday := civil.On(time.Now()).Monday().Add(27).String()
+	var plan struct{ Added string }
+	s.as("lena.vogt", "publishPlan", m{"week": sunday}, &m{})
+	s.as("lena.vogt", "addShift", m{"day": sunday, "from": 480, "to": 720}, &plan)
+	for _, people := range [][]string{{s.id("Oskar Lind")}, {s.id("Tom Brandt"), s.id("Jonas Reuter")}} {
+		if text, err := says("lena.vogt", "askForCover", m{"shifts": []string{plan.Added}, "people": people}); err != nil {
+			t.Errorf("%v %s", err, text)
+		}
+	}
+	var cards struct {
+		Proposals []struct {
+			ID        int64
+			Op, Title string
+		}
+	}
+	s.as("lena.vogt", "listProposals", m{}, &cards)
+	cards.Proposals = slices.DeleteFunc(cards.Proposals, func(p struct {
+		ID        int64
+		Op, Title string
+	}) bool {
+		return p.Op != "askForCover"
+	})
+	if len(cards.Proposals) != 1 || !strings.Contains(cards.Proposals[0].Title, "einspringen kann: Tom Brandt. Sonntag") {
+		t.Fatalf("%+v", cards.Proposals)
+	}
+	if _, text := s.as("lena.vogt", "readCard", m{"id": cards.Proposals[0].ID}, nil); !strings.Contains(text, "Jonas Reuter frage ich nicht. Jonas arbeitet im Team") || !strings.Contains(text, "im Plan ist etwas frei:") {
+		t.Error(text)
+	}
 	// Money stands with its currency, so that nobody is hired for 32 euros. A bare number in words is asked for.
 	tom, month := s.id("Tom Brandt"), civil.On(time.Now()).String()[:7]
 	for _, c := range []struct {
