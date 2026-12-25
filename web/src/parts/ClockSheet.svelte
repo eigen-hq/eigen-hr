@@ -46,7 +46,7 @@
     <ul>
       {#each people as p (p.id)}
         <li><Avatar name={p.name} size={32} /><span><b>{p.name}</b><small>{states[p.state]?.() ?? ""}</small></span>
-          {#if p.state !== "birthday"}<button class="b" aria-label={p.state === "has" ? t(`Neue PIN für ${first(p.name)}`, `New PIN for ${first(p.name)}`) : t(`Code für ${first(p.name)}`, `Code for ${first(p.name)}`)} onclick={() => go(`/settings?clock=${clock.id}&code=${p.id}`, true)}>{p.state === "has" ? t("Neue PIN", "New PIN") : t("Code holen", "Get a code")}</button>{/if}</li>
+          {#if p.state !== "birthday"}<button class="b" aria-label={p.state === "has" ? t(`Neue PIN für ${first(p.name)}`, `New PIN for ${first(p.name)}`) : t(`Code holen für ${first(p.name)}`, `Get a code for ${first(p.name)}`)} onclick={() => go(`/settings?clock=${clock.id}&code=${p.id}`, true)}>{p.state === "has" ? t("Neue PIN", "New PIN") : t("Code holen", "Get a code")}</button>{/if}</li>
       {:else}<li class="mute">{t("Noch niemand. Wer neu ins Team kommt, steht am ersten Tag von selbst auf der Uhr.", "Nobody yet. Whoever joins the team is on the clock by themselves on the first day.")}</li>{/each}
     </ul>
   </div>

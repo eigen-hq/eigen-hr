@@ -167,9 +167,9 @@
         <h1>{before.forgot ? t(`${named(before.day)} hast du dich nicht abgemeldet.`, `${named(before.day)} you did not clock out.`) : t(`${named(before.day)} ist noch offen.`, `${named(before.day)} is still open.`)}</h1>
         <p class="says">{t(`Angefangen hast du um ${hm(before.work[0]!.from)} Uhr. Bis wann warst du da?`, `You started at ${hm(before.work[0]!.from)}. Until when were you here?`)}{before.break ? t(` ${before.break} Minuten Pause sind abgezogen.`, ` ${before.break} minutes of break are taken off.`) : ""}</p>
         <div class="until-when">
-          <button aria-label={t("15 Minuten früher", "15 minutes earlier")} disabled={to - 15 <= before.work.at(-1)!.from} onclick={() => (to -= 15)}>−15</button>
+          <button aria-label={t("−15 Minuten", "−15 minutes")} disabled={to - 15 <= before.work.at(-1)!.from} onclick={() => (to -= 15)}>−15</button>
           <b aria-live="polite">{hm(to)}</b>
-          <button aria-label={t("15 Minuten später", "15 minutes later")} onclick={() => (to += 15)}>+15</button>
+          <button aria-label={t("+15 Minuten", "+15 minutes")} onclick={() => (to += 15)}>+15</button>
         </div>
         <div class="big">
           <button class="go" disabled={busy} onclick={() => press("end", { day: before.day, to })}>{t(`Ja, bis ${hm(to)} Uhr`, `Yes, until ${hm(to)}`)}</button>
