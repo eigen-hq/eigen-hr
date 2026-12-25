@@ -81,6 +81,18 @@ test("anybody can ask for a talk, and nobody else learns of it", async ({ as }) 
   const rita = await as("rita.sommer");
   const tomsID = await idOf(rita, "Tom Brandt");
   expect((await (await ask(rita, "getOneOnOnes", { person: tomsID })).json()).now).toEqual([]);
+
+  // The other way round: Lena names a day, an hour and what it is about, and it is not the yearly one.
+  await lena.goto(`/people/${await idOf(lena, "Mia Novak")}`);
+  await lena.getByRole("button", { name: "Mit Mia sprechen" }).click();
+  await lena.getByLabel("An welchem Tag?").fill(new Date(Date.now() + 9 * 864e5).toISOString().slice(0, 10));
+  await lena.getByLabel("Um wie viel Uhr?").fill("14:00");
+  await lena.getByLabel("Worum geht es?").fill("Dein Lehrgang im Frühjahr");
+  await lena.getByRole("button", { name: "Mia den Tag vorschlagen" }).click();
+  await lena.getByRole("link", { name: /Gespräch mit Mia/ }).click();
+  await expect(lena.getByRole("heading", { name: /um 14:00 Uhr/ })).toBeVisible();
+  await expect(lena.getByText("Dein Lehrgang im Frühjahr")).toBeVisible();
+  await expect(lena.getByText("Drei Fragen zum Nachdenken")).toHaveCount(0);
 });
 
 test("a course costs no leave: a photo, the law's day for an answer, and a yes", async ({ as }) => {

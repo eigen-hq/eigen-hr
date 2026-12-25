@@ -975,7 +975,7 @@ export interface paths {
         put?: never;
         /**
          * Call a talk off
-         * @description Calls off a talk that has not been yet, and tells the other one. What was written for it is deleted. Somebody who asked for a talk gets one: who was asked can only pick a day, not call it off before.
+         * @description Calls off a talk that has not been yet. The other one gets a mail. What was written for it is deleted; for a yearly one each keeps their own for the next. Somebody who asked for a talk gets one: who was asked can only pick a day, not call it off before.
          */
         post: operations["dropOneOnOne"];
         delete?: never;
@@ -1655,7 +1655,7 @@ export interface paths {
         put?: never;
         /**
          * See talks
-         * @description The talks somebody has with who leads them: when the last yearly one was, what is under way, what both agreed on and what of it is open, whom they may ask for a talk, and who reads what (says). Without a person: the asker's own. Who looks after people sees only when the yearly talk was and what was asked of the company. A chat with me is something else (listTalks).
+         * @description The talks somebody has with who leads them: when the last yearly one was and when the next is due (due), what is under way, what both agreed on and what of it is open, whom they may ask for a talk, and who reads what (says). Without a person: the asker's own. Who looks after people sees only when the yearly talk was and what was asked of the company. A chat with me is something else (listTalks).
          */
         post: operations["getOneOnOnes"];
         delete?: never;
@@ -2155,7 +2155,7 @@ export interface paths {
         put?: never;
         /**
          * Write down what was agreed
-         * @description Writes down what the two agreed on in a talk; the list replaces the one before. The other one reads it and says yes (confirmAgreements) or changes it, and only then it counts. Only what they said, never something of your own. Never judge or grade anyone, never compare them with others, and say nothing about moods or sick days.
+         * @description Writes down what the two agreed on in a talk; the list replaces the one before. The other one reads it and says yes (confirmAgreements) or changes it, and only then it counts. It says that they have talked: a day still to come is off then (says). Only what they said, never something of your own. Never judge or grade anyone, never compare them with others, and say nothing about moods or sick days.
          */
         post: operations["keepAgreements"];
         delete?: never;
@@ -2475,7 +2475,7 @@ export interface paths {
         put?: never;
         /**
          * Write thoughts down
-         * @description Keeps what the asker thinks about before a talk, as answers to three questions, all free. It replaces what they wrote before. shared is their decision alone: ask them before you set it, and leave it false if they did not say. Only the two read it: never tell anybody else about it, not that there is one either.
+         * @description Keeps what the asker thinks about before a talk, as answers to three questions, all free. Nothing has to be set for it: without an id it waits for the next yearly talk (getOneOnOnes: ahead, due). It replaces what they wrote before. shared is their decision alone: ask them before you set it, and leave it false if they did not say. Only the two read it: never tell anybody else about it, not that there is one either.
          */
         post: operations["keepThoughts"];
         delete?: never;
@@ -3275,7 +3275,7 @@ export interface paths {
         put?: never;
         /**
          * Pick a day for a talk
-         * @description Sets the day of a talk somebody asked for, or moves one to another day. Either of the two may; the other one gets a mail.
+         * @description Sets the day of a talk somebody asked for, or moves one to another day or time. Either of the two may. The other one gets a mail. Only the two read it: never tell anybody else about it, not that there is one either.
          */
         post: operations["moveOneOnOne"];
         delete?: never;
@@ -3655,7 +3655,7 @@ export interface paths {
         put?: never;
         /**
          * Propose a talk
-         * @description Sets a day for the talk once a year with somebody the asker leads, and tells them kindly by mail, with three questions to think about. No grades, no form. The app finds the quiet time by itself (getToday), so only when someone asks for it. If the asker would like to talk with somebody themselves, use askForOneOnOne.
+         * @description Sets a day, and a time if they name one, for a talk with somebody the asker leads or looks after, and tells them kindly by mail. Yearly only for the talk once a year: no grades, no form, three questions to think about. The app finds the time for that one by itself (getToday), so only when someone asks for it. A talk with who leads the asker: askForOneOnOne. Only the two read it: never tell anybody else about it, not that there is one either.
          */
         post: operations["proposeOneOnOne"];
         delete?: never;
@@ -4175,7 +4175,7 @@ export interface paths {
         put?: never;
         /**
          * Sorted into points
-         * @description Sorts what somebody says was agreed in a talk into points, in their own words, each with who does it and by when. It keeps nothing: show the points, then keepAgreements.
+         * @description Sorts what somebody says was agreed in a talk into points, in their own words, each with who does it and by when; what two people promised are two points. It keeps nothing: show the points, then keepAgreements.
          */
         post: operations["sortAgreements"];
         delete?: never;
@@ -5733,12 +5733,16 @@ export interface operations {
                         lead: string;
                         name: string;
                         leadName: string;
-                        /** @description the one a year; false: somebody asked for it */
+                        /** @description the one a year; false: any other */
                         yearly: boolean;
-                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done */
+                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done; ahead: there is none yet, and mine is kept for the next yearly one, about on day */
                         state: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         day?: string;
+                        /** @description when that day, in minutes from midnight; missing: nobody named a time */
+                        at?: number;
+                        /** @description what it is about, if they said so */
+                        about?: string;
                         /** @description the next step is the asker's */
                         turn: boolean;
                         /** @description what the asker thought about before */
@@ -5787,7 +5791,7 @@ export interface operations {
                         }[];
                         /** @description where the asker is to pick a day: the first quiet one that suits both */
                         suggest?: string;
-                        /** @description who reads what of it */
+                        /** @description who reads what of it, or what a step did besides */
                         says?: null | string;
                     };
                 };
@@ -6987,12 +6991,16 @@ export interface operations {
                         lead: string;
                         name: string;
                         leadName: string;
-                        /** @description the one a year; false: somebody asked for it */
+                        /** @description the one a year; false: any other */
                         yearly: boolean;
-                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done */
+                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done; ahead: there is none yet, and mine is kept for the next yearly one, about on day */
                         state: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         day?: string;
+                        /** @description when that day, in minutes from midnight; missing: nobody named a time */
+                        at?: number;
+                        /** @description what it is about, if they said so */
+                        about?: string;
                         /** @description the next step is the asker's */
                         turn: boolean;
                         /** @description what the asker thought about before */
@@ -7041,7 +7049,7 @@ export interface operations {
                         }[];
                         /** @description where the asker is to pick a day: the first quiet one that suits both */
                         suggest?: string;
-                        /** @description who reads what of it */
+                        /** @description who reads what of it, or what a step did besides */
                         says?: null | string;
                     };
                 };
@@ -8199,12 +8207,16 @@ export interface operations {
                         lead: string;
                         name: string;
                         leadName: string;
-                        /** @description the one a year; false: somebody asked for it */
+                        /** @description the one a year; false: any other */
                         yearly: boolean;
-                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done */
+                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done; ahead: there is none yet, and mine is kept for the next yearly one, about on day */
                         state: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         day?: string;
+                        /** @description when that day, in minutes from midnight; missing: nobody named a time */
+                        at?: number;
+                        /** @description what it is about, if they said so */
+                        about?: string;
                         /** @description the next step is the asker's */
                         turn: boolean;
                         /** @description what the asker thought about before */
@@ -8253,7 +8265,7 @@ export interface operations {
                         }[];
                         /** @description where the asker is to pick a day: the first quiet one that suits both */
                         suggest?: string;
-                        /** @description who reads what of it */
+                        /** @description who reads what of it, or what a step did besides */
                         says?: null | string;
                     };
                 };
@@ -10705,12 +10717,16 @@ export interface operations {
                         lead: string;
                         name: string;
                         leadName: string;
-                        /** @description the one a year; false: somebody asked for it */
+                        /** @description the one a year; false: any other */
                         yearly: boolean;
-                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done */
+                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done; ahead: there is none yet, and mine is kept for the next yearly one, about on day */
                         state: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         day?: string;
+                        /** @description when that day, in minutes from midnight; missing: nobody named a time */
+                        at?: number;
+                        /** @description what it is about, if they said so */
+                        about?: string;
                         /** @description the next step is the asker's */
                         turn: boolean;
                         /** @description what the asker thought about before */
@@ -10759,7 +10775,7 @@ export interface operations {
                         }[];
                         /** @description where the asker is to pick a day: the first quiet one that suits both */
                         suggest?: string;
-                        /** @description who reads what of it */
+                        /** @description who reads what of it, or what a step did besides */
                         says?: null | string;
                     };
                 };
@@ -10804,8 +10820,25 @@ export interface operations {
                         with?: string;
                         /** @description the asker may propose a day for the yearly talk */
                         can?: boolean;
+                        /** @description the asker may propose any other talk */
+                        may?: boolean;
                         /** @description when the last yearly talk was */
                         last?: string;
+                        /** @description about when the next yearly talk is due, while none is under way */
+                        next?: string;
+                        /** @description that in a sentence, and who does what then */
+                        due?: null | string;
+                        /** @description what the asker noted for the next yearly talk */
+                        ahead?: {
+                            /** @description what goes well */
+                            well?: string;
+                            /** @description what should change */
+                            change?: string;
+                            /** @description what they would like to learn or do next */
+                            next?: string;
+                            /** @description the other one may read it before the talk; left out: only they do */
+                            shared?: boolean;
+                        };
                         /** @description what is under way */
                         now: {
                             id: string;
@@ -10814,12 +10847,16 @@ export interface operations {
                             lead: string;
                             name: string;
                             leadName: string;
-                            /** @description the one a year; false: somebody asked for it */
+                            /** @description the one a year; false: any other */
                             yearly: boolean;
-                            /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done */
+                            /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done; ahead: there is none yet, and mine is kept for the next yearly one, about on day */
                             state: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
+                            /** @description when that day, in minutes from midnight; missing: nobody named a time */
+                            at?: number;
+                            /** @description what it is about, if they said so */
+                            about?: string;
                             /** @description the next step is the asker's */
                             turn: boolean;
                             /** @description what the asker thought about before */
@@ -10868,7 +10905,7 @@ export interface operations {
                             }[];
                             /** @description where the asker is to pick a day: the first quiet one that suits both */
                             suggest?: string;
-                            /** @description who reads what of it */
+                            /** @description who reads what of it, or what a step did besides */
                             says?: null | string;
                         }[];
                         /** @description what was, the newest first */
@@ -10879,12 +10916,16 @@ export interface operations {
                             lead: string;
                             name: string;
                             leadName: string;
-                            /** @description the one a year; false: somebody asked for it */
+                            /** @description the one a year; false: any other */
                             yearly: boolean;
-                            /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done */
+                            /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done; ahead: there is none yet, and mine is kept for the next yearly one, about on day */
                             state: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             day?: string;
+                            /** @description when that day, in minutes from midnight; missing: nobody named a time */
+                            at?: number;
+                            /** @description what it is about, if they said so */
+                            about?: string;
                             /** @description the next step is the asker's */
                             turn: boolean;
                             /** @description what the asker thought about before */
@@ -10933,7 +10974,7 @@ export interface operations {
                             }[];
                             /** @description where the asker is to pick a day: the first quiet one that suits both */
                             suggest?: string;
-                            /** @description who reads what of it */
+                            /** @description who reads what of it, or what a step did besides */
                             says?: null | string;
                         }[];
                         open: {
@@ -13575,12 +13616,16 @@ export interface operations {
                         lead: string;
                         name: string;
                         leadName: string;
-                        /** @description the one a year; false: somebody asked for it */
+                        /** @description the one a year; false: any other */
                         yearly: boolean;
-                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done */
+                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done; ahead: there is none yet, and mine is kept for the next yearly one, about on day */
                         state: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         day?: string;
+                        /** @description when that day, in minutes from midnight; missing: nobody named a time */
+                        at?: number;
+                        /** @description what it is about, if they said so */
+                        about?: string;
                         /** @description the next step is the asker's */
                         turn: boolean;
                         /** @description what the asker thought about before */
@@ -13629,7 +13674,7 @@ export interface operations {
                         }[];
                         /** @description where the asker is to pick a day: the first quiet one that suits both */
                         suggest?: string;
-                        /** @description who reads what of it */
+                        /** @description who reads what of it, or what a step did besides */
                         says?: null | string;
                     };
                 };
@@ -14691,7 +14736,10 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    id: string;
+                    /** @description the talk; left out: the yearly one, also while there is none yet */
+                    id?: string;
+                    /** @description without an id: whose yearly talk; left out: the asker's own */
+                    person?: string;
                     /** @description what goes well */
                     well?: string;
                     /** @description what should change */
@@ -14717,12 +14765,16 @@ export interface operations {
                         lead: string;
                         name: string;
                         leadName: string;
-                        /** @description the one a year; false: somebody asked for it */
+                        /** @description the one a year; false: any other */
                         yearly: boolean;
-                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done */
+                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done; ahead: there is none yet, and mine is kept for the next yearly one, about on day */
                         state: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         day?: string;
+                        /** @description when that day, in minutes from midnight; missing: nobody named a time */
+                        at?: number;
+                        /** @description what it is about, if they said so */
+                        about?: string;
                         /** @description the next step is the asker's */
                         turn: boolean;
                         /** @description what the asker thought about before */
@@ -14771,7 +14823,7 @@ export interface operations {
                         }[];
                         /** @description where the asker is to pick a day: the first quiet one that suits both */
                         suggest?: string;
-                        /** @description who reads what of it */
+                        /** @description who reads what of it, or what a step did besides */
                         says?: null | string;
                     };
                 };
@@ -17418,8 +17470,10 @@ export interface operations {
             content: {
                 "application/json": {
                     id: string;
-                    /** @description a day, such as 2026-12-24; empty: none */
-                    day: string;
+                    /** @description left out: the day stays */
+                    day?: string;
+                    /** @description when that day, in minutes from midnight; left out: the time stays */
+                    at?: number;
                 };
             };
         };
@@ -17437,12 +17491,16 @@ export interface operations {
                         lead: string;
                         name: string;
                         leadName: string;
-                        /** @description the one a year; false: somebody asked for it */
+                        /** @description the one a year; false: any other */
                         yearly: boolean;
-                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done */
+                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done; ahead: there is none yet, and mine is kept for the next yearly one, about on day */
                         state: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         day?: string;
+                        /** @description when that day, in minutes from midnight; missing: nobody named a time */
+                        at?: number;
+                        /** @description what it is about, if they said so */
+                        about?: string;
                         /** @description the next step is the asker's */
                         turn: boolean;
                         /** @description what the asker thought about before */
@@ -17491,7 +17549,7 @@ export interface operations {
                         }[];
                         /** @description where the asker is to pick a day: the first quiet one that suits both */
                         suggest?: string;
-                        /** @description who reads what of it */
+                        /** @description who reads what of it, or what a step did besides */
                         says?: null | string;
                     };
                 };
@@ -18795,8 +18853,14 @@ export interface operations {
                 "application/json": {
                     /** @description their id from listStaff */
                     person: string;
+                    /** @description only for the talk once a year, with three questions to think about; left out: any other talk */
+                    yearly?: boolean;
                     /** @description left out: the first quiet day that suits both */
                     day?: string;
+                    /** @description when that day, in minutes from midnight: 14:00 is 840; only if they named a time */
+                    at?: number;
+                    /** @description what it is about, in the asker's words: the other one reads it and need not worry. Not for the yearly one */
+                    about?: string;
                 };
             };
         };
@@ -18814,12 +18878,16 @@ export interface operations {
                         lead: string;
                         name: string;
                         leadName: string;
-                        /** @description the one a year; false: somebody asked for it */
+                        /** @description the one a year; false: any other */
                         yearly: boolean;
-                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done */
+                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done; ahead: there is none yet, and mine is kept for the next yearly one, about on day */
                         state: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         day?: string;
+                        /** @description when that day, in minutes from midnight; missing: nobody named a time */
+                        at?: number;
+                        /** @description what it is about, if they said so */
+                        about?: string;
                         /** @description the next step is the asker's */
                         turn: boolean;
                         /** @description what the asker thought about before */
@@ -18868,7 +18936,7 @@ export interface operations {
                         }[];
                         /** @description where the asker is to pick a day: the first quiet one that suits both */
                         suggest?: string;
-                        /** @description who reads what of it */
+                        /** @description who reads what of it, or what a step did besides */
                         says?: null | string;
                     };
                 };

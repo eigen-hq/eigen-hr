@@ -11,7 +11,8 @@
   import { api, type Point } from "../api.ts";
   import Points from "../parts/Points.svelte";
   import Speak from "../parts/Speak.svelte";
-  import { dayName, iso, longDay, part, quoted } from "../words.ts";
+  import Thoughts from "../parts/Thoughts.svelte";
+  import { clock, dayName, field, iso, longDay, minutes, part, quoted } from "../words.ts";
   let { me }: { me: Me } = $props();
   const id = part(1);
   const one = data(() => api.getOneOnOne({ id }), ["talks"]);
@@ -22,7 +23,7 @@
   const left = $derived(x?.day ? daysTo(x.day) : 1);
   const doing = new Doing();
 
-  const at = (d: string) => `${dayName(d)}, ${longDay(d)}`;
+  const at = (d: string, m?: number) => `${dayName(d)}, ${longDay(d)}${m ? t(` um ${clock(m)} Uhr`, ` at ${clock(m)}`) : ""}`;
   titled(() => x && t(`Gespräch mit ${other}`, `Talk with ${other}`));
   const head = $derived.by(() => {
     if (!x) return ["", ""];
@@ -30,17 +31,15 @@
     if (x.state === "said") return x.turn ? [t("Passt das so?", "Is this right?"), t(`${other} hat aufgeschrieben, was ihr vereinbart habt. Es gilt erst, wenn du Ja sagst.`, `${other} wrote down what you agreed on. It only counts once you say yes.`)] : [t(`Jetzt ist ${other} dran`, `Now it is ${other}'s turn`), t(`Es gilt, sobald ${other} Ja sagt oder etwas ergänzt.`, `It counts as soon as ${other} says yes or adds something.`)];
     if (x.state === "done") return [t("Das habt ihr vereinbart", "This is what you agreed on"), t(`Euer Gespräch am ${longDay(x.day!)}.`, `Your talk on ${longDay(x.day!)}.`)];
     const free = x.yearly ? t("Es gibt keine Noten und keinen Bogen.", "There are no grades and there is no form.") : "";
-    if (left === 0) return [t(`Heute sprichst du mit ${other}`, `Today you talk with ${other}`), free];
-    return left > 0 ? [at(x.day!), t(`Zeit für dich und ${other}. ${free}`, `Time for you and ${other}. ${free}`)] : [t(`Wie war es mit ${other}?`, `How was it with ${other}?`), t(`Gesprochen habt ihr am ${longDay(x.day!)}.`, `You talked on ${longDay(x.day!)}.`)];
+    if (left === 0) return [x.at ? t(`Heute um ${clock(x.at)} Uhr sprichst du mit ${other}`, `Today at ${clock(x.at)} you talk with ${other}`) : t(`Heute sprichst du mit ${other}`, `Today you talk with ${other}`), free];
+    return left > 0 ? [at(x.day!, x.at), t(`Zeit für dich und ${other}. ${free}`, `Time for you and ${other}. ${free}`)] : [t(`Wie war es mit ${other}?`, `How was it with ${other}?`), t(`Gesprochen habt ihr am ${longDay(x.day!)}.`, `You talked on ${longDay(x.day!)}.`)];
   });
 
   // Another day.
-  let moving = $state(false), day = $state("");
-  const move = () => doing.do(async () => (await api.moveOneOnOne({ id, day }), (moving = false), tell(t(`Der Tag steht. ${other} bekommt eine Mail.`, `The day is set. ${other} gets a mail.`)), one.again()), true);
+  let moving = $state(false), day = $state(""), time = $state("");
+  const move = () => doing.do(async () => (await api.moveOneOnOne({ id, day, at: minutes(time) || undefined }), (moving = false), tell(t(`Der Tag steht. ${other} bekommt eine Mail.`, `The day is set. ${other} gets a mail.`)), one.again()), true);
   const drop = () => doing.do(async () => (await api.dropOneOnOne({ id }), tell(t(`Abgesagt. ${other} weiß Bescheid.`, `Called off. ${other} knows.`)), go(mine ? "/me" : `/people/${x!.person}`)));
 
-  // Three questions, kept while one writes. They are put into the fields once,
-  // so what comes back does not get under anybody's fingers.
   const asks = [
     ["well", t("Was läuft gut?", "What goes well?")],
     ["change", t("Was soll anders werden?", "What should change?")],
@@ -48,23 +47,7 @@
   ] as const;
   /** Who asked for a talk by themselves gets one question, and the other one none. */
   const mineToAsk = $derived(x?.yearly ? asks : mine ? asks.filter(([k]) => k === "change") : []);
-  let mind = $state<{ well: string; change: string; next: string; shared: boolean }>(), kept = $state(""), later: ReturnType<typeof setTimeout> | undefined;
-  $effect(() => {
-    if (x && !mind) mind = { well: x.mine?.well ?? "", change: x.mine?.change ?? "", next: x.mine?.next ?? "", shared: !!x.mine?.shared };
-  });
-  async function keep() {
-    clearTimeout(later);
-    later = undefined;
-    try {
-      await api.keepThoughts({ id, ...mind! });
-      kept = t("Gemerkt", "Kept");
-    } catch (e) {
-      kept = "";
-      await doing.do(() => Promise.reject(e), true);
-    }
-  }
-  const typed = () => ((kept = ""), clearTimeout(later), (later = setTimeout(keep, 900)));
-  $effect(() => () => void (later && keep()));
+  let kept = $state("");
 
   // What was agreed on.
   let words = $state(""), points = $state<Point[]>(), rest = $state<string[]>([]), over = $state(false);
@@ -84,19 +67,18 @@
       const y = await api.keepAgreements({ id, points: l.map((p) => ({ words: p.words, who: p.who, day: p.day || undefined })) });
       points = undefined;
       over = false;
-      tell(y.state === "done" ? t("Eingetragen. Schön, dass ihr geredet habt.", "Entered. Good that you talked.") : t(`${other} liest es jetzt.`, `${other} reads it now.`));
+      tell(y.says ?? t("Eingetragen.", "Entered."));
       one.again();
     }, true);
   const yes = () => doing.do(async () => (await api.confirmAgreements({ id }), tell(t("Gilt. Was einen Tag hat, bringe ich rechtzeitig wieder.", "It counts. What has a day I bring back in time.")), one.again()), true);
   const who = (p: Point) => (p.who === "company" ? t("die Firma", "the company") : p.who === "person" ? person : lead);
   const icons = { hours: "clock", pay: "card", account: "clock", leave: "sun", proof: "shield", wish: "chat", course: "bk", agreed: "check" } as const;
   const last = $derived(x?.facts?.filter((f) => f.kind === "agreed") ?? []), facts = $derived(x?.facts?.filter((f) => f.kind !== "agreed") ?? []);
-  const reads = $derived(mind?.shared ? t(`${other} kann es vor dem Gespräch lesen.`, `${other} can read it before the talk.`) : t("Das liest nur du. In einem Jahr lösche ich es.", "Only you read this. I delete it in a year."));
 </script>
 
 <div class="page">
   {#if one.fault}<Lost fault={one.fault} again={one.again} to="/me" all={t("Zu meiner Akte", "To my file")} />
-  {:else if !x || !mind}<div class="wait top"></div><div class="wait tall"></div>
+  {:else if !x}<div class="wait top"></div><div class="wait tall"></div>
   {:else}
     <header class="head me">
       <Avatar name={(mine ? x.leadName : x.name)} size={76} />
@@ -108,7 +90,7 @@
       {#if x.state === "set" || (x.state === "asked" && !x.turn)}
         <div class="acts">
           <Menu label={t("Mehr", "More")} class="b l round" items={[
-            ...(x.state === "set" ? [{ label: t("Anderer Tag", "Another day"), press: () => ((moving = true), (day = x!.day! > iso(new Date()) ? x!.day! : "")) }] : []),
+            ...(x.state === "set" ? [{ label: t("Anderer Tag", "Another day"), press: () => ((moving = true), (day = x!.day! > iso(new Date()) ? x!.day! : ""), (time = x!.at ? field(x!.at) : "")) }] : []),
             ...(x.state === "set" && left > 0 && !over ? [{ label: t("Wir haben schon gesprochen", "We have talked already"), press: () => (over = true) }] : []),
             { label: x.state === "set" ? t("Absagen", "Call it off") : t("Doch nicht nötig", "Not needed after all"), hint: t(`${other} bekommt Bescheid`, `${other} is told`), press: () => void drop() },
           ]}><Icon name="dots" size={16} /></Menu>
@@ -120,6 +102,7 @@
       <form class="card need when" onsubmit={(e) => (e.preventDefault(), move())}>
         <!-- svelte-ignore a11y_autofocus -->
         <label class="field"><span>{t("An welchem Tag?", "On which day?")}</span><input type="date" bind:value={day} min={iso(new Date())} required autofocus /></label>
+        <label class="field hour"><span>{t("Um wie viel Uhr?", "At what time?")} <small>{t("wenn du magst", "if you like")}</small></span><input type="time" step="300" bind:value={time} /></label>
         <div class="acts"><button class="b p l" disabled={doing.now}>{t(`${other} den Tag vorschlagen`, `Propose the day to ${other}`)}</button><button type="button" class="b q l" onclick={() => (moving = false)}>{t("Zurück", "Back")}</button></div>
       </form>
     {:else if x.state === "asked" && x.turn}
@@ -128,11 +111,12 @@
         <p class="says">{x.suggest ? t("Da seid ihr beide da. Eine halbe Stunde in Ruhe genügt meist.", "You are both here on that day. Half an hour in peace is mostly enough.") : t("Eine halbe Stunde in Ruhe genügt meist.", "Half an hour in peace is mostly enough.")}</p>
         <div class="acts gap">
           {#if x.suggest}<button class="b p l" disabled={doing.now} onclick={() => ((day = x!.suggest!), void move())}>{t("Tag vorschlagen", "Propose the day")}</button>{/if}
-          <button class="b l" onclick={() => ((moving = true), (day = ""))}>{t("Anderer Tag", "Another day")}</button>
+          <button class="b l" onclick={() => ((moving = true), (day = time = ""))}>{t("Anderer Tag", "Another day")}</button>
         </div>
       </section>
     {/if}
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
+    {#if x.about && x.state !== "done"}<section class="card"><h2 class="ct"><Icon name="chat" />{t("Darum geht es", "What it is about")}</h2><p class="says">{x.about}</p></section>{/if}
 
     {#if (telling && (left || over)) || points}{@render tellIt()}
     {:else if x.state === "said" || x.state === "done"}
@@ -152,10 +136,8 @@
       <div class={ahead && (facts.length || last.length || x.theirs) ? "cols" : "stack"}>
         {#if ahead && mineToAsk.length}<section class="card">
           <h2 class="ct"><Icon name="write" />{x.yearly ? t("Drei Fragen zum Nachdenken", "Three questions to think about") : t("Wenn du magst, schreib es schon auf", "If you like, write it down already")}<span class="end" aria-live="polite">{kept}</span></h2>
-          <div class="stack asks">
-            {#each mineToAsk as [k, q] (k)}<label class="field"><span>{!mine && k === "next" ? t(`Was könnte ${person} lernen oder als Nächstes machen?`, `What could ${person} learn or do next?`) : q}</span><textarea rows="2" bind:value={mind[k]} oninput={typed}></textarea></label>{/each}
-          </div>
-          <div class="sw-row"><div><b>{t(`${other} darf es vorher lesen`, `${other} may read it before`)}</b><small>{reads}</small></div><button class="sw" role="switch" aria-checked={mind.shared} aria-label={t(`${other} darf es vorher lesen`, `${other} may read it before`)} onclick={() => ((mind!.shared = !mind!.shared), void keep())}></button></div>
+          <Thoughts asks={mineToAsk.map(([k, q]) => [k, !mine && k === "next" ? t(`Was könnte ${person} lernen oder als Nächstes machen?`, `What could ${person} learn or do next?`) : q] as const)} start={x.mine} {other} bind:kept
+            own={t("Das liest nur du. In einem Jahr lösche ich es.", "Only you read this. I delete it in a year.")} reads={t(`${other} kann es vor dem Gespräch lesen.`, `${other} can read it before the talk.`)} keep={(m) => api.keepThoughts({ id, ...m })} />
         </section>{/if}
         {#if facts.length || last.length || x.theirs}
           <div class="stack">
@@ -258,28 +240,11 @@
   .when .field {
     flex: 0 1 15rem;
   }
+  .when .hour {
+    flex-basis: 13rem;
+  }
   .gap {
     margin-top: 16px;
-  }
-  .asks {
-    gap: 18px;
-  }
-  .asks textarea {
-    min-height: 68px;
-  }
-  .sw-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    margin-top: 20px;
-  }
-  .sw-row > div {
-    display: grid;
-    gap: 2px;
-  }
-  .sw-row b {
-    font-weight: 500;
   }
   small {
     color: var(--mute);
