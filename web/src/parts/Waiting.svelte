@@ -17,7 +17,7 @@
   /** The step that still wants a word or a day from the person. */
   let asks = $state.raw<Act>(), word = $state(""), all = $state(false);
   let given = $state.raw<Handover & { step: string }>();
-  const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", doctor: "files", term: "calendar", letter: "mail", reference: "write", setup: "set" };
+  const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", doctor: "files", term: "calendar", letter: "mail", reference: "write", setup: "set", hours: "clock", changed: "write", pin: "key" };
   const shown = $derived(all ? waits : waits.slice(0, 6));
 
   const did: Record<string, () => string> = {
@@ -27,6 +27,11 @@
     tickStep: () => t("Abgehakt.", "Ticked off."),
     recovered: () => t("Schön, dass du wieder da bist.", "Good to have you back."),
     tellPayroll: () => t("Die Mail ans Lohnbüro ist unterwegs.", "The mail to the payroll office is on its way."),
+    askLeave: () => t("Steht. Das Zeitkonto geht damit von selbst herunter.", "Settled. The time account goes down with it by itself."),
+    keepExtra: () => t("Geht mit dem Lohn raus und ist vom Konto weg.", "Goes out with the pay and is off the account."),
+    tellDay: () => t("Danke, der Tag zählt.", "Thank you, the day counts."),
+    agreeDays: () => t("Gut, der Tag bleibt so.", "Good, the day stays like that."),
+    putOff: () => t("Ich frage in vier Wochen wieder.", "I ask again in four weeks."),
     closeAccount: () => t("Das Konto schließt am letzten Tag von selbst.", "The account closes by itself on the last day."),
   };
   async function press(a: Act, w: Wait, value?: string) {

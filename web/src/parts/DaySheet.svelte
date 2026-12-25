@@ -6,11 +6,16 @@
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type Day } from "../api.ts";
-  import { clock, dayName, field, finding, hours, longDay, minutes } from "../words.ts";
+  import { clock, dayName, field, finding, hours, longDay, minutes, monthName } from "../words.ts";
   import DayBar, { axis } from "./DayBar.svelte";
-  let { day, person, onclose, ondone }: { day: Day; person?: string; onclose: () => void; ondone?: () => void } = $props();
+  let { day, person, hr = false, onclose, ondone }: { day: Day; person?: string; /** may change a month the payroll has */ hr?: boolean; onclose: () => void; ondone?: () => void } = $props();
   // svelte-ignore state_referenced_locally
-  const from = day.work.length ? { work: day.work, break: day.break, lines: day.lines.map((l) => ({ project: l.project, activity: l.activity ?? "", minutes: l.minutes, note: l.note ?? "", billed: !!l.invoice })) } : { work: day.proposed?.work ?? [{ from: 540, to: 720 }, { from: 750, to: 1050 }], break: day.proposed?.break ?? 0, lines: (day.proposed?.lines ?? []).map((l) => ({ project: l.project, activity: "", minutes: l.minutes, note: l.note ?? "", billed: false })) };
+  const from = {
+    work: day.proposed?.work ?? (day.work.length ? day.work : [{ from: 540, to: 720 }, { from: 750, to: 1050 }]),
+    break: day.proposed?.break ?? day.break,
+    lines: day.lines.length || !day.proposed ? day.lines.map((l) => ({ project: l.project, activity: l.activity ?? "", minutes: l.minutes, note: l.note ?? "", billed: !!l.invoice })) : day.proposed.lines.map((l) => ({ project: l.project, activity: "", minutes: l.minutes, note: l.note ?? "", billed: false })),
+  };
+  const shut = $derived(!!day.sent && !hr);
   let work = $state(from.work.map((s) => ({ a: field(s.from), b: field(s.to) }))), pause = $state(from.break);
   let lines = $state(from.lines.map((l) => ({ ...l, time: field(l.minutes) })));
   // svelte-ignore state_referenced_locally
@@ -33,7 +38,9 @@
 </script>
 
 <Sheet title={`${dayName(day.day)}, ${longDay(day.day)}`} {onclose}>
-  <div class="stack">
+  <fieldset class="stack" disabled={shut}>
+    {#if day.sent}<p class="hint"><Icon name="info" size={15} />{shut ? t(`Der ${monthName(day.day)} ist schon beim Lohnbüro. Stimmt hier etwas nicht, sag es der Personalstelle. Sie ändert den Tag, und der Unterschied kommt mit dem nächsten Lohn.`, `The payroll office has ${monthName(day.day)} already. If something is not right here, tell who looks after people. They change the day, and the difference comes with the next pay.`) : t(`Der ${monthName(day.day)} ist schon beim Lohnbüro. Ändere den Tag trotzdem: Auf dem Zeitkonto zählt es sofort, und was den Lohn betrifft, geht mit dem nächsten Monat von selbst mit.`, `The payroll office has ${monthName(day.day)} already. Change the day anyway: it counts on the time account at once, and what matters for the pay goes along with the next month by itself.`)}</p>{/if}
+    {#if day.byName}<p class="hint"><Icon name="write" size={15} />{day.was ? t(`${day.byName} hat diesen Tag geändert. Vorher stand hier ${day.was.work.length ? `${clock(day.was.work[0]!.from)} bis ${clock(day.was.work.at(-1)!.to)} Uhr, ${hours(day.was.minutes)}` : "nichts"}.`, `${day.byName} changed this day. Before, it said ${day.was.work.length ? `${clock(day.was.work[0]!.from)} to ${clock(day.was.work.at(-1)!.to)}, ${hours(day.was.minutes)}` : "nothing"}.`) : t(`${day.byName} hat diesen Tag eingetragen.`, `${day.byName} entered this day.`)}</p>{/if}
     <div class="sum"><span class="t-num">{hours(Math.max(0, all))}</span>{#if day.due}<span class="t2">{t(`von ${hours(day.due)}`, `of ${hours(day.due)}`)}</span>{/if}</div>
     <DayBar work={times} range={axis(times)} ticks />
     {#each work as s, i (i)}
@@ -74,14 +81,21 @@
     {#if booked > Math.max(0, all)}<p class="hint"><Icon name="info" size={15} />{t(`Auf Projekten steht mehr als der Tag hatte (${clock(Math.max(0, all))}).`, `There is more on projects than the day had (${clock(Math.max(0, all))}).`)}</p>{/if}
     <label class="field"><span>{t("Notiz", "Note")}</span><input bind:value={note} /></label>
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
-  </div>
+  </fieldset>
   {#snippet foot()}
-    <button class="b p l" disabled={doing.now} onclick={save}>{t("So war es", "That is how it was")}</button>
-    <button class="b q l" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>
+    {#if shut}<button class="b p l" onclick={onclose}>{t("Alles klar", "All right")}</button>
+    {:else}<button class="b p l" disabled={doing.now} onclick={save}>{t("So war es", "That is how it was")}</button>
+      <button class="b q l" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>{/if}
   {/snippet}
 </Sheet>
 
 <style>
+  fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
   .sum {
     display: flex;
     align-items: baseline;

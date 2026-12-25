@@ -16,7 +16,7 @@
   import LeaveSheet from "../parts/LeaveSheet.svelte";
   import SickSheet from "../parts/SickSheet.svelte";
   import Waiting from "../parts/Waiting.svelte";
-  import { account, clock, days, dayName, holiday, hours, kind, longDay, span } from "../words.ts";
+  import { account, add, clock, days, dayName, holiday, hours, kind, longDay, span } from "../words.ts";
 
   let { me, today }: { me: Me; today: Data<Today> } = $props();
   const v = $derived(today.value);
@@ -111,11 +111,12 @@
                   <button class="b p l" disabled={doing.now} onclick={() => run(() => api.startWork({}))}>{d.work.length ? t("Weiter geht es", "Back to work") : t("Ich fange an", "I am starting")}</button>
                 {/if}
                 <button class="b l" onclick={() => (sheet = "day")}>{d.work.length ? t("Ändern", "Change") : t("War anders", "It was different")}</button>
+                <a class="b q l" href="/time?day={add(d.day, -1)}">{t("Gestern ändern", "Change yesterday")}</a>
               </div>
             {/if}
             <hr />
             <dl class="nums">
-              <div><dt>{t("Dein Zeitkonto", "Your time account")}</dt><dd>{account(v.balance)}</dd></div>
+              <div><dt>{t("Dein Zeitkonto", "Your time account")}</dt><dd><a href="/time?account=1">{account(v.balance)}</a></dd></div>
               <div><dt>{v.next ? t("Als Nächstes frei", "Off next") : t("Noch nichts geplant", "Nothing planned yet")}</dt><dd>{v.next ? span(v.next.first, v.next.last) : "–"}{#if v.next?.state === "asked"}{" "}<small>{t("angefragt", "asked for")}</small>{/if}</dd></div>
             </dl>
           </section>

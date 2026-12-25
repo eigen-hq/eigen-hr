@@ -8,11 +8,13 @@
   import { api, type Day, type Project } from "../api.ts";
   import DayBar, { axis } from "../parts/DayBar.svelte";
   import DaySheet from "../parts/DaySheet.svelte";
+  import HoursSheet from "../parts/HoursSheet.svelte";
   import ProjectSheet from "../parts/ProjectSheet.svelte";
+  import TeamHours from "../parts/TeamHours.svelte";
   import { account, add, clock, dayName, finding, holiday, hours, iso, kind, longDay, monday } from "../words.ts";
   let { me, person }: { me: Me; person?: string } = $props();
   const today = iso(new Date());
-  const from = $derived(at.query.get("week") || monday(today));
+  const from = $derived(at.query.get("week") || monday(at.query.get("day") || today));
   const sheet = data(() => api.getDays({ person, from, to: add(from, 6) }), ["days", "bookings", "absences", "projects", "terms"]);
   const open = data(() => api.getDays({ person, from: add(today, -60), to: add(today, -1) }), ["days", "absences"]);
   const staff = data(() => api.listStaff({}), ["people"]);
@@ -21,11 +23,17 @@
   const others = $derived(staff.value?.people.filter((p) => p.mine && p.stage === "here") ?? []);
   const mine = $derived(!person || person === me.more.id);
   const link = (week: string, p = person) => "/time?" + new URLSearchParams({ ...(p && p !== me.more.id ? { person: p } : {}), ...(week !== monday(today) ? { week } : {}) });
-  const workOf = (d: Day) => (d.work.length ? d.work : (d.proposed?.work ?? []));
+  // A day of the clock nobody ended stands with the end it most likely had.
+  const workOf = (d: Day) => d.proposed?.work ?? d.work;
   const range = $derived(axis((v?.days ?? []).flatMap(workOf)));
   const left = $derived((v?.days ?? []).filter((d) => d.state === "open" && d.day < today));
   const old = $derived((open.value?.days ?? []).filter((d) => d.state === "open" && d.day < from));
-  let picked = $state<Day>(), project = $state<Project | "new">();
+  let project = $state<Project | "new">();
+  let tapped = $state.raw<Day>();
+  // A card can lead right into a day, or to how the account came about.
+  const picked = $derived(tapped ?? v?.days.find((d) => d.day === at.query.get("day")));
+  const story = $derived(link(from) + (link(from).includes("?") ? "&" : "?") + "account=1");
+  const agree = (d: Day) => doing.do(async () => (await api.agreeDays({ days: [d.day] }), tell(t("Gut, der Tag bleibt so.", "Good, the day stays like that."), { undo: true }), sheet.again()));
   const doing = new Doing();
   const confirm = (a: string, b: string) =>
     doing.do(async () => {
@@ -49,7 +57,7 @@
     <div>
       <p class="eyebrow">{mine ? t("Deine Arbeitszeit", "Your working time") : t(`Arbeitszeit von ${who?.name ?? ""}`, `Working time of ${who?.name ?? ""}`)}</p>
       <h1 class="headline">{v ? `${hours(v.worked)} ${label}.` : " "}</h1>
-      {#if v}<p class="lead">{v.balance === 0 ? t("Das Zeitkonto ist ausgeglichen.", "The time account is even.") : v.balance > 0 ? t(`Auf dem Zeitkonto sind ${account(v.balance)}, also mehr als vereinbart.`, `The time account stands at ${account(v.balance)}, more than agreed.`) : t(`Auf dem Zeitkonto fehlen ${hours(-v.balance)}.`, `The time account is short by ${hours(-v.balance)}.`)}</p>{/if}
+      {#if v}<p class="lead bals"><a class="bal" href={story}>{t("Zeitkonto", "Time account")}<b>{account(v.balance)}</b><Icon name="arrow" size={13} /></a><span>{v.balance === 0 ? t("Es ist ausgeglichen.", "It is even.") : v.balance > 0 ? t("Das ist mehr als vereinbart.", "That is more than agreed.") : t("Das ist weniger als vereinbart.", "That is less than agreed.")}</span></p>{/if}
     </div>
     <nav class="acts" aria-label={t("Woche", "Week")}>
       <a class="b round" href={link(add(from, -7))} aria-label={t("Woche davor", "Week before")}><Icon name="back" size={14} /></a>
@@ -89,24 +97,26 @@
           {@const off = !w.length || (d.away && !d.halfAway && !d.work.length)}
           {@const bad = d.findings.filter((f) => f.code !== "sunday" && f.code !== "holiday")}
           <li class:today={d.day === today} class:dim={off || d.state === "ahead"}>
-            <button class="day" onclick={() => (picked = d)} title={`${dayName(d.day)}, ${longDay(d.day)}`}>
+            <button class="day" onclick={() => (tapped = d)} title={`${dayName(d.day)}, ${longDay(d.day)}`}>
               <span class="n"><b>{dayName(d.day, "short")}</b> <small>{+d.day.slice(8)}.</small></span>
               <span class="pic">
                 {#if off}<span class="off">{holiday(d.holiday) || (d.away ? kind(d.away) : d.day > today ? "" : t("frei", "off"))}</span>
-                {:else}<DayBar work={w} idea={!d.work.length} running={d.running} now={d.day === today ? now : undefined} {range} ticks={d.day === v.days.findLast((x) => workOf(x).length)?.day} />{/if}
+                {:else}<DayBar work={w} idea={!!d.proposed} running={d.state === "running"} now={d.day === today ? now : undefined} {range} ticks={d.day === v.days.findLast((x) => workOf(x).length)?.day} />{/if}
               </span>
               <span class="h">
-                {#if !off}<b class:t2={!d.work.length}>{hours(d.work.length ? d.minutes : w.reduce((a, s) => a + s.to - s.from, 0) - (d.proposed?.break ?? 0))}</b>{/if}
-                <small>{d.state === "running" ? t("läuft", "running") : d.state === "open" ? (d.day < today ? t("Vorschlag", "a guess") : t("so wie sonst", "as usual")) : d.confirmed && d.by ? t("bestätigt für dich", "confirmed for you") : w.length && d.state === "done" ? `${clock(w[0]!.from)}–${clock(w.at(-1)!.to)}` : ""}</small>
+                {#if !off}<b class:t2={!!d.proposed}>{hours(!d.proposed ? d.minutes : w.reduce((a, s) => a + s.to - s.from, 0) - (d.proposed?.break ?? 0))}</b>{/if}
+                <small>{d.state === "running" ? t("läuft", "running") : d.state === "open" ? (d.day < today ? t("Vorschlag", "a guess") : t("so wie sonst", "as usual")) : d.byName ? (d.by === me.more.id ? t("von dir eingetragen", "entered by you") : t(`von ${first(d.byName)}`, `by ${first(d.byName)}`)) : w.length && d.state === "done" ? `${clock(w[0]!.from)}–${clock(w.at(-1)!.to)}` : ""}</small>
               </span>
             </button>
             {#if d.lines.length}<p class="lines">{#each d.lines as l (l.id)}<span>{all.value?.projects.find((p) => p.id === l.project)?.name ?? ""} {hours(l.minutes)}{l.note ? `, ${l.note}` : ""}</span>{/each}</p>{/if}
+            {#if d.look && mine}<div class="lines look"><Avatar name={d.byName ?? "?"} size={24} /><span>{d.was ? t(`${first(d.byName ?? "")} hat den Tag geändert. Du hattest ${hours(d.was.minutes)}.`, `${first(d.byName ?? "")} changed the day. You had ${hours(d.was.minutes)}.`) : t(`${first(d.byName ?? "")} hat den Tag für dich eingetragen.`, `${first(d.byName ?? "")} entered the day for you.`)}</span><button class="b" disabled={doing.now} onclick={() => agree(d)}>{t("Passt so", "That is right")}</button></div>{/if}
             {#each bad as f (f.code)}<p class="lines warn"><Icon name="info" size={14} /><span>{finding(f)}</span></p>{/each}
           </li>
         {/each}
       </ol>
     </section>
 
+    {#if mine && others.length > 1}<TeamHours {me} />{/if}
     <div class="grid2">
       <section class="card">
         <h2 class="ct"><Icon name="sliders" />{t("Wofür", "What for")}<span class="end">{t(`${hours(spent.reduce((a, x) => a + x.min, 0))} auf Projekten`, `${hours(spent.reduce((a, x) => a + x.min, 0))} on projects`)}</span></h2>
@@ -126,7 +136,8 @@
   {/if}
 </div>
 
-{#if picked}<DaySheet day={picked} {person} onclose={() => (picked = undefined)} ondone={() => (sheet.again(), open.again())} />{/if}
+{#if picked}<DaySheet day={picked} {person} hr={!!me.more.hr} onclose={() => ((tapped = undefined), at.query.get("day") && go(link(from), true))} ondone={() => (sheet.again(), open.again())} />
+{:else if at.query.get("account")}<HoursSheet {me} {person} onclose={() => go(link(from), true)} ondone={() => (sheet.again(), open.again())} />{/if}
 {#if project}<ProjectSheet project={project === "new" ? undefined : project} may={me.more.hr || me.more.lead} onclose={() => (project = undefined)} ondone={all.again} />{/if}
 
 <style>
@@ -145,6 +156,38 @@
   .sel {
     background: var(--ink);
     color: var(--bg-page);
+  }
+  .bals {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+  }
+  .bal {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--h-l);
+    padding: 0 16px;
+    border-radius: var(--r-pill);
+    background: var(--field);
+    color: var(--ink);
+    font-size: var(--t-body);
+    font-weight: 500;
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+    transition: background var(--d1) var(--ease);
+  }
+  .bal:hover {
+    background: var(--tint2);
+  }
+  .look {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .look span {
+    flex: 1;
   }
   .early,
   .yes {
