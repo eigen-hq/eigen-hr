@@ -10,19 +10,22 @@
   const file = data(() => api.getPerson({ person }), ["terms"]);
   const today = iso(new Date());
   let since = $state(addMonths(today, 4).slice(0, 8) + "01"), until = $state(""), forTime = $state(false), note = $state("");
-  let hours = $state(0), on = $state<boolean[]>([]);
+  let plan = $state<number[]>([]);
   $effect(() => {
     const now = file.value?.terms.findLast((x) => x.since <= today) ?? file.value?.terms[0];
-    if (!now || on.length) return;
-    hours = now.week.reduce((a, x) => a + x, 0) / 60;
-    on = now.week.map((m) => m > 0);
+    if (now && !plan.length) plan = [...now.week];
   });
-  const n = $derived(on.filter(Boolean).length);
-  const plan = $derived.by(() => {
-    const all = Math.round(hours * 60), each = n ? Math.floor(all / n) : 0;
-    let rest = all - each * n;
-    return order.reduce((w, d) => (on[d] && ((w[d] = each + rest), (rest = 0)), w), [0, 0, 0, 0, 0, 0, 0]);
-  });
+  const all = $derived(plan.reduce((a, m) => a + m, 0)), n = $derived(plan.filter(Boolean).length), hours = $derived(all / 60);
+  // Hours more or less go over all days alike, a day off takes its hours with it.
+  function spread(to: number) {
+    const even = plan.some((m) => m && m + Math.floor((to - all) / n) < 60);
+    let rest = even ? to : to - all;
+    const each = Math.floor(rest / n);
+    rest -= each * n;
+    plan = plan.map((m) => (m ? (even ? 0 : m) + each : 0));
+    plan[order.find((d) => plan[d])!]! += rest;
+  }
+  const toggle = (d: number) => (plan[d] = plan[d] ? 0 : Math.round(all / n));
   const h = (m: number) => (m / 60).toFixed(m % 60 ? 1 : 0).replace(".", t(",", "."));
   let seen = $state.raw<HoursLook>(), nr = 0;
   const doing = new Doing(), looking = new Doing();
@@ -50,15 +53,15 @@
 <Sheet title={name ? t(`Andere Stunden für ${name}`, `Other hours for ${name}`) : t("Wie möchtest du arbeiten?", "How would you like to work?")} {onclose}>
   <div class="stack">
     <div class="top">
-      <button type="button" class="b round big" aria-label={t("Eine Stunde weniger", "One hour less")} disabled={hours <= 1} onclick={() => (hours = Math.max(1, Math.ceil(hours) - 1))}>−</button>
-      <p class="t-num" aria-live="polite">{h(hours * 60)} <span>{t("Stunden in der Woche", "hours a week")}</span></p>
-      <button type="button" class="b round big" aria-label={t("Eine Stunde mehr", "One hour more")} disabled={hours >= 48} onclick={() => (hours = Math.min(48, Math.floor(hours) + 1))}>+</button>
+      <button type="button" class="b round big" aria-label={t("Eine Stunde weniger", "One hour less")} disabled={hours <= n} onclick={() => spread((Math.ceil(hours) - 1) * 60)}>−</button>
+      <p class="t-num" aria-live="polite">{h(all)} <span>{t("Stunden in der Woche", "hours a week")}</span></p>
+      <button type="button" class="b round big" aria-label={t("Eine Stunde mehr", "One hour more")} disabled={hours >= 48} onclick={() => spread((Math.floor(hours) + 1) * 60)}>+</button>
     </div>
     <div class="wk" role="group" aria-label={t("An welchen Tagen?", "On which days?")}>
-      {#each order.filter((d) => d !== 0 || on[0]) as d (d)}
-        <button type="button" aria-pressed={!!on[d]} aria-label={dayName(`2024-01-0${d === 0 ? 7 : d}`)} disabled={!!on[d] && n === 1} onclick={() => (on[d] = !on[d])}>
-          <span class="bar"><i style:height="{on[d] ? Math.max(14, (plan[d]! / 600) * 100) : 0}%"></i></span>
-          <b>{weekLetters[order.indexOf(d)]}</b><small>{on[d] ? `${h(plan[d]!)} h` : t("frei", "off")}</small>
+      {#each order.filter((d) => d !== 0 || plan[0]) as d (d)}
+        <button type="button" aria-pressed={!!plan[d]} aria-label={dayName(`2024-01-0${d === 0 ? 7 : d}`)} disabled={!!plan[d] && n === 1} onclick={() => toggle(d)}>
+          <span class="bar"><i style:height="{plan[d] ? Math.max(14, (plan[d]! / 600) * 100) : 0}%"></i></span>
+          <b>{weekLetters[order.indexOf(d)]}</b><small>{plan[d] ? `${h(plan[d]!)} h` : t("frei", "off")}</small>
         </button>
       {/each}
     </div>

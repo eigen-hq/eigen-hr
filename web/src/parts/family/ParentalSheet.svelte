@@ -26,7 +26,7 @@
   $effect(() => {
     if (born && !parts.length) parts = [{ from: start(), to: add(addMonths(start(), 2), -1) }];
   });
-  const lengths = $derived(birth ? [...(child?.role === "parent" && !child.born ? [{ to: add(addMonths(birth, 2), -1), says: t("Zwei Monate", "Two months") }] : []), ...[1, 2, 3].map((n) => ({ to: year(n), says: t(`Bis zum ${n}. Geburtstag`, `Until birthday ${n}`) }))].filter((x) => x.to > (parts[0]?.from ?? "")) : []);
+  const lengths = $derived(birth ? [...(child?.role === "parent" && !child.born ? [{ to: add(addMonths(birth, 2), -1), says: t("Zwei Monate", "Two months") }] : []), ...[1, 2, 3].map((n) => ({ to: year(n), says: t(`Bis zum ${n}. Geburtstag`, `Until the ${["1st", "2nd", "3rd"][n - 1]} birthday`) }))].filter((x) => x.to > (parts[0]?.from ?? "")) : []);
   let seen = $state.raw<ParentalLook>(), n = 0;
   const doing = new Doing(), looking = new Doing();
   const ask = $derived({ person, born: born || undefined, sections: parts.filter((p) => p.from && p.to).map((p) => ({ ...p })) });
@@ -68,9 +68,9 @@
     <div class="out" aria-live="polite">
       {#if looking.fault}<Fault fault={looking.fault} small />
       {:else if seen}
-        <p class="t-title">{t(`${name ? "Wieder da" : "Dein erster Tag zurück"}: ${longDay(seen.back!)}.`, `${name ? "Back" : "Your first day back"}: ${longDay(seen.back!)}.`)}</p>
+        <p class="t-title">{ask.sections.length > 1 ? t(`Ganz zurück ab dem ${longDay(seen.back!)}.`, `Back for good from ${longDay(seen.back!)} on.`) : t(`${name ? "Wieder da" : "Dein erster Tag zurück"}: ${longDay(seen.back!)}.`, `${name ? "Back" : "Your first day back"}: ${longDay(seen.back!)}.`)}</p>
         <p class="says">
-          {#if late}{t(`Sicher ist die Zeit ab dem ${longDay(late.holds)}, denn eigentlich braucht es ${late.holds > addMonths(birth, 36) ? "dreizehn" : "sieben"} Wochen Vorlauf. Für die Tage davor frage ich.`, `The time is certain from ${longDay(late.holds)} on, as it takes ${late.holds > addMonths(birth, 36) ? "thirteen" : "seven"} weeks of notice. I ask for the days before.`)}
+          {#if late}{t(`Sicher ist die Zeit ab dem ${longDay(late.holds)}, denn eigentlich braucht es ${late.from >= addMonths(birth, 36) ? "dreizehn" : "sieben"} Wochen Vorlauf. Für die Tage davor frage ich.`, `The time is certain from ${longDay(late.holds)} on, as it takes ${late.from >= addMonths(birth, 36) ? "thirteen" : "seven"} weeks of notice. I ask for the days before.`)}
           {:else if fourth}{t("Drei Abschnitte sind dein Recht. Für den vierten frage ich.", "Three parts are your right. I ask for the fourth.")}
           {:else}{t("Das ist ein Recht, niemand muss zustimmen.", "This is a right, nobody has to agree.")}{/if}
           {t("In der Zeit gibt es kein Gehalt. Das Elterngeld beantragst du bei der Elterngeldstelle, die Bescheinigung dafür kommt von hier.", "There is no pay in that time. You apply for the parental allowance yourself, the certificate for it comes from here.")}
