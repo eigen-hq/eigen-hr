@@ -286,6 +286,8 @@ func (d *Do) freeDays() (map[civil.Date]float64, []FreeDay, error) {
 type Rules struct {
 	Settings Settings  `json:"settings"`
 	Free     []FreeDay `json:"free"` // days off the company gives beside the public holidays
+	// Study is what the state calls paid days for a course; empty: it has none.
+	Study string `json:"study,omitempty"`
 }
 
 // Rules reads the company's rules: everyone may know them.
@@ -299,7 +301,11 @@ func (d *Do) Rules() (Rules, error) {
 		s.Adviser = ""
 		s.DATEV = defaults().DATEV
 	}
-	return Rules{s, l}, err
+	if err != nil {
+		return Rules{}, err
+	}
+	study, err := d.studyName(s)
+	return Rules{s, l, study}, err
 }
 
 // KeepFreeDay gives everyone a day off, or half of it; with no share it is

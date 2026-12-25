@@ -86,7 +86,7 @@ func daysText(n float64) Text {
 
 var kindText = map[string]Text{
 	"leave": {"Urlaub", "leave"}, "special": {"Sonderurlaub", "special leave"}, "unpaid": {"unbezahlt frei", "unpaid time off"}, "comp": {"Überstunden abbauen", "time in lieu"},
-	"training": {"Fortbildung", "training"}, "parental": {"Elternzeit", "parental leave"}, "child": {"Kind krank", "a sick child"}, "maternity": {"Mutterschutz", "maternity leave"}, "care": {"Pflege", "care"}, "rest": {"zu Hause", "at home"}, "sick": {"krank", "sick"},
+	"training": {"Fortbildung", "training"}, "education": {"Bildungszeit", "education leave"}, "parental": {"Elternzeit", "parental leave"}, "child": {"Kind krank", "a sick child"}, "maternity": {"Mutterschutz", "maternity leave"}, "care": {"Pflege", "care"}, "rest": {"zu Hause", "at home"}, "sick": {"krank", "sick"},
 }
 
 // first is the name people call someone by.
@@ -173,7 +173,7 @@ func (d *Do) Today() (Today, error) {
 // Waits is what needs the asker, the most pressing first.
 func (d *Do) Waits() ([]Wait, error) {
 	out := []Wait{}
-	for _, f := range []func() ([]Wait, error){d.waitSetup, d.waitMails, d.waitSick, d.waitShifts, d.waitClosing, d.waitLeave, d.waitWishes, d.waitFamily, d.waitPapers, d.waitPayslips, d.waitConfirmations, d.waitQuestions, d.waitSteps, d.waitApplicants, d.waitPINs, d.waitChanged, d.waitDays, d.waitPay, d.waitTerms, d.waitRaise, d.waitPeople, d.waitProofs, d.waitHours} {
+	for _, f := range []func() ([]Wait, error){d.waitSetup, d.waitMails, d.waitSick, d.waitShifts, d.waitClosing, d.waitLeave, d.waitWishes, d.waitFamily, d.waitPapers, d.waitPayslips, d.waitConfirmations, d.waitQuestions, d.waitSteps, d.waitApplicants, d.waitPINs, d.waitChanged, d.waitDays, d.waitPay, d.waitTerms, d.waitRaise, d.waitPeople, d.waitProofs, d.waitHours, d.waitCourses} {
 		w, err := f()
 		if err != nil {
 			return out, err
@@ -273,6 +273,15 @@ func (d *Do) adviseLeave(p Person, a Absence) (Wait, error) {
 			return Snag{}, false
 		}
 		return look.Snags[i], true
+	}
+	if a.Kind == "education" {
+		var team *Snag
+		if t, ok := has("team"); ok {
+			team = &t
+		}
+		w.Do, w.Other = &yes, []Act{no}
+		w.Why, err = d.adviseCourse(p, a, look, team)
+		return w, err
 	}
 	if t, ok := has("team"); ok {
 		de, en := and(t.Who, "und"), and(t.Who, "and")

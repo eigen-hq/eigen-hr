@@ -631,7 +631,7 @@ var (
 		"keepStandIn", "keepSevereDisability", "answerClosing", "tellChild", "childBorn", "childLost", "takeParentalLeave", "moveReturn", "sickChild", "careForRelative", "askHours", "takeWishBack", "decideWish", "agreeDays", "putOff",
 		"keepNeed", "moveShift", "addShift", "dropShift", "rewritePlan", "passShift", "offerShift", "decideShift", "keepTimes",
 		"askForConfirmation", "closeConfirmation", "askHR", "readAnswer",
-		"keepProof", "dropProof", "giveBriefing", "endBriefing", "holdBriefing", "confirmBriefing", "askAboutBriefing", "answerBriefing", "handOutThings", "confirmThings", "takeThingsBack", "seenLine",
+		"keepProof", "dropProof", "giveBriefing", "endBriefing", "holdBriefing", "confirmBriefing", "askAboutBriefing", "answerBriefing", "handOutThings", "confirmThings", "takeThingsBack", "seenLine", "showCourse",
 		"keepProject", "markTimeBilled", "keepJob", "openJob", "closeJob", "readApplicant", "addApplicant", "moveApplicant", "noteApplicant", "changeApplicant", "declineProposal", "postponeProposal"}
 	admins = []string{"keepRules", "nameHR", "namePayroll", "connectJobMail"}
 )

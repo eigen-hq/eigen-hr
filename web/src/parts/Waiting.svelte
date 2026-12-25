@@ -19,7 +19,7 @@
   /** The step that still wants a word or a day from the person. */
   let asks = $state.raw<Act>(), word = $state(""), all = $state(false);
   let given = $state.raw<Handover & { step: string }>();
-  const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", payslip: "card", payslips: "card", confirmation: "files", question: "chat", doctor: "files", term: "calendar", letter: "mail", mail: "mail", reference: "write", setup: "set", family: "home", away: "calendar", wish: "clock", hours: "clock", changed: "write", pin: "key", shift: "user", plan: "calendar", proof: "shield", read: "bk", thing: "key", line: "info" };
+  const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", payslip: "card", payslips: "card", confirmation: "files", question: "chat", doctor: "files", term: "calendar", letter: "mail", mail: "mail", reference: "write", setup: "set", family: "home", away: "calendar", wish: "clock", hours: "clock", changed: "write", pin: "key", shift: "user", plan: "calendar", proof: "shield", read: "bk", thing: "key", line: "info", course: "bk", talk: "chat" };
   const shown = $derived(all ? waits : waits.slice(0, 6));
 
   const did: Record<string, (out: any) => string> = {

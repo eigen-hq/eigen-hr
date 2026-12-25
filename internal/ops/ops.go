@@ -193,6 +193,7 @@ func (h *HR) Setup(k *app.Kit) error {
 	h.confirmations()
 	h.archives()
 	h.proofs()
+	h.growth()
 	h.work()
 	return nil
 }
@@ -544,12 +545,17 @@ func (h *HR) about(d *hr.Do, id string) {
 
 func (h *HR) away() {
 	add(h, op.Op{Name: "lookAtLeave", Kind: op.Read, Title: t("Freie Tage prüfen", "Check days off"),
-		About: "Answers whether someone could take these days off, without asking for them: what they cost, what is left then, what stands in the way (few-days, unsure: nobody has said how much they had taken before, team, soon, ask), days close by that would be clear, for a special leave how many days the company gives for it, and who decides where a person has to."},
+		About: "Answers whether someone could take these days off, without asking for them: what they cost, what is left then, what stands in the way (few-days, unsure: nobody has said how much they had taken before, team, soon, ask), days close by that would be clear, for a special leave how many days the company gives for it, for a course (education) what the law of the state gives and what keeps it from being a right (study), and who decides where a person has to."},
 		func(d *hr.Do, in hr.Ask) (hr.Look, error) { return d.LookAtLeave(in) })
 	add(h, op.Op{Name: "askLeave", Kind: op.Write, Title: t("Freie Tage genommen", "Asked for time off"), Counter: "cancelAbsence",
 		About: "Asks for time off. A clear wish is agreed on at once (state yes); the rest waits for who leads the person (state asked), with the reasons in waits. Say which of the two it was."},
 		func(d *hr.Do, in hr.Ask) (hr.Absence, error) {
 			h.about(d, in.Person)
+			if in.File != 0 {
+				if err := h.theirs(d, in.File); err != nil {
+					return hr.Absence{}, err
+				}
+			}
 			a, err := d.AskLeave(in)
 			if err != nil {
 				return a, err

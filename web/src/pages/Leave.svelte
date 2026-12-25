@@ -6,6 +6,7 @@
   import { api, type Absence, type FreeDay } from "../api.ts";
   import BackSheet, { ahead } from "../parts/BackSheet.svelte";
   import Beads from "../parts/Beads.svelte";
+  import CourseSheet from "../parts/CourseSheet.svelte";
   import Family, { type Sheets } from "../parts/family/Family.svelte";
   import LeaveSheet from "../parts/LeaveSheet.svelte";
   import SevereSheet from "../parts/SevereSheet.svelte";
@@ -33,6 +34,9 @@
   const again = () => (leave.again(), file.again());
   const rested = () => doing.do(async () => (await api.childLost({ works: true }), again()));
   const doing = new Doing();
+  let paper = $state(at.query.get("course") ?? "");
+  const lacking = $derived(all.find((a) => a.id === paper && a.state === "asked"));
+  const by = (a: Absence) => (!a.course?.answerBy ? "" : a.course.silence ? t(`Kommt bis zum ${longDay(a.course.answerBy)} nichts, gilt es als Ja.`, `If nothing comes by ${longDay(a.course.answerBy)}, it counts as a yes.`) : t(`Die Antwort ist bis zum ${longDay(a.course.answerBy)} fällig.`, `The answer is due by ${longDay(a.course.answerBy)}.`));
   const drop = (id: string) => doing.do(async () => (await api.cancelAbsence({ id }), tell(t("Zurückgenommen. Die Tage sind wieder frei.", "Taken back. The days are free again."), { undo: true }), file.again(), leave.again()));
   // Of several days they choose which; the holidays in between are none of them.
   const giveBack = (a: Absence) =>
@@ -78,10 +82,11 @@
               <b>{off(a)}</b> <span class="t2">{a.last ? span(a.first, a.last) : t(`seit ${longDay(a.first)}`, `since ${longDay(a.first)}`)}{howLong(a) && `, ${howLong(a)}`}</span>
               {#if a.closing && a.state === "asked"}<p class="says small">{t("Dein Urlaub reicht dafür nicht. Unbezahlt ist es nur mit deinem Ja, sonst wird die Zeit bezahlt.", "Your leave does not cover this. It is only unpaid with your yes, otherwise the time is paid.")}</p>
               {:else if a.closing}<p class="says small">{t("Da habt ihr zu.", "You are closed then.")}</p>
-              {:else if a.state === "asked"}<p class="says small">{a.answers ? t(`Wartet auf ${a.answers}.`, `Waiting for ${a.answers}.`) : t("Wartet auf eine Antwort.", "Waiting for an answer.")} {(a.waits ?? []).map(snag).join(" ")}</p>
+              {:else if a.state === "asked"}<p class="says small">{a.answers ? t(`Wartet auf ${a.answers}.`, `Waiting for ${a.answers}.`) : t("Wartet auf eine Antwort.", "Waiting for an answer.")} {a.course ? (a.course.file ? by(a) : t("Die Anerkennung fehlt noch.", "The recognition is still missing.")) : (a.waits ?? []).map(snag).join(" ")}</p>
               {:else if a.state === "no"}<p class="says small">{t("Das geht leider nicht.", "Sadly this does not work.")} {a.answer ?? ""}</p>{/if}
             </div>
-            {#if a.state === "no"}<button class="b" onclick={() => ((from = to = ""), (sheet = "leave"))}>{t("Andere Tage", "Other days")}</button>
+            {#if a.state === "asked" && a.course && !a.course.file}<button class="b" onclick={() => (paper = a.id)}>{t("Foto zeigen", "Show a photo")}</button>
+            {:else if a.state === "no"}<button class="b" onclick={() => ((from = to = ""), (sheet = "leave"))}>{t("Andere Tage", "Other days")}</button>
             {:else if a.closing && a.state === "asked"}<div class="two"><button class="b" disabled={doing.now} onclick={() => answer(a.id, true)}>{t("Ja, unbezahlt", "Yes, without pay")}</button><button class="b q" disabled={doing.now} onclick={() => answer(a.id, false)}>{t("Nein, bezahlt", "No, with pay")}</button></div>
             {:else if a.kind === "rest"}<button class="b" disabled={doing.now} onclick={rested}>{t("Wieder arbeiten", "Work again")}</button>
             {:else if a.closing}<Icon name="home" size={16} />
@@ -103,6 +108,7 @@
 {#if sheet === "leave"}<LeaveSheet me={me.more.id} {from} {to} onclose={() => (sheet = undefined)} ondone={again} />
 {:else if sheet === "sick"}<SickSheet onclose={() => (sheet = undefined)} ondone={file.again} />
 {:else if sheet === "severe"}<SevereSheet now={file.value?.severe} onclose={() => (sheet = undefined)} ondone={again} />{/if}
+{#if lacking}<CourseSheet a={lacking} onclose={() => (paper = "")} ondone={again} />{/if}
 {#if back}<BackSheet {...back} onclose={() => (back = undefined)} ondone={again} />{/if}
 
 <style>

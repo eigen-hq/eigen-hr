@@ -2515,7 +2515,7 @@ export interface paths {
         put?: never;
         /**
          * Check days off
-         * @description Answers whether someone could take these days off, without asking for them: what they cost, what is left then, what stands in the way (few-days, unsure: nobody has said how much they had taken before, team, soon, ask), days close by that would be clear, for a special leave how many days the company gives for it, and who decides where a person has to.
+         * @description Answers whether someone could take these days off, without asking for them: what they cost, what is left then, what stands in the way (few-days, unsure: nobody has said how much they had taken before, team, soon, ask), days close by that would be clear, for a special leave how many days the company gives for it, for a course (education) what the law of the state gives and what keeps it from being a right (study), and who decides where a person has to.
          */
         post: operations["lookAtLeave"];
         delete?: never;
@@ -3338,6 +3338,26 @@ export interface paths {
          * @description Says on what terms someone works from a day on: hours, days, pay, leave, trial, end. What is left out stays as it was. The past keeps its own terms. Afterwards draftContract writes the paper for it.
          */
         post: operations["setTerms"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/showCourse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Showed the recognition of a course
+         * @description Adds the paper that says the state recognizes a course to an education leave that was asked for without it. From then on the law counts the time for an answer; say until when it is due and whether silence is a yes (course).
+         */
+        post: operations["showCourse"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4265,6 +4285,13 @@ export interface operations {
                         occasion?: string;
                         days: number;
                         answers?: string;
+                        course?: {
+                            title?: string;
+                            file?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            answerBy?: string;
+                            silence?: boolean;
+                        };
                     };
                 };
             };
@@ -4713,7 +4740,7 @@ export interface operations {
                 "application/json": {
                     /** @description whose time off; left out: the person asking */
                     person?: string;
-                    /** @description leave: holiday from the account; special: a wedding, a funeral, moving; unpaid; comp: overtime taken as time off; training. For sickness use saySick, for a sick child sickChild, around a birth tellChild and takeParentalLeave, for a relative careForRelative */
+                    /** @description leave: holiday from the account; special: a wedding, a funeral, moving; unpaid; comp: overtime taken as time off; training: the company sends them; education: a course of their own that the state gives paid days for (Bildungszeit, Bildungsurlaub), costs no leave. For sickness use saySick, for a sick child sickChild, around a birth tellChild and takeParentalLeave, for a relative careForRelative */
                     kind: string;
                     /** @description the first day off */
                     first: string;
@@ -4727,6 +4754,10 @@ export interface operations {
                     note?: string;
                     /** @description with special: what for, an id of the settings' list: wedding (their own), birth (of their child), death (of someone close), move, or one the company added. When it is on the list and short enough it is agreed on at once */
                     occasion?: string;
+                    /** @description with education: what the course is called */
+                    course?: string;
+                    /** @description with education: the uploaded paper that says the state recognizes the course, a photo is enough; it comes from who runs the course */
+                    file?: number;
                 };
             };
         };
@@ -4766,6 +4797,13 @@ export interface operations {
                         occasion?: string;
                         days: number;
                         answers?: string;
+                        course?: {
+                            title?: string;
+                            file?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            answerBy?: string;
+                            silence?: boolean;
+                        };
                     };
                 };
             };
@@ -4877,6 +4915,13 @@ export interface operations {
                         occasion?: string;
                         days: number;
                         answers?: string;
+                        course?: {
+                            title?: string;
+                            file?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            answerBy?: string;
+                            silence?: boolean;
+                        };
                     };
                 };
             };
@@ -5009,6 +5054,13 @@ export interface operations {
                         occasion?: string;
                         days: number;
                         answers?: string;
+                        course?: {
+                            title?: string;
+                            file?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            answerBy?: string;
+                            silence?: boolean;
+                        };
                         year: {
                             year: number;
                             used: number;
@@ -6042,6 +6094,13 @@ export interface operations {
                         occasion?: string;
                         days: number;
                         answers?: string;
+                        course?: {
+                            title?: string;
+                            file?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            answerBy?: string;
+                            silence?: boolean;
+                        };
                     };
                 };
             };
@@ -7043,6 +7102,13 @@ export interface operations {
                             occasion?: string;
                             days: number;
                             answers?: string;
+                            course?: {
+                                title?: string;
+                                file?: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                answerBy?: string;
+                                silence?: boolean;
+                            };
                         }[];
                         papers: {
                             id: string;
@@ -8794,6 +8860,13 @@ export interface operations {
                             occasion?: string;
                             days: number;
                             answers?: string;
+                            course?: {
+                                title?: string;
+                                file?: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                answerBy?: string;
+                                silence?: boolean;
+                            };
                         }[];
                         papers: {
                             id: string;
@@ -9413,6 +9486,7 @@ export interface operations {
                             name: string;
                             share: number;
                         }[];
+                        study?: string;
                     };
                 };
             };
@@ -9774,6 +9848,13 @@ export interface operations {
                             occasion?: string;
                             days: number;
                             answers?: string;
+                            course?: {
+                                title?: string;
+                                file?: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                answerBy?: string;
+                                silence?: boolean;
+                            };
                             /** @description a day, such as 2026-12-24; empty: none */
                             doctorBy?: string;
                             /** @description a day, such as 2026-12-24; empty: none */
@@ -9817,6 +9898,13 @@ export interface operations {
                             occasion?: string;
                             days: number;
                             answers?: string;
+                            course?: {
+                                title?: string;
+                                file?: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                answerBy?: string;
+                                silence?: boolean;
+                            };
                         };
                         waits: {
                             id: string;
@@ -10473,6 +10561,13 @@ export interface operations {
                             occasion?: string;
                             days: number;
                             answers?: string;
+                            course?: {
+                                title?: string;
+                                file?: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                answerBy?: string;
+                                silence?: boolean;
+                            };
                         }[];
                         papers: {
                             id: string;
@@ -10711,6 +10806,13 @@ export interface operations {
                             occasion?: string;
                             days: number;
                             answers?: string;
+                            course?: {
+                                title?: string;
+                                file?: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                answerBy?: string;
+                                silence?: boolean;
+                            };
                         }[];
                         papers: {
                             id: string;
@@ -11076,6 +11178,7 @@ export interface operations {
                             name: string;
                             share: number;
                         }[];
+                        study?: string;
                     };
                 };
             };
@@ -11635,6 +11738,7 @@ export interface operations {
                             name: string;
                             share: number;
                         }[];
+                        study?: string;
                     };
                 };
             };
@@ -13135,7 +13239,7 @@ export interface operations {
                 "application/json": {
                     /** @description whose time off; left out: the person asking */
                     person?: string;
-                    /** @description leave: holiday from the account; special: a wedding, a funeral, moving; unpaid; comp: overtime taken as time off; training. For sickness use saySick, for a sick child sickChild, around a birth tellChild and takeParentalLeave, for a relative careForRelative */
+                    /** @description leave: holiday from the account; special: a wedding, a funeral, moving; unpaid; comp: overtime taken as time off; training: the company sends them; education: a course of their own that the state gives paid days for (Bildungszeit, Bildungsurlaub), costs no leave. For sickness use saySick, for a sick child sickChild, around a birth tellChild and takeParentalLeave, for a relative careForRelative */
                     kind: string;
                     /** @description the first day off */
                     first: string;
@@ -13149,6 +13253,10 @@ export interface operations {
                     note?: string;
                     /** @description with special: what for, an id of the settings' list: wedding (their own), birth (of their child), death (of someone close), move, or one the company added. When it is on the list and short enough it is agreed on at once */
                     occasion?: string;
+                    /** @description with education: what the course is called */
+                    course?: string;
+                    /** @description with education: the uploaded paper that says the state recognizes the course, a photo is enough; it comes from who runs the course */
+                    file?: number;
                 };
             };
         };
@@ -13177,6 +13285,15 @@ export interface operations {
                         }[];
                         gives?: number;
                         answers?: string;
+                        study?: {
+                            name: string;
+                            right: boolean;
+                            lacks?: string[];
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            answerBy?: string;
+                            silence?: boolean;
+                            says: string;
+                        };
                     };
                 };
             };
@@ -13938,6 +14055,7 @@ export interface operations {
                             name: string;
                             share: number;
                         }[];
+                        study?: string;
                     };
                 };
             };
@@ -14017,6 +14135,7 @@ export interface operations {
                             name: string;
                             share: number;
                         }[];
+                        study?: string;
                     };
                 };
             };
@@ -15347,6 +15466,13 @@ export interface operations {
                         occasion?: string;
                         days: number;
                         answers?: string;
+                        course?: {
+                            title?: string;
+                            file?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            answerBy?: string;
+                            silence?: boolean;
+                        };
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorBy?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
@@ -15652,6 +15778,13 @@ export interface operations {
                         occasion?: string;
                         days: number;
                         answers?: string;
+                        course?: {
+                            title?: string;
+                            file?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            answerBy?: string;
+                            silence?: boolean;
+                        };
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorBy?: string;
                         /** @description a day, such as 2026-12-24; empty: none */
@@ -15895,6 +16028,80 @@ export interface operations {
             };
         };
     };
+    showCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the id of the education leave */
+                    id: string;
+                    /** @description the uploaded paper, a photo is enough */
+                    file: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        person: string;
+                        kind: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        first: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        last?: string;
+                        half?: boolean;
+                        state: string;
+                        note?: string;
+                        asked: string;
+                        waits?: {
+                            code: string;
+                            left?: number;
+                            who?: string[];
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day?: string;
+                        }[];
+                        decided?: string;
+                        decidedBy?: string;
+                        answer?: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        doctorTo?: string;
+                        closing?: string;
+                        part?: string;
+                        occasion?: string;
+                        days: number;
+                        answers?: string;
+                        course?: {
+                            title?: string;
+                            file?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            answerBy?: string;
+                            silence?: boolean;
+                        };
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     sickChild: {
         parameters: {
             query?: never;
@@ -15950,6 +16157,13 @@ export interface operations {
                         occasion?: string;
                         days: number;
                         answers?: string;
+                        course?: {
+                            title?: string;
+                            file?: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            answerBy?: string;
+                            silence?: boolean;
+                        };
                         year: {
                             year: number;
                             used: number;

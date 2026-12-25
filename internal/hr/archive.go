@@ -62,6 +62,8 @@ var parts = []part{
 		{"kind", Text{"Was", "What"}, worded(map[string]Text{"hours": {"andere Stunden", "other hours"}, "parental": {"Elternzeit", "parental leave"}, "return": {"andere Rückkehr", "another return"}, "care": {"Pflege", "care"}})},
 		{"since", Text{"Ab", "From"}, asDay}, {"until", Text{"Bis", "Until"}, asDay}, {"week", Text{"Stunden in der Woche", "Hours a week"}, asWeek}, {"note", Text{"Dazu gesagt", "Said with it"}, asIs}, {"asked", Text{"Gefragt", "Asked"}, asDate},
 		{"state", Text{"Stand", "State"}, worded(stateText)}, {"decided_by", Text{"Entschieden von", "Decided by"}, asRule}, {"answer", Text{"Antwort", "Answer"}, asIs}}},
+	{table: "courses", Text: Text{"Bildungszeit", "Education leave"}, order: "asked DESC", cols: []column{
+		{"title", Text{"Kurs", "Course"}, asIs}, {"asked", Text{"Gefragt", "Asked"}, asDay}, {"answer_by", Text{"Antwort fällig", "Answer due"}, asDay}}},
 	{table: "days", Text: Text{"Arbeitszeit", "Working time"}, order: "day DESC", cols: []column{
 		{"day", Text{"Tag", "Day"}, asDay}, {"work", Text{"Gearbeitet", "Worked"}, asWork}, {"brk", Text{"Pause", "Break"}, asMin}, {"note", Text{"Notiz", "Note"}, asIs}, {"confirmed", Text{"Bestätigt", "Confirmed"}, asTime}}},
 	{table: "corrections", Text: Text{"Stunden berichtigt", "Hours put right"}, order: "day DESC", cols: []column{
@@ -109,7 +111,7 @@ var stateText = map[string]Text{"asked": {"angefragt", "asked for"}, "yes": {"zu
 const out = `EXISTS (SELECT 1 FROM plans WHERE plans.team = shifts.team AND shifts.day >= plans.since AND shifts.day < date(plans.monday, '+7 days'))`
 
 // others are columns that say something about somebody else, or nothing to anybody.
-var others = map[string]bool{"rid": true, "sub": true, "absences.why_wait": true, "payslips.guess": true, "payslips.sums": true, "payslips.file": true, "papers.file": true,
+var others = map[string]bool{"rid": true, "sub": true, "absences.why_wait": true, "courses.absence": true, "courses.silence": true, "payslips.guess": true, "payslips.sums": true, "payslips.file": true, "papers.file": true,
 	"shifts.was": true, "shifts.why": true, "shifts.wish": true, "shifts.asked": true, "shifts.hand": true, "shifts.gone": true}
 
 // Taker writes data down for someone to take along.

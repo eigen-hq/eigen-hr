@@ -180,7 +180,7 @@
           {#if f.leave.extra}<p class="says small open">{t(`${days(f.leave.extra)} davon gibt es wegen einer Schwerbehinderung.`, `${days(f.leave.extra)} of these are for a severe disability.`)}</p>{/if}
           {#if f.leave.unsure}<p class="says small open">{t("Was vor dieser App schon genommen war, hat noch niemand eingetragen.", "Nobody has entered yet what was taken before this app.")}</p>{#if hr}<div class="acts"><button class="b l" onclick={() => (sheet = "left")}>{t("Resturlaub eintragen", "Enter leave left")}</button></div>{/if}{/if}
           {#if f.absences.length}
-            <ul class="abs">{#each f.absences.slice(0, 5) as a (a.id)}<li><span>{off(a)}</span><span class="t2">{a.last ? span(a.first, a.last) : t(`seit ${longDay(a.first)}`, `since ${longDay(a.first)}`)}</span><small>{a.state === "asked" ? t("angefragt", "asked for") : a.state === "no" ? t("abgesagt", "turned down") : howLong(a)}</small></li>{/each}</ul>
+            <ul class="abs">{#each f.absences.slice(0, 5) as a (a.id)}<li><span>{off(a)}</span><span class="t2">{a.last ? span(a.first, a.last) : t(`seit ${longDay(a.first)}`, `since ${longDay(a.first)}`)}</span><small>{a.state === "asked" ? t("angefragt", "asked for") : a.state === "no" ? t("abgesagt", "turned down") : howLong(a)}{#if a.course?.file}, <a href={fileURL(+a.course.file)} target="_blank" rel="noreferrer">{t("Anerkennung ansehen", "see the recognition")}</a>{/if}</small></li>{/each}</ul>
           {/if}
         </section>
         {#if !hr && !mine}<ProofCard {me} {id} name={p.name} />{/if}

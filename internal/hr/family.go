@@ -260,7 +260,7 @@ func (d *Do) roomBack(by string) error {
 	return d.exec(`UPDATE absences SET state = CASE WHEN decided = '' THEN 'asked' ELSE 'yes' END, cut_by = '' WHERE cut_by = ? AND state = 'off'`, by)
 }
 
-var timeOff = []string{"leave", "comp", "special", "unpaid", "training"}
+var timeOff = []string{"leave", "comp", "special", "unpaid", "training", "education"}
 
 // ruled enters an absence that is a right: nobody decides on it.
 func (d *Do) ruled(id, person, kind string, s civil.Span) (Absence, error) {
