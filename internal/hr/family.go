@@ -1,6 +1,7 @@
 package hr
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -284,6 +285,21 @@ type Told struct {
 	ToLead bool `json:"-"`
 }
 
+// expected refuses a day no pregnancy ends on.
+func (d *Do) expected(due civil.Date) error {
+	if days := due.Sub(d.today()); days < -21 || days > 290 {
+		return bad("due-far", Text{"Der Tag passt nicht.", "The day does not fit."}, Text{"Eine Schwangerschaft dauert etwa vierzig Wochen, der Termin liegt also in den nächsten neun Monaten.", "A pregnancy takes about forty weeks, so the day lies within the next nine months."}, Text{"Schau noch einmal auf das Jahr.", "Have another look at the year."})
+	}
+	return nil
+}
+
+func carries(role string) error {
+	if role == "mother" || role == "parent" {
+		return nil
+	}
+	return bad("role", Text{"Bekommst du das Kind selbst?", "Are you having the child yourself?"}, Text{"Danach richtet sich, was für dich gilt.", "What holds for you depends on it."}, Text{"Sag mir, ob du schwanger bist oder deine Partnerin.", "Tell me whether you are pregnant or your partner is."})
+}
+
 // TellChild takes the news in and works out what follows: when a mother is
 // protected, and what the company has to do now.
 func (d *Do) TellChild(t TellChild) (out Told, err error) {
@@ -303,8 +319,8 @@ func (d *Do) TellChild(t TellChild) (out Told, err error) {
 		if t.Due.IsZero() {
 			return out, bad("due", Text{"Wie schön. Wann ist es ungefähr so weit?", "How lovely. When will it be, roughly?"}, Text{"Aus dem Termin rechne ich alles Weitere aus.", "I work out everything else from that day."}, Text{"Nenn mir den errechneten Termin. Er darf sich später noch ändern.", "Name the expected day. It may still change later."})
 		}
-		if t.Role != "mother" && t.Role != "parent" {
-			return out, bad("role", Text{"Bekommst du das Kind selbst?", "Are you having the child yourself?"}, Text{"Danach richtet sich, was für dich gilt.", "What holds for you depends on it."}, Text{"Sag mir, ob du schwanger bist oder deine Partnerin.", "Tell me whether you are pregnant or your partner is."})
+		if err := carries(t.Role); err != nil {
+			return out, err
 		}
 		c = Child{ID: newID("c"), Person: p.ID, Told: d.stamp()}
 		if err := d.exec(`DELETE FROM steps WHERE person = ? AND plan = 'family'`, p.ID); err != nil {
@@ -312,8 +328,8 @@ func (d *Do) TellChild(t TellChild) (out Told, err error) {
 		}
 	}
 	if !t.Due.IsZero() {
-		if days := t.Due.Sub(today); days < -21 || days > 290 {
-			return out, bad("due-far", Text{"Der Tag passt nicht.", "The day does not fit."}, Text{"Eine Schwangerschaft dauert etwa vierzig Wochen, der Termin liegt also in den nächsten neun Monaten.", "A pregnancy takes about forty weeks, so the day lies within the next nine months."}, Text{"Schau noch einmal auf das Jahr.", "Have another look at the year."})
+		if err := d.expected(t.Due); err != nil {
+			return out, err
 		}
 		c.Due = t.Due
 	}
@@ -714,7 +730,8 @@ func (d *Do) mayEnd(p Person, l Leaving) error {
 type ParentalAsk struct {
 	Person   string     `json:"person,omitempty" jsonschema:"left out: the person asking"`
 	Sections []Section  `json:"sections" jsonschema:"three at most over the years"`
-	Born     civil.Date `json:"born,omitzero" jsonschema:"the birthday of a child the app does not know yet"`
+	Born     civil.Date `json:"born,omitzero" jsonschema:"the birthday of a child the app does not know yet; to look at it only, also the expected day"`
+	Role     string     `json:"role,omitempty" jsonschema:"with an expected day: mother if the asker is expecting the child herself, else parent"`
 }
 
 // Section is a part of the time as it is asked for.
@@ -748,6 +765,12 @@ func (d *Do) LookAtParental(k ParentalAsk) (ParentalLook, error) {
 	if err != nil {
 		return ParentalLook{}, err
 	}
+	if k.Born.After(d.today()) { // nobody has to be told of a child to look at its dates
+		if err := cmp.Or(d.expected(k.Born), carries(k.Role)); err != nil {
+			return ParentalLook{}, err
+		}
+		return d.lookAtParental(p, Child{Role: k.Role, Due: k.Born}, k)
+	}
 	c, _, err := d.parentOf(p, k.Born)
 	if err != nil {
 		return ParentalLook{}, err
@@ -763,14 +786,17 @@ func (d *Do) parentOf(p Person, born civil.Date) (Child, bool, error) {
 		if err != nil || ok {
 			return c, false, err
 		}
-		if born.After(d.today()) || !born.AddMonths(96).After(d.today()) {
+		if born.After(d.today()) {
+			return c, false, fault(409, "not-told", Text{"Das Kind ist noch unterwegs.", "The child is still on its way."}, Text{"Damit alles mitrückt, wenn es früher oder später kommt, muss es hier zuerst stehen.", "It has to be in here first, so that everything moves along if it comes sooner or later."}, Text{"Erzähl mir von dem Kind, dann nimmst du die Elternzeit.", "Tell me of the child, then take the leave."}, "tellChild")
+		}
+		if !born.AddMonths(96).After(d.today()) {
 			return c, false, bad("born", Text{"Der Geburtstag passt nicht.", "The birthday does not fit."}, Text{"Elternzeit gibt es bis zum achten Geburtstag eines Kindes.", "Parental leave is there until a child's eighth birthday."}, Text{"Prüf das Jahr.", "Check the year."})
 		}
 		return Child{ID: newID("c"), Person: p.ID, Role: "parent", Due: born, Born: born, Told: d.stamp()}, true, nil
 	}
 	c, ok, err := d.child(p.ID)
 	if err == nil && !ok {
-		err = fault(409, "no-child", Text{"Für welches Kind ist die Elternzeit?", "Which child is the parental leave for?"}, Text{"Vom Geburtstag hängt ab, wie lange und bis wann sie geht.", "How long it goes and until when depends on the birthday."}, Text{"Nenn mir den Geburtstag, oder den Termin, wenn es noch unterwegs ist.", "Name the birthday, or the expected day if it is still on its way."}, "tellChild")
+		err = fault(409, "no-child", Text{"Für welches Kind ist die Elternzeit?", "Which child is the parental leave for?"}, Text{"Vom Geburtstag hängt ab, wie lange und bis wann sie geht.", "How long it goes and until when depends on the birthday."}, Text{"Nenn mir den Geburtstag, oder den Termin, wenn es noch unterwegs ist.", "Name the birthday, or the expected day if it is still on its way."}, "")
 	}
 	return c, false, err
 }
@@ -934,7 +960,8 @@ type ChildDays struct {
 	One int `json:"one"`
 	All int `json:"all"`
 	// Paid are the working days the company goes on paying first, each time.
-	Paid int `json:"paid"`
+	Paid int  `json:"paid"`
+	Says Text `json:"says" jsonschema:"who pays for such days, in sentences"`
 }
 
 // AtHome is a time at home for a child or a relative with what follows.
@@ -945,6 +972,10 @@ type AtHome struct {
 	// next one on.
 	PaidTo civil.Date `json:"paidTo,omitzero"`
 	Wish   *Wish      `json:"wish,omitempty"` // the part of a longer time that needs a yes
+	// Says is what was entered where part of the days was free already.
+	Says *Text `json:"says,omitempty"`
+	// More are the other stretches of it, where time off lies in between.
+	More []Absence `json:"more,omitempty"`
 	// Holds is the first day of a longer time nobody can say no to.
 	Holds civil.Date `json:"holds,omitzero"`
 }
@@ -956,8 +987,43 @@ func (d *Do) childDays(p Person, year int) (ChildDays, error) {
 	if out.Used, err = d.daysOf(p, "child", year); err != nil {
 		return out, err
 	}
-	out.Paid, err = d.paidDays(p, d.today())
-	return out, err
+	if out.Paid, err = d.paidDays(p, d.today()); err != nil {
+		return out, err
+	}
+	say := func(de, en string) {
+		if out.Says.DE != "" {
+			de, en = " "+de, " "+en
+		}
+		out.Says = Text{out.Says.DE + de, out.Says.EN + en}
+	}
+	mine, name := p.ID == d.By.ID, first(p.Name)
+	pick := func(you, they string) string {
+		if mine {
+			return you
+		}
+		return they
+	}
+	switch out.Paid {
+	case 0:
+		say("Die Firma zahlt an solchen Tagen kein Gehalt.", "The company does not pay such days.")
+	case 1:
+		say("Am ersten Arbeitstag läuft das Gehalt weiter, jedes Mal neu.", "Pay goes on for the first working day, each time anew.")
+	default:
+		say(fmt.Sprintf("In den ersten %d Arbeitstagen läuft das Gehalt weiter, jedes Mal neu.", out.Paid), fmt.Sprintf("Pay goes on for the first %d working days, each time anew.", out.Paid))
+	}
+	// Section 45 (1), (2) and (2a) SGB V.
+	then, en := "Danach", "After that"
+	if out.Paid == 0 {
+		then, en = "Dafür", "Instead"
+	}
+	say(fmt.Sprintf("%s zahlt die Krankenkasse, meist 90 Prozent vom Netto: %d bis zu %d Tage für ein Kind und %d für alle zusammen, doppelt so viele, wenn %s allein %s.", then, year, out.One, out.All, pick("du", name), pick("erziehst", "erzieht")),
+		fmt.Sprintf("%s the health insurer pays, mostly 90 percent of the net pay: in %d up to %d days for one child and %d for all together, twice as many for a single parent.", en, year, out.One, out.All))
+	say("Das gilt für gesetzlich Versicherte mit Kindern unter zwölf, und die Praxis muss es vom ersten Tag an bescheinigen, oft genügt ein Anruf.", "That holds with statutory insurance and a child under twelve, and the practice has to certify it from the first day on, often a call is enough.")
+	if out.Used > 0 {
+		n := daysText(out.Used)
+		say("Bisher waren es in dem Jahr "+n.DE+".", "So far it was "+n.EN+" that year.")
+	}
+	return out, nil
 }
 
 // paidDays are how many working days the company pays each time someone stays
@@ -1057,11 +1123,104 @@ func (d *Do) SickChild(k SickChild) (AtHome, error) {
 	if k.Last.Sub(k.First) > 60 {
 		return AtHome{}, bad("long", Text{"Das ist sehr lange für einmal.", "That is very long for one time."}, Text{"Die Krankenkasse zahlt nur eine begrenzte Zahl von Tagen im Jahr.", "The health insurer pays only a limited number of days a year."}, Text{"Trag erst einmal die nächsten Tage ein. Verlängern geht jederzeit.", "Enter the next days for now. You can add more at any time."})
 	}
-	p, c, err := d.check(Ask{Person: k.Person, Kind: "unpaid", First: k.First, Last: k.Last, along: "child"})
+	p, err := d.may(k.Person)
 	if err != nil {
 		return AtHome{}, err
 	}
-	return d.atHome(p, c, "child", civil.Span{From: k.First, To: k.Last})
+	l, err := list(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND state = 'yes' AND kind NOT IN ('child', 'sick') AND half = 0 AND first <= ? AND (last = '' OR last >= ?) ORDER BY first`, p.ID, k.Last, k.First)
+	if err != nil {
+		return AtHome{}, err
+	}
+	// Days somebody is off anyway need nothing. The rest is entered.
+	need, had := []civil.Span{{From: k.First, To: k.Last}}, []Absence{}
+	for _, a := range l {
+		had = append(had, a)
+		last := need[len(need)-1]
+		need = append(need[:len(need)-1], civil.Span{From: last.From, To: civil.Min(last.To, a.First.Add(-1))}, civil.Span{From: civil.Max(last.From, a.span(k.Last).To.Add(1)), To: last.To})
+	}
+	c, err := d.calendar(p)
+	if err != nil {
+		return AtHome{}, err
+	}
+	need = slices.DeleteFunc(need, func(s civil.Span) bool { return s.To.Before(s.From) || c.days(Absence{}, s) == 0 })
+	if len(need) == 0 {
+		if p.Start.IsZero() || k.Last.Before(k.First) {
+			_, _, err := d.check(Ask{Person: p.ID, Kind: "unpaid", First: k.First, Last: k.Last})
+			return AtHome{}, err
+		}
+		return AtHome{}, d.offThen(p, c, k, had)
+	}
+	out := AtHome{}
+	for i, s := range need {
+		// What still waits for an answer stands in the way, and says so.
+		if _, _, err := d.check(Ask{Person: p.ID, Kind: "unpaid", First: s.From, Last: s.To, along: "child"}); err != nil {
+			return AtHome{}, err
+		}
+		x, err := d.atHome(p, c, "child", s)
+		if err != nil {
+			return AtHome{}, err
+		}
+		if i == 0 {
+			out = x
+			continue
+		}
+		out.More, out.Year = append(out.More, x.Absence), x.Year
+	}
+	if len(had) > 0 {
+		de, en := []string{}, []string{}
+		for _, s := range need {
+			de, en = append(de, stretch(s.From, s.To).DE), append(en, stretch(s.From, s.To).EN)
+		}
+		you, one := "hast du", "you are"
+		if p.ID != d.By.ID {
+			you, one = "hat "+first(p.Name), first(p.Name)+" is"
+		}
+		out.Says = &Text{"Eingetragen ist " + noStop(and(de, "und")) + ". An den anderen Tagen " + you + " ohnehin frei, da ändert sich nichts.", "Entered is " + and(en, "and") + ". On the other days " + one + " off anyway, nothing changes there."}
+	}
+	return out, nil
+}
+
+// offThen says why there is nothing to enter. Leave does not come back for a
+// sick child: section 9 BUrlG is about one's own illness (LAG Berlin-Brandenburg,
+// 11 Sa 1475/10).
+func (d *Do) offThen(p Person, c calendar, k SickChild, had []Absence) error {
+	mine, name := p.ID == d.By.ID, first(p.Name)
+	why, leave := []Text{}, false
+	for _, a := range had {
+		what := kindText[a.Kind]
+		if _, private := family[a.Kind]; private && !mine && !d.By.HR {
+			what = Text{"frei", "time off"}
+		}
+		leave = leave || a.Kind == "leave"
+		at := stretch(a.First, a.Last)
+		why = append(why, Text{what.DE + " " + at.DE, what.EN + " " + at.EN})
+	}
+	for day := range (civil.Span{From: k.First, To: k.Last}).Each {
+		if h := civil.Holiday(c.state, day); h != "" {
+			why = append(why, Text{"Feiertag am " + short(day).DE, "a public holiday on " + short(day).EN})
+		}
+	}
+	head, off := Text{"Da ist " + name + " ohnehin nicht bei der Arbeit.", name + " is not at work then anyway."}, Text{"An diesen Tagen arbeitet " + name + " nicht.", name + " does not work on these days."}
+	next := Text{"Es ist nichts einzutragen.", "There is nothing to enter."}
+	if mine {
+		head, off = Text{"Du musst nichts melden.", "You do not have to report anything."}, Text{"An diesen Tagen arbeitest du nicht.", "You do not work on these days."}
+		next = Text{"Bleib einfach bei deinem Kind. Gute Besserung.", "Just stay with your child. Get well soon."}
+	}
+	if len(why) > 0 {
+		de, en := []string{}, []string{}
+		for _, w := range why {
+			de, en = append(de, w.DE), append(en, w.EN)
+		}
+		off = Text{name + " hat ohnehin frei: " + noStop(and(de, "und")) + ".", name + " is off anyway: " + and(en, "and") + "."}
+		if mine {
+			off = Text{"Du hast ohnehin frei: " + noStop(and(de, "und")) + ".", "You are off anyway: " + and(en, "and") + "."}
+		}
+	}
+	if leave {
+		off.DE += " Urlaubstage kommen für ein krankes Kind nicht zurück, nur wenn man selbst krank ist."
+		off.EN += " Days of leave do not come back for a sick child, only if one is sick oneself."
+	}
+	return fault(409, "free-anyway", head, off, next, "")
 }
 
 // Care is a word that a close relative needs someone.

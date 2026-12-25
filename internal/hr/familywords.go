@@ -164,43 +164,122 @@ func (d *Do) waitLetters() ([]Wait, error) {
 // overLimits says how someone's days of late go beyond what an expecting
 // mother may work (sections 4 to 6 MuSchG); empty when they do not.
 func (d *Do) overLimits(p Person, since civil.Date) (Text, error) {
+	how, hour, err := d.beyond(p, since)
+	name := first(p.Name)
+	switch how {
+	case "early":
+		return Text{fmt.Sprintf("%s fängt oft schon vor 6 Uhr an, zuletzt um %s. Das geht jetzt nicht mehr. ", name, hour), fmt.Sprintf("%s often starts before 6, as early as %s. That is no longer allowed. ", name, hour)}, err
+	case "late":
+		return Text{name + " arbeitet manchmal nach 20 Uhr. Das geht jetzt nicht mehr. ", name + " sometimes works after 20:00. That is no longer allowed. "}, err
+	case "long":
+		return Text{name + " hatte zuletzt Tage mit mehr als achteinhalb Stunden. Das geht jetzt nicht mehr. ", name + " had days of more than eight and a half hours of late. That is no longer allowed. "}, err
+	case "sunday":
+		return Text{name + " arbeitet manchmal am Sonntag. Das geht jetzt nur noch, wenn " + name + " es selbst möchte. ", name + " sometimes works on Sundays. Now only if " + name + " wants to. "}, err
+	}
+	return Text{}, err
+}
+
+func (d *Do) beyond(p Person, since civil.Date) (how, hour string, err error) {
 	l, err := list(d, scanDay, `SELECT `+dayCols+` FROM days WHERE person = ? AND day >= ?`, p.ID, since)
 	if err != nil {
-		return Text{}, err
+		return "", "", err
 	}
-	early, late, longDay, sunday := 0, 0, 0, 0
+	early, late, long, sunday := false, false, false, false
 	at := 24 * 60
 	for _, x := range l {
 		if len(x.Work) == 0 {
 			continue
 		}
-		from, to := x.Work[0].From, x.Work[len(x.Work)-1].To
-		if from < 6*60 {
-			early++
-			at = min(at, from)
+		if from := x.Work[0].From; from < 6*60 {
+			early, at = true, min(at, from)
 		}
-		if to > 20*60 {
-			late++
+		late = late || x.Work[len(x.Work)-1].To > 20*60
+		long = long || (law.Worked{Day: x.Day, Work: x.Work, Breaks: x.Break}).Minutes() > 510
+		sunday = sunday || x.Day.Weekday() == 0
+	}
+	switch {
+	case early:
+		return "early", fmt.Sprintf("%d:%02d", at/60, at%60), nil
+	case late:
+		return "late", "", nil
+	case long:
+		return "long", "", nil
+	case sunday:
+		return "sunday", "", nil
+	}
+	return "", "", nil
+}
+
+// ChildLook is what holds around a child on its way, worked out for nobody
+// but who asks: nothing of it is kept, and nobody learns of the question.
+type ChildLook struct {
+	Role       string      `json:"role"`
+	Rests      *civil.Span `json:"rests,omitempty" jsonschema:"when a mother does not work around the birth, with full pay"`
+	ParentalAt civil.Date  `json:"parentalAt" jsonschema:"the first possible day of parental leave"`
+	ParentalBy civil.Date  `json:"parentalBy" jsonschema:"the last day to ask for it from then on"`
+	SafeTo     civil.Date  `json:"safeTo,omitzero" jsonschema:"no notice until then"`
+	TellBy     civil.Date  `json:"tellBy" jsonschema:"by when it makes sense to tell"`
+	Says       []Text      `json:"says"`
+}
+
+// LookAtChild works that out from the expected day.
+func (d *Do) LookAtChild(due civil.Date, role string) (out ChildLook, err error) {
+	p, err := d.person(d.By.ID)
+	if err != nil {
+		return out, err
+	}
+	if due.IsZero() {
+		return out, bad("due", Text{"Wann ist es ungefähr so weit?", "When will it be, roughly?"}, Text{"Aus dem Termin rechne ich alles Weitere aus.", "I work out everything else from that day."}, Text{"Nenn mir den errechneten Termin. Ich behalte ihn nicht.", "Name the expected day. I do not keep it."})
+	}
+	if err := cmp.Or(d.expected(due), carries(role)); err != nil {
+		return out, err
+	}
+	k, today := kid(Child{Role: role, Due: due}), d.today()
+	out = ChildLook{Role: role, Rests: k.Rests, ParentalAt: k.ParentalAt, ParentalBy: k.ParentalBy, SafeTo: k.SafeTo}
+	say := func(de, en string) { out.Says = append(out.Says, Text{de, en}) }
+	by := Text{"sag es bis zum " + long(k.ParentalBy).DE, "say so by " + long(k.ParentalBy).EN}
+	if today.After(k.ParentalBy) {
+		by = Text{"sag es gleich, denn sie beginnt sieben Wochen danach", "say so now, as it begins seven weeks after that"}
+	}
+	if role == "parent" {
+		out.TellBy = civil.Max(today, k.ParentalBy)
+		say("Möchtest du von der Geburt an Elternzeit, "+by.DE+". Ablehnen kann sie niemand.", "If you would like parental leave from the birth on, "+by.EN+". Nobody can refuse it.")
+		// Section 18 (1) BEEG: from the asking on, eight weeks before at the earliest.
+		say("Kündigen kann dir die Firma dann nicht mehr, frühestens ab acht Wochen vor dem Beginn und bis die Elternzeit vorbei ist.", "The company cannot give you notice then, from eight weeks before it begins at the earliest and until it is over.")
+		say("Vorher musst du nichts sagen.", "You do not have to say anything before that.")
+	} else {
+		// Section 3 MuSchG.
+		say("Vom "+long(k.Rests.From).DE+" bis zum "+long(k.Rests.To).DE+" bist du im Mutterschutz und zu Hause, mit vollem Gehalt. Kommt das Kind früher oder später, rückt das Ende mit.", "From "+long(k.Rests.From).EN+" to "+long(k.Rests.To).EN+" you are protected and at home, with full pay. If the child comes sooner or later, the end moves along.")
+		say("Soll die Elternzeit gleich danach beginnen, "+by.DE+". Ablehnen kann sie niemand.", "If parental leave is to begin right after that, "+by.EN+". Nobody can refuse it.")
+		// Section 17 (1) MuSchG: also when she says it within two weeks after a notice.
+		say("Kündigen darf dir die Firma jetzt schon nicht, und auch nicht bis zum "+long(k.SafeTo).DE+". Käme trotzdem eine Kündigung, sag innerhalb von zwei Wochen, dass du schwanger bist.", "The company may not give you notice from now on, and not until "+long(k.SafeTo).EN+". If a notice came all the same, say within two weeks that you are pregnant.")
+		// Sections 4, 5, 7, 10 and 11 MuSchG hold once the company knows.
+		say("Sobald du es sagst, arbeitest du höchstens achteinhalb Stunden am Tag, nicht vor 6 und nicht nach 20 Uhr, und nichts, was dir oder dem Kind schaden kann. Zur Vorsorge gehst du in bezahlter Zeit.", "Once you say it, you work eight and a half hours a day at most, not before 6 and not after 20:00, and nothing that can harm you or the child. You go to check-ups in paid time.")
+		// She should say it as soon as she knows (section 15 (1) MuSchG), but
+		// nothing happens to her if she does not.
+		how, hour, err := d.beyond(p, today.Add(-28))
+		if err != nil {
+			return out, err
 		}
-		if (law.Worked{Day: x.Day, Work: x.Work, Breaks: x.Break}).Minutes() > 510 {
-			longDay++
-		}
-		if x.Day.Weekday() == 0 {
-			sunday++
+		out.TellBy = today
+		now := map[string]Text{
+			"early":  {"Du fängst zurzeit oft vor 6 Uhr an, zuletzt um " + hour + ".", "You often start before 6 at present, as early as " + hour + "."},
+			"late":   {"Du arbeitest zurzeit manchmal nach 20 Uhr.", "You sometimes work after 20:00 at present."},
+			"long":   {"Du hattest zuletzt Tage mit mehr als achteinhalb Stunden.", "You had days of more than eight and a half hours of late."},
+			"sunday": {"Du arbeitest zurzeit manchmal am Sonntag.", "You sometimes work on Sundays at present."},
+		}[how]
+		switch week13 := due.Add(-28 * 7); {
+		case how != "":
+			say(now.DE+" Das hört erst auf, wenn du es sagst. Deshalb würde ich nicht lange warten.", now.EN+" That only stops once you say it. So I would not wait long.")
+		case week13.After(today):
+			out.TellBy = week13
+			say("Einen festen Tag dafür gibt es nicht. Viele warten die ersten zwölf Wochen ab, bei dir bis zum "+long(week13).DE+". Hebst du schwer oder arbeitest du mit Hitze oder scharfen Mitteln, sag es lieber gleich.", "There is no fixed day for it. Many wait for the first twelve weeks to pass, with you until "+long(week13).EN+". If you lift heavy things or work with heat or harsh substances, better say it now.")
+		default:
+			say("Einen festen Tag dafür gibt es nicht. Ich würde es bald sagen, dann gilt der Schutz, und es bleibt Zeit, eine Vertretung zu finden.", "There is no fixed day for it. I would say it soon, then the protection holds and there is time to find somebody to stand in.")
 		}
 	}
-	name := first(p.Name)
-	switch hour := fmt.Sprintf("%d:%02d", at/60, at%60); {
-	case early > 0:
-		return Text{fmt.Sprintf("%s fängt oft schon vor 6 Uhr an, zuletzt um %s. Das geht jetzt nicht mehr. ", name, hour), fmt.Sprintf("%s often starts before 6, as early as %s. That is no longer allowed. ", name, hour)}, nil
-	case late > 0:
-		return Text{name + " arbeitet manchmal nach 20 Uhr. Das geht jetzt nicht mehr. ", name + " sometimes works after 20:00. That is no longer allowed. "}, nil
-	case longDay > 0:
-		return Text{name + " hatte zuletzt Tage mit mehr als achteinhalb Stunden. Das geht jetzt nicht mehr. ", name + " had days of more than eight and a half hours of late. That is no longer allowed. "}, nil
-	case sunday > 0:
-		return Text{name + " arbeitet manchmal am Sonntag. Das geht jetzt nur noch, wenn " + name + " es selbst möchte. ", name + " sometimes works on Sundays. Now only if " + name + " wants to. "}, nil
-	}
-	return Text{}, nil
+	say("Das bleibt unter uns: Ich habe nichts davon gespeichert, und niemand erfährt, dass du gefragt hast.", "This stays between us: I kept nothing of it, and nobody learns that you asked.")
+	return out, nil
 }
 
 // cover recommends how the time is bridged: the team for some weeks, someone

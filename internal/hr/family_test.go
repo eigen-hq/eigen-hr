@@ -9,6 +9,7 @@ import (
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/law"
+	kf "github.com/eigen-hq/eigen-kit/fault"
 )
 
 func span(from, to string) civil.Span { return civil.Span{From: day(from), To: day(to)} }
@@ -56,6 +57,31 @@ func TestAChildComes(t *testing.T) {
 
 	if _, err := mia.TellChild(TellChild{Role: "mother"}); code(err) != "due" {
 		t.Errorf("the day is missing: %v", err)
+	}
+	// She may look first, and nobody learns of it.
+	changed := func() int { return must(func() (int, error) { n, _, err := one(mia, count, `SELECT total_changes()`); return n, err }())(t) }
+	was := changed()
+	see := must(mia.LookAtChild(day("2027-07-01"), "mother"))(t)
+	says := ""
+	for _, x := range see.Says {
+		says += x.DE + "\n"
+	}
+	if *see.Rests != span("2027-05-20", "2027-08-26") || see.SafeTo != day("2027-11-01") || see.ParentalBy != day("2027-07-08") || see.TellBy != day("2027-01-13") ||
+		!strings.Contains(says, "Vom 20. Mai 2027 bis zum 26. August 2027 bist du im Mutterschutz") || !strings.Contains(says, "innerhalb von zwei Wochen") || !strings.Contains(says, "niemand erfährt") {
+		t.Errorf("only for her: %+v\n%s", see, says)
+	}
+	if x := must(mia.LookAtChild(day("2027-10-01"), "mother"))(t); x.TellBy != day("2027-03-19") {
+		t.Errorf("twelve weeks: %s", x.TellBy)
+	}
+	k0 := must(mia.LookAtParental(ParentalAsk{Born: day("2027-07-01"), Role: "mother", Sections: []Section{{To: day("2028-06-30")}}}))(t)
+	if k0.Sections[0].Span != span("2027-08-27", "2028-06-30") {
+		t.Errorf("parental leave of a child ahead: %+v", k0)
+	}
+	if _, err := mia.TakeParental(ParentalAsk{Born: day("2027-07-01"), Sections: []Section{{To: day("2028-06-30")}}}); code(err) != "not-told" {
+		t.Errorf("to take it the child has to be told of: %v", err)
+	}
+	if n := changed(); n != was || len(todo(t, rita)) != 0 {
+		t.Errorf("a look wrote %d rows", n-was)
 	}
 	x := must(mia.TellChild(TellChild{Role: "mother", Due: day("2027-07-01")}))(t)
 	if *x.Rests != span("2027-05-20", "2027-08-26") || x.SafeTo != day("2027-11-01") || x.ParentalBy != day("2027-07-08") || !x.News || x.ToLead {
@@ -318,6 +344,20 @@ func TestSomeoneNeedsMe(t *testing.T) {
 		}
 	}
 	same(t, "what the payroll office reads", paid, "child-paid 2027-01-13 2027-01-14", "child 2027-01-15 2027-01-18")
+
+	if f := must(tom.Family(""))(t); !strings.HasPrefix(f.Sick.Says.DE, "In den ersten 2 Arbeitstagen läuft das Gehalt weiter, jedes Mal neu. Danach zahlt die Krankenkasse, meist 90 Prozent vom Netto: 2027 bis zu 10 Tage für ein Kind") || !strings.HasSuffix(f.Sick.Says.DE, "Bisher waren es in dem Jahr 4 Tage.") {
+		t.Errorf("is it paid: %s", f.Sick.Says.DE)
+	}
+	// Off anyway: nothing to enter, and no leave is taken back for it.
+	mia := o.as("mia")
+	must(mia.AskLeave(Ask{Kind: "leave", First: day("2027-03-22"), Last: day("2027-03-31")}))(t)
+	_, err := mia.SickChild(SickChild{First: day("2027-03-25"), Last: day("2027-03-29")})
+	if f := kf.Of(err); code(err) != "free-anyway" || f.Says.De != "Du musst nichts melden. | Du hast ohnehin frei: Urlaub vom 22.3. bis 31.3., Feiertag am 26.3. und Feiertag am 29.3. Urlaubstage kommen für ein krankes Kind nicht zurück, nur wenn man selbst krank ist. | Bleib einfach bei deinem Kind. Gute Besserung." {
+		t.Errorf("on leave over Easter: %v", f.Says.De)
+	}
+	if x := must(mia.SickChild(SickChild{First: day("2027-03-30"), Last: day("2027-04-02")}))(t); x.First != day("2027-04-01") || x.Days != 2 || x.Says == nil || !strings.HasPrefix(x.Says.DE, "Eingetragen ist vom 1.4. bis 2.4. An den anderen Tagen hast du ohnehin frei") {
+		t.Errorf("only what is not free: %+v %v", x.Absence, x.Says)
+	}
 
 	// Ten working days at once for a relative; five people make a longer time a wish.
 	c := must(tom.CareFor(Care{First: day("2027-01-19"), Last: day("2027-03-31")}))(t)

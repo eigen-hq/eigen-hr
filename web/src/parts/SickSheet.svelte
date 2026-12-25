@@ -5,7 +5,7 @@
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api } from "../api.ts";
-  import { add, days, iso, longDay } from "../words.ts";
+  import { add, iso, longDay } from "../words.ts";
   import AccidentSheet from "./accident/AccidentSheet.svelte";
   import LinkSheet from "./accident/LinkSheet.svelte";
   let { person, name = "", child = false, accident, onclose, ondone }: { person?: string; name?: string; /** Their child is, not they. */ child?: boolean; /** It comes from this accident. */ accident?: string; onclose: () => void; ondone?: () => void } = $props();
@@ -19,7 +19,7 @@
     doing.do(async () => {
       const a = await api.sickChild({ person, first: since, last: until || since });
       const pay = a.paidTo && a.paidTo < a.last! ? t(` Bis zum ${longDay(a.paidTo)} läuft das Gehalt weiter, danach zahlt die Krankenkasse.`, ` Pay goes on until ${longDay(a.paidTo)}, then the health insurer pays.`) : "";
-      tell((person ? t("Eingetragen.", "Entered.") : t("Gute Besserung an dein Kind. Hier ist alles geregelt.", "Get well soon to your child. Everything is settled here.")) + pay, { undo: true });
+      tell((person ? t("Eingetragen.", "Entered.") : t("Gute Besserung an dein Kind. Hier ist alles geregelt.", "Get well soon to your child. Everything is settled here.")) + (a.says ? ` ${a.says}` : "") + pay, { undo: true });
       ondone?.();
       onclose();
     }, true);
@@ -59,7 +59,7 @@
         </div>
       </details>
       {#if year.value}
-        <p class="says small">{year.value.paid ? t(`Das Gehalt läuft jedes Mal bis zu ${days(year.value.paid)} weiter. `, `Pay goes on for up to ${days(year.value.paid)} each time. `) : ""}{t(`Danach zahlt die Krankenkasse, in diesem Jahr bis zu ${days(year.value.one)} je Kind und doppelt so viele, wenn du allein erziehst. Dafür brauchst du vom ersten Tag an eine Bescheinigung der Praxis, oft genügt ein Anruf.`, `Then the health insurer pays, up to ${days(year.value.one)} per child this year and twice as many if you are a single parent. For that you need a note from the practice from the first day on, often a call is enough.`)}{year.value.used ? t(` Bisher waren es ${days(year.value.used)}.`, ` So far it was ${days(year.value.used)}.`) : ""}</p>
+        <p class="says small">{year.value.says}</p>
       {/if}
     {:else}
     <p class="says">{person ? t("Was jemand hat, trägst du nirgends ein, und niemand sonst sieht den Grund.", "What someone has is entered nowhere, and nobody else sees the reason.") : t("Leg dich hin. Wer dich vertritt, erfährt nur, dass du nicht da bist. Was du hast, will hier niemand wissen.", "Lie down. Whoever covers for you only hears that you are away. Nobody here wants to know what you have.")}</p>
