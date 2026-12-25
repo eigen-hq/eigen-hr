@@ -107,6 +107,9 @@ func (d *Do) Due() (Gone, error) {
 			return g, err
 		}
 	}
+	if err := d.forgetClock(); err != nil {
+		return g, err
+	}
 	left, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE end <> '' AND end < ?`, today)
 	if err != nil {
 		return g, err

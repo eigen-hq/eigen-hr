@@ -547,9 +547,6 @@ func (d *Do) Press(p ClockPage, t Tap, secret string) (out ClockDay, kept bool, 
 
 // stamped records a press on the day, once and in its order.
 func (d *Do) stamped(t Tap, kept bool, now time.Time) error {
-	if err := d.exec(`DELETE FROM x_presses WHERE at < ?`, now.Add(-72*time.Hour).UTC().Format(time.RFC3339)); err != nil {
-		return err
-	}
 	last, _, err := one(d, text, `SELECT coalesce(max(at), '') FROM x_presses WHERE person = ?`, t.Person)
 	if err != nil {
 		return err
@@ -684,6 +681,16 @@ func (d *Do) clockBefore() (*ClockBefore, error) {
 func (d *Do) AsPerson(id string) (who.Person, error) {
 	p, err := d.person(id)
 	return who.Person{Sub: p.Sub, Name: p.Name, Username: p.Username}, err
+}
+
+// forgetClock lets go what a clock only needs for days: which presses it has
+// seen, and the PINs of who left, once a press kept without a network is too
+// old to count.
+func (d *Do) forgetClock() error {
+	if err := d.exec(`DELETE FROM x_presses WHERE at < ?`, d.Now.Add(-72*time.Hour).UTC().Format(time.RFC3339)); err != nil {
+		return err
+	}
+	return d.exec(`DELETE FROM x_pins WHERE person IN (SELECT id FROM people WHERE end <> '' AND end < ?)`, d.today().Add(-3))
 }
 
 // waitPINs tells leads who cannot get on at a clock any more.

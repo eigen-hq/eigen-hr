@@ -202,4 +202,15 @@ func TestClockDay(t *testing.T) {
 	if d := must(press("ali", "rest", "2027-01-15 05:00", 0, 0))(t); d.State != "done" || d.Work[0].From != 1260 {
 		t.Errorf("a night without a break: %+v", d)
 	}
+	// It keeps none of this longer than it needs to.
+	must(0, o.as("ali").pick(Tap{Person: o.id["ali"], PIN: "2580"}, "x", "s"))(t)
+	must(0, o.as("rita").exec(`UPDATE people SET end = '2027-01-15' WHERE id = ?`, o.id["ali"]))(t)
+	for _, x := range []struct{ days, presses, pins int }{{2, 1, 1}, {4, 0, 0}} {
+		o.at = time.Date(2027, 1, 15+x.days, 3, 0, 0, 0, time.UTC)
+		must(o.as("rita").Due())(t)
+		n, _, _ := one(o.as("rita"), count, `SELECT min(count(*), 1) FROM x_presses`)
+		if m, _, _ := one(o.as("rita"), count, `SELECT count(*) FROM x_pins WHERE person = ?`, o.id["ali"]); n != x.presses || m != x.pins {
+			t.Errorf("%d days on: %d presses, %d PINs", x.days, n, m)
+		}
+	}
 }
