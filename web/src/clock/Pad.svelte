@@ -21,8 +21,10 @@
 <svelte:window onkeydown={(e) => (/^\d$/.test(e.key) ? press(e.key) : e.key === "Backspace" && back())} />
 <div class="pad">
   {#key wrong}
-    <div class="dots" class:shake={wrong > 0} role="status" aria-label={t(`${typed.length} von ${length} Ziffern`, `${typed.length} of ${length} digits`)}>
-      {#each { length } as _, i (i)}<i class:on={i < typed.length} class:gap={show && i === 2}>{show ? (typed[i] ?? "") : ""}</i>{/each}
+    <!-- In words, not as a name: a name that changes is not read out. -->
+    <div class="dots" class:shake={wrong > 0} role="status">
+      <span class="vh">{t(`${typed.length} von ${length} Ziffern`, `${typed.length} of ${length} digits`)}</span>
+      {#each { length } as _, i (i)}<i aria-hidden="true" class:on={i < typed.length} class:gap={show && i === 2}>{show ? (typed[i] ?? "") : ""}</i>{/each}
     </div>
   {/key}
   <div class="keys" class:busy>

@@ -100,6 +100,8 @@
   }
   /** A question without who asked it, for a rule everyone reads. */
   const asked = (w: Wait) => (/^[„“]/.test(w.why) ? w.why.slice(1, -1) : w.title.replace(/^.*? (fragt|asks): /, ""));
+  /** It is open already: on to what one can do about it. */
+  const step = (head: HTMLElement) => head.closest("article")?.querySelector<HTMLElement>(".acts :is(button, a, input)")?.focus();
   const pick = (id: string) => ((picked = id), (asks = undefined), (doing.fault = undefined));
 </script>
 
@@ -108,7 +110,7 @@
     {@const on = w.id === open}
     <article class="card" class:need={on}>
       <div class="top">
-        <button class="h" aria-expanded={on} onclick={() => pick(w.id)}>
+        <button class="h" aria-expanded={on} onclick={(e) => (on ? step(e.currentTarget) : pick(w.id))}>
           {#if w.name}<Avatar name={w.name} size={on ? 40 : 32} />{:else}<span class="ic" class:on><Icon name={icons[w.kind] ?? "todo"} size={on ? 18 : 15} /></span>{/if}
           <span class="t" class:t-title={on}>{w.title}</span>
           {#if !on}<Icon name="caret" size={14} />{/if}

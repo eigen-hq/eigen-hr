@@ -1,6 +1,7 @@
 <script lang="ts">
   // One day: from when to when, the break, and which projects it went into.
   // What the working time act says about it stands there while one types.
+  import { tick } from "svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { data, Doing, t, tell } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
@@ -76,7 +77,13 @@
           {#if l.billed}<small class="full">{t("Steht schon auf einer Rechnung und bleibt deshalb so.", "Already on an invoice, so it stays.")}</small>{/if}
         </div>
       {/each}
-      <button type="button" class="b fit" onclick={() => (lines = [...lines, { project: projects.value!.projects[0]!.id, activity: "", minutes: 0, note: "", billed: false, time: field(Math.max(0, all - booked) || 60) }])}><Icon name="plus" size={13} />{t("Zeit auf ein Projekt buchen", "Book time on a project")}</button>
+      <button type="button" class="b fit" onclick={async (e) => {
+        const at = e.currentTarget;
+        lines = [...lines, { project: projects.value!.projects[0]!.id, activity: "", minutes: 0, note: "", billed: false, time: field(Math.max(0, all - booked) || 60) }];
+        // On with the new one, for a keyboard and for who only listens.
+        await tick();
+        at.previousElementSibling?.querySelector("select")?.focus();
+      }}><Icon name="plus" size={13} />{t("Zeit auf ein Projekt buchen", "Book time on a project")}</button>
     {/if}
     {#if booked > Math.max(0, all)}<p class="hint"><Icon name="info" size={15} />{t(`Auf Projekten steht mehr als der Tag hatte (${clock(Math.max(0, all))}).`, `There is more on projects than the day had (${clock(Math.max(0, all))}).`)}</p>{/if}
     <label class="field"><span>{t("Notiz", "Note")}</span><input bind:value={note} /></label>

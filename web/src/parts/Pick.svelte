@@ -3,7 +3,7 @@
   // holidays, one's own time off, and who of the team is away.
   import Icon from "@cell/ui/Icon.svelte";
   import { list, t } from "@cell/app";
-  import { add, iso, longDay, monday, monthName, week, weekday, weekLetters } from "../words.ts";
+  import { add, dayName, iso, longDay, monday, monthName, week, weekday, weekLetters } from "../words.ts";
   type Mark = { free?: string; own?: boolean; who?: string[] };
   let { first = $bindable(""), last = $bindable(""), min = "", marks = {}, onmonth }: { first?: string; last?: string; min?: string; marks?: Record<string, Mark>; onmonth?: (from: string, to: string) => void } = $props();
   // svelte-ignore state_referenced_locally
@@ -31,9 +31,14 @@
     over = to;
     setTimeout(() => box?.querySelector<HTMLElement>(`[data-d="${to}"]`)?.focus());
   }
+  // One stop for Tab, the arrows lead on: at what is picked, or the first day one can take.
+  const stop = $derived.by(() => {
+    const here = grid.filter((d) => d.slice(0, 7) === month.slice(0, 7) && !(min && d < min));
+    return [over, last, first].find((d) => here.includes(d)) ?? here[0];
+  });
   const says = (d: string) => {
     const m = marks[d];
-    return [longDay(d), m?.free, m?.own && t("da bist du schon weg", "you are away already"), m?.who?.length && t(`weg: ${list(m.who)}`, `away: ${list(m.who)}`)].filter(Boolean).join(", ");
+    return [`${dayName(d)}, ${longDay(d)}`, m?.free, m?.own && t("da bist du schon weg", "you are away already"), m?.who?.length && t(`weg: ${list(m.who)}`, `away: ${list(m.who)}`)].filter(Boolean).join(", ");
   };
 </script>
 
@@ -43,13 +48,14 @@
     <b aria-live="polite">{monthName(month)} {month.slice(0, 4)}</b>
     <button type="button" class="b round" aria-label={t("Nächster Monat", "Next month")} onclick={() => turn(1)}><Icon name="arrow" size={14} /></button>
   </header>
-  <div class="g" role="group" aria-label={t("Tage", "Days")}>
+  <div class="g" role="group" aria-label={t("Tage, weiter mit den Pfeiltasten", "Days, on with the arrow keys")}>
     {#each weekLetters as l, i (week[i])}<small aria-hidden="true">{l}</small>{/each}
     {#each grid as d (d)}
       {@const m = marks[d]}
       <button
         type="button"
         data-d={d}
+        tabindex={d === stop ? 0 : -1}
         class:out={d.slice(0, 7) !== month.slice(0, 7)}
         class:rest={weekday(d) === 0 || weekday(d) === 6 || !!m?.free}
         class:own={m?.own}

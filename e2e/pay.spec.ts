@@ -48,7 +48,7 @@ test("payslips come back, one is wrong, and everyone finds theirs", async ({ as,
 test("a paper for the landlord: said in a sentence, confirmed with one press, read by nobody else", async ({ as }) => {
   const t = await as("tom.brandt", 390);
   await t.goto("/me");
-  await t.getByRole("button", { name: "Bescheinigung" }).click();
+  await t.getByRole("button", { name: "Bescheinigung", exact: true }).click();
   const sheet = t.getByRole("dialog");
   await expect(sheet.getByText("3.150 Euro brutto im Monat")).toBeVisible();
   // What is nobody's business goes, and the letter follows at once.

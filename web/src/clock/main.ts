@@ -1,6 +1,7 @@
 // The clock on the wall: a page of its own, so an old phone loads nothing of
 // the rest of the app.
 import "@cell/app/tone";
+import "@cell/ui/keyboard";
 import { theme } from "@cell/ui/theme";
 import "@cell/ui/tokens.css";
 import "@cell/ui/base.css";

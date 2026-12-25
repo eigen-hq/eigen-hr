@@ -1,11 +1,14 @@
 // The people of the example bakery, each in a browser of their own. Every
 // file has a bakery to itself (playwright.config.ts): what one walk changes,
 // no other one meets.
+import { byKeys } from "@cell/ui/a11y";
 import { expect, test as base, type Page } from "@playwright/test";
 
 type As = (who: string, width?: number) => Promise<Page>;
 export const test = base.extend<{ as: As }>({
   as: async ({ browser, baseURL }, use) => {
+    // KEYS=1 npm run e2e: the same walks without a mouse, for who only listens.
+    if (process.env.KEYS) await byKeys(browser);
     const wrong: string[] = [];
     await use(async (who, width = 1280) => {
       const c = await browser.newContext({ baseURL, viewport: { width, height: width < 500 ? 844 : 900 } });
