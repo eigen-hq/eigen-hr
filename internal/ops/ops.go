@@ -39,6 +39,8 @@ type HR struct {
 	// platform asks the platform's API as the person in ctx; the example has a stand-in.
 	platform func(ctx context.Context, method, path string, in, out any) error
 
+	trials map[string]trial // by operation, see trial.go
+
 	met   sync.Map   // who has an entry for sure
 	links sync.Map   // when someone was last sent a new link
 	reads sync.Mutex // one at a time empties the mailboxes
@@ -109,6 +111,9 @@ func t(de, en string) words.T { return words.T{De: de, En: en} }
 
 // add registers an operation on the app's data.
 func add[I, O any](h *HR, o op.Op, f func(d *hr.Do, in I) (O, error), opts ...op.Option[I]) {
+	if o.Kind != op.Read {
+		tries(h, o.Name, f)
+	}
 	op.Add(h.k.R, o, func(ctx context.Context, in I) (out O, err error) {
 		run := func(d *hr.Do) (O, error) { return f(d, in) }
 		if err := h.meet(ctx); err != nil {
@@ -162,7 +167,8 @@ type done struct {
 
 // Setup registers everything.
 func (h *HR) Setup(k *app.Kit) error {
-	h.k = k
+	h.k, h.trials = k, map[string]trial{}
+	h.tryFirst()
 	if h.Clock == nil {
 		h.Clock = time.Now
 	}
@@ -1001,7 +1007,7 @@ func (h *HR) jobs() {
 			l, _ := Look(ctx, h, func(d *hr.Do) ([]hr.Job, error) { return d.Jobs() })
 			for _, j := range l {
 				if j.ID == in.ID {
-					return t(j.Title+" veröffentlichen", "Publish "+j.Title).In(who.From(ctx).Lang), ref("job", j.ID)
+					return t("Stelle für alle im Internet veröffentlichen: "+j.Title, "Publish the job for everyone on the internet: "+j.Title).In(who.From(ctx).Lang), ref("job", j.ID)
 				}
 			}
 			return "", ""
@@ -1130,7 +1136,7 @@ func (h *HR) jobs() {
 			return m, h.toApplicant(d, "applicant-"+m.ID, a, o)
 		}, op.Card(func(ctx context.Context, in letter) (string, string) {
 			a, _ := Look(ctx, h, func(d *hr.Do) (hr.Applicant, error) { return d.Applicant(in.ID) })
-			return t("Mail an "+a.Name+": "+in.Subject, "Mail to "+a.Name+": "+in.Subject).In(who.From(ctx).Lang), ref("applicant", in.ID)
+			return t("Mail an "+a.Name+" ("+a.Mail+") schicken: "+in.Subject, "Send a mail to "+a.Name+" ("+a.Mail+"): "+in.Subject).In(who.From(ctx).Lang), ref("applicant", in.ID)
 		}))
 	type hire struct {
 		ID string `json:"id" jsonschema:"the application"`
@@ -1239,7 +1245,13 @@ func (h *HR) month() {
 			store.Note(d.Ctx, "", m.Subject)
 			time.AfterFunc(50*time.Millisecond, h.k.Jobs.Poke) // once this is written
 			return again{m.To}, err
-		})
+		}, op.Card(func(ctx context.Context, in byMail) (string, string) {
+			m, err := Look(ctx, h, func(d *hr.Do) (hr.LostMail, error) { return d.LostMail(in.ID) })
+			if err != nil {
+				return "", ""
+			}
+			return t("Noch einmal an "+m.To+" schicken: "+m.Subject, "Send again to "+m.To+": "+m.Subject).In(who.From(ctx).Lang), ""
+		}))
 	add(h, op.Op{Name: "dropMail", Kind: op.Write, Title: t("Mail verworfen", "Let a mail go"), Lasting: "Die Mail ging nie raus. The mail never went out.",
 		About: "Lets a mail go that did not get out and that nobody needs any more."},
 		func(d *hr.Do, in byMail) (done, error) {

@@ -2,9 +2,11 @@ package ops
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/eigen-hq/eigen-hr/internal/hr"
 	"github.com/eigen-hq/eigen-kit/op"
+	"github.com/eigen-hq/eigen-kit/who"
 )
 
 // raises is the pay round: look at it, write it, hand out the letters.
@@ -60,6 +62,6 @@ func (h *HR) raises() {
 			if err != nil {
 				return "", ""
 			}
-			return words1(h.k.Lang(), "Die Briefe zum neuen Gehalt austeilen", "Hand out the letters about the new pay"), ref("month", x.Since.String()[:7])
+			return words1(who.From(ctx).Lang, fmt.Sprintf("Die Briefe zum neuen Gehalt austeilen (%d)", x.Drafts), fmt.Sprintf("Hand out the letters about the new pay (%d)", x.Drafts)), ref("month", x.Since.String()[:7])
 		}))
 }

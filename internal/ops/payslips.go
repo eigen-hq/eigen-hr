@@ -171,6 +171,10 @@ func (h *HR) payslips() {
 	add(h, op.Op{Name: "askPayrollOffice", Kind: op.Reach, Title: t("Beim Lohnbüro nachgefragt", "Asked the payroll office"), Lasting: "Das Lohnbüro hat die Mail schon. The payroll office has the mail already.",
 		About: "Mails who runs the payroll a question about someone's payslip, or that all are missing, with a private link to send new ones in by."},
 		func(d *hr.Do, in ask) (asked, error) {
+			run := monthOf(in.Month)
+			if err := d.Asked(run, in.Person); err != nil {
+				return asked{}, err
+			}
 			s, err := d.Settings()
 			if err != nil {
 				return asked{}, err
@@ -181,7 +185,6 @@ func (h *HR) payslips() {
 			if err := h.canMail(d.Ctx); err != nil {
 				return asked{}, err
 			}
-			run := monthOf(in.Month)
 			q := strings.TrimSpace(in.Words)
 			if q == "" {
 				x, err := d.Question(run, in.Person)
@@ -205,7 +208,7 @@ func (h *HR) payslips() {
 			if err := h.post(d, "payslip-question-"+in.Month+"-"+in.Person, mailOut{To: s.Adviser, Subject: words1(s.Lang, "Abrechnungen "+m.DE+": eine Frage", "Payslips "+m.EN+": a question"), Text: body}); err != nil {
 				return asked{}, err
 			}
-			return asked{s.Adviser, q}, d.Asked(run, in.Person)
+			return asked{s.Adviser, q}, nil
 		}, op.Card(func(ctx context.Context, in ask) (string, string) {
 			name, to := "", h.adviser(ctx)
 			if in.Person == "" {

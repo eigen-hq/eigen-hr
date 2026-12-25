@@ -445,8 +445,12 @@ func (d *Do) Question(run civil.Date, person string) (Text, error) {
 	return Text{}, fault(409, "no-question", Text{"Hier gibt es nichts nachzufragen.", "There is nothing to ask here."}, Text{"Die Abrechnung ist da und passt.", "The payslip is here and fits."}, Text{"Sag mir, was du wissen willst, dann schreibe ich es.", "Tell me what you want to know and I write it."}, "")
 }
 
-// Asked notes that the payroll office was asked.
+// Asked notes that the payroll office is asked, which only who looks after
+// people does.
 func (d *Do) Asked(run civil.Date, person string) error {
+	if !d.By.HR {
+		return errNotYours
+	}
 	m := monthName(run)
 	words := Text{"Beim Lohnbüro nach den Abrechnungen für " + m.DE + " gefragt", "Asked the payroll office for the payslips for " + m.EN}
 	if person != "" {

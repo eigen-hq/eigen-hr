@@ -686,6 +686,7 @@ type opened struct {
 // has is the platform's to say, and so is what becomes of a mailbox.
 func (h *HR) accounts() {
 	k := h.k
+	checks(h, "openAccount", func(d *hr.Do, in account) (hr.Person, error) { return d.ForAccount(in.Person) })
 	op.Add(k.R, op.Op{Name: "openAccount", Kind: op.Reach, Title: t("Konto angelegt", "Created an account"), Lasting: "Das Konto lebt auf der Plattform weiter. The account lives on the platform.",
 		About: "Creates the account of someone who starts here on the platform and invites them at their private address, so every app is there on the first day. Calling it again sends a new invitation to someone who has not signed in yet."},
 		func(ctx context.Context, in account) (opened, error) {
@@ -739,6 +740,19 @@ func (h *HR) accounts() {
 	type shut struct {
 		Person string `json:"person" jsonschema:"their id"`
 	}
+	leaves := func(p hr.Person) error {
+		if !p.End.IsZero() {
+			return nil
+		}
+		return fault.New(409, "no-end", "Für "+p.Name+" steht kein letzter Tag fest. | Das Konto soll an diesem Tag schließen. | Trag erst den Austritt ein.", p.Name+" has no last day. | The account closes on that day. | Enter first that they leave.").Then("endJob")
+	}
+	checks(h, "closeAccount", func(d *hr.Do, in shut) (none, error) {
+		p, err := d.ForAccount(in.Person)
+		if err == nil {
+			err = leaves(p)
+		}
+		return none{}, err
+	})
 	op.Add(k.R, op.Op{Name: "closeAccount", Kind: op.Reach, Title: t("Konto wird geschlossen", "Set the end of an account"), Lasting: "Der Termin steht auf der Plattform, dort lässt er sich verschieben. The date is on the platform, where it can be moved.",
 		About: "Tells the platform to close someone's account at the end of their last day: it locks access and their computer by itself then. Their mail is kept; who reads it on is said on the platform."},
 		func(ctx context.Context, in shut) (opened, error) {
@@ -746,8 +760,8 @@ func (h *HR) accounts() {
 			if err != nil {
 				return opened{}, err
 			}
-			if p.End.IsZero() {
-				return opened{}, fault.New(409, "no-end", "Für "+p.Name+" steht kein letzter Tag fest. | Das Konto soll an diesem Tag schließen. | Trag erst den Austritt ein.", p.Name+" has no last day. | The account closes on that day. | Enter first that they leave.").Then("endJob")
+			if err := leaves(p); err != nil {
+				return opened{}, err
 			}
 			if p.Username == "" {
 				return opened{}, h.tick(ctx, p, "out/account", "")

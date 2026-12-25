@@ -125,6 +125,12 @@ func (h *HR) shifts() {
 			return out, h.planLetters(d, "cover", l)
 		}, op.Card(func(ctx context.Context, in askCover) (string, string) {
 			title := t("Das Team fragen, wer einspringen kann", "Ask the team who can step in")
+			if len(in.Shifts) == 1 {
+				if c, err := Look(ctx, h, func(d *hr.Do) (hr.Cover, error) { return d.FindCover(in.Shifts[0]) }); err == nil {
+					at := c.Shift.When()
+					title = t("Das Team fragen, wer einspringen kann: "+at.DE, "Ask the team who can step in: "+at.EN)
+				}
+			}
 			if n := len(in.Shifts); n > 1 {
 				title = t(fmt.Sprintf("Das Team fragen, wer in %d Schichten einspringen kann", n), fmt.Sprintf("Ask the team who can step in for %d shifts", n))
 			}

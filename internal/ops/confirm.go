@@ -125,7 +125,8 @@ func (h *HR) confirmations() {
 			if err != nil || i < 0 {
 				return "", ""
 			}
-			return t(l[i].Name+" antworten: „"+l[i].Words+"“", "Answer "+l[i].Name+": “"+l[i].Words+"”").In(who.From(ctx).Lang), ""
+			q, say := brief(l[i].Words, 100), brief(in.Answer, 200) // both, for whoever says yes to this line alone
+			return t(l[i].Name+" auf „"+q+"“ antworten: „"+say+"“", "Answer "+l[i].Name+" on “"+q+"”: “"+say+"”").In(who.From(ctx).Lang), ""
 		}))
 	add(h, op.Op{Name: "readAnswer", Kind: op.Write, Title: t("Antwort gelesen", "Read an answer"), About: "The person has read the answer to their question, so it no longer waits for them. A question without an answer is taken back."},
 		func(d *hr.Do, in byID) (hr.Question, error) { return d.ReadAnswer(in.ID) })

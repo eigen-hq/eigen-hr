@@ -75,3 +75,30 @@ func TestWaitingInOnePlace(t *testing.T) {
 		t.Errorf("only %v had a button", pressed)
 	}
 }
+
+// Some see only the title of a card, in their own assistant for example, and say yes to it: it names what goes
+// where, or about whom it is.
+func TestTheQuestionSaysItAll(t *testing.T) {
+	t.Parallel()
+	z := fullHouse(t)
+	z.post(t)
+	for _, who := range []string{"hanna", "ben", "ada", "lea"} {
+		c := z.Assistant(who)
+		for _, o := range z.Kit.R.All() {
+			if o.Kind != op.Reach && o.Kind != op.Final || o.Closed != "" {
+				continue
+			}
+			n, b := c.Call(o.Name, z.in[o.Name])
+			if n != 200 || !strings.Contains(string(b), `"waits":true`) {
+				continue
+			}
+			if strings.HasSuffix(o.Name, "CalendarAddress") {
+				continue // the kit's
+			}
+			title := z.str(`SELECT title FROM proposal WHERE op = ? ORDER BY id DESC LIMIT 1`, o.Name)
+			if title == "" || title == o.Title.En || title == o.Title.De {
+				t.Errorf("%s asks %q and says nothing of what", o.Name, title)
+			}
+		}
+	}
+}

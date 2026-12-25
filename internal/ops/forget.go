@@ -34,6 +34,10 @@ func (h *HR) forgets() {
 			f, _, err := look(d, in, false)
 			return f, err
 		})
+	checks(h, "forgetPerson", func(d *hr.Do, in in) (hr.Forgetting, error) {
+		f, _, err := look(d, in, false)
+		return f, err
+	})
 	op.Add(h.k.R, op.Op{Name: "forgetPerson", Kind: op.Final, Title: t("Daten eines Menschen gelöscht", "Deleted somebody's data"), Lasting: "Gelöscht ist gelöscht, so will es der Datenschutz. Deleted for good, as data protection wants it.",
 		About: "Deletes for good what nobody needs any more about somebody who left, who applied, or who was entered by mistake, when they ask for it (article 17 GDPR), from the history, the cards and the talks too. What a law asks for stays, and goes by itself on the day the answer names. Old applications go by themselves eight months after a no, files three years after the year somebody left. Call lookAtForgetting first."},
 		func(ctx context.Context, in in) (out hr.Forgetting, err error) {
@@ -85,10 +89,14 @@ func (h *HR) forgets() {
 			})
 			lang := who.From(ctx).Lang
 			if in.Applicant != "" {
-				return t("Bewerbung von "+f.Name+" löschen", "Delete the application by "+f.Name).In(lang), ref("applicant", in.Applicant)
+				return t("Bewerbung von "+f.Name+" für immer löschen", "Delete the application by "+f.Name+" for good").In(lang), ref("applicant", in.Applicant)
 			}
-			return t("Daten von "+f.Name+" löschen", "Delete the data of "+f.Name).In(lang), ref("person", in.Person)
+			return t("Daten von "+f.Name+" für immer löschen", "Delete the data of "+f.Name+" for good").In(lang), ref("person", in.Person)
 		}))
+	tries(h, "forgetPaper", func(d *hr.Do, in byID) (hr.Paper, error) {
+		p, _, err := d.ForgetPaper(in.ID)
+		return p, err
+	})
 	op.Add(h.k.R, op.Op{Name: "forgetPaper", Kind: op.Final, Title: t("Dokument gelöscht", "Deleted a paper"), Lasting: "Gelöscht ist gelöscht, so will es der Datenschutz. Deleted for good, as data protection wants it.",
 		About: "Deletes one paper of a file for good, with its file and what the history says about it: a warning that has had its time, a draft nobody needs, one that got into the wrong file. The contract somebody works by stays."},
 		func(ctx context.Context, in byID) (done, error) {
@@ -117,7 +125,7 @@ func (h *HR) forgets() {
 			if err != nil {
 				return "", ""
 			}
-			return t(x+" löschen", "Delete "+x).In(who.From(ctx).Lang), ref("paper", in.ID)
+			return t(x+" für immer löschen", "Delete "+x+" for good").In(who.From(ctx).Lang), ref("paper", in.ID)
 		}))
 	type looks struct {
 		Looks []hr.Glance `json:"looks"`

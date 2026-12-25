@@ -47,6 +47,11 @@ func (h *HR) interviews() {
 		a, _ := Look(ctx, h, func(d *hr.Do) (hr.Applicant, error) { return d.Applicant(id) })
 		return a.Name
 	}
+	// Whoever says yes sees where the mail goes.
+	whom := func(ctx context.Context, id string) string {
+		a, _ := Look(ctx, h, func(d *hr.Do) (hr.Applicant, error) { return d.Applicant(id) })
+		return a.Name + " (" + a.Mail + ")"
+	}
 	const lasting = "Die Mail ist verschickt. The mail is out."
 	add(h, op.Op{Name: "findInterviewTimes", Kind: op.Read, Title: t("Zeiten fürs Gespräch gesucht", "Looked for interview times"),
 		About: "Finds good times to meet an applicant in the next working days: inside the hours or shifts of who meets them, not on time off, holidays or over another interview, spread over days and over morning and afternoon. Answers with the recommended ones, others that work, and the mail as it is ready to go. Send them with offerInterview."},
@@ -123,6 +128,7 @@ func (h *HR) interviews() {
 			if in.Agreed {
 				return t("Termin mit "+n+" eintragen", "Enter the date with "+n).In(who.From(ctx).Lang), ref("applicant", in.ID)
 			}
+			n = whom(ctx, in.ID)
 			return t(n+" Zeiten fürs Gespräch schicken", "Send "+n+" times for an interview").In(who.From(ctx).Lang), ref("applicant", in.ID)
 		}))
 	type link struct {
@@ -160,7 +166,7 @@ func (h *HR) interviews() {
 			return a, h.toKnown(d, a, "meet-again-"+a.Meet.ID, mailOut{Subject: words1(lang, "Magst du dir noch eine Zeit aussuchen?", "Would you still like to pick a time?"),
 				Text: words + h.meetTimes(d, a, a.Meet.Still, lang) + h.meetBye(d, lang)})
 		}, op.Card(func(ctx context.Context, in remind) (string, string) {
-			n := name(ctx, in.ID)
+			n := whom(ctx, in.ID)
 			return t(n+" freundlich an die Zeiten erinnern", "Kindly remind "+n+" of the times").In(who.From(ctx).Lang), ref("applicant", in.ID)
 		}))
 	add(h, op.Op{Name: "cancelInterview", Kind: op.Reach, Title: t("Gespräch abgesagt", "Called an interview off"), Lasting: lasting,
@@ -201,6 +207,9 @@ func (h *HR) interviews() {
 			return a, h.toKnown(d, a, "meet-off-"+was.ID, o)
 		}, op.Card(func(ctx context.Context, in cancelIn) (string, string) {
 			n := name(ctx, in.ID)
+			if !in.Told {
+				n = whom(ctx, in.ID)
+			}
 			return t("Gespräch mit "+n+" absagen", "Call off the interview with "+n).In(who.From(ctx).Lang), ref("applicant", in.ID)
 		}))
 }

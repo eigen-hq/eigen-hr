@@ -266,6 +266,7 @@ func fullHouse(t *testing.T) *full {
 	z.ben.Must("keepThoughts", m{"id": had.ID, "well": "THOUGHT-OF-BEN"}, nil)
 	z.lea.Must("keepAgreements", m{"id": had.ID, "points": []m{{"words": "TALK-OF-BEN", "who": "lead"}}}, &had)
 	z.ben.Must("askForOneOnOne", nil, &wants)
+	z.post(t)
 	card := z.card()
 	return &full{z, map[string]m{
 		"getPerson": {"person": ben}, "changePerson": {"id": ben, "phone": "1"}, "payTo": {"person": ben, "iban": "GB82WEST12345698765432"}, "hirePerson": {"name": "X", "start": "2026-04-01"}, "setTerms": {"person": ben, "pay": 1, "since": "2026-05-01"},
@@ -359,7 +360,7 @@ func (z *house) card() int64 {
 // may says who gets through with which operation, at things that are Ben's, Carla's or the company's. Everybody has the first line.
 var may = map[string]string{
 	"all": "getMyCalendar keepCalendar getMe getReading getRules getToday agreeDays listAway listClocks listClosings listHoursAccounts listJobs listLog listPeople listProjects listProposals listStaff listTalks listHouseRules listQuestions readAccident confirmThings listPeriods getCalendarAddress renewCalendarAddress dropCalendarAddress listWaiting listRoutines addRoutine askHR askForOneOnOne putOff say stopTalk startWork stopWork",
-	"ada": "keepRules nameHR namePayroll",
+	"ada": "keepRules nameHR namePayroll openAccount",
 	"lea": "listAccidents getAccident noteAccident learnFromAccident proposeOneOnOne getOneOnOnes getOneOnOne moveOneOnOne dropOneOnOne keepThoughts sortAgreements keepAgreements confirmAgreements tickAgreement getProofs getPersonProofs remindAbout getBriefing draftBriefing giveBriefing endBriefing holdBriefing answerBriefing suggestThings handOutThings takeThingsBack getPlan getShifts getNeed keepNeed moveShift addShift dropShift rewritePlan publishPlan findCover askForCover takeShift passShift decideShift keepTimes getHomeDays workFromHome getHoursAccount openClock newClockLink newClockCode closeClock getFamily decideWish sickChild getStandIn getPerson getDays getLeave lookAtLeave lookAtLeaving addStep askLeave confirmDays decideLeave recovered saySick tellDay",
 	"ben": "listAccidents getAccident noteAccident linkAccident getOneOnOnes getOneOnOne moveOneOnOne dropOneOnOne keepThoughts sortAgreements keepAgreements confirmAgreements tickAgreement showCourse getPersonProofs keepProof dropProof getBriefing confirmBriefing askAboutBriefing listPayslips getPayslip lookAtConfirmation askForConfirmation getConfirmation listConfirmations closeConfirmation readAnswer exportPerson listLooks getPlan getShifts offerShift takeShift passShift keepTimes getHomeDays workFromHome getHoursAccount newClockCode getFamily lookAtHours askHours lookAtParentalLeave takeParentalLeave moveReturn sickChild careForRelative childBorn childLost takeWishBack tellChild getStandIn keepStandIn keepSevereDisability payTo getPerson getDays getLeave getPaper lookAtLeave lookAtLeaving agreePaper askLeave cancelAbsence changePerson confirmDays recovered saySick tellDay",
 	"eve": "",
@@ -409,7 +410,7 @@ func TestWhoReachesWhat(t *testing.T) {
 					} else {
 						n, b = c.Call(o.Name, in)
 					}
-					if n == 200 && !strings.Contains(string(b), `"waits":true`) && who != "hanna" && !strings.Contains(allowed, " "+o.Name+" ") {
+					if n == 200 && who != "hanna" && !strings.Contains(allowed, " "+o.Name+" ") {
 						t.Errorf("%s gets through: %.200s", o.Name, b)
 					}
 					// Whoever did it on the page takes it back there, or reads why that cannot be.

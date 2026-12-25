@@ -527,6 +527,7 @@ func (h *HR) mailboxes() {
 		Address string `json:"address"`
 		Asked   bool   `json:"asked,omitempty" jsonschema:"the asker may not open mailboxes, so who runs the IT was asked by mail"`
 	}
+	checks(h, "connectJobMail", func(d *hr.Do, _ connect) ([]hr.Post, error) { return d.Posts() })
 	op.Add(h.k.R, op.Op{Name: "connectJobMail", Kind: op.Reach, Title: t("Postfach für Bewerbungen verbunden", "Connected a mailbox for applications"), Lasting: "Das Postfach gehört der Plattform, dort lässt es sich der App wieder nehmen. The mailbox is the platform's, where it can be taken from the app.",
 		About: "Connects a shared mailbox of the company, such as jobs@, and makes it when there is none: applications sent there are taken in by themselves, and answers go out from it. Everyone who may read the mailbox goes on reading it."},
 		func(ctx context.Context, in connect) (connected, error) {

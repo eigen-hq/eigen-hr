@@ -254,7 +254,8 @@ func (d *Do) FindCover(id string) (Cover, error) {
 	return r.cover(s), nil
 }
 
-func (s Shift) at() Text {
+// When says the shift: Montag, 28. Dezember, 4:00 bis 12:30.
+func (s Shift) When() Text {
 	d := dayText(s.Day)
 	return Text{d.DE + ", " + hhmm(s.From) + " bis " + hhmm(s.To), d.EN + ", " + hhmm(s.From) + " to " + hhmm(s.To)}
 }
@@ -312,10 +313,10 @@ func (d *Do) AskForCover(ids, people []string) (Plan, []Letter, error) {
 	for _, p := range asked {
 		at, l := Text{}, lines[p.ID]
 		for _, s := range l {
-			at.DE += "\n" + s.at().DE
-			at.EN += "\n" + s.at().EN
+			at.DE += "\n" + s.When().DE
+			at.EN += "\n" + s.When().EN
 		}
-		letters = append(letters, Letter{To: p, Page: "/", Button: Text{"Antworten", "Answer"}, Subject: Text{"Kannst du einspringen? " + l[0].at().DE, "Can you step in? " + l[0].at().EN},
+		letters = append(letters, Letter{To: p, Page: "/", Button: Text{"Antworten", "Answer"}, Subject: Text{"Kannst du einspringen? " + l[0].When().DE, "Can you step in? " + l[0].When().EN},
 			Body: Text{"Hallo " + first(p.Name) + ",\n\nim Plan ist etwas frei geworden:\n" + at.DE + "\n\nKannst du? Wer zuerst zusagt, hat die Schicht. Geht es nicht, genügt ein Nein, einen Grund brauchst du nicht.",
 				"Hello " + first(p.Name) + ",\n\nsomething has become free in the plan:\n" + at.EN + "\n\nCan you? The first yes gets the shift. If it does not work, a no is enough, you need no reason."}})
 	}
@@ -376,7 +377,7 @@ func (d *Do) TakeShift(id string) (Shift, []Letter, error) {
 		letters := []Letter{}
 		if lead, err := d.person(me.Lead); err == nil && me.Lead != "" {
 			letters = append(letters, Letter{To: lead, Page: "/", Button: Text{"Antworten", "Answer"}, Subject: Text{first(me.Name) + " möchte eine Schicht übernehmen", first(me.Name) + " would like to take a shift"},
-				Body: Text{"Hallo " + first(lead.Name) + ",\n\n" + me.Name + " möchte diese Schicht übernehmen: " + s.at().DE + ". Nach den Regeln passt es. Sagst du Ja?", "Hello " + first(lead.Name) + ",\n\n" + me.Name + " would like to take this shift: " + s.at().EN + ". By the rules it works. Do you say yes?"}})
+				Body: Text{"Hallo " + first(lead.Name) + ",\n\n" + me.Name + " möchte diese Schicht übernehmen: " + s.When().DE + ". Nach den Regeln passt es. Sagst du Ja?", "Hello " + first(lead.Name) + ",\n\n" + me.Name + " would like to take this shift: " + s.When().EN + ". By the rules it works. Do you say yes?"}})
 		}
 		return r.seen(s, false), letters, d.saveShift(s)
 	}
@@ -403,7 +404,7 @@ func (r *crew) hand(s Shift, to Person) ([]Letter, error) {
 	if err := r.exec(`DELETE FROM x_asks WHERE shift = ?`, s.ID); err != nil {
 		return nil, err
 	}
-	at, n := s.at(), first(to.Name)
+	at, n := s.When(), first(to.Name)
 	letters := []Letter{}
 	say := func(p Person, body Text) {
 		if p.ID != "" && p.ID != r.By.ID && p.ID != to.ID {
@@ -459,8 +460,8 @@ func (d *Do) OfferShift(id string, back bool) (Shift, []Letter, error) {
 		c := r.cover(s)
 		for _, k := range c.People {
 			if p, ok := r.who(k.ID); ok && k.Can {
-				letters = append(letters, Letter{To: p, Page: "/", Button: Text{"Ansehen", "Look"}, Subject: Text{first(me.Name) + " gibt eine Schicht ab: " + s.at().DE, first(me.Name) + " gives a shift away: " + s.at().EN},
-					Body: Text{"Hallo " + first(p.Name) + ",\n\n" + first(me.Name) + " kann nicht und sucht jemanden für diese Schicht: " + s.at().DE + ". Du könntest sie nehmen. Wenn nicht, musst du nichts tun.", "Hello " + first(p.Name) + ",\n\n" + first(me.Name) + " cannot make it and is looking for somebody for this shift: " + s.at().EN + ". You could take it. If not, there is nothing to do."}})
+				letters = append(letters, Letter{To: p, Page: "/", Button: Text{"Ansehen", "Look"}, Subject: Text{first(me.Name) + " gibt eine Schicht ab: " + s.When().DE, first(me.Name) + " gives a shift away: " + s.When().EN},
+					Body: Text{"Hallo " + first(p.Name) + ",\n\n" + first(me.Name) + " kann nicht und sucht jemanden für diese Schicht: " + s.When().DE + ". Du könntest sie nehmen. Wenn nicht, musst du nichts tun.", "Hello " + first(p.Name) + ",\n\n" + first(me.Name) + " cannot make it and is looking for somebody for this shift: " + s.When().EN + ". You could take it. If not, there is nothing to do."}})
 			}
 		}
 	} else if err := d.exec(`DELETE FROM x_asks WHERE shift = ?`, s.ID); err != nil {
@@ -488,11 +489,11 @@ func (d *Do) DecideShift(id string, yes bool) (Plan, []Letter, error) {
 		if letters, err = r.hand(s, p); err != nil {
 			return Plan{}, nil, err
 		}
-		letters = append(letters, Letter{To: p, Page: "/plan?week=" + s.Day.Monday().String(), Button: Text{"Meine Schichten", "My shifts"}, Subject: Text{"Ja, du übernimmst: " + s.at().DE, "Yes, you take it: " + s.at().EN},
-			Body: Text{"Hallo " + first(p.Name) + ",\n\n" + d.By.Name + " hat zugesagt: Die Schicht " + s.at().DE + " ist jetzt deine.", "Hello " + first(p.Name) + ",\n\n" + d.By.Name + " said yes: the shift " + s.at().EN + " is yours now."}})
+		letters = append(letters, Letter{To: p, Page: "/plan?week=" + s.Day.Monday().String(), Button: Text{"Meine Schichten", "My shifts"}, Subject: Text{"Ja, du übernimmst: " + s.When().DE, "Yes, you take it: " + s.When().EN},
+			Body: Text{"Hallo " + first(p.Name) + ",\n\n" + d.By.Name + " hat zugesagt: Die Schicht " + s.When().DE + " ist jetzt deine.", "Hello " + first(p.Name) + ",\n\n" + d.By.Name + " said yes: the shift " + s.When().EN + " is yours now."}})
 	} else {
 		s.Wish = ""
-		letters = append(letters, Letter{To: p, Page: "/plan", Button: Text{"Zum Plan", "To the plan"}, Subject: Text{"Die Schicht bleibt, wie sie ist: " + s.at().DE, "The shift stays as it is: " + s.at().EN},
+		letters = append(letters, Letter{To: p, Page: "/plan", Button: Text{"Zum Plan", "To the plan"}, Subject: Text{"Die Schicht bleibt, wie sie ist: " + s.When().DE, "The shift stays as it is: " + s.When().EN},
 			Body: Text{"Hallo " + first(p.Name) + ",\n\n" + d.By.Name + " möchte den Plan an der Stelle nicht ändern. Danke, dass du einspringen wolltest.", "Hello " + first(p.Name) + ",\n\n" + d.By.Name + " would rather not change the plan there. Thank you for wanting to step in."}})
 		if err := d.saveShift(s); err != nil {
 			return Plan{}, nil, err
@@ -716,7 +717,7 @@ func (r *crew) waitLead() (out []Wait) {
 		if p, ok := r.who(s.Wish); ok {
 			at := r.soon(s.Day)
 			w := Wait{ID: "wish-" + s.ID, Kind: "shift", Person: p.ID, Name: p.Name, Page: "/plan?week=" + s.Day.Monday().String(), Title: Text{first(p.Name) + " möchte " + at.DE + " eine Schicht übernehmen", first(p.Name) + " would like to take a shift " + at.EN},
-				Why: Text{s.at().DE + ". Ruhezeit, Stunden und Können passen.", s.at().EN + ". Rest, hours and skills fit."},
+				Why: Text{s.When().DE + ". Ruhezeit, Stunden und Können passen.", s.When().EN + ". Rest, hours and skills fit."},
 				Do:  &Act{Op: "decideShift", Label: Text{"Ja, gern", "Yes, please"}, In: map[string]any{"shift": s.ID, "yes": true}}, Other: []Act{{Op: "decideShift", Label: Text{"Lieber nicht", "Rather not"}, In: map[string]any{"shift": s.ID, "yes": false}}}}
 			if g, ok := r.who(s.Person); ok {
 				w.Title = Text{first(p.Name) + " möchte " + at.DE + " für " + first(g.Name) + " kommen", first(p.Name) + " would like to come for " + first(g.Name) + " " + at.EN}
@@ -857,7 +858,7 @@ func (r *crew) waitOpen(who string, l []Shift) (Wait, bool) {
 			if i > 0 {
 				w.Why = Text{w.Why.DE + ". ", w.Why.EN + ". "}
 			}
-			w.Why = Text{w.Why.DE + s.at().DE, w.Why.EN + s.at().EN}
+			w.Why = Text{w.Why.DE + s.When().DE, w.Why.EN + s.When().EN}
 		}
 		w.Why = Text{w.Why.DE + ". ", w.Why.EN + ". "}
 	}

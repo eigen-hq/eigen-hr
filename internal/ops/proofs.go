@@ -91,6 +91,10 @@ func (h *HR) proofs() {
 				x, _ := Look(ctx, h, func(d *hr.Do) (hr.Text, error) { return d.Topic(in.Topic) })
 				c = t("Noch einmal erinnern: "+x.DE, "Send another reminder: "+x.EN)
 			}
+			if in.Person != "" {
+				n, _ := Look(ctx, h, func(d *hr.Do) (string, error) { return d.Name(in.Person), nil })
+				c = t(c.De+", nur "+n, c.En+", only "+n)
+			}
 			return c.In(who.From(ctx).Lang), ""
 		}))
 }

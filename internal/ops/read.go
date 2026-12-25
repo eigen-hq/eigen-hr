@@ -138,6 +138,15 @@ func cut(s string, n int) string {
 	return s
 }
 
+// brief is the start of it on one line, and says that there is more.
+func brief(s string, n int) string {
+	s = strings.Join(strings.Fields(s), " ")
+	if c := cut(s, n); c != s {
+		return strings.TrimSpace(c) + "…"
+	}
+	return s
+}
+
 // textOf is the words in a file: a PDF, a Word or Writer document, or text.
 func textOf(ctx context.Context, mime, name string, data []byte) (string, error) {
 	name = strings.ToLower(name)

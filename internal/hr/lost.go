@@ -44,9 +44,9 @@ func (m LostMail) month() string {
 
 func (m LostMail) forPayroll() bool { return m.month() != "" || strings.HasPrefix(m.Key, "payroll-") }
 
-// MailAgain lines a mail up once more, as it was. What goes to the payroll
-// goes to where it is now.
-func (d *Do) MailAgain(id int64) (LostMail, error) {
+// LostMail is one that did not get out, with where it goes now: the payroll
+// office may have moved since.
+func (d *Do) LostMail(id int64) (LostMail, error) {
 	m, err := d.lostMail(id)
 	if err != nil {
 		return m, err
@@ -59,6 +59,15 @@ func (d *Do) MailAgain(id int64) (LostMail, error) {
 		if s.Adviser != "" {
 			m.To = s.Adviser
 		}
+	}
+	return m, nil
+}
+
+// MailAgain lines a mail up once more, as it was.
+func (d *Do) MailAgain(id int64) (LostMail, error) {
+	m, err := d.LostMail(id)
+	if err != nil {
+		return m, err
 	}
 	return m, d.exec(`UPDATE OR REPLACE kit_job SET state = 'waiting', tries = 0, run_at = ?, at = ?, payload = json_set(payload, '$.To', ?) WHERE id = ?`, store.Now(), store.Now(), m.To, m.ID)
 }

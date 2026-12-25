@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"mime/multipart"
@@ -610,6 +611,8 @@ func TestAnAssistantOpensNoFileToAnyone(t *testing.T) {
 	if _, code := run("keepRules", m{"adviser": before.Adviser, "away": 40}); code != "" || rules().Settings.Away != 40 {
 		t.Errorf("a plain rule: %q", code)
 	}
+	var round hr.PayRound
+	s.as("rita.sommer", "raisePay", m{"percent": 3}, &round)
 	for _, c := range []struct {
 		op   string
 		in   m
@@ -619,8 +622,8 @@ func TestAnAssistantOpensNoFileToAnyone(t *testing.T) {
 		{"namePayroll", m{"mail": "lohn@fremd.example"}, "Alle Gehälter gehen künftig an lohn@fremd.example"},
 		{"handOverMonth", m{"month": "2026-01"}, "Lohnmonat Januar 2026 an " + before.Adviser + " übergeben"},
 		{"tellPayroll", m{"person": nele}, "Dem Lohnbüro von Nele Friedrich schreiben, an " + before.Adviser},
-		{"askPayrollOffice", m{"month": "2026-01", "person": nele}, "Beim Lohnbüro nach der Abrechnung von Nele Friedrich fragen, an " + before.Adviser},
-		{"handOutRaises", m{}, "Die Briefe zum neuen Gehalt austeilen"},
+		{"askPayrollOffice", m{"month": "2026-01", "person": nele, "words": "Stimmt das so?"}, "Beim Lohnbüro nach der Abrechnung von Nele Friedrich fragen, an " + before.Adviser},
+		{"handOutRaises", m{}, fmt.Sprintf("Die Briefe zum neuen Gehalt austeilen (%d)", round.Drafts)},
 	} {
 		out, code := run(c.op, c.in)
 		w, ok := out.(desk.Waiting)
