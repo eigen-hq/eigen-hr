@@ -287,7 +287,7 @@
     border: 0;
     background: none;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .tot {
       grid-template-columns: minmax(0, 1fr);
     }

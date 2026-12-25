@@ -45,7 +45,7 @@
     padding: 8px 0;
   }
   .a > :first-child {
-    flex: 1 1 300px;
+    flex: 1 1 18.75rem;
   }
   .a + .a {
     border-top: 1px solid var(--field);

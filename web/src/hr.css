@@ -21,7 +21,7 @@
 .cols > :first-child {
   flex: 3 1 32rem;
 }
-@media (max-width: 1080px) {
+@media (max-width: 67.5em) {
   .cols > *,
   .cols > :first-child {
     flex-basis: 100%;
@@ -40,7 +40,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--s3);
 }
-@media (max-width: 1080px) {
+@media (max-width: 67.5em) {
   .two {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -176,5 +176,19 @@ button.chip.on {
   .page {
     max-width: none;
     padding: 0;
+  }
+}
+/* A small phone with large letters: what does not fit into a line takes two. */
+@media (max-width: 22em) {
+  main .cut {
+    white-space: normal;
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  main :is(.row, .ct:has(> :is(a, button, .end))) {
+    flex-wrap: wrap;
+  }
+  main .row > .mid {
+    flex-basis: 55%;
   }
 }

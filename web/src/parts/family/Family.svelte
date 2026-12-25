@@ -163,7 +163,7 @@
   }
   dl {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(9.375rem, 1fr));
     gap: 12px 24px;
   }
   dt {
@@ -180,7 +180,7 @@
     align-items: center;
     gap: 8px 10px;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .knows .b {
       grid-column: 2;
       justify-self: start;
@@ -215,7 +215,7 @@
   }
   .wish > div {
     display: grid;
-    flex: 1 1 280px;
+    flex: 1 1 17.5rem;
     gap: 6px;
   }
   .pick .row {

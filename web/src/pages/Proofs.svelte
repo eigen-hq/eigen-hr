@@ -176,10 +176,10 @@
     gap: 8px 20px;
   }
   .topics .row .mid {
-    flex: 1 1 260px;
+    flex: 1 1 16.25rem;
   }
   .topics .b {
-    min-width: 104px;
+    min-width: 6.5rem;
     justify-content: center;
   }
   .row .mid {
@@ -264,7 +264,7 @@
   tr:last-child td {
     border-bottom: 0;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     td {
       padding-right: 10px;
       font-size: var(--t-sm);

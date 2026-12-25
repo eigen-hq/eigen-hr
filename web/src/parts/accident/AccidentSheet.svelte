@@ -109,7 +109,7 @@
     min-height: 40px;
   }
   .acts .in {
-    flex: 1 1 160px;
+    flex: 1 1 10rem;
     width: auto;
   }
   dl {
@@ -128,7 +128,7 @@
     padding-top: 18px;
     border-top: 1px solid var(--field);
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .chip {
       min-height: 44px;
     }

@@ -111,7 +111,7 @@
   .mine span,
   .whom span {
     display: grid;
-    flex: 1 1 200px;
+    flex: 1 1 12.5rem;
     min-width: 0;
   }
   .ask {

@@ -177,7 +177,7 @@
   .done :global(svg) {
     color: var(--ok);
   }
-  @media (max-width: 1080px) {
+  @media (max-width: 67.5em) {
     .side {
       position: static;
       order: -1;

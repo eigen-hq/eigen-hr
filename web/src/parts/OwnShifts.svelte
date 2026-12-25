@@ -102,7 +102,7 @@
     gap: 16px;
   }
   .d {
-    width: 58px;
+    width: 3.625rem;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
@@ -144,15 +144,23 @@
     border: 0;
     background: none;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     li {
       gap: 10px;
     }
     .d {
-      width: 44px;
+      width: 2.75rem;
     }
     li .b {
       min-height: 44px;
+    }
+  }
+  @media (max-width: 22em) {
+    li {
+      flex-wrap: wrap;
+    }
+    .p {
+      flex-basis: 60%;
     }
   }
 </style>

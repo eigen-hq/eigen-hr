@@ -162,7 +162,7 @@ type Says struct{ For, From, Seen, Long Text }
 
 // Says speaks to who works here, or did.
 func (k *Taker) Says() (s Says) {
-	s.For = Text{"Damit du hier arbeiten kannst: für deinen Vertrag, deinen Lohn, deinen Urlaub und deine Arbeitszeit. Vieles davon verlangt das Gesetz.", "So that you can work here: for your contract, your pay, your leave and your working time. The law asks for much of it."}
+	s.For = Text{"Deine Akte braucht die Firma für deinen Vertrag, deinen Lohn, deinen Urlaub und deine Arbeitszeit. Vieles davon verlangt das Gesetz.", "The company needs your file for your contract, your pay, your leave and your working time. The law asks for much of it."}
 	s.From = Text{"Deine Akte kommt von dir selbst, von denen, mit denen du es vereinbart hast, und vom Lohnbüro.", "Your file comes from you, from the people you agreed it with, and from the payroll office."}
 	say := func(de, en string) {
 		s.Seen.DE, s.Seen.EN = strings.TrimSpace(s.Seen.DE+" "+de), strings.TrimSpace(s.Seen.EN+" "+en)
@@ -399,7 +399,7 @@ func (k *Taker) docs(p part, raw map[string]any) (out []*Doc) {
 	doc := Doc{Folder: p.In(k.lang), Name: s("title"), File: s("file")}
 	switch p.table {
 	case "payslips":
-		doc.Name = s("month")[:min(7, len(s("month")))]
+		doc.Name = Text{"Abrechnung ", "Payslip "}.In(k.lang) + s("month")[:min(7, len(s("month")))]
 	case "papers":
 		if doc.Name += " " + s("made")[:min(10, len(s("made")))]; doc.File == "" {
 			doc.Paper = s("id")

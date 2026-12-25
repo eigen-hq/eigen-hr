@@ -70,11 +70,11 @@
     gap: 12px 24px;
   }
   .one {
-    flex: 0 1 240px;
+    flex: 0 1 15rem;
   }
   dl {
     display: grid;
-    flex: 1 1 200px;
+    flex: 1 1 12.5rem;
     gap: 4px;
     margin: 0;
   }
@@ -87,7 +87,7 @@
   }
   .times {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
     gap: 8px;
   }
   .gap {

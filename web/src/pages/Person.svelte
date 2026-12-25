@@ -278,11 +278,11 @@
   }
   .me .mid {
     display: grid;
-    flex: 1 1 320px;
+    flex: 1 1 20rem;
     gap: 6px;
   }
   /* On a phone the face and what one can do share a line, the name has its own. */
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .me {
       justify-content: space-between;
     }
@@ -299,7 +299,7 @@
     gap: 14px 24px;
   }
   .miss > div:first-child {
-    flex: 1 1 320px;
+    flex: 1 1 20rem;
   }
   .road li {
     position: relative;
@@ -358,7 +358,7 @@
     color: var(--ink);
     font-weight: 500;
   }
-  @media (max-width: 520px) {
+  @media (max-width: 32.5em) {
     .road li {
       flex-wrap: wrap;
     }
@@ -399,7 +399,7 @@
   }
   .kv {
     display: grid;
-    grid-template-columns: minmax(110px, auto) minmax(0, 1fr);
+    grid-template-columns: minmax(6.875rem, auto) minmax(0, 1fr);
     gap: 9px 20px;
   }
   dt {
@@ -437,6 +437,17 @@
   }
   .abs small {
     text-align: right;
+  }
+  @media (max-width: 30em) {
+    .abs {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .abs li {
+      row-gap: 2px;
+    }
+    .abs small {
+      grid-area: 1 / 2;
+    }
   }
   .row .mid {
     display: grid;

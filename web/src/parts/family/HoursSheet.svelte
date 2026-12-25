@@ -107,7 +107,7 @@
     letter-spacing: 0;
   }
   .big {
-    width: 44px;
+    width: 2.75rem;
     height: 44px;
     font-size: 1.25rem;
   }

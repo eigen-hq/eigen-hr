@@ -30,7 +30,7 @@
 <style>
   .all {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
     gap: 2px 16px;
     margin: 0 -12px;
   }
@@ -43,7 +43,7 @@
     gap: 6px;
   }
   b {
-    min-width: 76px;
+    min-width: 4.75rem;
     font-weight: 600;
     text-align: right;
   }

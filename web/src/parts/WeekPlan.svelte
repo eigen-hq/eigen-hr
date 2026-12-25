@@ -141,12 +141,12 @@
   }
   table {
     width: 100%;
-    min-width: 860px;
+    min-width: 53.75rem;
     table-layout: fixed;
     border-spacing: 0;
   }
   thead td {
-    width: 188px;
+    width: 11.75rem;
   }
   thead th {
     padding: 0 8px 12px;

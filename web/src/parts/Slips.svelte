@@ -192,7 +192,7 @@
     gap: 8px;
   }
   .pw .in {
-    flex: 0 1 260px;
+    flex: 0 1 16.25rem;
   }
   .ct .file {
     height: var(--h-m);
@@ -215,7 +215,7 @@
   }
   .shelf {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr));
     gap: 6px;
     margin: var(--s5) -8px var(--s4);
   }
@@ -245,7 +245,7 @@
     display: grid;
     align-content: start;
     gap: 5px;
-    width: 52px;
+    width: 3.25rem;
     height: 70px;
     padding: 11px 9px;
     border-radius: 6px;
@@ -325,7 +325,7 @@
   }
   .odds li > div:nth-child(2) {
     display: grid;
-    flex: 1 1 200px;
+    flex: 1 1 12.5rem;
     min-width: 0;
   }
   .q {
@@ -344,9 +344,9 @@
     margin-top: 12px;
   }
   .give p {
-    flex: 1 1 220px;
+    flex: 1 1 13.75rem;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .zone {
       grid-template-columns: auto minmax(0, 1fr);
     }
@@ -354,7 +354,7 @@
       grid-column: 1 / -1;
     }
     .shelf {
-      grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(4.625rem, 1fr));
     }
     .odds .acts {
       padding-left: 50px;

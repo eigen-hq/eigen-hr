@@ -120,7 +120,7 @@
     gap: 8px;
   }
   .top select {
-    flex: 1 1 160px;
+    flex: 1 1 10rem;
     width: auto;
     min-height: 36px;
     padding: 6px 12px;

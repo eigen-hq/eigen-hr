@@ -280,11 +280,11 @@
   }
   .me .mid {
     display: grid;
-    flex: 1 1 320px;
+    flex: 1 1 20rem;
     gap: 6px;
   }
   /* On a phone the menu starts at the page's edge, or it would run out of it. */
-  @media (max-width: 560px) {
+  @media (max-width: 35em) {
     .me .acts {
       position: relative;
     }

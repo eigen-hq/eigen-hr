@@ -237,10 +237,10 @@
   }
   .me .mid {
     display: grid;
-    flex: 1 1 320px;
+    flex: 1 1 20rem;
     gap: 6px;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .me {
       justify-content: space-between;
     }
@@ -256,7 +256,7 @@
     gap: 14px 20px;
   }
   .when .field {
-    flex: 0 1 240px;
+    flex: 0 1 15rem;
   }
   .gap {
     margin-top: 16px;
@@ -287,7 +287,7 @@
   }
   .facts {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.875rem), 1fr));
     gap: 18px 20px;
   }
   .facts li {
@@ -352,12 +352,12 @@
     font-size: var(--t-sm);
   }
   .by .in {
-    width: 160px;
+    width: 10rem;
   }
   .who .round {
     margin-left: auto;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .by {
       order: 1;
       flex-basis: 100%;

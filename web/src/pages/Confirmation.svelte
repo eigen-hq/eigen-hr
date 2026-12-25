@@ -103,7 +103,7 @@
   .gap {
     margin-top: 12px;
   }
-  @media (max-width: 1080px) {
+  @media (max-width: 67.5em) {
     .side {
       order: -1;
     }

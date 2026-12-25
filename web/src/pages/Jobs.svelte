@@ -150,7 +150,7 @@
   }
   .at {
     display: flex;
-    flex: 0 1 340px;
+    flex: 0 1 21.25rem;
     align-items: center;
     padding-block: 0;
   }
@@ -183,7 +183,7 @@
   }
   .left div {
     display: grid;
-    flex: 1 1 220px;
+    flex: 1 1 13.75rem;
     min-width: 0;
   }
   .left b {

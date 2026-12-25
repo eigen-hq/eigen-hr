@@ -112,7 +112,7 @@
   }
   .times {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
     gap: 8px;
   }
   .own {
@@ -122,7 +122,7 @@
     gap: 8px;
   }
   .own label {
-    flex: 1 1 220px;
+    flex: 1 1 13.75rem;
   }
   .in-mail {
     margin-top: 12px;

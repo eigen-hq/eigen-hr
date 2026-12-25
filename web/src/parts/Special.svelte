@@ -49,7 +49,7 @@
     gap: 6px;
   }
   .n b {
-    min-width: 44px;
+    min-width: 2.75rem;
     text-align: center;
     font-variant-numeric: tabular-nums;
   }

@@ -162,7 +162,7 @@
     padding-left: 40px;
   }
   .ways small {
-    flex: 1 1 180px;
+    flex: 1 1 11.25rem;
   }
   .warn {
     display: flex;
@@ -172,7 +172,7 @@
     flex: none;
     margin-top: 3px;
   }
-  @media (max-width: 520px) {
+  @media (max-width: 32.5em) {
     .ways {
       padding-left: 0;
     }

@@ -145,7 +145,7 @@
   }
   .g {
     display: grid;
-    grid-template-columns: 172px repeat(var(--n), minmax(22px, 1fr));
+    grid-template-columns: 10.75rem repeat(var(--n), minmax(22px, 1fr));
     align-items: center;
     min-width: max-content;
   }
@@ -282,9 +282,9 @@
     margin: 0;
     animation: none;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .g {
-      grid-template-columns: 112px repeat(var(--n), 24px);
+      grid-template-columns: 7rem repeat(var(--n), 24px);
     }
   }
 </style>

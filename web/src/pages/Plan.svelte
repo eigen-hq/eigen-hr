@@ -168,7 +168,7 @@
     gap: 12px 24px;
   }
   .send > div:first-child {
-    flex: 1 1 320px;
+    flex: 1 1 20rem;
   }
   .send .says {
     margin-top: 4px;
@@ -193,12 +193,12 @@
   .team .ct {
     margin: 0;
   }
-  @media (max-width: 760px) {
+  @media (max-width: 47.5em) {
     .wide {
       display: none;
     }
   }
-  @media (max-width: 860px) {
+  @media (max-width: 53.75em) {
     .first {
       grid-template-columns: minmax(0, 1fr);
     }

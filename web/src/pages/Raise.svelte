@@ -146,7 +146,7 @@
     display: grid;
     justify-items: start;
     gap: 14px;
-    flex: 1 1 320px;
+    flex: 1 1 20rem;
   }
   .line {
     display: flex;
@@ -191,7 +191,7 @@
   .sum {
     display: grid;
     gap: 6px;
-    flex: 1 1 320px;
+    flex: 1 1 20rem;
   }
   .sum .track {
     margin-top: 8px;
@@ -220,7 +220,7 @@
   }
   li {
     display: grid;
-    grid-template-columns: 32px minmax(150px, 1fr) minmax(120px, 1.6fr) 250px;
+    grid-template-columns: 32px minmax(9.375rem, 1fr) minmax(7.5rem, 1.6fr) 15.625rem;
     align-items: center;
     gap: 6px 14px;
     padding: 10px 0;
@@ -236,7 +236,7 @@
     min-height: 24px;
   }
   .pay {
-    grid-template-columns: 118px 1fr;
+    grid-template-columns: 7.375rem 1fr;
     align-items: center;
     gap: 12px;
     font-variant-numeric: tabular-nums;
@@ -254,7 +254,7 @@
     pointer-events: none;
   }
   .pay input {
-    padding-right: 38px;
+    padding-right: 2.6rem;
     text-align: right;
   }
   .pay > b {
@@ -275,9 +275,9 @@
     display: grid;
     gap: 14px;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     li {
-      grid-template-columns: 32px minmax(0, 1fr) 118px;
+      grid-template-columns: 32px minmax(0, 1fr) 7.375rem;
       padding: 12px 0;
     }
     li .track {
@@ -295,6 +295,23 @@
     }
     .pay input {
       min-height: 44px;
+    }
+  }
+  @media (max-width: 22em) {
+    li {
+      grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .who {
+      grid-column: 2 / -1;
+    }
+    .pay > :first-child {
+      grid-area: 2 / 2 / auto / span 2;
+    }
+    li .track {
+      grid-area: 3 / 1 / auto / span 2;
+    }
+    .pay small {
+      grid-area: 3 / 3;
     }
   }
   @media (prefers-reduced-motion: reduce) {

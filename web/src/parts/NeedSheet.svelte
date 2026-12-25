@@ -101,10 +101,10 @@
     gap: 8px;
   }
   .top input {
-    width: 132px;
+    width: 8.25rem;
   }
   .top select {
-    flex: 1 1 150px;
+    flex: 1 1 9.375rem;
     width: auto;
   }
   h3 {
@@ -145,6 +145,6 @@
     background: currentColor;
   }
   .date {
-    width: 160px;
+    width: 10rem;
   }
 </style>

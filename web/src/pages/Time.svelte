@@ -212,7 +212,7 @@
   }
   .day {
     display: grid;
-    grid-template-columns: 64px minmax(0, 1fr) 96px;
+    grid-template-columns: 4rem minmax(0, 1fr) 6rem;
     gap: 16px;
     align-items: start;
     width: 100%;
@@ -308,7 +308,7 @@
     background: none;
     padding: 0;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .day {
       grid-template-columns: 1fr auto;
       gap: 8px 12px;

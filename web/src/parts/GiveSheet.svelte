@@ -156,7 +156,7 @@
   .fit .b {
     height: 40px;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .chip {
       min-height: 44px;
     }

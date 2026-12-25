@@ -38,7 +38,7 @@
     flex: none;
     justify-items: center;
     align-content: center;
-    width: 56px;
+    width: 3.5rem;
     height: 56px;
     border-radius: var(--r-md);
     background: var(--surface);

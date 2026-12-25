@@ -212,12 +212,12 @@
     align-items: flex-end;
   }
   form .in {
-    flex: 1 1 240px;
+    flex: 1 1 15rem;
   }
   .w > .b {
     justify-self: start;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .card.need {
       padding: var(--s4);
     }

@@ -54,12 +54,12 @@
   .mid {
     display: grid;
   }
-  @media (max-width: 520px) {
+  @media (max-width: 32.5em) {
     .row {
       flex-wrap: wrap;
     }
     .mid {
-      flex-basis: calc(100% - 44px);
+      flex-basis: calc(100% - 2.75rem);
     }
     .tag {
       margin-left: 44px;

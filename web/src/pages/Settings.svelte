@@ -242,7 +242,7 @@
   }
   .add {
     display: grid;
-    grid-template-columns: 150px minmax(0, 1fr) auto;
+    grid-template-columns: 9.375rem minmax(0, 1fr) auto;
     gap: 8px;
   }
   .add .b {
@@ -267,7 +267,7 @@
   .meline > div {
     flex: 1;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .add {
       grid-template-columns: 1fr auto;
     }

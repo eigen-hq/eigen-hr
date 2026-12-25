@@ -204,13 +204,13 @@
     font-size: var(--t-sm);
   }
   .fix span {
-    min-width: 140px;
+    min-width: 8.75rem;
     color: var(--t2);
   }
   .fix input.in {
-    width: 170px;
+    width: 10.625rem;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .r {
       grid-template-columns: auto minmax(0, 1fr) auto;
       row-gap: 4px;

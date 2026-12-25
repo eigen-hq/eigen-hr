@@ -144,7 +144,7 @@
     gap: 14px 24px;
   }
   .pub > div:first-child {
-    flex: 1 1 340px;
+    flex: 1 1 21.25rem;
   }
   .quiet {
     opacity: 0.7;

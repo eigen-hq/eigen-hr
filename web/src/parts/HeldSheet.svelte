@@ -76,7 +76,7 @@
     min-height: 40px;
     align-items: center;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .chip {
       min-height: 44px;
     }

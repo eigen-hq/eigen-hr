@@ -86,11 +86,11 @@
   }
   .range {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) minmax(150px, 1.4fr);
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) minmax(9.375rem, 1.4fr);
     align-items: center;
     gap: 10px;
   }
-  @media (max-width: 520px) {
+  @media (max-width: 32.5em) {
     .range {
       grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     }

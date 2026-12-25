@@ -88,7 +88,7 @@
     outline: 2px solid var(--ink);
     outline-offset: 1px;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .y {
       grid-template-columns: 30px minmax(0, 1fr);
       gap: 4px 6px;

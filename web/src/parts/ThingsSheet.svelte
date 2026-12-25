@@ -41,7 +41,7 @@
     background: var(--ink);
     color: var(--bg-page);
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .chip {
       min-height: 44px;
     }

@@ -65,14 +65,14 @@
     gap: 8px;
   }
   li b {
-    width: 104px;
+    width: 6.5rem;
     font-weight: 500;
   }
   li select {
-    flex: 1 1 150px;
+    flex: 1 1 9.375rem;
     width: auto;
   }
   li input {
-    width: 132px;
+    width: 8.25rem;
   }
 </style>

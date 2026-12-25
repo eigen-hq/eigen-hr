@@ -119,7 +119,7 @@
     font-size: var(--t-sm);
   }
   .pause input {
-    width: 76px;
+    width: 4.75rem;
     min-height: 32px;
     padding: 4px 10px;
   }
@@ -148,7 +148,7 @@
   }
   .book {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 104px 32px;
+    grid-template-columns: minmax(0, 1fr) 6.5rem 32px;
     gap: 6px 8px;
     align-items: center;
   }

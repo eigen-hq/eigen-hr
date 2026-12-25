@@ -48,7 +48,7 @@
   }
   .g {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) repeat(var(--n), 44px);
+    grid-template-columns: minmax(0, 1fr) repeat(var(--n), 2.75rem);
     gap: 6px;
     align-items: center;
   }

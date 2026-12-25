@@ -63,7 +63,7 @@
   }
   label input.in {
     flex: none;
-    width: 76px;
+    width: 4.75rem;
     text-align: right;
     font-variant-numeric: tabular-nums;
   }

@@ -60,7 +60,7 @@
 <style>
   .qr {
     justify-self: center;
-    width: min(260px, 70vw);
+    width: min(16.25rem, 70vw);
     border-radius: var(--r-md);
     background: #fff;
     fill: #000;

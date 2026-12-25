@@ -151,7 +151,7 @@
   }
   dl > div {
     display: grid;
-    grid-template-columns: minmax(120px, 2fr) 3fr;
+    grid-template-columns: minmax(7.5rem, 2fr) 3fr;
     gap: 4px 20px;
     padding: 10px 0;
     border-top: 1px solid var(--field);
@@ -180,7 +180,7 @@
     border-top: 1px solid var(--field);
   }
   .sent .field {
-    flex: 0 1 170px;
+    flex: 0 1 10.625rem;
   }
   .back {
     margin: 10px 0 0 -4px;
@@ -194,13 +194,13 @@
     position: sticky;
     top: 76px;
   }
-  @media (max-width: 1080px) {
+  @media (max-width: 67.5em) {
     .side {
       position: static;
       order: -1;
     }
   }
-  @media (max-width: 520px) {
+  @media (max-width: 32.5em) {
     dl > div {
       grid-template-columns: minmax(0, 1fr);
     }

@@ -90,7 +90,7 @@
     line-height: 1.45;
     text-wrap: pretty;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .chip {
       min-height: 44px;
     }
