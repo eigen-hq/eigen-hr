@@ -6461,6 +6461,8 @@ export interface operations {
                     hours?: number;
                     /** @description days of work a week */
                     days?: number;
+                    /** @description where the weekdays are known: minutes per weekday from Sunday to Saturday, instead of hours and days */
+                    week?: number[];
                     /** @description gross pay with its currency, 14,60 €, or in whole cents */
                     pay?: null | number | string;
                     /** @description month or hour */
@@ -7488,6 +7490,8 @@ export interface operations {
                         askedBy?: string;
                         /** @description after writing it: where it lies now, and what is there already */
                         says?: string;
+                        /** @description where anyone reads it and applies, once it is public */
+                        page?: string;
                         stages?: {
                             [key: string]: number;
                         };
@@ -15383,6 +15387,8 @@ export interface operations {
                         askedBy?: string;
                         /** @description after writing it: where it lies now, and what is there already */
                         says?: string;
+                        /** @description where anyone reads it and applies, once it is public */
+                        page?: string;
                         stages?: {
                             [key: string]: number;
                         };
@@ -17068,6 +17074,8 @@ export interface operations {
                             askedBy?: string;
                             /** @description after writing it: where it lies now, and what is there already */
                             says?: string;
+                            /** @description where anyone reads it and applies, once it is public */
+                            page?: string;
                             stages?: {
                                 [key: string]: number;
                             };
@@ -20037,6 +20045,8 @@ export interface operations {
                         askedBy?: string;
                         /** @description after writing it: where it lies now, and what is there already */
                         says?: string;
+                        /** @description where anyone reads it and applies, once it is public */
+                        page?: string;
                         stages?: {
                             [key: string]: number;
                         };

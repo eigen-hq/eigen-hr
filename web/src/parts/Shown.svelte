@@ -11,7 +11,7 @@
     async () => {
       if (p.op === "openJob") {
         const j = (await api.listJobs({})).jobs.find((x) => x.id === input.id);
-        return j && { href: `/jobs/${j.id}`, facts: adFacts(j).join(" | "), words: [j.words, ...(j.needs.length ? [j.needs.map((n) => `- ${n}`).join("\n")] : [])].join("\n\n"), file: false, also: j.askedBy && t(`${j.askedBy} bekommt eine Mail, dass die Anzeige online ist.`, `${j.askedBy} gets a mail that the ad is online.`) };
+        return j && { href: `/jobs/${j.id}`, facts: adFacts(j).join(" | "), words: [j.words, ...(j.needs.length ? [`**${t("Das solltest du mitbringen", "What you should bring")}**`, j.needs.map((n) => `- ${n}`).join("\n")] : [])].join("\n\n"), file: false, also: j.askedBy && t(`${j.askedBy} bekommt eine Mail, dass die Anzeige online ist.`, `${j.askedBy} gets a mail that the ad is online.`) };
       }
       if (p.op === "handOutConfirmation") {
         const c = await api.getConfirmation({ id: input.id });

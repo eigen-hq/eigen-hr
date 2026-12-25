@@ -3,7 +3,7 @@
   // where the step has a number, and nothing technical shows.
   import { data, money, t, type CardProps } from "@cell/app";
   import { api } from "../api.ts";
-  import { clock, contracts, hours, kind, longDay, papers, span } from "../words.ts";
+  import { clock, contracts, hours, kind, longDay, papers, span, week, weekLetters } from "../words.ts";
   let { p, input }: CardProps = $props();
   // What goes out with the yes, and what is missing: the same words their own assistant reads to them.
   const goes = data(() => api.readCard({ id: p.id }).then((r) => r.text).catch(() => ""), ["proposal"]);
@@ -28,6 +28,7 @@
     first: [t("Wann", "When"), (v) => span(v, input.last)],
     arrives: [t("Kündigung kommt an", "Notice arrives"), longDay],
     hours: [t("Stunden in der Woche", "Hours a week"), (v) => String(v).replace(".", t(",", "."))],
+    week: [t("Woche", "Week"), (v) => week.flatMap((d, i) => (v[d] ? [`${weekLetters[i]} ${hours(v[d])}`] : [])).join(", ")],
     days: [t("Tage in der Woche", "Days a week"), (v) => (typeof v === "number" ? String(v) : "")],
     leave: [t("Urlaub im Jahr", "Leave a year"), (v) => `${v} ${t("Tage", "days")}`],
     pay: [t("Gehalt", "Pay"), (v) => `${money(v)} ${input.payPer === "hour" ? t("je Stunde", "an hour") : t("im Monat", "a month")}`],

@@ -39,6 +39,7 @@ type Job struct {
 	Asked string `json:"-"`
 	Asks  string `json:"askedBy,omitempty" jsonschema:"the lead who needs somebody, by name: it takes the yes of who looks after people, which is openJob; closeJob is the no"`
 	Says  Text   `json:"says,omitzero" jsonschema:"after writing it: where it lies now, and what is there already"`
+	Page  string `json:"page,omitempty" jsonschema:"where anyone reads it and applies, once it is public"`
 	// Stages counts the applicants by where they are.
 	Stages map[string]int `json:"stages,omitempty"`
 	// New names who still waits for a first answer, the longest first, and since when.

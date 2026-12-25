@@ -9,6 +9,7 @@ import (
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/hr"
+	"github.com/eigen-hq/eigen-hr/internal/law"
 	"github.com/eigen-hq/eigen-hr/internal/roster"
 	"github.com/eigen-hq/eigen-kit/desk"
 	"github.com/eigen-hq/eigen-kit/op"
@@ -18,20 +19,21 @@ import (
 // who looks after people, whose yes hires them.
 func (h *HR) wanted() {
 	type ask struct {
-		Name    string     `json:"name"`
-		Start   civil.Date `json:"start" jsonschema:"the first day of work"`
-		Title   string     `json:"title,omitempty" jsonschema:"what they will do, such as Baker"`
-		Kind    string     `json:"kind,omitempty" jsonschema:"open (no end), fixed, mini (Minijob), student, trainee or intern"`
-		Until   civil.Date `json:"until,omitzero" jsonschema:"the last day of a fixed term"`
-		Hours   float64    `json:"hours,omitempty" jsonschema:"hours a week"`
-		Days    int        `json:"days,omitempty" jsonschema:"days of work a week"`
-		Pay     *op.Cents  `json:"pay,omitempty" jsonschema:"gross pay with its currency, 14,60 €, or in whole cents"`
-		PayPer  string     `json:"payPer,omitempty" jsonschema:"month or hour"`
-		OwnMail string     `json:"ownMail,omitempty" jsonschema:"their private address"`
-		Phone   string     `json:"phone,omitempty"`
-		Team    string     `json:"team,omitempty" jsonschema:"left out: the team the asker leads"`
-		Born    civil.Date `json:"born,omitzero" jsonschema:"only for somebody under 18"`
-		Why     string     `json:"why,omitempty" jsonschema:"why them and why now, in the lead's words, for who decides"`
+		Name    string       `json:"name"`
+		Start   civil.Date   `json:"start" jsonschema:"the first day of work"`
+		Title   string       `json:"title,omitempty" jsonschema:"what they will do, such as Baker"`
+		Kind    string       `json:"kind,omitempty" jsonschema:"open (no end), fixed, mini (Minijob), student, trainee or intern"`
+		Until   civil.Date   `json:"until,omitzero" jsonschema:"the last day of a fixed term"`
+		Hours   float64      `json:"hours,omitempty" jsonschema:"hours a week"`
+		Days    int          `json:"days,omitempty" jsonschema:"days of work a week"`
+		Week    *law.Pattern `json:"week,omitempty" jsonschema:"where the weekdays are known: minutes per weekday from Sunday to Saturday, instead of hours and days"`
+		Pay     *op.Cents    `json:"pay,omitempty" jsonschema:"gross pay with its currency, 14,60 €, or in whole cents"`
+		PayPer  string       `json:"payPer,omitempty" jsonschema:"month or hour"`
+		OwnMail string       `json:"ownMail,omitempty" jsonschema:"their private address"`
+		Phone   string       `json:"phone,omitempty"`
+		Team    string       `json:"team,omitempty" jsonschema:"left out: the team the asker leads"`
+		Born    civil.Date   `json:"born,omitzero" jsonschema:"only for somebody under 18"`
+		Why     string       `json:"why,omitempty" jsonschema:"why them and why now, in the lead's words, for who decides"`
 	}
 	type asked struct {
 		Name string  `json:"name"`
@@ -40,7 +42,7 @@ func (h *HR) wanted() {
 	add(h, op.Op{Name: "askToHire", Kind: op.Write, Rare: true, Title: t("Um eine Einstellung gebeten", "Asked to hire somebody"), Does: t("Um eine Einstellung bitten", "Ask to hire somebody"),
 		About: "For a lead who wants a certain person hired: lays it ready with who looks after people, who hire them with one yes, and tells the lead by mail what became of it. A name and the first day are enough; ask for hours and pay if they are not said. Asked again for the same name it takes the place of what waits. Who looks after people uses hirePerson; for a job nobody is found for yet use keepJob."},
 		func(d *hr.Do, in ask) (asked, error) {
-			x, look, err := d.WantHire(hr.Hire{NewTerms: hr.NewTerms{Kind: in.Kind, Until: in.Until, Hours: in.Hours, Days: in.Days, Pay: (*int64)(in.Pay), PayPer: in.PayPer},
+			x, look, err := d.WantHire(hr.Hire{NewTerms: hr.NewTerms{Kind: in.Kind, Until: in.Until, Hours: in.Hours, Days: in.Days, Week: in.Week, Pay: (*int64)(in.Pay), PayPer: in.PayPer},
 				Name: strings.TrimSpace(in.Name), Start: in.Start, Title: in.Title, OwnMail: in.OwnMail, Phone: in.Phone, Team: in.Team, Born: in.Born})
 			out := asked{Name: x.Name}
 			if err != nil {

@@ -1131,6 +1131,11 @@ func (h *HR) jobs() {
 		About: "The jobs to fill, with how many applications are where, and notes on what is wrong with an ad: words that shut people out (gender, age, native, photo), a question about past pay (history), pay that is missing, has no upper end or lies below the minimum wage (pay, range, wage), and what search engines need (hours, address)."},
 		func(d *hr.Do, _ none) (jobs, error) {
 			l, err := d.Jobs()
+			for i, j := range l {
+				if j.State == "open" {
+					l[i].Page = h.url("/join/" + j.Slug)
+				}
+			}
 			return jobs{l}, err
 		})
 	type job struct {
@@ -1210,6 +1215,7 @@ func (h *HR) jobs() {
 			if err != nil {
 				return j, err
 			}
+			j.Page = h.url("/join/" + j.Slug)
 			return j, h.answerWanted(d, j, t("Deine Anzeige ist online: "+j.Title, "Your ad is online: "+j.Title),
 				t("ab jetzt kann sich jeder bewerben. Wer sich meldet, steht bei dir unter Bewerbungen.", "anyone can apply from now on. Whoever does stands on your page Hiring."))
 		}, op.Card(func(ctx context.Context, in byID) (string, string) {
@@ -1221,23 +1227,17 @@ func (h *HR) jobs() {
 			}
 			return "", ""
 		}), shows(h, func(d *hr.Do, in byID) (hr.Text, error) {
-			l, err := d.Jobs()
-			i := slices.IndexFunc(l, func(j hr.Job) bool { return j.ID == in.ID })
-			if err != nil || i < 0 {
+			text, err := d.JobText(in.ID, h.url("/join/")) // as anyone will read it
+			if err != nil {
 				return hr.Text{}, err
 			}
-			ad := l[i].Words
-			for _, n := range l[i].Needs {
-				ad += "\n- " + n
-			}
-			f, tail := l[i].Facts(d.Day()), hr.Text{}
-			if l[i].Asks != "" {
+			l, err := d.Jobs()
+			i, tail := slices.IndexFunc(l, func(j hr.Job) bool { return j.ID == in.ID }), hr.Text{}
+			if i >= 0 && l[i].Asks != "" {
 				tail = hr.Text{DE: "\n\n" + l[i].Asks + " bekommt eine Mail, dass die Anzeige online ist.", EN: "\n\n" + l[i].Asks + " gets a mail that the ad is online."}
 			}
-			end := func(s, tail string) string {
-				return strings.TrimSpace(ad+"\n\n"+strings.TrimSpace(s+"\n"+l[i].Place)) + tail
-			}
-			return hr.Text{DE: end(f.DE, tail.DE), EN: end(f.EN, tail.EN)}, nil
+			text = strings.TrimSpace(text)
+			return hr.Text{DE: text + tail.DE, EN: text + tail.EN}, err
 		}))
 	add(h, op.Op{Name: "closeJob", Kind: op.Write, Rare: true, Title: t("Stelle geschlossen", "Closed a job"), Does: t("Stelle schließen", "Close a job"), About: "Takes a job off the public page. The applications stay."},
 		func(d *hr.Do, in byID) (hr.Job, error) {

@@ -1079,7 +1079,7 @@ func TestALeadAsksForSomebody(t *testing.T) {
 	var j, no hr.Job
 	z.lea.Must("keepJob", m{"title": "Driver (m/w/d)", "words": "We drive.", "seats": 2}, &j)
 	z.lea.Must("keepJob", m{"title": "Cook (m/w/d)", "words": "We cook."}, &no)
-	z.lea.Must("keepJob", m{"id": j.ID, "title": "Driver (m/w/d)", "words": "We drive at night.", "seats": 2}, nil)
+	z.lea.Must("keepJob", m{"id": j.ID, "title": "Driver (m/w/d)", "words": "We drive at night.", "needs": []string{"A licence"}, "seats": 2}, nil)
 	if n, b := z.lea.Call("openJob", m{"id": j.ID}); n != 403 || !strings.Contains(string(b), "takes a yes from HR") || about(hanna, "sucht jemanden: Driver") != 1 {
 		t.Error(n, string(b), inJSON(z.sent(hanna)))
 	}
@@ -1089,12 +1089,14 @@ func TestALeadAsksForSomebody(t *testing.T) {
 		t.Fatal(inJSON(c))
 	}
 	_, reads := z.hanna.Call("readCard", m{"id": c[0].ID})
-	for _, w := range []string{"We drive at night.", "2 openings", "gets a mail that the ad is online"} {
+	for _, w := range []string{"Driver (m/w/d)", "We drive at night.", "mitbringen\\n\\n- A licence", "Offene Stellen: 2", `/join/driver\n\nLea Lind gets a mail that the ad is online`} {
 		if !strings.Contains(string(reads), w) {
 			t.Error(w, string(reads))
 		}
 	}
-	z.hanna.Must("acceptProposal", m{"id": c[0].ID}, nil)
+	if _, b := z.hanna.Call("acceptProposal", m{"id": c[0].ID}); !strings.Contains(string(b), `/join/driver`) || !strings.Contains(string(b), `"page":"http`) {
+		t.Error(string(b))
+	}
 	z.hanna.Must("closeJob", m{"id": no.ID}, nil)
 	if about(lea, "Deine Anzeige ist online: Driver") != 1 || about(lea, "Gerade noch nicht: Cook") != 1 {
 		t.Error(inJSON(z.sent(lea)))

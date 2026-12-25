@@ -34,8 +34,8 @@
   let sent = $state("");
   const ask = () =>
     doing.do(async () => {
-      const { week: _, leave: __, ...own } = terms;
-      sent = (await api.askToHire({ ...own, hours: Number(hours.replace(",", ".")) || (rules.value?.settings.weekly ?? 2400) / 60, days: days.length, name: name.trim(), start, title: title.trim() || undefined, team: team.trim() || undefined, ownMail: mail.trim() || undefined, why: why.trim() || undefined })).says;
+      const { leave: _, ...own } = terms;
+      sent = (await api.askToHire({ ...own, name: name.trim(), start, title: title.trim() || undefined, team: team.trim() || undefined, ownMail: mail.trim() || undefined, why: why.trim() || undefined })).says;
     }, true);
   const save = () =>
     doing.do(async () => {
