@@ -42,7 +42,9 @@ func TestATalkStaysBetweenTwo(t *testing.T) {
 	}
 	var x hr.Talk
 	s.as("jonas.reuter", today.Waits[i].Do.Op, today.Waits[i].Do.In, &x)
-	s.as("carla.weiss", "keepThoughts", m{"id": x.ID, "well": secret}, nil)
+	if code, body := s.as("carla.weiss", "keepThoughts", m{"id": x.ID, "well": secret}, nil); code != http.StatusOK || !strings.Contains(body, secret) {
+		t.Fatalf("Carla writes something down: %d %s", code, body)
+	}
 	if _, body := s.as("jonas.reuter", "getOneOnOne", m{"id": x.ID}, nil); strings.Contains(body, secret) || !strings.Contains(body, "Carla fragt bei drei Brautpaaren nach") {
 		t.Errorf("Jonas reads what was agreed last time, and not what Carla keeps: %s", body)
 	}

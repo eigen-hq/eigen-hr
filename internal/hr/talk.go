@@ -46,7 +46,7 @@ type Thoughts struct {
 	Well   string `json:"well,omitempty" jsonschema:"what goes well"`
 	Change string `json:"change,omitempty" jsonschema:"what should change"`
 	Next   string `json:"next,omitempty" jsonschema:"what they would like to learn or do next"`
-	Shared bool   `json:"shared" jsonschema:"the other one may read it before the talk; false: only they do"`
+	Shared bool   `json:"shared,omitempty" jsonschema:"the other one may read it before the talk; left out: only they do"`
 }
 
 // Point is one thing agreed on.
