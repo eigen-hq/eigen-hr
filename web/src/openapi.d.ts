@@ -5529,6 +5529,8 @@ export interface operations {
                         stages?: {
                             [key: string]: number;
                         };
+                        new?: string[];
+                        since?: string;
                         notes?: {
                             code: string;
                             word?: string;
@@ -11208,6 +11210,8 @@ export interface operations {
                         stages?: {
                             [key: string]: number;
                         };
+                        new?: string[];
+                        since?: string;
                         notes?: {
                             code: string;
                             word?: string;
@@ -12356,6 +12360,8 @@ export interface operations {
                             stages?: {
                                 [key: string]: number;
                             };
+                            new?: string[];
+                            since?: string;
                             notes?: {
                                 code: string;
                                 word?: string;
@@ -14413,6 +14419,8 @@ export interface operations {
                         stages?: {
                             [key: string]: number;
                         };
+                        new?: string[];
+                        since?: string;
                         notes?: {
                             code: string;
                             word?: string;

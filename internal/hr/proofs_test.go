@@ -337,7 +337,7 @@ func TestThings(t *testing.T) {
 	o.on("2027-01-31")
 	l := must(o.as("lena").Waits())(t)
 	i = slices.IndexFunc(l, func(w Wait) bool { return w.Do != nil && w.Do.Op == "takeThingsBack" })
-	if i < 0 || !strings.HasSuffix(l[i].Title.DE, "Schlüssel Backstube, Schürze") {
+	if i < 0 || !strings.HasSuffix(l[i].Title.DE, "Schlüssel Backstube und Schürze") {
 		t.Fatalf("%+v", l)
 	}
 	must(o.as("lena").BackFrom(o.id["tom"], nil))(t)

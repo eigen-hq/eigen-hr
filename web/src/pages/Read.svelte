@@ -129,10 +129,6 @@
   details {
     margin-top: 14px;
   }
-  summary {
-    color: var(--t2);
-    cursor: pointer;
-  }
   .sign {
     display: none;
   }

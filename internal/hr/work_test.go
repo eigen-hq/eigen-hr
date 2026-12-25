@@ -335,8 +335,20 @@ func TestRound(t *testing.T) {
 	if word != "Nele Neu" {
 		t.Errorf("on the first day, whoever is new hears about the leave: %q", word)
 	}
-	if notes := must(o.as("tom").Notes(day("2027-01-01"), 9))(t); len(notes) != 3 {
-		t.Errorf("%+v", notes)
+	// What was only asked of someone is not told them as done, and who leads
+	// them or looks after people hears what they need not do.
+	must(o.as("tom").AskLeave(Ask{Kind: "leave", First: day("2027-03-01"), Last: day("2027-03-02")}))(t)
+	for who, want := range map[string]string{
+		"tom":  "Nele Neu fängt am 18.1. an | Dir gesagt, wie viel Urlaub du noch hast",
+		"lena": "tom hat vom 1.3. bis 2.3. frei, es kommt niemandem in die Quere | ali, mia und tom an offene Stunden erinnert | Nele, ali und 2 weiteren gesagt, wie viel Urlaub noch da ist | Nele Neu fängt am 18.1. an | Dir gesagt, wie viel Urlaub du noch hast",
+	} {
+		said := []string{}
+		for _, n := range must(o.as(who).did())(t) {
+			said = append(said, n.Words.DE)
+		}
+		if got := strings.Join(said, " | "); got != want {
+			t.Errorf("%s reads %s", who, got)
+		}
 	}
 }
 

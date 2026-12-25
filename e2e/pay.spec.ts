@@ -78,14 +78,17 @@ test("a paper for the landlord: said in a sentence, confirmed with one press, re
 
 test("a question is answered once and is a house rule for the next one", async ({ as }) => {
   const p = await as("rita.sommer");
-  await p.goto("/settings#house");
-  const box = p.locator("#house");
+  await p.goto("/");
+  await p.getByRole("button", { name: /Carla Weiß fragt/ }).click();
+  const box = p.locator("main");
   await box.getByRole("button", { name: "Antworten" }).click();
   await box.getByLabel("Deine Antwort an Carla").fill("Ja, bis zu vier Wochen im Jahr innerhalb der EU. Sag uns zwei Wochen vorher Bescheid.");
   await box.getByLabel("Gilt für alle: als Hausregel behalten").check();
   await box.getByLabel(/Die Frage, ohne Persönliches/).fill("Darf ich eine Zeit lang aus dem Ausland arbeiten?");
   await box.getByRole("button", { name: "Antworten" }).click();
-  await expect(box.getByText("Darf ich eine Zeit lang aus dem Ausland arbeiten?")).toBeVisible();
+  await expect(p.getByRole("button", { name: /Carla Weiß fragt/ })).toHaveCount(0);
+  await p.goto("/settings#house");
+  await expect(p.getByText("Darf ich eine Zeit lang aus dem Ausland arbeiten?")).toBeVisible();
 
   const c = await as("carla.weiss", 390);
   await c.goto("/");

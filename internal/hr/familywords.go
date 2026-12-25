@@ -618,7 +618,7 @@ func (r *round) wishes() error {
 			what = Text{"Kommt bis dahin nichts, gilt es als Ja.", "If nothing comes by then, it counts as a yes."}
 		}
 		for _, x := range who {
-			if err := r.once(Note{Key: "wish-" + w.ID + "-" + x.ID, Person: x.ID, About: p.ID, Kind: "wish", Words: Text{"An den Wunsch von " + p.Name + " erinnert", "Reminded you of the wish by " + p.Name}},
+			if err := r.once(Note{Key: "wish-" + w.ID + "-" + x.ID, Person: x.ID, About: p.ID, Kind: "wish-waits", Words: Text{"An den Wunsch von " + p.Name + " erinnert", "Reminded you of the wish by " + p.Name}},
 				&Letter{To: x, Subject: Text{name + " braucht eine Antwort bis zum " + short(w.AnswerBy).DE, name + " needs an answer by " + short(w.AnswerBy).EN}, Page: "/", Button: Text{"Antworten", "Answer"},
 					Body: Text{"Hallo " + first(x.Name) + ",\n\n" + p.Name + " möchte " + line.DE + ". Die Antwort ist bis zum " + long(w.AnswerBy).DE + " fällig. " + what.DE + " Was ich empfehle, steht dabei.", "Hello " + first(x.Name) + ",\n\n" + p.Name + " would like " + line.EN + ". The answer is due by " + long(w.AnswerBy).EN + ". " + what.EN + " What I recommend is next to it."}}); err != nil {
 				return err

@@ -67,6 +67,21 @@ var uses = map[string]struct {
 	"reference": {Text{"ein Zwischenzeugnis", "an interim reference"}, nil},
 }
 
+// factWords is each fact the way one says it in a sentence.
+var factWords = map[string]Text{
+	"job":     {"die Aufgabe", "the job"},
+	"since":   {"den ersten Tag", "the first day"},
+	"born":    {"das Geburtsdatum", "the date of birth"},
+	"address": {"die Anschrift", "the address"},
+	"end":     {"den letzten Tag", "the last day"},
+	"open":    {"ob der Vertrag befristet ist", "whether the contract has an end"},
+	"notice":  {"dass niemand gekündigt hat", "that nobody has given notice"},
+	"trial":   {"die Probezeit", "the trial period"},
+	"hours":   {"die Arbeitszeit", "the working hours"},
+	"pay":     {"das Gehalt", "the pay"},
+	"leave":   {"den genehmigten Urlaub", "the approved leave"},
+}
+
 const confirmationCols = `c.id, c.person, p.name, c.use, c.lang, c.facts, c.asked, c.closed, coalesce(b.name, ''), c.answer, c.paper`
 const confirmationFrom = ` FROM confirmations c JOIN people p ON p.id = c.person LEFT JOIN people b ON b.id = c.closed_by `
 
@@ -586,10 +601,10 @@ func (d *Do) adviseConfirmation(id string) (w Wait, ok bool, err error) {
 		var de, en []string
 		for _, f := range c.Facts {
 			if f.On {
-				de, en = append(de, f.Label.DE), append(en, strings.ToLower(f.Label.EN[:1])+f.Label.EN[1:])
+				de, en = append(de, factWords[f.Key].DE), append(en, factWords[f.Key].EN)
 			}
 		}
-		w.Why = Text{"Sie ist geschrieben, alles darin steht so in der Akte: " + join(de) + ".", "It is written, all in it stands like that in the file: " + join(en) + "."}
+		w.Why = Text{"Sie ist geschrieben und nennt " + and(de, "und") + ". Alles stimmt mit der Akte überein.", "It is written and gives " + and(en, "and") + ". All of it matches the file."}
 		w.Do, w.Other = &Act{Op: "handOutConfirmation", In: map[string]any{"id": id}, Label: Text{"Bestätigen und aushändigen", "Confirm and hand out"}}, []Act{{Label: Text{"Lesen", "Read it"}, Page: page}, no}
 	}
 	return w, true, nil

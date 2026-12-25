@@ -33,7 +33,7 @@
   const n = $derived(waits.length + (made.value?.length ?? 0));
   const words = [t("Nichts", "Nothing"), t("Eine Sache", "One thing"), t("Zwei Dinge", "Two things"), t("Drei Dinge", "Three things"), t("Vier Dinge", "Four things"), t("Fünf Dinge", "Five things"), t("Sechs Dinge", "Six things")];
   const says = $derived(
-    v?.sick ? t("Gute Besserung.", "Get well soon.") : !n ? t("Hier wartet nichts auf dich.", "Nothing is waiting for you.") : `${words[n] ?? t(`${n} Dinge`, `${n} things`)} ${n === 1 ? t("wartet auf dich.", "is waiting for you.") : t("warten auf dich.", "are waiting for you.")}`,
+    v?.sick ? t("Gute Besserung.", "Get well soon.") : !n ? t("Hier wartet nichts auf dich.", "Nothing is waiting for you.") : `${words[n] ?? t(`${n}\u00a0Dinge`, `${n}\u00a0things`)} ${n === 1 ? t("wartet auf dich.", "is waiting for you.") : t("warten auf dich.", "are waiting for you.")}`,
   );
 
   const d = $derived(v?.new ? undefined : v?.day);
@@ -49,7 +49,7 @@
 <div class="page">
   <header class="head">
     <p class="eyebrow">{new Intl.DateTimeFormat(t("de-DE", "en-GB"), { weekday: "long", day: "numeric", month: "long" }).format(tick)}</p>
-    <h1 class="headline">{hello}, {first(me.person.name)}. {v ? says : ""}</h1>
+    <h1 class="headline">{hello}, {first(me.person.name)}. {#if v}<span class="says1">{says}</span>{/if}</h1>
   </header>
 
   {#if today.fault}<Fault fault={today.fault} again={today.again} />
@@ -117,7 +117,7 @@
             <hr />
             <dl class="nums">
               <div><dt>{t("Dein Zeitkonto", "Your time account")}</dt><dd><a href="/time?account=1">{account(v.balance)}</a></dd></div>
-              <div><dt>{v.next ? t("Als Nächstes frei", "Off next") : t("Noch nichts geplant", "Nothing planned yet")}</dt><dd>{v.next ? span(v.next.first, v.next.last) : "–"}{#if v.next?.state === "asked"}{" "}<small>{t("angefragt", "asked for")}</small>{/if}</dd></div>
+              <div><dt>{t("Als Nächstes frei", "Off next")}</dt><dd class:none={!v.next}>{v.next ? span(v.next.first, v.next.last) : t("Noch nichts geplant", "Nothing planned yet")}{#if v.next?.state === "asked"}{" "}<small>{t("angefragt", "asked for")}</small>{/if}</dd></div>
             </dl>
           </section>
 
@@ -206,6 +206,14 @@
     font-size: var(--t-lead);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+  }
+  .none {
+    color: var(--mute);
+    font-weight: 500;
+  }
+  /* The greeting and what waits each stay in one piece. */
+  .says1 {
+    display: inline-block;
   }
   .folk {
     display: grid;

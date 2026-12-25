@@ -21,7 +21,9 @@ export function span(first: string, last?: string): string {
   if (first.slice(0, 7) === last.slice(0, 7)) return lang === "de" ? `${+first.slice(8)}. bis ${full(last)}` : `${+first.slice(8)} to ${full(last)}`;
   return `${shortDay(first)} ${t("bis", "to")} ${full(last)}`;
 }
-const full = (d: string) => new Intl.DateTimeFormat(lang === "de" ? "de-DE" : "en-GB", { day: "numeric", month: "long", timeZone: "UTC", ...(d.slice(0, 4) === iso(new Date()).slice(0, 4) ? {} : { year: "numeric" }) }).format(new Date(d + "T12:00:00Z"));
+/** Which year is said only where one would wonder: next February needs none in December. */
+const plain = (d: string) => d.slice(0, 4) === iso(new Date()).slice(0, 4) || (between(iso(new Date()), d) > -60 && between(iso(new Date()), d) < 200);
+const full = (d: string) => new Intl.DateTimeFormat(lang === "de" ? "de-DE" : "en-GB", { day: "numeric", month: "long", timeZone: "UTC", ...(plain(d) ? {} : { year: "numeric" }) }).format(new Date(d + "T12:00:00Z"));
 export const longDay = full;
 
 // Days as the server writes them, counted without a clock in the way.

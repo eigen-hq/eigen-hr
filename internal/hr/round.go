@@ -26,11 +26,6 @@ func (d *Do) note(n Note) error {
 	return d.exec(`INSERT INTO notes (key, person, about, kind, at, words) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (key) DO NOTHING`, n.Key, n.Person, n.About, n.Kind, d.stamp(), asJSON(n.Words))
 }
 
-// Notes are what was done without the asker, newest first.
-func (d *Do) Notes(since civil.Date, most int) ([]Note, error) {
-	return list(d, scanNote, `SELECT key, person, about, kind, at, words FROM notes WHERE at >= ? AND (person = ? AND person <> '' OR person = '' AND ?) ORDER BY at DESC LIMIT ?`, since, d.By.ID, d.By.HR, most)
-}
-
 // Letter is a mail to someone who works here, or soon will.
 type Letter struct {
 	To      Person

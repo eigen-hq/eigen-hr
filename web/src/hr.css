@@ -18,10 +18,35 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* Two columns that fill each by itself, so no card leaves a hole beside a longer one.
+   On a narrow page they are one: the first of each, then the rest. */
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
+  align-items: start;
+}
+.two > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s3);
+}
+@media (max-width: 1080px) {
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .two > div {
+    display: contents;
+  }
+  .two > div > :first-child {
+    order: -1;
+  }
+}
 .pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
   gap: 12px;
+  align-items: end;
 }
 .says {
   color: var(--t2);
@@ -34,6 +59,41 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px 24px;
+}
+/* What opens: its words and the mark that turns, the same everywhere. */
+summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 32px;
+  color: var(--t2);
+  cursor: pointer;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: -3px 5px 0 4px;
+  border: solid var(--mute);
+  border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg;
+  transition: rotate var(--d1) var(--ease);
+}
+details[open] > summary::after {
+  margin-top: 4px;
+  rotate: 225deg;
+}
+.card > summary,
+.card li summary,
+summary:has(> span) {
+  justify-content: space-between;
+  width: auto;
 }
 .empty {
   color: var(--mute);

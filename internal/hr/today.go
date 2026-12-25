@@ -166,7 +166,7 @@ func (d *Do) Today() (Today, error) {
 	if out.Waits, err = d.Waits(); err != nil {
 		return out, err
 	}
-	out.Did, err = d.Notes(today.Add(-7), 12)
+	out.Did, err = d.did()
 	return out, err
 }
 
@@ -275,10 +275,10 @@ func (d *Do) adviseLeave(p Person, a Absence) (Wait, error) {
 		return look.Snags[i], true
 	}
 	if t, ok := has("team"); ok {
-		who := join(t.Who)
-		w.Why = Text{"Am " + short(t.Day).DE + " sind schon " + who + " weg. Dann wäre zu wenig vom Team da.", who + " is away on " + short(t.Day).EN + " already. Too few of the team would be there."}
+		de, en := and(t.Who, "und"), and(t.Who, "and")
+		w.Why = Text{"Am " + short(t.Day).DE + " sind schon " + de + " weg. Dann wäre zu wenig vom Team da.", en + " are away on " + short(t.Day).EN + " already. Too few of the team would be there."}
 		if len(t.Who) == 1 {
-			w.Why.DE = "Am " + short(t.Day).DE + " ist schon " + who + " weg. Dann wäre zu wenig vom Team da."
+			w.Why = Text{"Am " + short(t.Day).DE + " ist schon " + de + " weg. Dann wäre zu wenig vom Team da.", en + " is away on " + short(t.Day).EN + " already. Too few of the team would be there."}
 		}
 		if len(look.Better) > 0 {
 			b := stretch(look.Better[0].From, look.Better[0].To)

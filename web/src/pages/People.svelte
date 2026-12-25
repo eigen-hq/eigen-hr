@@ -121,10 +121,6 @@
     color: var(--mute);
     font-size: var(--t-cap);
   }
-  summary {
-    cursor: pointer;
-    color: var(--t2);
-  }
   .gone .rows {
     margin-top: 12px;
   }

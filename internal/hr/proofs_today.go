@@ -112,7 +112,7 @@ func (d *Do) waitMine(s *shelf, p Person) ([]Wait, error) {
 		}
 		n := names(fresh)
 		if len(fresh) > 3 {
-			n = Text{join(fresh), join(fresh)}
+			n = Text{and(fresh, "und"), and(fresh, "and")}
 		}
 		out = append(out, Wait{ID: "things", Kind: "thing", Title: Text{"Hast du das bekommen? " + n.DE, "Did you get this? " + n.EN},
 			Why: Text{"Dann weiß jeder, wer was hat. Zurück gibst du es erst, wenn du es nicht mehr brauchst.", "Then everyone knows who has what. You give it back only when you no longer need it."},
@@ -353,7 +353,7 @@ func (d *Do) handing(w *Wait, p Person, plan string) error {
 		if err != nil || len(l) == 0 {
 			return err
 		}
-		w.Title = Text{p.Name + " bekommt: " + join(l), p.Name + " gets: " + join(l)}
+		w.Title = Text{p.Name + " bekommt: " + and(l, "und"), p.Name + " gets: " + and(l, "and")}
 		w.Why = Text{"Das hatten die Letzten mit dieser Arbeit auch. " + first(p.Name) + " bestätigt es dann mit einem Klick.", "The last ones with this job had the same. " + first(p.Name) + " then confirms it with one press."}
 		w.Do = &Act{Op: "handOutThings", Label: Text{"Alles ausgegeben", "All handed out"}, In: map[string]any{"person": p.ID, "things": l}}
 		w.Other = []Act{{Label: Text{"Etwas anderes", "Something else"}, Page: "/people/" + p.ID + "?hand=1"}}
@@ -367,7 +367,7 @@ func (d *Do) handing(w *Wait, p Person, plan string) error {
 	for _, x := range l {
 		all = append(all, x.Name)
 	}
-	w.Title = Text{"Von " + p.Name + " zurück: " + join(all), "Back from " + p.Name + ": " + join(all)}
+	w.Title = Text{"Von " + p.Name + " zurück: " + and(all, "und"), "Back from " + p.Name + ": " + and(all, "and")}
 	w.Do = &Act{Op: "takeThingsBack", Label: Text{"Alles zurück", "All back"}, In: map[string]any{"person": p.ID}}
 	w.Other = []Act{{Label: Text{"Etwas fehlt", "Something is missing"}, Page: "/people/" + p.ID}}
 	return nil

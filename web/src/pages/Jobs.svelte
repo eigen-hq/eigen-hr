@@ -1,11 +1,13 @@
 <script lang="ts">
   // The jobs to fill, and where everyone who applied stands.
   import Icon from "@cell/ui/Icon.svelte";
-  import { ago, at, data, day, Doing, go, t, talk, tell, type Me } from "@cell/app";
+  import { ago, at, data, day, Doing, go, list, t, talk, tell, type Me } from "@cell/app";
+  import Avatar from "@cell/app/Avatar.svelte";
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import { api, type Job } from "../api.ts";
   import JobSheet from "../parts/JobSheet.svelte";
+  import { longDay } from "../words.ts";
   let { me }: { me: Me } = $props();
   const jobs = data(() => api.listJobs({}), ["jobs", "applicants"]);
   const all = $derived(jobs.value?.jobs ?? []);
@@ -30,6 +32,8 @@
       tell(t(`${out.address} ist verbunden. Ich sehe ab jetzt alle zwei Minuten nach.`, `${out.address} is connected. I look every two minutes from now on.`));
       mail.again();
     });
+  const short = (at: string) => { const d = day(at); return d === t("heute", "today") || d === t("gestern", "yesterday") ? d : longDay(at.slice(0, 10)); };
+  const some = (l: string[]) => (l.length < 4 ? list(l) : t(`${l[0]}, ${l[1]} und ${l.length - 2} weitere`, `${l[0]}, ${l[1]} and ${l.length - 2} more`));
   const stages: [string, string][] = [["new", t("neu", "new")], ["talk", t("im Gespräch", "in talks")], ["offer", t("mit Angebot", "with an offer")]];
 </script>
 
@@ -39,6 +43,7 @@
     {#if j.state === "draft"}<p class="says small">{t("Noch nicht veröffentlicht.", "Not published yet.")}{#if j.notes?.length}{" "}{t("Ein Hinweis dazu wartet.", "There is a note on it.")}{/if}</p>
     {:else}
       <div class="st">{#each stages as [k, w] (k)}<span class:zero={!j.stages?.[k]}><b>{j.stages?.[k] ?? 0}</b><small>{w}</small></span>{/each}</div>
+      {#if j.new?.length}<div class="who"><span class="faces">{#each j.new.slice(0, 5) as n (n)}<Avatar name={n} size={28} />{/each}</span><p class="says small">{j.new.length === 1 ? t(`${j.new[0]} wartet seit ${short(j.since!)} auf eine Antwort`, `${j.new[0]} has been waiting for an answer since ${short(j.since!)}`) : t(`${some(j.new)} warten auf eine Antwort, am längsten seit ${short(j.since!)}`, `${some(j.new)} are waiting for an answer, the longest since ${short(j.since!)}`)}</p></div>{/if}
       {#if j.state === "standing"}<p class="mute small">{t("Wer sich ohne eine bestimmte Stelle bewirbt", "Who applies without a certain job")}</p>{:else if j.opened}<p class="mute small">{t(`Online seit ${day(j.opened)}`, `Online since ${day(j.opened)}`)}</p>{/if}
     {/if}
   </a>
@@ -120,12 +125,18 @@
   .st small {
     color: var(--t2);
   }
+  .who {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .faces {
+    display: flex;
+    flex: none;
+    gap: 4px;
+  }
   .zero {
     opacity: 0.45;
-  }
-  summary {
-    color: var(--t2);
-    cursor: pointer;
   }
   .gap {
     margin-top: 10px;

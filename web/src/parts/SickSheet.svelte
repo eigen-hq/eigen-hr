@@ -79,11 +79,6 @@
 </Sheet>
 
 <style>
-  summary {
-    width: fit-content;
-    color: var(--t2);
-    cursor: pointer;
-  }
   .pair {
     margin-top: 12px;
   }

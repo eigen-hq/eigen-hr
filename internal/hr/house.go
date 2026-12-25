@@ -1,6 +1,9 @@
 package hr
 
-import "strings"
+import (
+	"regexp"
+	"strings"
+)
 
 // Question is what someone asked who looks after people, with the answer.
 type Question struct {
@@ -153,6 +156,9 @@ func clip(s string, most int) string {
 	return s
 }
 
+// firstSentence ends at a mark that no abbreviation has: "z. B." goes on.
+var firstSentence = regexp.MustCompile(`^[^\n]*?(?:[?!]|\pL{3,}\.)(?:\s|$)|^[^\n]+`)
+
 func (d *Do) waitQuestions() ([]Wait, error) {
 	out := []Wait{}
 	mine, err := list(d, scanQuestion, `SELECT `+questionCols+questionFrom+`WHERE q.person = ? AND q.answered <> '' AND q.opened = '' ORDER BY q.answered`, d.By.ID)
@@ -169,8 +175,13 @@ func (d *Do) waitQuestions() ([]Wait, error) {
 	open, err := d.Questions()
 	for _, q := range open {
 		if q.Person != d.By.ID {
-			out = append(out, Wait{ID: q.ID, Kind: "question", Person: q.Person, Name: q.Name, Title: Text{q.Name + " fragt: " + clip(q.Words, 140), q.Name + " asks: " + clip(q.Words, 140)},
-				Why: Text{"Gilt deine Antwort für alle, behalte sie als Hausregel. Dann bekommt der Nächste sie sofort.", "If your answer holds for everyone, keep it as a house rule. Then the next one gets it at once."}, Do: &Act{Label: Text{"Antworten", "Answer"}, Page: "/settings#house"}})
+			// A long one is a headline by its first words, and stands below as they wrote it.
+			ask, why := clip(strings.TrimSpace(firstSentence.FindString(q.Words)), 80), Text{"Gilt deine Antwort für alle, behalte sie als Hausregel. Dann bekommt der Nächste sie sofort.", "If your answer holds for everyone, keep it as a house rule. Then the next one gets it at once."}
+			if ask != q.Words {
+				why = Text{"„" + clip(q.Words, 1200) + "“", "“" + clip(q.Words, 1200) + "”"}
+			}
+			out = append(out, Wait{ID: q.ID, Kind: "question", Person: q.Person, Name: q.Name, Title: Text{q.Name + " fragt: " + ask, q.Name + " asks: " + ask},
+				Why: why, Do: &Act{Op: "answerQuestion", In: map[string]any{"id": q.ID}, Label: Text{"Antworten", "Answer"}, Asks: "answer"}})
 		}
 	}
 	return out, err

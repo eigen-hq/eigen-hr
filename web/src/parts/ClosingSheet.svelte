@@ -172,11 +172,6 @@
     flex: none;
     margin-top: 3px;
   }
-  summary {
-    width: fit-content;
-    color: var(--t2);
-    cursor: pointer;
-  }
   @media (max-width: 520px) {
     .ways {
       padding-left: 0;

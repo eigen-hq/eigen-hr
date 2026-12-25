@@ -6,6 +6,7 @@
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import { api, type HouseRule } from "../api.ts";
+  import Answer from "./Answer.svelte";
   import { looksAfter } from "./hr.ts";
   let { me }: { me: Me } = $props();
   const hr = $derived(!!me.more.hr);
@@ -28,10 +29,7 @@
   const ask = () => doing.do(async () => (await api.askHR({ words: q }), (q = ""), tell(t(`Gefragt. Die Antwort steht dann auf deiner Startseite.`, `Asked. The answer will be on your start page.`), { undo: true })), true);
   const back = (id: string) => doing.do(async () => (await api.readAnswer({ id }), tell(t("Zurückgenommen.", "Taken back."), { undo: true })));
 
-  // Answering, for who looks after people: with a word for everyone.
-  let at = $state<string>(), answer = $state(""), keep = $state(false), rule = $state("");
-  const begin = (id: string, words: string) => ((at = id), (answer = ""), (keep = false), (rule = words), (doing.fault = undefined));
-  const say = () => doing.do(async () => (await api.answerQuestion({ id: at!, answer, rule: keep ? rule : undefined }), (at = undefined), tell(keep ? t("Beantwortet, und ab jetzt eine Hausregel.", "Answered, and a house rule from now on.") : t("Die Antwort ist unterwegs.", "The answer is on its way."), { undo: true })), true);
+  let at = $state<string>();
   let edit = $state.raw<{ id?: string }>(), title = $state(""), words = $state("");
   const change = (r?: HouseRule) => ((edit = { id: r?.id }), (title = r?.question ?? ""), (words = r?.answer ?? ""), (doing.fault = undefined));
   const save = () => doing.do(async () => (await api.keepHouseRule({ id: edit!.id, question: title, answer: words }), (edit = undefined), tell(t("Gilt ab jetzt.", "Holds from now on."), { undo: true })), true);
@@ -63,15 +61,8 @@
           <div class="whom"><Avatar name={x.name ?? ""} size={36} /><span><b>{x.name}</b><small>{day(x.asked)}</small></span></div>
           <p class="words">{x.words}</p>
           {#if at === x.id}
-            <form class="stack" onsubmit={(e) => (e.preventDefault(), say())}>
-              <!-- svelte-ignore a11y_autofocus -->
-              <label class="field"><span>{t(`Deine Antwort an ${first(x.name ?? "")}`, `Your answer to ${first(x.name ?? "")}`)}</span><textarea rows="3" bind:value={answer} autofocus></textarea></label>
-              <label class="check"><input type="checkbox" bind:checked={keep} /><span>{t("Gilt für alle: als Hausregel behalten", "Holds for everyone: keep it as a house rule")}</span></label>
-              {#if keep}<label class="field"><span>{t("Die Frage, ohne Persönliches. Wer gefragt hat, steht nicht dabei.", "The question, without anything personal. It does not say who asked.")}</span><input bind:value={rule} maxlength="300" /></label>{/if}
-              {#if doing.fault}<Fault fault={doing.fault} small />{/if}
-              <div class="acts"><button class="b p l" disabled={doing.now || !answer.trim() || (keep && !rule.trim())}>{t("Antworten", "Answer")}</button><button type="button" class="b q l" onclick={() => (at = undefined)}>{t("Abbrechen", "Cancel")}</button></div>
-            </form>
-          {:else}<div class="acts"><button class="b p l" onclick={() => begin(x.id, x.words)}>{t("Antworten", "Answer")}</button></div>{/if}
+            <Answer id={x.id} name={x.name ?? ""} words={x.words} onclose={() => (at = undefined)} />
+          {:else}<div class="acts"><button class="b p l" onclick={() => (at = x.id)}>{t("Antworten", "Answer")}</button></div>{/if}
         </div>
       {/if}
     {/each}
@@ -90,7 +81,7 @@
     {#if asking && !hr}
       <div class="acts"><button class="b l" class:p={!found.length} disabled={doing.now} onclick={ask}>{t(`${hrs.value?.length === 1 ? who : "Personal"} fragen`, `Ask ${who}`)}</button><p class="says small">{found.length ? t("Nicht die Antwort, die du suchst?", "Not the answer you are looking for?") : t("Dazu gibt es noch keine Regel.", "There is no rule on this yet.")}</p></div>
     {/if}
-    {#if doing.fault && !at && !edit}<Fault fault={doing.fault} small />{/if}
+    {#if doing.fault && !edit}<Fault fault={doing.fault} small />{/if}
   </div>
 </section>
 
@@ -145,12 +136,11 @@
     border-bottom: 0;
   }
   summary {
-    display: flex;
-    align-items: center;
+    justify-content: space-between;
     min-height: 44px;
     padding: 6px 0;
+    color: inherit;
     font-weight: 500;
-    cursor: pointer;
   }
   details p {
     line-height: 1.55;

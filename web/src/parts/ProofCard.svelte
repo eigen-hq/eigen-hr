@@ -59,7 +59,7 @@
     {/if}
     {#if texts.length}
       <details>
-        <summary><i class:ok={!open.length}></i><span>{open.length ? t(`${texts.length - open.length} von ${texts.length} Texten bestätigt`, `${texts.length - open.length} of ${texts.length} texts confirmed`) : t(`Alle ${texts.length} Texte bestätigt`, `All ${texts.length} texts confirmed`)}</span>{#if mine && open.length}<a class="b" href="/read">{t("Lesen", "Read")}</a>{/if}</summary>
+        <summary><i class:ok={!open.length}></i><span>{open.length ? texts.length === 1 ? t("Ein Text ist noch zu bestätigen", "One text is still to be confirmed") : t(`${texts.length - open.length} von ${texts.length} Texten bestätigt`, `${texts.length - open.length} of ${texts.length} texts confirmed`) : texts.length === 1 ? t("1 Text bestätigt", "1 text confirmed") : t(`Alle ${texts.length} Texte bestätigt`, `All ${texts.length} texts confirmed`)}</span>{#if mine && open.length}<a class="b" href="/read">{t("Lesen", "Read")}</a>{/if}</summary>
         <ul>{#each texts as n (n.topic)}<li class="t"><span class="mid"><a href="/read/{n.topic}">{n.title}</a><small>{stand(n)}</small></span></li>{/each}</ul>
       </details>
     {/if}
@@ -112,29 +112,13 @@
     color: var(--t2);
   }
   summary {
-    display: flex;
-    align-items: center;
     gap: 12px;
     min-height: 52px;
-    cursor: pointer;
-    list-style: none;
+    color: inherit;
   }
   summary span {
     flex: 1;
     font-weight: 500;
-  }
-  summary::after {
-    content: "";
-    width: 7px;
-    height: 7px;
-    margin: 0 6px;
-    border: solid var(--mute);
-    border-width: 0 1.5px 1.5px 0;
-    rotate: 45deg;
-    transition: rotate var(--d1) var(--ease);
-  }
-  details[open] summary::after {
-    rotate: 225deg;
   }
   .t {
     min-height: 44px;

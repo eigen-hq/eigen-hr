@@ -160,18 +160,12 @@
     color: var(--ink);
   }
   h3,
-  summary {
-    color: var(--t2);
-    font-size: var(--t-sm);
-    font-weight: 500;
-  }
   h3 {
     margin-bottom: 4px;
   }
   summary {
-    width: fit-content;
-    min-height: 28px;
-    cursor: pointer;
+    font-size: var(--t-sm);
+    font-weight: 500;
   }
   .mid {
     display: grid;

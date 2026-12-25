@@ -100,7 +100,7 @@
 
 <div class="page">
   {#if file.fault}<Fault fault={file.fault} again={file.again} />
-  {:else if !f || !p}<div class="wait top"></div><div class="grid2"><div class="wait tall"></div><div class="wait tall"></div></div>
+  {:else if !f || !p}<div class="wait top"></div><div class="two"><div class="wait tall"></div><div class="wait tall"></div></div>
   {:else}
     <header class="head me">
       <Avatar name={p.name} size={84} />
@@ -110,7 +110,7 @@
         <p class="lead">{since}{#if p.end}{t(`, letzter Tag ${longDay(p.end)}`, `, last day ${longDay(p.end)}`)}{:else if lead}{t(`, geführt von ${lead.name}`, `, led by ${lead.name}`)}{/if}.</p>
       </div>
       <div class="acts">
-        {#if p.mail || p.ownMail}<a class="b l" href="mailto:{p.mail || p.ownMail}"><Icon name="mail" size={14} />{t("Schreiben", "Write")}</a>{/if}
+        {#if !mine && (p.mail || p.ownMail)}<a class="b l" href="mailto:{p.mail || p.ownMail}"><Icon name="mail" size={14} />{t("Schreiben", "Write")}</a>{/if}
         {#if items.length}<Menu {items} label={t("Mehr", "More")} class="b l round"><Icon name="dots" size={16} /></Menu>{/if}
       </div>
     </header>
@@ -144,71 +144,71 @@
 
     {#if f.stage !== "left"}<Family person={mine ? undefined : id} name={mine ? "" : p.name} may={hr || mine} plan={hr ? f.steps : []} bind:open={big} ondone={file.again} />{/if}
 
-    <div class="grid2">
-      <section class="card">
-        <h2 class="ct"><Icon name="files" />{t("Das ist vereinbart", "What is agreed")}{#if hr}<button class="lk end" onclick={() => (sheet = "terms")}>{t("Ändern", "Change")}</button>{/if}</h2>
-        {#if now}
-          <p class="t-title">{contracts[now.kind] ? t(contracts[now.kind]!.de, contracts[now.kind]!.en) : ""}{now.until ? t(` bis ${longDay(now.until)}`, ` until ${longDay(now.until)}`) : ""}, {hours(now.week.reduce((a, x) => a + x, 0)).replace(":00", "")} {t("in der Woche", "a week")}</p>
-          <div class="wk" aria-hidden="true">{#each week as d, i (d)}<span><i class:none={!now.week[d]} style:height="{(now.week[d]! / Math.max(...now.week, 1)) * 100}%" style:--i={i}></i><small>{weekLetters[i]}</small></span>{/each}</div>
-          <dl class="kv">
-            {#if now.pay}<dt>{now.payPer === "hour" ? t("Lohn je Stunde", "Pay an hour") : t("Gehalt im Monat", "Pay a month")}</dt><dd>{money(now.pay)}</dd>{/if}
-            {#if now.leave}<dt>{t("Urlaub im Jahr", "Leave a year")}</dt><dd>{days(now.leave)}</dd>{/if}
-            <dt>{t("Kündigungsfrist", "Notice")}</dt><dd>{now.notice ? t(`${now.notice} Monate zum Monatsende`, `${now.notice} months to the end of a month`) : t("wie im Gesetz", "as the law says")}</dd>
-            {#if now.trialTo && daysTo(now.trialTo) >= 0}<dt>{t("Probezeit bis", "Trial until")}</dt><dd>{longDay(now.trialTo)}</dd>{/if}
-          </dl>
-          {#each later as x (x.id)}<p class="says small chg"><Icon name="arrow" size={13} />{t(`Ab ${longDay(x.since)}: ${hours(x.week.reduce((a, y) => a + y, 0)).replace(":00", "")} in der Woche`, `From ${longDay(x.since)}: ${hours(x.week.reduce((a, y) => a + y, 0)).replace(":00", "")} a week`)}{x.pay ? `, ${money(x.pay)}` : ""}{x.why ? `. ${x.why}` : ""}</p>{/each}
-          {#if past.length}<details><summary>{t("Was vorher galt", "What held before")}</summary>{#each past as x (x.id)}<p class="says small">{t(`Ab ${longDay(x.since)}`, `From ${longDay(x.since)}`)}: {hours(x.week.reduce((a, y) => a + y, 0)).replace(":00", "")} {t("in der Woche", "a week")}{x.pay ? `, ${money(x.pay)}` : ""}{x.why ? `. ${x.why}` : ""}</p>{/each}</details>{/if}
-        {:else}<p class="mute">{t("Stunden und Gehalt stehen noch nicht fest.", "Hours and pay are not settled yet.")}</p>{/if}
-      </section>
-
-      <section class="card">
-        <h2 class="ct"><Icon name="sun" />{t(`Urlaub ${f.leave.year}`, `Leave in ${f.leave.year}`)}<span class="end">{f.leave.unsure ? t("Rest noch offen", "rest not known yet") : `${days(Math.max(0, f.leave.left))} ${t("übrig", "left")}`}</span></h2>
-        <Beads y={f.leave} />
-        {#if f.leave.extra}<p class="says small open">{t(`${days(f.leave.extra)} davon gibt es wegen einer Schwerbehinderung.`, `${days(f.leave.extra)} of these are for a severe disability.`)}</p>{/if}
-        {#if f.leave.unsure}<p class="says small open">{t("Was vor dieser App schon genommen war, hat noch niemand eingetragen.", "Nobody has entered yet what was taken before this app.")}</p>{#if hr}<div class="acts"><button class="b l" onclick={() => (sheet = "left")}>{t("Resturlaub eintragen", "Enter leave left")}</button></div>{/if}{/if}
-        {#if f.absences.length}
-          <ul class="abs">{#each f.absences.slice(0, 5) as a (a.id)}<li><span>{off(a)}</span><span class="t2">{a.last ? span(a.first, a.last) : t(`seit ${longDay(a.first)}`, `since ${longDay(a.first)}`)}</span><small>{a.state === "asked" ? t("angefragt", "asked for") : a.state === "no" ? t("abgesagt", "turned down") : howLong(a)}</small></li>{/each}</ul>
-        {/if}
-      </section>
-
-      <div class:stack={hr || mine} class:apart={!hr && !mine}>
-      <section class="card">
-        <h2 class="ct"><Icon name="bk" />{t("Dokumente", "Papers")}{#if hr}<span class="end pa"><label class="lk">{t("Ablegen", "File one")}<input type="file" class="vh" bind:this={box} onchange={add} /></label><button class="lk" onclick={() => (sheet = "paper")}>{t("Schreiben", "Write one")}</button></span>{/if}</h2>
-        <div class="rows">
-          {#each f.papers as x (x.id)}
-            {#if x.file}<a class="row" href={fileURL(+x.file)} target="_blank" rel="noreferrer"><Icon name="files" size={16} /><span class="mid"><b class="cut">{x.title}</b><small>{t(papers[x.kind]?.de ?? "", papers[x.kind]?.en ?? "")}, {day(x.made)}</small></span><Icon name="open" size={14} /></a>
-            {:else}<a class="row" href="/papers/{x.id}"><Icon name={x.state === "draft" ? "write" : x.kind === "letter" ? "mail" : "files"} size={16} /><span class="mid"><b class="cut">{x.title}</b><small>{t(papers[x.kind]?.de ?? "", papers[x.kind]?.en ?? "")}, {day(x.agreed || x.sent || x.made)}</small></span>{#if stateOf(x)}<span class="tag">{stateOf(x)}</span>{/if}</a>{/if}
-          {:else}<p class="mute pad">{t("Noch nichts abgelegt.", "Nothing filed yet.")}</p>{/each}
-        </div>
-        {#if (hr || mine) && p.start}<Wanted {me} {id} name={p.name} leaves={!!p.end} />{/if}
-      </section>
-      <ProofCard {me} {id} name={p.name} />
-      </div>
-
-      {#if hr || mine}
-        <MySlips {id} />
+    <div class="two">
+      <div>
         <section class="card">
-          <h2 class="ct"><Icon name="user" />{t("Angaben", "Details")}<button class="lk end" onclick={() => (sheet = "edit")}>{t("Ändern", "Change")}</button></h2>
-          <dl class="kv">
-            {#if p.mail}<dt>{t("Bei der Arbeit", "At work")}</dt><dd>{p.mail}</dd>{/if}
-            {#if p.ownMail}<dt>{t("Privat", "Private")}</dt><dd>{p.ownMail}</dd>{/if}
-            {#if p.phone}<dt>{t("Telefon", "Phone")}</dt><dd>{p.phone}</dd>{/if}
-            {#if p.street || p.town}<dt>{t("Anschrift", "Address")}</dt><dd>{[p.street, p.town].filter(Boolean).join(", ")}</dd>{/if}
-            {#if p.born}<dt>{t("Geboren", "Born")}</dt><dd>{longDay(p.born)}</dd>{/if}
-            {#if p.number}<dt>{t("Personalnummer", "Staff number")}</dt><dd>{p.number}</dd>{/if}
-          </dl>
-          {#if f.payFacts}
-            <h3>{t("Für den Lohn", "For the payroll")}<button class="lk" onclick={() => (sheet = "facts")}>{t("Ändern", "Change")}</button></h3>
+          <h2 class="ct"><Icon name="files" />{t("Das ist vereinbart", "What is agreed")}{#if hr}<button class="lk end" onclick={() => (sheet = "terms")}>{t("Ändern", "Change")}</button>{/if}</h2>
+          {#if now}
+            <p class="t-title">{contracts[now.kind] ? t(contracts[now.kind]!.de, contracts[now.kind]!.en) : ""}{now.until ? t(` bis ${longDay(now.until)}`, ` until ${longDay(now.until)}`) : ""}, {hours(now.week.reduce((a, x) => a + x, 0)).replace(":00", "")} {t("in der Woche", "a week")}</p>
+            <div class="wk" aria-hidden="true">{#each week as d, i (d)}<span><i class:none={!now.week[d]} style:height="{(now.week[d]! / Math.max(...now.week, 1)) * 100}%" style:--i={i}></i><small>{weekLetters[i]}</small></span>{/each}</div>
             <dl class="kv">
-              <dt>{t("Bankverbindung", "Bank account")}</dt><dd>{f.payFacts.iban ? `${f.payFacts.iban.slice(0, 4)} … ${f.payFacts.iban.slice(-4)}` : t("fehlt", "missing")}</dd>
-              <dt>{t("Steuernummer", "Tax number")}</dt><dd>{f.payFacts.taxId ? `… ${f.payFacts.taxId.slice(-4)}` : t("fehlt", "missing")}</dd>
-              <dt>{t("Sozialversicherung", "Social security")}</dt><dd>{f.payFacts.socialNo ? `… ${f.payFacts.socialNo.slice(-4)}` : t("fehlt", "missing")}</dd>
-              <dt>{t("Krankenkasse", "Health insurance")}</dt><dd>{f.payFacts.insurer || t("fehlt", "missing")}</dd>
+              {#if now.pay}<dt>{now.payPer === "hour" ? t("Lohn je Stunde", "Pay an hour") : t("Gehalt im Monat", "Pay a month")}</dt><dd>{money(now.pay)}</dd>{/if}
+              {#if now.leave}<dt>{t("Urlaub im Jahr", "Leave a year")}</dt><dd>{days(now.leave)}</dd>{/if}
+              <dt>{t("Kündigungsfrist", "Notice")}</dt><dd>{now.notice ? t(`${now.notice} Monate zum Monatsende`, `${now.notice} months to the end of a month`) : t("wie im Gesetz", "as the law says")}</dd>
+              {#if now.trialTo && daysTo(now.trialTo) >= 0}<dt>{t("Probezeit bis", "Trial until")}</dt><dd>{longDay(now.trialTo)}</dd>{/if}
             </dl>
+            {#each later as x (x.id)}<p class="says small chg"><Icon name="arrow" size={13} />{t(`Ab ${longDay(x.since)}: ${hours(x.week.reduce((a, y) => a + y, 0)).replace(":00", "")} in der Woche`, `From ${longDay(x.since)}: ${hours(x.week.reduce((a, y) => a + y, 0)).replace(":00", "")} a week`)}{x.pay ? `, ${money(x.pay)}` : ""}{x.why ? `. ${x.why}` : ""}</p>{/each}
+            {#if past.length}<details><summary>{t("Was vorher galt", "What held before")}</summary>{#each past as x (x.id)}<p class="says small">{t(`Ab ${longDay(x.since)}`, `From ${longDay(x.since)}`)}: {hours(x.week.reduce((a, y) => a + y, 0)).replace(":00", "")} {t("in der Woche", "a week")}{x.pay ? `, ${money(x.pay)}` : ""}{x.why ? `. ${x.why}` : ""}</p>{/each}</details>{/if}
+          {:else}<p class="mute">{t("Stunden und Gehalt stehen noch nicht fest.", "Hours and pay are not settled yet.")}</p>{/if}
+        </section>
+        <section class="card">
+          <h2 class="ct"><Icon name="bk" />{t("Dokumente", "Papers")}{#if hr}<span class="end pa"><label class="lk">{t("Ablegen", "File one")}<input type="file" class="vh" bind:this={box} onchange={add} /></label><button class="lk" onclick={() => (sheet = "paper")}>{t("Schreiben", "Write one")}</button></span>{/if}</h2>
+          <div class="rows">
+            {#each f.papers as x (x.id)}
+              {#if x.file}<a class="row" href={fileURL(+x.file)} target="_blank" rel="noreferrer"><Icon name="files" size={16} /><span class="mid"><b class="cut">{x.title}</b><small>{t(papers[x.kind]?.de ?? "", papers[x.kind]?.en ?? "")}, {day(x.made)}</small></span><Icon name="open" size={14} /></a>
+              {:else}<a class="row" href="/papers/{x.id}"><Icon name={x.state === "draft" ? "write" : x.kind === "letter" ? "mail" : "files"} size={16} /><span class="mid"><b class="cut">{x.title}</b><small>{t(papers[x.kind]?.de ?? "", papers[x.kind]?.en ?? "")}, {day(x.agreed || x.sent || x.made)}</small></span>{#if stateOf(x)}<span class="tag">{stateOf(x)}</span>{/if}</a>{/if}
+            {:else}<p class="mute pad">{t("Noch nichts abgelegt.", "Nothing filed yet.")}</p>{/each}
+          </div>
+          {#if (hr || mine) && p.start}<Wanted {me} {id} name={p.name} leaves={!!p.end} />{/if}
+        </section>
+        {#if hr || mine}<ProofCard {me} {id} name={p.name} />{/if}
+      </div>
+      <div>
+        <section class="card">
+          <h2 class="ct"><Icon name="sun" />{t(`Urlaub ${f.leave.year}`, `Leave in ${f.leave.year}`)}<span class="end">{f.leave.unsure ? t("Rest noch offen", "rest not known yet") : `${days(Math.max(0, f.leave.left))} ${t("übrig", "left")}`}</span></h2>
+          <Beads y={f.leave} />
+          {#if f.leave.extra}<p class="says small open">{t(`${days(f.leave.extra)} davon gibt es wegen einer Schwerbehinderung.`, `${days(f.leave.extra)} of these are for a severe disability.`)}</p>{/if}
+          {#if f.leave.unsure}<p class="says small open">{t("Was vor dieser App schon genommen war, hat noch niemand eingetragen.", "Nobody has entered yet what was taken before this app.")}</p>{#if hr}<div class="acts"><button class="b l" onclick={() => (sheet = "left")}>{t("Resturlaub eintragen", "Enter leave left")}</button></div>{/if}{/if}
+          {#if f.absences.length}
+            <ul class="abs">{#each f.absences.slice(0, 5) as a (a.id)}<li><span>{off(a)}</span><span class="t2">{a.last ? span(a.first, a.last) : t(`seit ${longDay(a.first)}`, `since ${longDay(a.first)}`)}</span><small>{a.state === "asked" ? t("angefragt", "asked for") : a.state === "no" ? t("abgesagt", "turned down") : howLong(a)}</small></li>{/each}</ul>
           {/if}
         </section>
-      {/if}
-      {#if mine && !hr}<House {me} />{/if}
+        {#if !hr && !mine}<ProofCard {me} {id} name={p.name} />{/if}
+        {#if hr || mine}
+          <MySlips {id} />
+          <section class="card">
+            <h2 class="ct"><Icon name="user" />{t("Angaben", "Details")}<button class="lk end" onclick={() => (sheet = "edit")}>{t("Ändern", "Change")}</button></h2>
+            <dl class="kv">
+              {#if p.mail}<dt>{t("Bei der Arbeit", "At work")}</dt><dd>{p.mail}</dd>{/if}
+              {#if p.ownMail}<dt>{t("Privat", "Private")}</dt><dd>{p.ownMail}</dd>{/if}
+              {#if p.phone}<dt>{t("Telefon", "Phone")}</dt><dd>{p.phone}</dd>{/if}
+              {#if p.street || p.town}<dt>{t("Anschrift", "Address")}</dt><dd>{[p.street, p.town].filter(Boolean).join(", ")}</dd>{/if}
+              {#if p.born}<dt>{t("Geboren", "Born")}</dt><dd>{longDay(p.born)}</dd>{/if}
+              {#if p.number}<dt>{t("Personalnummer", "Staff number")}</dt><dd>{p.number}</dd>{/if}
+            </dl>
+            {#if f.payFacts}
+              <h3>{t("Für den Lohn", "For the payroll")}<button class="lk" onclick={() => (sheet = "facts")}>{t("Ändern", "Change")}</button></h3>
+              <dl class="kv">
+                <dt>{t("Bankverbindung", "Bank account")}</dt><dd>{f.payFacts.iban ? `${f.payFacts.iban.slice(0, 4)} … ${f.payFacts.iban.slice(-4)}` : t("fehlt", "missing")}</dd>
+                <dt>{t("Steuernummer", "Tax number")}</dt><dd>{f.payFacts.taxId ? `… ${f.payFacts.taxId.slice(-4)}` : t("fehlt", "missing")}</dd>
+                <dt>{t("Sozialversicherung", "Social security")}</dt><dd>{f.payFacts.socialNo ? `… ${f.payFacts.socialNo.slice(-4)}` : t("fehlt", "missing")}</dd>
+                <dt>{t("Krankenkasse", "Health insurance")}</dt><dd>{f.payFacts.insurer || t("fehlt", "missing")}</dd>
+              </dl>
+            {/if}
+          </section>
+        {/if}
+        {#if mine && !hr}<House {me} />{/if}
+      </div>
     </div>
     {#if hr}<details class="card"><summary>{t("Was in dieser Akte passiert ist", "What happened in this file")}</summary><div class="lg"><Log ref="person/{id}" limit={20} tables={["people", "terms", "absences", "papers", "proofs", "things"]} /></div></details>{/if}
   {/if}
@@ -228,9 +228,6 @@
 {/if}
 
 <style>
-  .apart {
-    display: contents;
-  }
   .open {
     margin: 14px 0 12px;
   }
@@ -250,6 +247,16 @@
     display: grid;
     flex: 1 1 320px;
     gap: 6px;
+  }
+  /* On a phone the face and what one can do share a line, the name has its own. */
+  @media (max-width: 720px) {
+    .me {
+      justify-content: space-between;
+    }
+    .me .mid {
+      order: 1;
+      flex-basis: 100%;
+    }
   }
   .miss {
     display: flex;
@@ -381,21 +388,22 @@
   details {
     margin-top: 14px;
   }
-  summary {
-    color: var(--t2);
-    cursor: pointer;
-  }
   .abs {
     display: grid;
-    gap: 9px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 9px 20px;
     margin-top: 20px;
     padding-top: 16px;
     border-top: 1px solid var(--field);
   }
   .abs li {
     display: grid;
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) auto;
-    gap: 12px;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+  }
+  .abs small {
+    text-align: right;
   }
   .row .mid {
     display: grid;

@@ -11,6 +11,7 @@
   import { done } from "../said.ts";
   import { iso } from "../words.ts";
   import AccountSheet from "./AccountSheet.svelte";
+  import Answer from "./Answer.svelte";
   let { waits, again }: { waits: Wait[]; again: () => void } = $props();
   let picked = $state<string>();
   const open = $derived(waits.some((w) => w.id === picked) ? picked : waits[0]?.id);
@@ -77,6 +78,8 @@
       again();
     }, true);
   }
+  /** A question without who asked it, for a rule everyone reads. */
+  const asked = (w: Wait) => (/^[„“]/.test(w.why) ? w.why.slice(1, -1) : w.title.replace(/^.*? (fragt|asks): /, ""));
   const pick = (id: string) => ((picked = id), (asks = undefined), (doing.fault = undefined));
 </script>
 
@@ -84,15 +87,20 @@
   {#each shown as w (w.id)}
     {@const on = w.id === open}
     <article class="card" class:need={on}>
-      <button class="h" aria-expanded={on} onclick={() => pick(w.id)}>
-        {#if w.name}<Avatar name={w.name} size={on ? 40 : 32} />{:else}<span class="ic" class:on><Icon name={icons[w.kind] ?? "todo"} size={on ? 18 : 15} /></span>{/if}
-        <span class="t" class:t-title={on}>{w.title}</span>
-        {#if !on}<Icon name="caret" size={14} />{/if}
-      </button>
+      <div class="top">
+        <button class="h" aria-expanded={on} onclick={() => pick(w.id)}>
+          {#if w.name}<Avatar name={w.name} size={on ? 40 : 32} />{:else}<span class="ic" class:on><Icon name={icons[w.kind] ?? "todo"} size={on ? 18 : 15} /></span>{/if}
+          <span class="t" class:t-title={on}>{w.title}</span>
+          {#if !on}<Icon name="caret" size={14} />{/if}
+        </button>
+        {#if on}<button class="b q round" aria-label={t("Dazu etwas fragen", "Ask about this")} title={t("Dazu etwas fragen", "Ask about this")} onclick={() => talk.begin({ ref: w.person ? `person/${w.person}` : w.kind, label: w.title })}><Icon name="ai" size={16} /></button>{/if}
+      </div>
       {#if on}
         <p class="says">{w.why}</p>
         {#if doing.fault}<Fault fault={doing.fault} small />{/if}
-        {#if asks}
+        {#if asks?.op === "answerQuestion"}
+          <Answer {...asks.in as { id: string }} name={w.name ?? ""} words={asked(w)} onclose={() => (asks = undefined)} ondone={again} />
+        {:else if asks}
           <form class="acts" onsubmit={(e) => (e.preventDefault(), press(asks!, w, word))}>
             {#if asks.asks === "doctorTo"}
               <label class="field"><span>{t("Krankgeschrieben bis", "Signed off until")}</span><input type="date" bind:value={word} required /></label>
@@ -108,7 +116,6 @@
             {#if w.do}<button class="b p l" disabled={doing.now} onclick={() => press(w.do!, w)}>{w.do.label}</button>{/if}
             {#each w.other ?? [] as o, i (i)}<button class="b l" disabled={doing.now} onclick={() => press(o, w)}>{o.label}</button>{/each}
             {#if w.page && w.page !== w.do?.page}<a class="b q l" href={w.page}>{t("Mehr dazu", "More about it")}</a>{/if}
-            <button class="b q l round ask" aria-label={t("Dazu etwas fragen", "Ask about this")} title={t("Dazu etwas fragen", "Ask about this")} onclick={() => talk.begin({ ref: w.person ? `person/${w.person}` : w.kind, label: w.title })}><Icon name="ai" size={16} /></button>
           </div>
         {/if}
       {/if}
@@ -133,11 +140,17 @@
   .card.need {
     padding: var(--s5);
   }
+  .top {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
   .h {
     display: flex;
+    flex: 1;
     align-items: center;
     gap: 14px;
-    width: 100%;
+    min-width: 0;
     padding: 12px var(--s5);
     border: 0;
     border-radius: inherit;
@@ -175,10 +188,6 @@
   }
   form .in {
     flex: 1 1 240px;
-  }
-  .ask {
-    margin-left: auto;
-    width: var(--h-l);
   }
   .w > .b {
     justify-self: start;

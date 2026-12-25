@@ -33,6 +33,9 @@ type Job struct {
 	Until   civil.Date `json:"until,omitzero"` // the last day to apply
 	// Stages counts the applicants by where they are.
 	Stages map[string]int `json:"stages,omitempty"`
+	// New names who still waits for a first answer, the longest first, and since when.
+	New   []string `json:"new,omitempty"`
+	Since string   `json:"since,omitempty"`
 	// Notes: what may be wrong with the ad.
 	Notes []AdNote `json:"notes,omitempty"`
 }
@@ -78,6 +81,11 @@ func (d *Do) Jobs() ([]Job, error) {
 	if err != nil {
 		return nil, err
 	}
+	fresh, err := list(d, func(r scanner) (a [3]string, err error) { return a, r.Scan(&a[0], &a[1], &a[2]) },
+		`SELECT job, name, came FROM applicants WHERE stage = 'new' AND gone_on = '' ORDER BY came`)
+	if err != nil {
+		return nil, err
+	}
 	s, err := d.Settings()
 	if err != nil {
 		return nil, err
@@ -95,6 +103,11 @@ func (d *Do) Jobs() ([]Job, error) {
 		for _, c := range counts {
 			if c.job == j.ID {
 				j.Stages[c.stage] = c.n
+			}
+		}
+		for _, a := range fresh {
+			if a[0] == j.ID {
+				j.New, j.Since = append(j.New, a[1]), cmp.Or(j.Since, a[2])
 			}
 		}
 		j.Notes = d.checkAd(j, s)

@@ -2,10 +2,11 @@
   // One payslip, read where one is: on the phone too, without a file to look
   // for afterwards. The months beside it are one press away.
   import Icon from "@cell/ui/Icon.svelte";
-  import { data, day, fileURL, month, t, type Me } from "@cell/app";
+  import { data, fileURL, month, t, type Me } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import { api } from "../api.ts";
   import Sides from "../parts/Sides.svelte";
+  import { longDay } from "../words.ts";
   let { me, id }: { me: Me; id: string } = $props();
   const slip = data(() => api.getPayslip({ id }), []);
   const s = $derived(slip.value), mine = $derived(s?.person === me.more.id);
@@ -23,7 +24,7 @@
       <div>
         <p class="eyebrow"><a class="lk" href={mine ? "/me" : `/people/${s.person}`}>{mine ? t("Meine Akte", "My file") : s.name}</a>, {t("Abrechnung", "payslip")}{s.again ? t(", berichtigt", ", corrected") : ""}</p>
         <h1 class="headline">{month(s.month)}</h1>
-        {#if s.given}<p class="lead">{t(`Ausgeteilt ${day(s.given)}${s.by ? ` von ${s.by}` : ""}.`, `Handed out ${day(s.given)}${s.by ? ` by ${s.by}` : ""}.`)} {mine ? t("Nur du und wer sich bei euch um Personal kümmert können sie sehen.", "Only you and who looks after people here can see it.") : ""}</p>{/if}
+        {#if s.given}<p class="lead">{t(`Ausgeteilt am ${longDay(s.given.slice(0, 10))}${s.by ? ` von ${s.by}` : ""}.`, `Handed out on ${longDay(s.given.slice(0, 10))}${s.by ? ` by ${s.by}` : ""}.`)} {mine ? t("Nur du und wer sich bei euch um Personal kümmert können sie sehen.", "Only you and who looks after people here can see it.") : ""}</p>{/if}
       </div>
       <div class="acts">
         {#if older}<a class="b round" href="/payslips/{older.id}" aria-label={month(older.month)}><Icon name="back" size={14} /></a>{/if}
