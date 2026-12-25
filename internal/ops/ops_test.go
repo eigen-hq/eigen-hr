@@ -236,6 +236,13 @@ func TestWhoSeesWhat(t *testing.T) {
 			t.Errorf("%s %s: %d instead of %d: %.300s", c.user, c.op, got, c.want, body)
 		}
 	}
+	// Who is never alone in a shift, and how the next weeks stand, is for who plans.
+	s.as("lena.vogt", "keepTimes", m{"person": mia, "notAlone": true}, nil)
+	for user, want := range map[string]bool{"lena.vogt": true, "tom.brandt": false} {
+		if _, body := s.as(user, "getPlan", m{}, nil); strings.Contains(body, `"notAlone":true`) != want || strings.Contains(body, `"ahead":`) != want {
+			t.Errorf("%s reads in the plan who is kept from being alone, or the weeks ahead: %t expected", user, want)
+		}
+	}
 	// Who leads someone sees no pay.
 	_, body := s.as("lena.vogt", "getPerson", m{"person": mia}, nil)
 	if strings.Contains(body, "268000") || strings.Contains(body, "DE02") {
