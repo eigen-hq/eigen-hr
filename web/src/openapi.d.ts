@@ -17272,6 +17272,8 @@ export interface operations {
                     id: string;
                     /** @description the uploaded paper, a photo is enough */
                     file: number;
+                    /** @description what the course is called; only counts where nobody said it yet */
+                    course?: string;
                 };
             };
         };

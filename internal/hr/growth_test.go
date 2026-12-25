@@ -31,10 +31,10 @@ func TestCourse(t *testing.T) {
 	}
 	o.on("2027-01-20")
 	tom, lena = o.as("tom"), o.as("lena")
-	if _, err := lena.ShowCourse(a.ID, 7); code(err) != "gone" {
+	if _, err := lena.ShowCourse(a.ID, 7, ""); code(err) != "gone" {
 		t.Errorf("the paper is his to show: %v", err)
 	}
-	a = must(tom.ShowCourse(a.ID, 7))(t)
+	a = must(tom.ShowCourse(a.ID, 7, ""))(t)
 	if !a.Course.Silence || a.Course.AnswerBy != day("2027-02-03") {
 		t.Errorf("section 4 (3) BiZeitG, from the day the paper is there: %+v", a.Course)
 	}

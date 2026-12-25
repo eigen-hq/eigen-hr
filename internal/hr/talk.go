@@ -265,7 +265,7 @@ func reads(with string, people []Person, does bool, by Actor) Text {
 			others = append(others, first(x.Name))
 		}
 	}
-	two := Text{"Was ihr besprecht, lest nur ihr beide.", "What you talk about only the two of you read."}
+	two := Text{"Was ihr besprecht, lest nur ihr beide.", "Only the two of you read what you talk about."}
 	const de, en = " nur, wann das jährliche Gespräch war und was ihr von der Firma braucht.", " when the yearly talk was, and what you need from the company."
 	switch {
 	case !does && by.HR:

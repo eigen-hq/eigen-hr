@@ -1,6 +1,7 @@
 package hr
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"slices"
@@ -241,8 +242,9 @@ func (d *Do) keepCourse(a Absence, k Ask, s *StudyLook) (Course, error) {
 }
 
 // ShowCourse adds the paper that was missing when somebody asked. From this
-// day on the law counts the time for an answer.
-func (d *Do) ShowCourse(id string, file int64) (Absence, error) {
+// day on the law counts the time for an answer. The name counts only where
+// nobody gave one.
+func (d *Do) ShowCourse(id string, file int64, name string) (Absence, error) {
 	a, err := d.absence(id)
 	if err != nil {
 		return a, err
@@ -262,7 +264,7 @@ func (d *Do) ShowCourse(id string, file int64) (Absence, error) {
 	if err != nil {
 		return a, err
 	}
-	k := Ask{Person: p.ID, Kind: a.Kind, First: a.First, Last: a.Last, Course: c.Title, File: file, again: a}
+	k := Ask{Person: p.ID, Kind: a.Kind, First: a.First, Last: a.Last, Course: cmp.Or(c.Title, name), File: file, again: a}
 	if err := d.exec(`UPDATE courses SET asked = ? WHERE absence = ?`, d.today(), id); err != nil {
 		return a, err
 	}

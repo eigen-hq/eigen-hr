@@ -104,7 +104,7 @@
         {#if asks?.op === "answerQuestion"}
           <Answer {...asks.in as { id: string }} name={w.name ?? ""} words={asked(w)} onclose={() => (asks = undefined)} ondone={again} />
         {:else if asks}
-          <form class="acts" onsubmit={(e) => (e.preventDefault(), press(asks!, w, word))}>
+          <form class="acts" class:low={asks.asks === "day"} onsubmit={(e) => (e.preventDefault(), press(asks!, w, word))}>
             {#if asks.asks === "doctorTo"}
               <label class="field"><span>{t("Krankgeschrieben bis", "Signed off until")}</span><input type="date" bind:value={word} required /></label>
             {:else if asks.asks === "day"}
@@ -113,7 +113,7 @@
               <!-- svelte-ignore a11y_autofocus -->
               <input class="in" bind:value={word} autofocus placeholder={asks.op === "decideWish" ? t("Der Grund, am besten mit einem Vorschlag", "The reason, best with a suggestion") : t("Ein Satz dazu, wenn du magst", "A sentence with it, if you like")} required={asks.op === "decideWish"} aria-label={t("Ein Satz dazu", "A sentence with it")} />
             {/if}
-            <button class="b p l" disabled={doing.now}>{asks.label}</button>
+            <button class="b p l" disabled={doing.now}>{asks.asks === "day" ? t("Diesen Tag vorschlagen", "Propose this day") : asks.label}</button>
             <button type="button" class="b q l" onclick={() => (asks = undefined)}>{t("Zurück", "Back")}</button>
           </form>
         {:else}
@@ -190,6 +190,9 @@
   .ic.on {
     width: 40px;
     height: 40px;
+  }
+  .low {
+    align-items: flex-end;
   }
   form .in {
     flex: 1 1 240px;
