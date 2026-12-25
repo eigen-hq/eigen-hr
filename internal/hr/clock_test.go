@@ -89,7 +89,18 @@ func TestClockTries(t *testing.T) {
 		}
 	}
 	must(0, o.as("tom").pick(in, "x", "s"))(t)
-	must(0, o.as("").Right(p, in))(t)
+	// An old press clears nothing but its own try, one from now clears them all.
+	for _, x := range []struct {
+		at   time.Time
+		left int
+	}{{o.at.Add(-time.Hour), 2}, {o.at.Add(time.Hour), 2}, {o.at, 0}} {
+		must(0, o.as("").exec(`UPDATE x_pins SET tries = 3 WHERE person = ?`, in.Person))(t)
+		in.At = x.at.Unix()
+		must(0, o.as("").Right(p, in))(t)
+		if n, _, _ := one(o.as(""), count, `SELECT tries FROM x_pins WHERE person = ?`, in.Person); n != x.left {
+			t.Errorf("a right one from %s leaves %d tries, want %d", x.at, n, x.left)
+		}
+	}
 	if c := try("tom", "pick"); c != "has-pin" {
 		t.Errorf("a second PIN: %q", c)
 	}

@@ -41,7 +41,8 @@ import (
 //     for the server: who has the tablet reads neither PINs nor hours. It holds
 //     the names, and the link, which is closed with one press.
 //   - Sending a press again. Every press has its own id and counts once, holds
-//     its own time inside the seal, and is refused after two days.
+//     its own time inside the seal, and is refused after two days. An old one
+//     does not clear the wrong tries either.
 //   - Taking the database. PINs are hashed slowly, with a secret that is not in
 //     it; four digits alone would be tried out in minutes.
 //   - Pressing for a friend. Who gives their PIN away can do that. The answer is
@@ -440,13 +441,21 @@ func (d *Do) Wrong(t Tap) error {
 	return fault(403, "wrong", what, Text{"Vielleicht hast du dich vertippt.", "Perhaps you mistyped."}, next, "")
 }
 
+// live is how old a press may be to be somebody standing there now.
+const live = 90 * time.Second
+
 // Right forgets the wrong tries. The PIN was right, also when what was pressed
-// then does not fit.
+// then does not fit. A press from before only takes its own try back: who sends
+// it may have found it on the tablet, and must not get new tries for it.
 func (d *Do) Right(p ClockPage, t Tap) error {
 	if err := d.exec(`UPDATE x_clocks SET tries = max(0, tries - 1) WHERE clock = ?`, p.id); err != nil {
 		return err
 	}
-	return d.exec(`UPDATE x_pins SET tries = 0, until = '' WHERE person = ?`, t.Person)
+	left := `0`
+	if age := d.Now.Sub(time.Unix(t.At, 0)); age > live || age < -live {
+		left = `max(0, tries - 1)`
+	}
+	return d.exec(`UPDATE x_pins SET tries = `+left+`, until = '' WHERE person = ?`, t.Person)
 }
 
 // NewClockCode lets someone pick a new PIN: a code of six digits, good for
@@ -519,11 +528,11 @@ func (d *Do) Press(p ClockPage, t Tap, secret string) (out ClockDay, kept bool, 
 	switch {
 	case late < -2*time.Minute:
 		return out, false, fault(409, "ahead", Text{"Die Uhr dieses Geräts geht vor.", "This device's clock is fast."}, Text{"Der Druck käme aus der Zukunft.", "The press would be from the future."}, Text{"Stell die Uhrzeit des Geräts richtig und drück noch einmal.", "Set the device's time right and press again."}, "")
-	case late > 90*time.Second && (t.Do == "look" || t.Do == "pick" || t.Do == "hours"):
+	case late > live && (t.Do == "look" || t.Do == "pick" || t.Do == "hours"):
 		return out, false, fault(409, "stale", Text{"Das hat zu lange gedauert.", "That took too long."}, Text{"Vielleicht war das Netz kurz weg.", "Perhaps the network was gone."}, Text{"Tipp noch einmal auf deinen Namen.", "Tap your name again."}, "")
 	case late > 48*time.Hour:
 		return out, false, fault(409, "too-old", Text{"Dieser Druck kam zu spät an.", "This press came in too late."}, Text{"Er ist älter als zwei Tage.", "It is more than two days old."}, Text{"Sag deiner Leitung, wie der Tag war, sie trägt ihn ein.", "Tell your lead how the day was, they enter it."}, "tellDay")
-	case late > 90*time.Second:
+	case late > live:
 		kept = true
 		d.Now = at // it was pressed then, and counts from then
 	}
