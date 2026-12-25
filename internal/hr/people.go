@@ -397,7 +397,7 @@ type Change struct {
 	Region         *civil.State `json:"region,omitempty"`
 	Start          *civil.Date  `json:"start,omitempty"`
 	Number         *string      `json:"number,omitempty"`
-	IBAN           *string      `json:"iban,omitempty"`
+	IBAN           *string      `json:"iban,omitempty" jsonschema:"only on the page; an assistant takes payTo"`
 	TaxID          *string      `json:"taxId,omitempty"`
 	SocialNo       *string      `json:"socialNo,omitempty"`
 	Insurer        *string      `json:"insurer,omitempty"`

@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"reflect"
 	"strconv"
 	"strings"
 	"time"
@@ -69,7 +68,7 @@ func (h *HR) payslips() {
 				return none, err
 			}
 			out, err := Look(ctx, h, func(d *hr.Do) (hr.Payslips, error) { return d.Payslips(run) })
-			speak(reflect.ValueOf(&out).Elem(), who.From(ctx).Lang)
+			speak(ctx, &out)
 			return out, err
 		})
 	type place struct {

@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"maps"
-	"reflect"
 	"slices"
 	"strings"
 
@@ -15,7 +14,6 @@ import (
 	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
-	"github.com/eigen-hq/eigen-kit/who"
 )
 
 type staffList struct {
@@ -82,7 +80,7 @@ func (h *HR) lists() {
 					}
 				}
 			}
-			speak(reflect.ValueOf(&out).Elem(), who.From(ctx).Lang)
+			speak(ctx, &out)
 			return out, err
 		})
 	type enter struct {

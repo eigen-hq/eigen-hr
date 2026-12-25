@@ -1011,7 +1011,10 @@ func TestAnAIMailsNothingOutAlone(t *testing.T) {
 // Where someone's pay goes, an AI changes only with a yes, as with the payroll's address.
 func TestAnAIRedirectsNoPayAlone(t *testing.T) {
 	z := newHouse(t)
-	n, _ := z.Assistant("hanna").Call("changePerson", m{"id": z.id["ben"], "iban": "GB82WEST12345698765432"})
+	n, b := z.Assistant("hanna").Call("changePerson", m{"id": z.id["ben"], "iban": "GB82WEST12345698765432"})
+	if f := no(b); f.Op != "payTo" || !strings.Contains(f.Detail, "nothing has changed") && !strings.Contains(f.Detail, "nichts geändert") {
+		t.Errorf("the refusal does not say that nothing happened and what does it: %s", b)
+	}
 	if f := z.file("ben").PayFacts; strings.HasPrefix(f.IBAN, "GB82") {
 		t.Errorf("an assistant changed where Ben's pay goes: answered %d, no card (%d), and neither Ben nor Hanna is told (%d mails)", n, len(z.cards()), len(z.mails("")))
 	}

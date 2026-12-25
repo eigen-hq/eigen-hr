@@ -128,30 +128,41 @@ func add[I, O any](h *HR, o op.Op, f func(d *hr.Do, in I) (O, error), opts ...op
 		if errors.Is(err, errTried) { // somebody only wanted to hear whether there is something to ask
 			err = nil
 		}
-		speak(reflect.ValueOf(&out).Elem(), who.From(ctx).Lang)
+		speak(ctx, &out)
 		return out, err
 	}, opts...)
 }
 
-// speak puts every text of an answer into the asker's language.
-func speak(v reflect.Value, lang string) {
+// speak puts every text of an answer into the asker's language. Of an account, the tax and the social security
+// number a model gets the end only: it needs none of them to answer, and an answer may travel through somebody's
+// own assistant. What is not there stands in missing.
+func speak[O any](ctx context.Context, out *O) {
+	p := who.From(ctx)
+	polish(reflect.ValueOf(out).Elem(), p.Lang, p.Via != who.Page && p.Via != who.Rule)
+}
+
+func polish(v reflect.Value, lang string, short bool) {
 	switch v.Kind() {
 	case reflect.Pointer:
 		if !v.IsNil() {
-			speak(v.Elem(), lang)
+			polish(v.Elem(), lang, short)
 		}
 	case reflect.Slice:
 		for i := range v.Len() {
-			speak(v.Index(i), lang)
+			polish(v.Index(i), lang, short)
 		}
 	case reflect.Struct:
 		if x, ok := v.Addr().Interface().(*hr.Text); ok {
 			x.Speak(lang)
 			return
 		}
+		if x, ok := v.Addr().Interface().(*hr.PayFacts); ok && short {
+			*x = x.Masked()
+			return
+		}
 		for i := range v.NumField() {
 			if v.Type().Field(i).IsExported() {
-				speak(v.Field(i), lang)
+				polish(v.Field(i), lang, short)
 			}
 		}
 	}
@@ -239,17 +250,13 @@ func (h *HR) people() {
 			if err == nil {
 				err = h.looked(d, f.Person.ID, "file")
 			}
-			if v := who.From(d.Ctx).Via; f.PayFacts != nil && v != who.Page && v != who.Rule {
-				x := f.PayFacts.Masked() // a model needs no account or tax number to answer; missing says what is not there
-				f.PayFacts = &x
-			}
 			return f, err
 		})
 	type change struct {
 		hr.Change
 	}
 	add(h, op.Op{Name: "changePerson", Kind: op.Write, Title: t("Akte geändert", "Changed a file"), Does: t("Akte ändern", "Change a file"),
-		About: "Corrects someone's file; only what is given changes. Everyone changes their own address, phone, bank account (iban), tax and social security number and health insurance; name, title, team, lead, region, first day, and personnel number only who looks after people. For hours, pay and leave days use setTerms."},
+		About: "Corrects someone's file; only what is given changes. Everyone changes their own address, phone, tax and social security number and health insurance; a bank account goes over payTo; name, title, team, lead, region, first day, and personnel number only who looks after people. For hours, pay and leave days use setTerms."},
 		func(d *hr.Do, in change) (hr.Person, error) {
 			if v := who.From(d.Ctx).Via; in.IBAN != nil && (v == who.Chat || v == who.Assistant || v == who.Auto) {
 				return hr.Person{}, needsYes("payTo", t("Auf dieses Konto geht danach das Gehalt.", "From then on the pay goes to this account."))
@@ -1365,8 +1372,8 @@ func (h *HR) adviser(ctx context.Context) string {
 
 // needsYes sends an AI to the operation that lays a card down.
 func needsYes(name string, why words.T) error {
-	return fault.New(403, "needs-yes", "Das braucht ein Ja auf einer Karte. | "+why.De+" | Ich lege die Karte hin.",
-		"This needs a yes on a card. | "+why.En+" | Call "+name+": it lays that card down.").Then(name)
+	return fault.New(403, "needs-yes", "Das braucht ein Ja auf einer Karte. | "+why.De+" Bis jetzt ist nichts geändert. | Nimm "+name+": Damit kommt die Karte.",
+		"This needs a yes on a card. | "+why.En+" So far nothing has changed. | Call "+name+": it lays that card down.").Then(name)
 }
 
 // agreed puts a decision about somebody to the person themself, where their assistant's program can ask

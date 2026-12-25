@@ -79,3 +79,26 @@ func TestAPaperIsTakenBack(t *testing.T) {
 		}
 	}
 }
+
+// Whatever somebody's assistant asks for or does, no whole account, tax or social security number comes back.
+func TestNoWholeNumberForAnAssistant(t *testing.T) {
+	z := fullHouse(t)
+	ai := z.Assistant("hanna")
+	var f hr.File
+	ai.Must("endJob", m{"person": z.id["ben"], "last": "2026-04-30"}, &f)
+	if f.PayFacts == nil || f.PayFacts.IBAN != "…3000" || f.PayFacts.TaxID != "…8901" || f.PayFacts.SocialNo != "…W001" {
+		t.Errorf("endJob answers %+v", f.PayFacts)
+	}
+	for _, o := range z.Kit.R.All() {
+		in := z.in[o.Name]
+		if in == nil {
+			in = m{}
+		}
+		_, b := ai.Call(o.Name, in)
+		for _, x := range secrets[:3] {
+			if strings.Contains(string(b), x.mark) {
+				t.Errorf("%s gives an assistant the whole %s: %.200s", o.Name, x.name, b)
+			}
+		}
+	}
+}

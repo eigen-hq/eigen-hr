@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"fmt"
-	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -169,7 +168,7 @@ func (h *HR) proofPapers() {
 			}
 			x, notes, err := h.lookAtProof(ctx, hr.Proof{Person: in.Person, Kind: out.Kind, Title: out.Title, Issued: out.Issued, Until: out.Until, File: strconv.FormatInt(in.File, 10)})
 			out.Issued, out.Until, out.Notes = x.Issued, x.Until, append(out.Notes, notes...)
-			speak(reflect.ValueOf(&out).Elem(), who.From(ctx).Lang)
+			speak(ctx, &out)
 			return out, err
 		})
 	add(h, op.Op{Name: "keepProof", Kind: op.Write, Title: t("Nachweis eingetragen", "Entered a proof"), Does: t("Nachweis eintragen", "Enter a proof"),
@@ -328,7 +327,7 @@ func (h *HR) briefings() {
 					return none, err
 				}
 			}
-			speak(reflect.ValueOf(&x).Elem(), who.From(ctx).Lang)
+			speak(ctx, &x)
 			return x, nil
 		})
 	add(h, op.Op{Name: "giveBriefing", Kind: op.Reach, Rare: true, Title: t("Zum Lesen gegeben", "Gave something to read"), Does: t("Zum Lesen geben", "Give something to read"),
