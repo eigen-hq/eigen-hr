@@ -6,12 +6,13 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html/template"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/url"
-	"os"
 	"path"
 	"slices"
 	"strconv"
@@ -35,7 +36,7 @@ var archivePage = template.Must(template.New("").Funcs(template.FuncMap{"day": f
 // archives is taking one's data along: everything about oneself, or about the whole company.
 func (h *HR) archives() {
 	type in struct {
-		Person    string `json:"person,omitempty" jsonschema:"whose data; left out: the asker's own"`
+		Person    string `json:"person,omitempty" jsonschema:"whose data"`
 		Applicant string `json:"applicant,omitempty" jsonschema:"instead of person: somebody who applied, the id of the application"`
 		Company   bool   `json:"company,omitempty" jsonschema:"everything about everyone, only for who looks after people"`
 	}
@@ -50,7 +51,7 @@ func (h *HR) archives() {
 		Files int    `json:"files"`
 	}
 	add(h, op.Op{Name: "exportPerson", Kind: op.Read, Rare: true, Title: t("Daten zum Mitnehmen", "Data to take along"),
-		About: "What someone can take along: everything the app knows about them as one file, with a page to read, the papers, and all of it again for programs. It answers a request for access under Art. 15 GDPR, also for who has left and, with applicant, for who applied. With company: everything about everyone as tables and files, so a company can leave with its data. Says what is in it and gives the address; the person downloads it themselves."},
+		About: "What to hand over to somebody who asks what is stored about them: their file with a page to read, the papers, and all of it again for programs. It answers a request for access under Art. 15 GDPR, also for who has left and, with applicant, for who applied. The person who asks you gets their own with exportMe, which holds their talks with you too. With company: everything about everyone as tables and files, so a company can leave with its data. Says what is in it and gives the address; the person downloads it themselves."},
 		func(d *hr.Do, in in) (out out, err error) {
 			lang := who.From(d.Ctx).Lang
 			k, people, err := takes(d, in.Person, in.Applicant, in.Company, lang)
@@ -212,42 +213,16 @@ func (b *bundle) file(c *hr.Doc) error {
 	if c.Path == "" {
 		return nil
 	}
-	if c.Paper != "" {
-		type sheet struct {
-			hr.Paper
-			hr.Settings
-		}
-		x, err := Look(b.ctx, b.h, func(d *hr.Do) (x sheet, err error) {
-			if x.Paper, err = d.Paper(c.Paper); err == nil {
-				x.Settings, err = d.Settings()
-			}
-			return x, err
-		})
-		if err != nil {
-			return err
-		}
-		pdf, err := paperPDF(x.Paper, x.Settings)
-		if err != nil {
-			return err
-		}
-		w, err := b.put(c.Path)
-		if err == nil {
-			_, err = w.Write(pdf)
-		}
-		return err
-	}
-	id, _ := strconv.ParseInt(c.File, 10, 64)
-	f, err := b.h.k.Files.Get(b.ctx, id)
-	if err != nil {
-		return err
-	}
-	in, err := os.Open(b.h.k.Files.Path(f.SHA256))
-	if err != nil {
+	in, at, err := b.h.content(b.ctx, c)
+	if errors.Is(err, fs.ErrNotExist) {
 		b.lost = append(b.lost, c.Path)
-		return nil //nolint:nilerr // one file that is gone does not take the others along; the archive names it
+		return nil // one file that is gone does not take the others along; the archive names it
+	}
+	if err != nil {
+		return err
 	}
 	defer in.Close()
-	w, err := b.z.CreateHeader(&zip.FileHeader{Name: c.Path, Method: zip.Store, Modified: store.Parse(f.At)})
+	w, err := b.z.CreateHeader(&zip.FileHeader{Name: c.Path, Method: zip.Store, Modified: at})
 	if err == nil {
 		_, err = io.Copy(w, in)
 	}
@@ -464,6 +439,8 @@ type sheetOf struct {
 }
 
 func (s sheetOf) T(de, en string) string { return words1(s.Lang, de, en) }
+
+func (s sheetOf) In(x hr.Text) string { return x.In(s.Lang) }
 
 // Rows is a table with what it takes to write it.
 func (s sheetOf) Rows(t hr.Table) map[string]any {

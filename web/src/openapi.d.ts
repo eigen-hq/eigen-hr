@@ -1124,6 +1124,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exportMe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put together one's own data
+         * @description Puts everything the app has about the person who asks into one file: a page to read, their files, and all of it once more for programs. It answers what is in it and where to download it, not the data itself. For somebody who works here and wants to know what is stored about them.
+         */
+        post: operations["exportMe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exportPerson": {
         parameters: {
             query?: never;
@@ -1135,7 +1155,7 @@ export interface paths {
         put?: never;
         /**
          * Data to take along
-         * @description What someone can take along: everything the app knows about them as one file, with a page to read, the papers, and all of it again for programs. It answers a request for access under Art. 15 GDPR, also for who has left and, with applicant, for who applied. With company: everything about everyone as tables and files, so a company can leave with its data. Says what is in it and gives the address; the person downloads it themselves.
+         * @description What to hand over to somebody who asks what is stored about them: their file with a page to read, the papers, and all of it again for programs. It answers a request for access under Art. 15 GDPR, also for who has left and, with applicant, for who applied. The person who asks you gets their own with exportMe, which holds their talks with you too. With company: everything about everyone as tables and files, so a company can leave with its data. Says what is in it and gives the address; the person downloads it themselves.
          */
         post: operations["exportPerson"];
         delete?: never;
@@ -2835,7 +2855,7 @@ export interface paths {
         put?: never;
         /**
          * How long things stay
-         * @description How long the app keeps what it knows about people, by which law, before it deletes it by itself every night. For anyone who asks how long something stays.
+         * @description How long the app keeps what it knows about people, and why, before it deletes it by itself. For everybody who asks how long something stays.
          */
         post: operations["listPeriods"];
         delete?: never;
@@ -8901,6 +8921,62 @@ export interface operations {
             };
         };
     };
+    exportMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        file: {
+                            id: number;
+                            sha256: string;
+                            name: string;
+                            mime: string;
+                            size: number;
+                            at: string;
+                        };
+                        /** @description where whoever asked for it downloads it, signed in */
+                        url: string;
+                        name: string;
+                        /** @description what is in it */
+                        parts: {
+                            what: string;
+                            count?: number;
+                            /** @description the last day it stays; then it goes by itself */
+                            until?: string;
+                            /** @description why it stays */
+                            why?: string;
+                        }[];
+                        /** @description the last day the file is here */
+                        until: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     exportPerson: {
         parameters: {
             query?: never;
@@ -8911,7 +8987,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description whose data; left out: the asker's own */
+                    /** @description whose data */
                     person?: string;
                     /** @description instead of person: somebody who applied, the id of the application */
                     applicant?: string;
@@ -15834,6 +15910,7 @@ export interface operations {
                     "application/json": {
                         periods: {
                             what: string;
+                            /** @description how long it stays */
                             until: string;
                             why: string;
                         }[];

@@ -128,11 +128,11 @@ test("everything about oneself in one file, and nobody else's", async ({ as }) =
   await t.getByRole("button", { name: "Mehr", exact: true }).click();
   await t.getByRole("menuitem", { name: /Meine Daten mitnehmen/ }).click();
   const file = t.waitForEvent("download");
-  await t.getByRole("dialog").getByRole("link", { name: "Herunterladen" }).click();
+  await t.getByRole("dialog").getByRole("button", { name: "Herunterladen" }).click();
   expect((await file).suggestedFilename()).toMatch(/\.zip$/);
   const mine = new URL((await file).url()).pathname;
   const lead = await as("lena.vogt");
-  expect((await lead.request.get(mine)).status()).toBe(403);
+  expect((await lead.request.get(mine)).status()).toBe(404);
   expect((await lead.request.get("/api/archive/company.zip")).status()).toBe(403);
 });
 

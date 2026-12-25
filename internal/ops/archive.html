@@ -62,20 +62,18 @@ summary { min-height: 44px; padding: 10px 0; cursor: pointer; font-weight: 500; 
 </section>
 {{else}}<section class="why" id="why"><h2>{{.T "Wozu, wer, wie lange" "What for, who, how long"}}</h2>
 <h3>{{.T "Wozu" "What for"}}</h3>
-<p>{{.T "Damit du hier arbeiten kannst: für deinen Vertrag, deinen Lohn, deinen Urlaub und deine Arbeitszeit. Vieles davon verlangt das Gesetz." "So that you can work here: for your contract, your pay, your leave and your working time. The law asks for much of it."}}</p>
+<p>{{.In .Says.For}}</p>
 <h3>{{.T "Woher" "Where from"}}</h3>
-<p>{{.T "Von dir selbst, von denen, mit denen du es vereinbart hast, und vom Lohnbüro." "From you, from the people you agreed it with, and from the payroll office."}}</p>
+<p>{{.In .Says.From}}</p>
 <h3>{{.T "Wer es sieht" "Who sees it"}}</h3>
-<p>{{if .HR}}{{.HR}} {{.T "und du selbst sehen alles hier." "and you see all of this."}} {{end}}{{if .Lead}}{{.Lead}} {{.T "sieht als deine Leitung deine Arbeitszeit und deine freien Tage, aber kein Gehalt." "leads you and sees your working time and your time off, but no pay."}} {{end}}{{.T "Alle anderen sehen nur, dass du nicht da bist, und nicht warum." "Everyone else only sees that you are away, and not why."}}</p>
-{{if .Payroll}}<p>{{.T "Das Lohnbüro bekommt jeden Monat, was es für deine Abrechnung braucht, und meldet es an Finanzamt und Krankenkasse:" "The payroll office gets what it needs for your payslip each month and reports it to the tax office and the health insurance:"}} {{.Payroll}}</p>{{end}}
-<p>{{.T "Wenn du den Assistenten etwas fragst, liest das KI-Modell mit, das deine Firma dafür gewählt hat." "When you ask the assistant something, the AI model your company has chosen for it reads along."}}</p>
+<p>{{.In .Says.Seen}}</p>
 <h3>{{.T "Wie lange es bleibt" "How long it stays"}}</h3>
-<p>{{if .Person.End.IsZero}}{{.T "Arbeitszeit von heute bis zum" "Today's working time until"}} {{day .Keeps.Time}}, {{.T "eine Abrechnung von heute bis zum" "today's payslip until"}} {{day .Keeps.Payslips}}. {{.T "Krankmeldungen gehen nach drei Jahren, alles andere bleibt, solange du hier arbeitest. Würdest du heute gehen, wäre deine Akte am" "Sick notes go after three years, everything else stays as long as you work here. If you left today, your file would be gone on"}} {{day .Keeps.File}}{{.T " gelöscht, und was zum Lohn gehört, am" ", and what belongs to the pay on"}} {{day .Keeps.Pay}}.{{else}}{{.T "Am" "On"}} {{day .Keeps.File}} {{.T "wird diese Akte gelöscht, Arbeitszeiten schon früher. Was zum Lohn gehört, geht am" "this file is deleted, working time earlier. What belongs to the pay goes on"}} {{day .Keeps.Pay}}.{{end}}</p>
+<p>{{.In .Says.Long}}</p>
 <h3>{{.T "Was du verlangen kannst" "What you can ask for"}}</h3>
 <p>{{.T "Stimmt etwas nicht, wird es berichtigt. Du kannst auch verlangen, dass etwas gelöscht oder eine Zeit lang nicht benutzt wird, und du kannst widersprechen." "What is wrong gets corrected. You can also ask for something to be deleted or not to be used for a while, and you can object."}}{{if .HR}} {{.T "Sag es einfach:" "Just say so:"}} {{.HR}}.{{end}} {{.T "Bist du mit der Antwort nicht zufrieden, hilft dir die Datenschutzaufsicht deines Bundeslandes." "If you are not happy with the answer, the data protection authority of your state helps you."}}</p>
 <h3>{{.T "Entscheidet hier ein Programm?" "Does a program decide?"}}</h3>
 <p>{{.T "Nie gegen dich. Klaren Urlaub sagt die App sofort zu, ein Nein kommt immer von einem Menschen." "Never against you. The app agrees to clear leave at once, a no always comes from a person."}}</p>
 <h3>{{.T "Was nicht dabei ist" "What is not in here"}}</h3>
-<p>{{.T "Deine Gespräche mit dem Assistenten. Die liest nur du, in der App." "Your talks with the assistant. Only you read those, in the app."}}{{if not .Whole}} {{.T "Fehlt dir etwas, frag das Personal: Es gibt dir auch, was du in der App nicht selbst siehst." "If something is missing, ask HR: they also give you what you do not see in the app yourself."}}{{end}}</p>
+<p>{{.T "Deine Gespräche mit dem Assistenten. Die liest nur du, und nur du kannst sie herunterladen: in den Einstellungen unter Datenschutz." "Your talks with the assistant. Only you read those, and only you can download them: in the settings, under Privacy."}}{{if not .Whole}} {{.T "Fehlt dir etwas, frag das Personal: Es gibt dir auch, was du in der App nicht selbst siehst." "If something is missing, ask HR: they also give you what you do not see in the app yourself."}}{{end}}</p>
 </section>
 {{end}}</main></body></html>

@@ -2,9 +2,9 @@ package hr
 
 // Period is how long something stays, and why.
 type Period struct {
-	What  Text `json:"what"`
-	Until Text `json:"until"`
-	Why   Text `json:"why"`
+	What  Text
+	Until Text
+	Why   Text
 }
 
 // Periods are what the app forgets by itself, for people to read; the clock for it is Due, docs/law.md has the
@@ -21,7 +21,5 @@ func Periods() []Period {
 		{Text{"Was vor einem Gespräch notiert wurde", "What was noted before a talk"}, Text{"1 Jahr", "1 year"}, Text{"Danach zählt, was ihr vereinbart habt.", "After that what you agreed on counts."}},
 		{Text{"Aufenthaltstitel, Masernschutz, Arzt bei Jugendlichen", "Permission to stay, measles, the doctor's paper of somebody young"}, Text{"4 Wochen nach dem letzten Tag", "4 weeks after the last day"}, Text{"So lange muss die Ausländerbehörde vom Ende erfahren (§ 4a AufenthG).", "The immigration office has to hear of the end within that time (section 4a AufenthG)."}},
 		{Text{"Wer in eine Akte gesehen hat", "Who looked into a file"}, Text{"1 Jahr", "1 year"}, Text{"Damit jeder nachfragen kann, dem etwas auffällt.", "So everyone who notices something can ask."}},
-		{Text{"Gespräche mit dem Assistenten", "Talks with the assistant"}, Text{"6 Monate nach dem letzten Wort", "6 months after the last word"}, Text{"Sie gehören nur dir und sind dann erledigt.", "They are yours alone and have served by then."}},
-		{Text{"Was der Verlauf über eine Änderung sagt", "What the history says about a change"}, Text{"3 Jahre", "3 years"}, Text{"Danach steht dort nur noch, dass jemand etwas geändert hat, nicht mehr was.", "After that it only says that somebody changed something, no longer what."}},
 	}
 }

@@ -139,12 +139,6 @@ func (h *HR) forgets() {
 			l, err := d.Looks(in.Person)
 			return looks{l}, err
 		})
-	type periods struct {
-		Periods []hr.Period `json:"periods"`
-	}
-	add(h, op.Op{Name: "listPeriods", Kind: op.Read, Title: t("Wie lange was bleibt", "How long things stay"),
-		About: "How long the app keeps what it knows about people, by which law, before it deletes it by itself every night. For anyone who asks how long something stays."},
-		func(*hr.Do, none) (periods, error) { return periods{hr.Periods()}, nil })
 }
 
 // looked writes down that who looks after people opened something of somebody's file, once a day.

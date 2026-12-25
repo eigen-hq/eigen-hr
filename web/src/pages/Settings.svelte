@@ -16,7 +16,7 @@
   import InsurerCard from "../parts/accident/InsurerCard.svelte";
   import TradeCard from "../parts/TradeCard.svelte";
   import { dayName, longDay, regions } from "../words.ts";
-  import PeriodsCard from "../parts/PeriodsCard.svelte";
+  import Privacy from "@cell/app/Privacy.svelte";
   import House from "../parts/House.svelte";
   import OwnCalendar from "../parts/OwnCalendar.svelte";
   let { me }: { me: Me } = $props();
@@ -188,7 +188,7 @@
             <p class="says small gap">{t("Darin stehen Gehälter, Krankheitstage und Bankverbindungen. Leg die Datei nur dorthin, wo sonst niemand hineinsieht.", "It holds pay, sick days and bank accounts. Keep it only where nobody else can look.")}</p>
           </section>
         {/if}
-        <PeriodsCard />
+        <Privacy />
       </div>
     </div>
   </section>

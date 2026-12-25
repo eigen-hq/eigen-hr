@@ -157,6 +157,38 @@ type Taker struct {
 // Keeps says until when things stay (Art. 15 (1) d GDPR), if someone left today or on their last day.
 type Keeps struct{ File, Pay, Time, Payslips civil.Date }
 
+// Says is what the law wants said along with somebody's data (Art. 15 (1) GDPR).
+type Says struct{ For, From, Seen, Long Text }
+
+// Says speaks to who works here, or did.
+func (k *Taker) Says() (s Says) {
+	s.For = Text{"Damit du hier arbeiten kannst: für deinen Vertrag, deinen Lohn, deinen Urlaub und deine Arbeitszeit. Vieles davon verlangt das Gesetz.", "So that you can work here: for your contract, your pay, your leave and your working time. The law asks for much of it."}
+	s.From = Text{"Deine Akte kommt von dir selbst, von denen, mit denen du es vereinbart hast, und vom Lohnbüro.", "Your file comes from you, from the people you agreed it with, and from the payroll office."}
+	say := func(de, en string) {
+		s.Seen.DE, s.Seen.EN = strings.TrimSpace(s.Seen.DE+" "+de), strings.TrimSpace(s.Seen.EN+" "+en)
+	}
+	if k.HR != "" {
+		say(k.HR+" und du selbst sehen deine ganze Akte.", k.HR+" and you see your whole file.")
+	}
+	if k.Lead != "" {
+		say(k.Lead+" sieht als deine Leitung deine Arbeitszeit und deine freien Tage, aber kein Gehalt.", k.Lead+" leads you and sees your working time and your time off, but no pay.")
+	}
+	say("Alle anderen sehen nur, dass du nicht da bist, und nicht warum.", "Everyone else only sees that you are away, and not why.")
+	if k.Payroll != "" {
+		say("Das Lohnbüro bekommt jeden Monat, was es für deine Abrechnung braucht, und meldet es an Finanzamt und Krankenkasse: "+k.Payroll+".", "The payroll office gets what it needs for your payslip each month and reports it to the tax office and the health insurance: "+k.Payroll+".")
+	}
+	say("Wenn du den Assistenten etwas fragst, liest das KI-Modell mit, das deine Firma dafür gewählt hat.", "When you ask the assistant something, the AI model your company has chosen for it reads along.")
+	day := func(d civil.Date) string { return d.Time().Format("2.1.2006") }
+	if k.Person.End.IsZero() {
+		s.Long = Text{"Arbeitszeit von heute bleibt bis zum " + day(k.Keeps.Time) + ", eine Abrechnung von heute bis zum " + day(k.Keeps.Payslips) + ". Krankmeldungen gehen nach drei Jahren, alles andere bleibt, solange du hier arbeitest. Würdest du heute gehen, wäre deine Akte am " + day(k.Keeps.File) + " gelöscht, und was zum Lohn gehört, am " + day(k.Keeps.Pay) + ".",
+			"Today's working time stays until " + day(k.Keeps.Time) + ", today's payslip until " + day(k.Keeps.Payslips) + ". Sick notes go after three years, everything else stays as long as you work here. If you left today, your file would be gone on " + day(k.Keeps.File) + ", and what belongs to the pay on " + day(k.Keeps.Pay) + "."}
+	} else {
+		s.Long = Text{"Am " + day(k.Keeps.File) + " wird deine Akte gelöscht, Arbeitszeiten schon früher. Was zum Lohn gehört, geht am " + day(k.Keeps.Pay) + ".",
+			"Your file is deleted on " + day(k.Keeps.File) + ", working time earlier. What belongs to the pay goes on " + day(k.Keeps.Pay) + "."}
+	}
+	return s
+}
+
 // Table is a part of someone's data: for people, and row by row for programs.
 type Table struct {
 	Key, Title string

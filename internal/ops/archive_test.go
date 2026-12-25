@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"io"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -87,5 +88,49 @@ func TestArchive(t *testing.T) {
 	s.as("rita.sommer", "listLog", m{"ref": "person/" + tom}, &log)
 	if len(log.Acts) == 0 || !strings.Contains(log.Acts[0].Title, "ata along") && !strings.Contains(log.Acts[0].Title, "Daten mitgenommen") {
 		t.Errorf("the log does not say it: %+v", log.Acts)
+	}
+}
+
+// One click brings everybody all about themselves, their file and their talks, and nobody else opens it.
+func TestOwnCopy(t *testing.T) {
+	s := open(t)
+	s.as("tom.brandt", "addRoutine", m{"title": "Every morning", "task": "TOMS-ORDER", "time": "08:00"}, nil)
+	var c struct {
+		File  struct{ ID int64 }
+		Parts []struct{ What string }
+	}
+	s.as("tom.brandt", "exportMe", m{}, &c)
+	at := "/api/files/" + strconv.FormatInt(c.File.ID, 10)
+	code, b := s.get("tom.brandt", at)
+	if code != 200 {
+		t.Fatalf("Tom's copy: %d %.200s", code, b)
+	}
+	z := unzip(t, b)
+	page := z["Zum Lesen.html"]
+	for _, want := range []string{"3.150,00", "DE02120300000000202051", "Rita Sommer und du selbst sehen deine ganze Akte", "TOMS-ORDER", "Krankmeldungen gehen nach drei Jahren"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the page lacks %q", want)
+		}
+	}
+	papers := 0
+	for name, c := range z {
+		if strings.HasPrefix(c, "%PDF") {
+			papers++
+		}
+		if !strings.HasSuffix(name, ".pdf") && (strings.Contains(c, "Mia Novak") || strings.Contains(c, "Carla") || strings.Contains(c, "why_wait")) {
+			t.Errorf("%s says something about others", name)
+		}
+	}
+	if papers < 3 || !strings.Contains(z["Dateien/Akte.json"], `"iban": "DE02120300000000202051"`) {
+		t.Errorf("%d papers, and the file for programs: %.80s", papers, z["Dateien/Akte.json"])
+	}
+	for _, other := range []string{"rita.sommer", "lena.vogt"} {
+		if code, _ := s.get(other, at); code != 404 {
+			t.Errorf("%s opens Tom's copy: %d", other, code)
+		}
+	}
+	var periods struct{ Periods []struct{ What string } }
+	if s.as("tom.brandt", "listPeriods", m{}, &periods); len(periods.Periods) != 15 {
+		t.Errorf("%d periods: %+v", len(periods.Periods), periods.Periods)
 	}
 }
