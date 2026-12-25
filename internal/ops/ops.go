@@ -179,6 +179,7 @@ func (h *HR) Setup(k *app.Kit) error {
 	h.jobs()
 	h.mailboxes()
 	h.month()
+	h.shifts()
 	h.work()
 	return nil
 }
@@ -309,6 +310,7 @@ func (h *HR) people() {
 		Lang     *string      `json:"lang,omitempty" jsonschema:"language of mails, de or en"`
 		Adviser  *string      `json:"adviser,omitempty" jsonschema:"mail address of who runs the payroll"`
 		Payroll  *string      `json:"payroll,omitempty" jsonschema:"what goes to the payroll beside the table: table (nothing more), lodas or lug (DATEV)"`
+		Swaps    *string      `json:"swaps,omitempty" jsonschema:"who decides when people swap shifts: free (they do, within the rules, and the lead is told) or lead"`
 		DATEV    *datev       `json:"datev,omitempty"`
 	}
 	add(h, op.Op{Name: "keepRules", Kind: op.Write, Title: t("Regeln geändert", "Changed the rules"),
@@ -340,6 +342,7 @@ func (h *HR) people() {
 			set(&s.Lang, in.Lang)
 			set(&s.Adviser, in.Adviser)
 			set(&s.Payroll, in.Payroll)
+			set(&s.Swaps, in.Swaps)
 			if in.HR != nil {
 				s.HR = in.HR
 			}

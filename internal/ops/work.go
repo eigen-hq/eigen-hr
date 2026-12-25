@@ -120,6 +120,9 @@ func (h *HR) work() {
 			if err := d.OldPosts(); err != nil {
 				return hr.Gone{}, err
 			}
+			if err := d.ForgetAsks(); err != nil {
+				return hr.Gone{}, err
+			}
 			if err := h.forgetLists(d, true); err != nil {
 				return hr.Gone{}, err
 			}

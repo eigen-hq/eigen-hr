@@ -153,6 +153,7 @@ func (x *example) fill() error {
 	x.projects(back)
 	x.comings(today)
 	x.absences(today)
+	x.shifts(today)
 	x.days(today, back)
 	x.hiring()
 	x.post()
@@ -196,7 +197,6 @@ func (x *example) absences(today civil.Date) {
 	free("jonas", 30, "leave", mon.Add(-14), mon.Add(-12), "")
 	free("klara", 20, "leave", mon.Add(-1), mon.Add(5), "")
 	did[hr.SickState](x)(x.as("oskar", 40).SaySick(hr.Sick{First: today.Add(-40), Last: today.Add(-12), DoctorTo: today.Add(-12)}))
-	did[hr.SickState](x)(x.as("hana", 0).SaySick(hr.Sick{First: today}))
 	// In six weeks half the bakehouse wants the same week.
 	then := mon.Add(42)
 	free("ali", 12, "leave", then, then.Add(4), "")
@@ -229,6 +229,9 @@ func (x *example) days(today civil.Date, back int) {
 				continue
 			}
 			begin := c.begin + 5*r.IntN(4) - 5
+			if d.Shift != nil {
+				begin += d.Shift.From - c.begin
+			}
 			long := d.Due + 5*r.IntN(5) - 5
 			work := []law.Stretch{{From: begin, To: begin + long}}
 			if long > 360 {
