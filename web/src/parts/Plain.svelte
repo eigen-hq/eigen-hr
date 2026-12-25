@@ -28,6 +28,7 @@
     first: [t("Wann", "When"), (v) => span(v, input.last)],
     arrives: [t("Kündigung kommt an", "Notice arrives"), longDay],
     hours: [t("Stunden in der Woche", "Hours a week"), (v) => String(v).replace(".", t(",", "."))],
+    days: [t("Tage in der Woche", "Days a week"), (v) => (typeof v === "number" ? String(v) : "")],
     leave: [t("Urlaub im Jahr", "Leave a year"), (v) => `${v} ${t("Tage", "days")}`],
     pay: [t("Gehalt", "Pay"), (v) => `${money(v)} ${input.payPer === "hour" ? t("je Stunde", "an hour") : t("im Monat", "a month")}`],
     cents: [t("Betrag", "Amount"), (v) => money(v)],

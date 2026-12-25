@@ -424,6 +424,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/askToHire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask to hire somebody
+         * @description For a lead who wants a certain person hired: lays it ready with who looks after people, who hire them with one yes, and tells the lead by mail what became of it. A name and the first day are enough; ask for hours and pay if they are not said. Asked again for the same name it takes the place of what waits. Who looks after people uses hirePerson; for a job nobody is found for yet use keepJob.
+         */
+        post: operations["askToHire"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cancelAbsence": {
         parameters: {
             query?: never;
@@ -2175,7 +2195,7 @@ export interface paths {
         put?: never;
         /**
          * Hire
-         * @description Takes someone new in: their file, their terms, the plan for the first day (contract, account, computer, payroll). A name and the first day are enough to begin; ask for hours and pay if they are not said. says is what is missing for the contract and what to look out for: tell them. For an applicant use hireApplicant, for a whole list readStaffList.
+         * @description Takes someone new in: their file, their terms, the plan for the first day (contract, account, computer, payroll). A name and the first day are enough to begin; ask for hours and pay if they are not said. says is what is missing for the contract and what to look out for: tell them. For an applicant use hireApplicant, for a whole list readStaffList. A lead asks for it with askToHire.
          */
         post: operations["hirePerson"];
         delete?: never;
@@ -6404,6 +6424,70 @@ export interface operations {
                     "application/json": {
                         to: string;
                         words: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    askToHire: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** @description the first day of work */
+                    start: string;
+                    /** @description what they will do, such as Baker */
+                    title?: string;
+                    /** @description open (no end), fixed, mini (Minijob), student, trainee or intern */
+                    kind?: string;
+                    /** @description the last day of a fixed term */
+                    until?: string;
+                    /** @description hours a week */
+                    hours?: number;
+                    /** @description days of work a week */
+                    days?: number;
+                    /** @description gross pay with its currency, 14,60 €, or in whole cents */
+                    pay?: null | number | string;
+                    /** @description month or hour */
+                    payPer?: string;
+                    /** @description their private address */
+                    ownMail?: string;
+                    phone?: string;
+                    /** @description left out: the team the asker leads */
+                    team?: string;
+                    /** @description only for somebody under 18 */
+                    born?: string;
+                    /** @description why them and why now, in the lead's words, for who decides */
+                    why?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @description with whom it lies now, and what does not hold like this: tell them both */
+                        says: string;
                     };
                 };
             };
@@ -13431,7 +13515,7 @@ export interface operations {
                         }[];
                         /** @description what they wait for from others, nothing to do about it: say it when they ask whether something arrived or where it stands */
                         asked: {
-                            /** @description leave, back (days of a leave somebody gives back), wish (other hours, parental leave, care), question, confirmation, talk, shift (one to give away, to swap or to take), job or paper (a contract or a change that lies with somebody for their yes) */
+                            /** @description leave, back (days of a leave somebody gives back), wish (other hours, parental leave, care), question, confirmation, talk, shift (one to give away, to swap or to take), job, hire (somebody they want hired) or paper (a contract or a change that lies with somebody for their yes) */
                             kind: string;
                             id: string;
                             title: string;

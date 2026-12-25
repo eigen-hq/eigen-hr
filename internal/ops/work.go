@@ -120,6 +120,9 @@ func (h *HR) work() {
 	jobs.Handle(k.Jobs, "read-application", 1, 3, func(ctx context.Context, in byID) error { return h.read(ctx, in.ID) })
 	jobs.Handle(k.Jobs, "draft-answer", 1, 3, func(ctx context.Context, in byID) error { return h.draft(ctx, in.ID) })
 	k.Desk.Decided = func(ctx context.Context, p desk.Proposal) error {
+		if p.Kind == hr.WantedHire {
+			return h.wantedDecided(ctx, p)
+		}
 		id, ok := strings.CutPrefix(p.Ref, "applicant/")
 		if !ok || p.Kind != answerCard || p.State != "no" {
 			return nil

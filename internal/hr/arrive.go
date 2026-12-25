@@ -105,7 +105,7 @@ func lacking(l []string) Text {
 }
 
 // heed is what is easily overlooked about somebody who is to start: that the name works here already, what holds under
-// 18, what an apprenticeship needs from the beginning, and a first day on which nobody works.
+// 18, what an apprenticeship needs from the beginning, pay below the minimum wage, and a first day on which nobody works.
 func (d *Do) heed(p Person, t Terms) (says Text, err error) {
 	name := cmp.Or(first(p.Name), "die neue Person")
 	nameEN := cmp.Or(first(p.Name), "the new person")
@@ -143,6 +143,15 @@ func (d *Do) heed(p Person, t Terms) (says Text, err error) {
 			says = also(says, Text{"Im ersten Jahr sind mindestens " + least.DE + " im Monat nötig.", "The first year takes at least " + least.EN + " a month."})
 		}
 	}
+	if t.Pay > 0 && !learns(t) && !(law.Job{Birth: p.Born}).MinorOn(t.Since) {
+		if least := law.LeastPay(t.Since, t.Week.Weekly(), t.PayPer == "hour", t.Kind == "mini"); t.Pay < least {
+			is, need, per, at := roundMoney(t.Pay), roundMoney(least), Text{" im Monat", " a month"}, long(t.Since)
+			if t.PayPer == "hour" {
+				per = Text{" die Stunde", " an hour"}
+			}
+			says = also(says, Text{is.DE + per.DE + " sind zu wenig. Mit dem Mindestlohn, der am " + at.DE + " gilt, sind es mindestens " + need.DE + ".", is.EN + per.EN + " is too little. By the minimum wage that holds on " + at.EN + " it is at least " + need.EN + "."})
+		}
+	}
 	s, err := d.Settings()
 	if err != nil {
 		return says, err
@@ -160,6 +169,9 @@ func (d *Do) heed(p Person, t Terms) (says Text, err error) {
 
 // firstWork is the first day of a job that is no holiday and has hours by the contract.
 func firstWork(start civil.Date, t Terms, state civil.State) civil.Date {
+	if n := t.Week.Days(); n < 5 && t.Week == law.Even(t.Week.Weekly(), n) { // how many days is known, not which
+		t.Week = law.Even(5*60, 5)
+	}
 	for at := start; at.Before(start.Add(14)); at = at.Add(1) {
 		if t.Week.On(at) > 0 && civil.Holiday(state, at) == "" {
 			return at

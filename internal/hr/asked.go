@@ -13,7 +13,7 @@ import (
 // for them to do about it, but they should never have to wonder whether it
 // arrived, with whom it lies and until when an answer is due.
 type Asked struct {
-	Kind  string     `json:"kind" jsonschema:"leave, back (days of a leave somebody gives back), wish (other hours, parental leave, care), question, confirmation, talk, shift (one to give away, to swap or to take), job or paper (a contract or a change that lies with somebody for their yes)"`
+	Kind  string     `json:"kind" jsonschema:"leave, back (days of a leave somebody gives back), wish (other hours, parental leave, care), question, confirmation, talk, shift (one to give away, to swap or to take), job, hire (somebody they want hired) or paper (a contract or a change that lies with somebody for their yes)"`
 	ID    string     `json:"id"`
 	Title Text       `json:"title"`
 	Who   string     `json:"who,omitempty" jsonschema:"who answers, by name; left out: who looks after people"`
@@ -56,6 +56,9 @@ func (d *Do) asked() ([]Asked, error) {
 		FROM shifts s LEFT JOIN shifts o ON o.id = s.swap WHERE s.day >= ?2 AND s.gone = 0 AND (s.person = ?1 AND (s.offered = 1 OR s.wish <> '' OR s.swap <> '') OR s.wish = ?1 AND s.person <> ?1)
 	UNION ALL
 	SELECT 'job', id, '', '', title, changed, '', '', '', 0 FROM jobs WHERE asked = ?1 AND state = 'draft'
+	UNION ALL
+	SELECT 'hire', id, '', '', json_extract(input, '$.name'), at, json_extract(input, '$.start'), '', '', 0 FROM proposal
+		WHERE kind = 'wanted' AND state NOT IN ('done', 'no', 'gone') AND by_sub = (SELECT sub FROM people WHERE id = ?1)
 	UNION ALL
 	SELECT 'paper', id, person, '', title, sent, '', '', '', 0 FROM papers x WHERE ?3 AND person <> ?1 AND state = 'sent' AND kind IN ('contract', 'change') AND on_paper = 0
 		AND NOT (kind = 'contract' AND EXISTS (SELECT 1 FROM steps s JOIN people p ON p.id = s.person WHERE p.id = x.person AND s.plan = 'in' AND s.key = 'contract' AND s.done = '' AND (x.sent <= ?4 OR p.start <= ?5)))
@@ -124,6 +127,8 @@ func (d *Do) asked() ([]Asked, error) {
 		case "paper":
 			a.Who, a.Page = d.Name(x.other), "/papers/"+x.id
 			a.Title = Text{"Ein Ja zu „" + x.words + "“", "A yes to “" + x.words + "”"}
+		case "hire":
+			a.Page, a.Title = "/people", Text{x.words + " einstellen, ab dem " + long(x.first).DE, "Hire " + x.words + ", from " + long(x.first).EN}
 		case "job":
 			a.Page, a.Title = "/jobs/"+x.id, Text{fmt.Sprintf("Die Anzeige für „%s“", x.words), fmt.Sprintf("The ad for “%s”", x.words)}
 		}

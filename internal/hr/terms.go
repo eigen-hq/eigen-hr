@@ -306,6 +306,8 @@ type Hire struct {
 	Born    civil.Date `json:"born,omitzero"`
 }
 
+var errWhoWhen = bad("who-when", Text{"Wer fängt wann an?", "Who starts when?"}, Text{"Mehr als Name und erster Tag muss es für den Anfang nicht sein.", "A name and a first day are enough to begin with."}, Text{"Nenn mir beides.", "Name both."})
+
 // Hire takes someone in: their file, their terms, the draft of the contract
 // and the plan for the first days.
 func (d *Do) Hire(h Hire) (File, error) {
@@ -313,7 +315,7 @@ func (d *Do) Hire(h Hire) (File, error) {
 		return File{}, errNotYours
 	}
 	if h.Name == "" || h.Start.IsZero() {
-		return File{}, bad("who-when", Text{"Wer fängt wann an?", "Who starts when?"}, Text{"Mehr als Name und erster Tag muss es für den Anfang nicht sein.", "A name and a first day are enough to begin with."}, Text{"Nenn mir beides.", "Name both."})
+		return File{}, errWhoWhen
 	}
 	p := Person{ID: newID("p"), Name: h.Name, OwnMail: h.OwnMail, Phone: h.Phone, Title: h.Title, Team: h.Team, Lead: h.Lead, Street: h.Street, Town: h.Town, Born: h.Born, Start: h.Start, TimeFrom: civil.Max(h.Start, d.today())}
 	if h.Person != "" {

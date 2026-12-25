@@ -307,7 +307,7 @@ func (h *HR) people() {
 		Left *float64  `json:"left,omitempty" jsonschema:"for someone who has been here for a while: days of leave they still have this year as of today"`
 	}
 	add(h, op.Op{Name: "hirePerson", Kind: op.Write, Title: t("Eingestellt", "Hired"), Does: t("Einstellen", "Hire"),
-		About: "Takes someone new in: their file, their terms, the plan for the first day (contract, account, computer, payroll). A name and the first day are enough to begin; ask for hours and pay if they are not said. says is what is missing for the contract and what to look out for: tell them. For an applicant use hireApplicant, for a whole list readStaffList."},
+		About: "Takes someone new in: their file, their terms, the plan for the first day (contract, account, computer, payroll). A name and the first day are enough to begin; ask for hours and pay if they are not said. says is what is missing for the contract and what to look out for: tell them. For an applicant use hireApplicant, for a whole list readStaffList. A lead asks for it with askToHire."},
 		func(d *hr.Do, in hire) (hr.File, error) {
 			in.Hire.Pay = (*int64)(in.Pay)
 			f, err := d.Hire(in.Hire)
@@ -325,7 +325,12 @@ func (h *HR) people() {
 			f, err = d.File(f.Person.ID)
 			f.Says = says
 			return f, err
-		})
+		}, shows(h, func(d *hr.Do, in hire) (hr.Text, error) {
+			in.Hire.Pay = (*int64)(in.Pay)
+			x, err := d.HireLook(in.Hire)
+			return x.Words(), err
+		}))
+	h.wanted()
 	type aside struct {
 		Person string `json:"person" jsonschema:"their id"`
 		Aside  bool   `json:"aside" jsonschema:"true: nobody employed here; false: one of the people after all"`

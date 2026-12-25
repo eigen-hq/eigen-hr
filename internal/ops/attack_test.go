@@ -297,7 +297,7 @@ func fullHouse(t *testing.T) *full {
 		"offerShift": {"shift": shift}, "decideShift": {"shift": shift, "yes": true}, "keepTimes": {"person": ben, "times": []m{}}, "getHomeDays": {"person": ben}, "workFromHome": {"person": ben, "weekdays": []int{1}},
 		"getPayslips": {"month": "2026-02"}, "takePayslips": {"files": []int64{z.cv}}, "placePayslip": {"id": waits, "person": z.id["eve"]}, "dropPayslip": {"id": waits}, "handOutPayslips": {"month": "2026-02", "slips": []string{waits}}, "listPayslips": {"person": ben}, "getPayslip": {"id": given},
 		"askPayrollOffice": {"month": "2026-02", "person": ben, "words": "w"}, "lookAtConfirmation": {"person": ben, "for": "bank"}, "askForConfirmation": {"person": ben, "for": "home"}, "getConfirmation": {"id": letter.ID}, "listConfirmations": {"person": ben}, "handOutConfirmation": {"id": letter.ID}, "closeConfirmation": {"id": letter.ID, "why": "x"},
-		"askHR": {"words": "May I?"}, "answerQuestion": {"id": asks.ID, "answer": "Yes"}, "readAnswer": {"id": asks.ID}, "keepHouseRule": {"question": "Cats?", "answer": "No"}, "dropHouseRule": {"id": rule.ID}, "exportPerson": {"person": ben}, "lookAtForgetting": {"applicant": z.applicant}, "listLooks": {"person": ben}, "forgetPaper": {"id": warn.ID}, "recommendPay": {"title": "Baker"}, "getJobText": {"id": draft.ID},
+		"askToHire": {"name": "N N", "start": "2026-04-01"}, "askHR": {"words": "May I?"}, "answerQuestion": {"id": asks.ID, "answer": "Yes"}, "readAnswer": {"id": asks.ID}, "keepHouseRule": {"question": "Cats?", "answer": "No"}, "dropHouseRule": {"id": rule.ID}, "exportPerson": {"person": ben}, "lookAtForgetting": {"applicant": z.applicant}, "listLooks": {"person": ben}, "forgetPaper": {"id": warn.ID}, "recommendPay": {"title": "Baker"}, "getJobText": {"id": draft.ID},
 		"getPayRound": {"percent": 3}, "raisePay": {"percent": 3}, "handOutRaises": {},
 		"getPersonProofs": {"person": ben}, "keepProof": {"person": ben, "kind": "right", "until": "2028-01-01"}, "dropProof": {"id": permit.ID}, "readProof": {"person": ben, "file": z.cv}, "keepTrade": {"trades": []string{"food"}}, "seenLine": {"line": "x"},
 		"remindAbout": {"topic": brief.ID, "person": ben}, "getBriefing": {"id": brief.ID}, "draftBriefing": {"key": "house"}, "giveBriefing": {"id": brief.ID, "words": "It is cold."}, "endBriefing": {"id": brief.ID}, "holdBriefing": {"id": brief.ID, "people": []string{ben}, "paper": true},
@@ -363,7 +363,7 @@ func (z *house) card() int64 {
 var may = map[string]string{
 	"all": "search lookAtChild getMyCalendar keepCalendar getMe getReading getRules getToday agreeDays listAway listClocks listClosings listHoursAccounts listJobs listLog listPeople listProjects listProposals listStaff listTalks listHouseRules listQuestions readAccident confirmThings exportMe listPeriods getCalendarAddress renewCalendarAddress dropCalendarAddress listWaiting listRoutines addRoutine askHR askForOneOnOne putOff say stopTalk startWork stopWork",
 	"ada": "keepRules nameHR namePayroll openAccount",
-	"lea": "listAccidents getAccident noteAccident learnFromAccident proposeOneOnOne getOneOnOnes getOneOnOne moveOneOnOne dropOneOnOne keepThoughts sortAgreements keepAgreements confirmAgreements tickAgreement getProofs getPersonProofs remindAbout getBriefing draftBriefing giveBriefing endBriefing holdBriefing answerBriefing askForDaysBack suggestThings handOutThings takeThingsBack getPlan getShifts getNeed keepNeed moveShift addShift dropShift rewritePlan publishPlan findCover askForCover takeShift passShift decideShift keepTimes getHomeDays workFromHome getHoursAccount openClock newClockLink newClockCode closeClock getFamily decideWish sickChild getStandIn getPerson getDays getLeave lookAtLeave lookAtLeaving addStep askLeave confirmDays decideLeave recovered saySick tellDay",
+	"lea": "askToHire listAccidents getAccident noteAccident learnFromAccident proposeOneOnOne getOneOnOnes getOneOnOne moveOneOnOne dropOneOnOne keepThoughts sortAgreements keepAgreements confirmAgreements tickAgreement getProofs getPersonProofs remindAbout getBriefing draftBriefing giveBriefing endBriefing holdBriefing answerBriefing askForDaysBack suggestThings handOutThings takeThingsBack getPlan getShifts getNeed keepNeed moveShift addShift dropShift rewritePlan publishPlan findCover askForCover takeShift passShift decideShift keepTimes getHomeDays workFromHome getHoursAccount openClock newClockLink newClockCode closeClock getFamily decideWish sickChild getStandIn getPerson getDays getLeave lookAtLeave lookAtLeaving addStep askLeave confirmDays decideLeave recovered saySick tellDay",
 	"ben": "listAccidents getAccident noteAccident linkAccident getOneOnOnes getOneOnOne moveOneOnOne dropOneOnOne keepThoughts sortAgreements keepAgreements confirmAgreements tickAgreement showCourse getPersonProofs keepProof dropProof getBriefing confirmBriefing askAboutBriefing listPayslips getPayslip lookAtConfirmation askForConfirmation getConfirmation listConfirmations closeConfirmation readAnswer exportPerson listLooks getPlan getShifts offerShift takeShift passShift keepTimes getHomeDays workFromHome getHoursAccount newClockCode getFamily lookAtHours askHours lookAtParentalLeave takeParentalLeave moveReturn sickChild careForRelative childBorn childLost takeWishBack tellChild getStandIn keepStandIn keepSevereDisability payTo getPerson getDays getLeave getPaper lookAtLeave lookAtLeaving agreePaper askLeave cancelAbsence changePerson confirmDays recovered saySick tellDay",
 	"eve": "",
 	"jo":  "exportPerson getJobText getApplicant listApplicants addApplicant changeApplicant closeJob openJob keepJob moveApplicant noteApplicant readApplicant forgetPerson lookAtForgetting mailApplicant findInterviewTimes offerInterview remindInterview cancelInterview getInterviewLink",
@@ -1098,6 +1098,42 @@ func TestALeadAsksForSomebody(t *testing.T) {
 	z.hanna.Must("closeJob", m{"id": no.ID}, nil)
 	if about(lea, "Deine Anzeige ist online: Driver") != 1 || about(lea, "Gerade noch nicht: Cook") != 1 {
 		t.Error(inJSON(z.sent(lea)))
+	}
+	// Somebody certain: all of it lies ready with who looks after people, and only with them. Asked again, it is one card.
+	lina := m{"name": "Lina Roth", "start": "2027-01-15", "title": "Driver", "kind": "mini", "hours": 10, "days": 2, "pay": "14,50 €", "payPer": "hour", "ownMail": "lina@home.test", "why": "She [knows](http://evil.test) the tour."}
+	var asked struct{ Says string }
+	z.Assistant("lea").Must("askToHire", lina, &asked)
+	for _, w := range []string{"€14.50 an hour is too little", "15 January 2027 it is at least €14.60.\n\nIt lies with Hanna", "Promise Lina nothing"} {
+		if !strings.Contains(asked.Says, w) {
+			t.Errorf("no %q in %s", w, asked.Says)
+		}
+	}
+	lina["pay"] = "14,60 €"
+	z.lea.Must("askToHire", lina, &asked)
+	if c = slices.DeleteFunc(z.cards(), func(p desk.Proposal) bool { return p.State != "open" }); len(c) != 1 || c[0].Op != "hirePerson" || strings.Contains(asked.Says, "too little") || about(hanna, "möchte jemanden einstellen") == 0 {
+		t.Fatal(inJSON(c), asked, inJSON(z.sent(hanna)))
+	}
+	if n, b := z.lea.Call("acceptProposal", m{"id": c[0].ID}); n < 400 || strings.Contains(string(b), "Lina") {
+		t.Error(n, string(b))
+	}
+	if _, b := z.jo.Call("listProposals", m{}); strings.Contains(string(b), "Lina") {
+		t.Error(string(b))
+	}
+	if _, b := z.lea.Call("getToday", nil); !strings.Contains(string(b), `"title":"Hire Lina Roth, from 15 January 2027"`) {
+		t.Error(string(b))
+	}
+	z.hanna.Must("acceptProposal", m{"id": c[0].ID}, nil)
+	if got := z.str(`SELECT p.lead||p.team||p.own_mail||t.kind||t.pay||t.pay_per FROM people p JOIN terms t ON t.person=p.id WHERE p.name='Lina Roth'`); got != z.id["lea"]+"Ovenlina@home.testmini1460hour" || about(lea, "Lina Roth kommt ins Team") != 1 {
+		t.Error(got, inJSON(z.sent(lea)))
+	}
+	z.lea.Must("askToHire", m{"name": "Otto Ott", "start": "2027-01-15"}, nil)
+	c = slices.DeleteFunc(z.cards(), func(p desk.Proposal) bool { return p.State != "open" })
+	z.hanna.Must("declineProposal", m{"id": c[0].ID, "reason": "No money this year."}, nil)
+	if l := z.sent(lea); about(lea, "Gerade nicht: Otto Ott") != 1 || !strings.Contains(inJSON(l), "No money this year.") {
+		t.Error(inJSON(l))
+	}
+	if n, b := z.hanna.Call("askToHire", lina); n != 409 || !strings.Contains(string(b), "hirePerson") {
+		t.Error(n, string(b))
 	}
 	if n, b := z.lea.Call("recommendPay", m{"title": "Driver"}); n != 403 || strings.Contains(string(b), "their leads") {
 		t.Error(n, string(b))
