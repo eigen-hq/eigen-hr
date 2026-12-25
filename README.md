@@ -36,6 +36,9 @@ The name is a working title. In the code it is only `hr`.
 - **Ready when someone checks.** Say what the company does, and it knows which proofs, briefings and
   texts belong to it. It reads the days off a photo, asks each person in time, and one press makes the
   list to show.
+- **Time to talk.** Once a year it finds a quiet day for a lead and each of their people, with three
+  questions to think about and no grades. What they agree on counts when both say yes, and only the
+  two of them read it. Paid days for a course, by the law of your state, are asked for with a photo.
 - **The law in time.** Who falls below the next minimum wage, whose leave is about to lapse, which
   contract ends: it says so weeks before, and does it on a yes.
 - **The month for the payroll office.** Hours, leave and sick days, checked, as a table or as a file
