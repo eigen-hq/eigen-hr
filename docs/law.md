@@ -13,6 +13,8 @@ collective agreement has rules of its own on top, which the app does not know.
 | Coming back | More than six weeks sick within twelve months: the company has to offer a talk (SGB IX 167). The app drafts the letter | `law/sick.go` |
 | Working time | Eight hours a day, ten if it evens out over 24 weeks; a break of 30 minutes over six hours, 45 over nine; eleven hours of rest (ArbZG 3 to 5). Stricter under 18 (JArbSchG) | `law/time.go` |
 | Writing it down | Companies have to record working time (BAG 1 ABR 22/21); in which form is theirs to choose | `hr/time.go` |
+| Clock and forgotten ends | Eleven hours of rest (ArbZG 5) leave a day at most thirteen long: after fourteen the app takes the end as forgotten, proposes the usual one and asks. A break the law wants and nobody pressed is asked for, never taken off by itself. Nobody is proven by finger or face (GDPR article 9) | `hr/hours.go`, `hr/clock.go` |
+| Hours account | In a mini job, hours above the agreed ones are made up for within twelve calendar months (MiLoG 2 (2)): the app says so a month before. Who was there and got no work owes no hours for it (BGB 615) | `hr/hours.go` |
 | Contracts | What has to be in one: NachwG 2. Open ended ones hold in text form. A fixed term holds only with both signatures by hand before the first day (TzBfG 14) | `hr/papers.go` |
 | Minimum wage | 14.60 € an hour from 2027 (MiLoG 1), by the month for 52 weeks over twelve months. The app says ten weeks ahead who falls below it and raises them with one press. Not for apprentices, interns and people under 18, who have rules of their own (MiLoG 22): look at those yourself | `law/pay.go`, `hr/pay.go` |
 | Notice | By how long the job has lasted (BGB 622), only on paper with a signature by hand (BGB 623). The app enters a last day, it never gives notice | `law/notice.go` |
@@ -24,7 +26,8 @@ collective agreement has rules of its own on top, which the app does not know.
 | What | Until |
 |---|---|
 | An application after a no | Six months (AGG 15, ArbGG 61b); 24 months if the applicant agreed |
-| Working time | The end of the second year after (ArbZG 16) |
+| Working time | The end of the second year after (ArbZG 16). What it left on the hours account stays as a number |
+| PINs for the clock | Three days after someone's last day; which presses a clock has sent, three days |
 | The file of someone who left | The end of the third year after (BGB 195, 199); what the payroll rests on six years (EStG 41) |
 | An uploaded list of staff | Until everyone is entered, at most until the next night |
 

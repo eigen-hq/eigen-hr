@@ -18,6 +18,8 @@ The name is a working title. In the code it is only `hr`.
   payroll office knows. Colleagues see that someone is away, never why.
 - **Working time without a clock.** It fills in the day the way it usually is; people say yes or
   change it, and book on projects. It counts from their yes, and it says when a day breaks the law.
+- **A clock for who has no desk.** Any tablet or old phone on the wall: tap a name, four digits, one
+  big button. It works without a network. And the hours account shows the days that made it.
 - **Contracts and letters.** Drafted from the terms, agreed on with one press where the law allows
   that, on paper where it does not.
 - **Applicants.** A page with your open jobs, and a mailbox such as jobs@ that it reads. It shows what
