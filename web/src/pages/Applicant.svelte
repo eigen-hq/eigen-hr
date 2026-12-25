@@ -95,6 +95,7 @@
       what = undefined;
       await one.again();
       if (!lost || !moved || !way.mail.trim()) return;
+      if (m && !m.over) return begin("talk"); // their link belonged to the old address
       begin("mail");
       if (last) [subject, words] = [last.split("\n\n")[0]!, last.split("\n\n").slice(1).join("\n\n")];
     }, true);

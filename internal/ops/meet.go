@@ -528,7 +528,7 @@ func meetSeen(d *hr.Do, g hr.Guest, lang string) meetView {
 		at, _ := time.Parse(time.RFC3339, s)
 		day, from := d.Local(at)
 		_, to := d.Local(at.Add(time.Duration(m.Minutes) * time.Minute))
-		l := leaf{At: s, Day: day.Time().Format("2"), From: hr.Clocked(from), To: hr.Clocked(to), Date: d.Moment(s).In(lang)}
+		l := leaf{At: s, Day: day.Time().Format("2"), From: hr.Text{DE: hr.Clocked(from) + " Uhr", EN: hr.Clocked(from)}.In(lang), To: hr.Clocked(to), Date: d.Moment(s).In(lang)}
 		l.Date = l.Date[:strings.LastIndex(l.Date, ",")]
 		l.Weekday, _, _ = strings.Cut(l.Date, ",")
 		l.Month = hr.MonthName(day).In(lang)

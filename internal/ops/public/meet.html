@@ -4,7 +4,7 @@
 {{if .Meet.Over}}<h1>{{.T "Schön, dass du da warst" "It was good to meet you"}}, {{$m.First}}</h1>
 <p class="lead">{{.T "Wir melden uns bald bei dir, so oder so." "We will be in touch soon, either way."}}</p>
 {{else if eq $m.State "set"}}<div class="date">{{template "leaf" $m.Set}}</div>
-<h1>{{$m.Set.Weekday}}, {{$m.Set.From}}{{.T " Uhr" ""}}</h1>
+<h1>{{$m.Set.Weekday}}, {{$m.Set.From}}</h1>
 <p class="lead">{{.T "Dein Termin steht" "Your date is set"}}, {{$m.First}}. {{.T "Wir freuen uns auf dich." "We look forward to meeting you."}}</p>
 {{else if eq $m.State "off"}}<h1>{{.T "Schade, danke für dein Wort" "A pity, thank you for telling us"}}</h1>
 <p class="lead">{{.T "Das Gespräch ist abgesagt." "The interview is called off."}}{{if $m.Times}} {{.T "Überlegst du es dir anders, such dir unten einfach eine Zeit aus." "If you change your mind, just pick a time below."}}{{end}}</p>
@@ -17,7 +17,7 @@
 {{template "wrong" .}}
 {{if and $m.State (not $m.Over)}}<dl class="facts short">
 <div><dt>{{.T "Wo" "Where"}}</dt><dd>{{if eq $m.Kind "phone"}}{{.T "Wir rufen dich an" "We call you"}}{{with $m.Phone}} <small>{{.}}</small>{{end}}{{else if eq $m.Kind "video"}}{{if eq $m.State "set"}}<a href="{{$m.Place}}" rel="noreferrer">{{.T "Zum Videogespräch" "Join the video call"}}</a>{{else}}{{.T "Per Video" "By video"}}{{end}}{{else}}{{$m.Place}}{{end}}</dd></div>
-<div><dt>{{.T "Wie lange" "How long"}}</dt><dd>{{$m.Lasts}}{{if eq $m.Kind "trial"}} {{.T "Probearbeiten" "trial day"}}{{end}}</dd></div>
+<div><dt>{{.T "Wie lange" "How long"}}</dt><dd>{{$m.Lasts}}{{if eq $m.Kind "trial"}} {{.T "Probearbeiten" "at a trial day"}}{{end}}</dd></div>
 <div><dt>{{.T "Mit wem" "With whom"}}</dt><dd>{{$m.With}}</dd></div></dl>
 {{if eq $m.State "set"}}<p><a class="go still" href="?ics=1">{{.T "In den Kalender" "Add to calendar"}}</a></p>
 {{if $m.Move}}{{if $m.Times}}<details class="card"{{if .Wrong}} open{{end}}><summary>{{.T "Lieber zu einer anderen Zeit" "Rather at another time"}}</summary>{{template "times" .}}</details>{{end}}{{else}}<p class="small">{{.T "Kommt jetzt noch etwas dazwischen, ruf uns bitte an oder schreib uns." "If something comes up now, please call us or write to us."}}</p>{{end}}
@@ -41,4 +41,4 @@
 
 {{define "times"}}{{$m := .Meet}}<form method="post" class="times">
 {{if eq $m.Kind "phone"}}<label><span>{{.T "Unter welcher Nummer erreichen wir dich?" "Which number do we call?"}}</span><input name="phone" type="tel" autocomplete="tel" placeholder="{{$m.Phone}}"{{if not $m.Phone}} required{{end}}></label>{{end}}
-<ul>{{range $m.Times}}<li><button name="at" value="{{.At}}">{{template "leaf" .}}<span><span class="vh">{{.Date}}, </span><b>{{.From}}{{$.T " Uhr" ""}}</b><small>{{$.T "bis" "to"}} {{.To}}</small></span></button></li>{{end}}</ul></form>{{end}}
+<ul>{{range $m.Times}}<li><button name="at" value="{{.At}}">{{template "leaf" .}}<span><span class="vh">{{.Date}}, </span><b>{{.From}}</b><small>{{$.T "bis" "to"}} {{.To}}</small></span></button></li>{{end}}</ul></form>{{end}}

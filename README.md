@@ -30,7 +30,8 @@ The name is a working title. In the code it is only `hr`.
   that, on paper where it does not.
 - **Applicants.** A page with your open jobs, and a mailbox such as jobs@ that it reads. It shows what
   an application says to each thing the job needs, word for word. It gives no grades and no ranking
-  and turns nobody down: that is yours.
+  and turns nobody down: that is yours. For the interview it finds times you are there, the applicant
+  picks one over a private link, and both calendars and the reminders follow.
 - **Coming and going.** From the contract to the account, the first day, the reference and the last
   payroll, each step on time.
 - **Ready when someone checks.** Say what the company does, and it knows which proofs, briefings and

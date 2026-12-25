@@ -54,13 +54,14 @@ collective agreement has rules of its own on top, which the app does not know.
 | Telling people | The privacy notice (GDPR 13) and who takes complaints (AGG 12, 13), as texts to read and confirm | `hr/drafts.go` |
 | Headcounts | More than 10: protection against dismissal, part time counts in part (KSchG 23). More than 15: fewer hours, in parental leave too (TzBfG 8, BEEG 15). 20 jobs: one for someone with a severe disability (SGB IX 154 to 163). More than 45: fewer hours for a while (TzBfG 9a). 50: a place for reports (HinSchG 12) and a safety officer (SGB VII 22 as of 29 May 2026). Said once, when a company comes near | `law/proofs.go` |
 | Applicants | No grades, no ranking, no automatic no (EU AI Act annex III, GDPR article 22). Duties for such systems apply from 2 December 2027 | `ops/read.go` |
+| Trial days before a job | Getting to know each other without a duty to work is no employment and costs no pay; whoever is told what to do and when works and is paid, whatever was agreed (BGB 611a, 612, 138; LAG Rheinland-Pfalz 2 Sa 87/07). Whoever does work of even small value is insured against accidents (SGB VII 2 (2); BSG B 2 U 1/18 R). Who only looks around is so only where the insurer's rules cover visitors (SGB VII 3; BSG B 2 U 13/20 R). The app says it in three sentences where the lead chooses a trial day | `trialWord` in `hr/meet.go` |
 | Public holidays | By state. 15 August in Bavaria holds in most towns, not in all: a yes or no in the settings, shown there only. 8 August in Augsburg follows from the town of the company | `civil/holidays.go` |
 
 ## How long it keeps what
 
 | What | Until |
 |---|---|
-| An application after a no | Eight months, see below; 24 months if the applicant agreed. One nobody answered counts from the day the job closed, or after a year without a word |
+| An application after a no | Eight months, see below; 24 months if the applicant agreed. One nobody answered counts from the day the job closed, or after a year without a word. The dates of interviews go with it, and the link an applicant has ends with the decision |
 | Working time | The end of the second year after (ArbZG 16). What it left on the hours account stays as a number |
 | The days someone or their child was ill | The end of the third year after: the law names no time, claims over them are over by then (BGB 195, 199), and health data stays no longer than it is needed (GDPR 5 and 9). What the payroll office was told about a month stays with them |
 | The file of someone who left | The end of the third year after (BGB 195, 199) |
