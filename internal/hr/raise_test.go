@@ -57,6 +57,11 @@ func TestPayRound(t *testing.T) {
 	if a, l := who(r, "ali"), who(r, "lena"); a.Why != "later" || a.New != a.Pay || l.Why != "trainee" || l.New != l.Pay {
 		t.Errorf("%+v %+v", a, l)
 	}
+	// On the day it is agreed for, it counts, and what the sum leaves out is said.
+	r = must(rita.PayRound(RaiseFor{Since: day("2027-04-01"), Percent: 3}))(t)
+	if a := who(r, "ali"); a.Why != "later" || a.New != 350000 || r.New != 2*329600+350000+164800+110000 || !strings.Contains(r.Says.DE, "ab 1. April 2027 12.840,00 Euro. Dazu kommt, was die Firma") {
+		t.Errorf("%+v, %d, %s", a, r.New, r.Says.DE)
+	}
 	for want, in := range map[string]RaiseFor{
 		"raise-less": {Own: []OwnPay{{o.id["tom"], 300000}}}, "raise-fixed": {Own: []OwnPay{{o.id["ali"], 330000}}}, "raise-size": {Percent: 30}, "raise-past": {Since: day("2026-12-01"), Percent: 3}, "raise-out": {Own: []OwnPay{{"p_nobody", 330000}}},
 	} {

@@ -12,7 +12,7 @@ import (
 // raises is the pay round: look at it, write it, hand out the letters.
 func (h *HR) raises() {
 	add(h, op.Op{Name: "getPayRound", Kind: op.Read, Rare: true, Title: t("Gehaltsrunde ansehen", "See the pay round"),
-		About: "What everyone earns and since when, and what it would be with a raise: percent or euros for all, single people set on their own, and what it costs the company in a month. Writes nothing, so try numbers here first and name the sum. Without a number it shows today, or the round that is under way. Only for who looks after people. It says nothing about how anyone works; never compare people by that."},
+		About: "What everyone earns and since when, and what it would be with a raise: percent or euros for all, single people set on their own, and what the gross pay of all adds up to in a month. Writes nothing, so try numbers here first and name the sum. Without a number it shows today, or the round that is under way. Only for who looks after people. It says nothing about how anyone works; never compare people by that."},
 		func(d *hr.Do, in hr.RaiseFor) (hr.PayRound, error) { return d.PayRound(in) })
 	type raise struct {
 		hr.RaiseFor

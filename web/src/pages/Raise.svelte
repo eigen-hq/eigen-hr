@@ -31,7 +31,7 @@
   const whole = (c: number) => money(Math.round(c / 100) * 100);
   const month = (x: Row, pay: number) => (x.per === "hour" ? (pay * x.weekly * 52) / 720 : pay);
   const top = $derived(Math.max(1, ...(r?.people ?? []).map((x) => month(x, x.new))));
-  const more = $derived((r?.people ?? []).filter((x) => x.new > x.pay && x.why !== "told"));
+  const more = $derived((r?.people ?? []).filter((x) => x.new > x.pay && !["told", "later"].includes(x.why ?? "")));
   const told = $derived((r?.people ?? []).filter((x) => x.why === "told"));
   const written = $derived(!!r?.drafts && !redo), over = $derived(!r?.drafts && !redo && told.length > 0);
   const plus = $derived((r?.new ?? 0) - (r?.now ?? 0));
