@@ -1,6 +1,12 @@
 package hr
 
-import "slices"
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/eigen-hq/eigen-hr/internal/civil"
+)
 
 // What a lead has to know when somebody comes, and who takes a team over when
 // its lead goes.
@@ -289,4 +295,72 @@ func (r *round) heirs() error {
 		}
 	}
 	return nil
+}
+
+// goes says when somebody leaves, or left.
+func (d *Do) goes(p Person) Text {
+	n, at := first(p.Name), Text{fmt.Sprintf("%d. %s", p.End.Day(), monthName(p.End).DE), p.End.Time().Format("2 January")}
+	if p.End.Before(d.today()) {
+		return Text{n + " war bis zum " + at.DE + " hier.", n + " was here until " + at.EN + "."}
+	}
+	return Text{n + " geht am " + at.DE + ".", n + " leaves on " + at.EN + "."}
+}
+
+// leaveToTake is what somebody who goes can still take before the last day. Less than a day is paid out.
+func (d *Do) leaveToTake(p Person) (LeaveYear, bool, error) {
+	if p.End.IsZero() || p.End.Before(d.today()) {
+		return LeaveYear{}, false, nil
+	}
+	y, err := d.leaveAtEnd(p)
+	return y, y.Unsure || y.Left >= 1, err
+}
+
+// waitLastLeave recommends the last days before somebody goes for the leave that is left: it is to be taken, and paid
+// out only where that is no longer possible (section 7 (4) BUrlG). False: there is nothing to plan.
+func (d *Do) waitLastLeave(w *Wait, p Person) (bool, error) {
+	y, some, err := d.leaveToTake(p)
+	if err != nil || !some {
+		return false, err
+	}
+	goes, name := d.goes(p), first(p.Name)
+	if y.Unsure {
+		w.Title = Text{strings.TrimSuffix(goes.DE, ".") + ": Resturlaub planen", strings.TrimSuffix(goes.EN, ".") + ": plan the leave that is left"}
+		w.Do = &Act{Label: Text{"Zur Akte", "To the file"}, Page: w.Page}
+		return true, nil
+	}
+	left := daysText(y.Left)
+	w.Title = Text{strings.TrimSuffix(goes.DE, ".") + " und hat noch " + left.DE + " Urlaub", strings.TrimSuffix(goes.EN, ".") + " and has " + left.EN + " of leave left"}
+	c, err := d.calendar(p)
+	if err != nil {
+		return false, err
+	}
+	off, err := list(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND state IN ('yes', 'asked') AND (last = '' OR last >= ?)`, p.ID, d.today())
+	if err != nil {
+		return false, err
+	}
+	is := func(day civil.Date) bool {
+		return slices.ContainsFunc(off, func(a Absence) bool { return a.span(d.today()).Has(day) })
+	}
+	to := p.End
+	for to.After(d.today()) && (is(to) || c.job.WorkDays(c.state, civil.Span{From: to, To: to}, c.free) == 0) {
+		to = to.Add(-1)
+	}
+	from, n := civil.Date{}, 0.0
+	for day := to; day.After(d.today()) && !is(day); day = day.Add(-1) {
+		one := c.job.WorkDays(c.state, civil.Span{From: day, To: day}, c.free)
+		if n+one > y.Left {
+			break
+		}
+		if one > 0 {
+			from, n = day, n+one
+		}
+	}
+	if from.IsZero() {
+		w.Do = &Act{Label: Text{"Zur Akte", "To the file"}, Page: w.Page}
+		return true, nil
+	}
+	at := stretch(from, to)
+	w.Why = also(w.Why, Text{"Am besten sind die letzten Tage " + at.DE + " frei. Frag " + name + ", ob das passt. Danach zeigt dir der Plan, welche Schichten frei werden.", "Best are the last days off, " + at.EN + ". Ask " + name + " whether that suits. Then the plan shows you which shifts open."})
+	w.Do = &Act{Op: "askLeave", Label: Text{"Passt, eintragen", "It suits, enter it"}, In: map[string]any{"person": p.ID, "kind": "leave", "first": from, "last": to}}
+	return true, nil
 }

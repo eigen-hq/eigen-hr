@@ -364,6 +364,9 @@ func (r *round) steps() error {
 		if err != nil {
 			return err
 		}
+		if r.stands(s, p).State == "done" {
+			continue
+		}
 		var who []Person
 		switch {
 		case s.Who == "person":

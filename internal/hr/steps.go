@@ -53,6 +53,11 @@ func (d *Do) stands(s Step, p Person) Step {
 	default:
 		s.State = "open"
 	}
+	if s.State != "done" && s.Plan == "out" && s.Key == "leave" { // planned to the last day, or paid out
+		if _, some, err := d.leaveToTake(p); err == nil && !some {
+			s.State = "done"
+		}
+	}
 	if s.Yours = d.mine(s, p); s.Key == "team" {
 		s.Said = d.Name(s.Said) // who takes the team, see heir
 	}

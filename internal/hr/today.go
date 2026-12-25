@@ -441,10 +441,12 @@ var StepText = map[string]struct{ Title, Why Text }{
 	"out/payroll":   {Text{"Bei der Lohnabrechnung abmelden", "Sign off with the payroll"}, Text{"Das Steuerbüro braucht den letzten Tag und den Resturlaub.", "The tax adviser needs the last day and the leave that is left."}},
 }
 
-// waitSteps are the steps that are due. The first day of somebody new comes two
+// waitSteps are the steps that are due. The leave of who goes comes two months
+// before the last day, while there are days left to take it on. The first day of somebody new comes two
 // weeks ahead, with everything a lead has to do for it, while a plan can change.
 func (d *Do) waitSteps() ([]Wait, error) {
-	steps, err := list(d, scanStep, `SELECT `+stepCols+` FROM steps WHERE done = '' AND plan <> 'family' AND who <> 'app' AND (due = '' OR due <= ?1 OR key = 'firstday' AND person IN (SELECT id FROM people WHERE start <= ?2)) ORDER BY due, pos`, d.today().Add(2), d.today().Add(14))
+	steps, err := list(d, scanStep, `SELECT `+stepCols+` FROM steps WHERE done = '' AND plan <> 'family' AND who <> 'app' AND (due = '' OR due <= ?1 OR key = 'firstday' AND person IN (SELECT id FROM people WHERE start <= ?2)
+		OR key = 'leave' AND plan = 'out' AND person IN (SELECT id FROM people WHERE end <> '' AND end <= ?3)) ORDER BY due, pos`, d.today().Add(2), d.today().Add(14), d.today().Add(60))
 	if err != nil {
 		return nil, err
 	}
@@ -495,6 +497,13 @@ func (d *Do) waitSteps() ([]Wait, error) {
 		case "out/account":
 			w.Do = &Act{Op: "closeAccount", Label: Text{"Zum letzten Tag schließen", "Close on the last day"}, In: map[string]any{"person": p.ID}}
 			w.Other = []Act{done}
+		case "out/leave":
+			if ok, err := d.waitLastLeave(&w, p); err != nil {
+				return nil, err
+			} else if !ok {
+				continue
+			}
+			w.Other = []Act{done}
 		case "out/team":
 			if ok, err := d.waitTeamless(&w, p); err != nil {
 				return nil, err
@@ -519,6 +528,9 @@ func (d *Do) waitSteps() ([]Wait, error) {
 			}
 		default:
 			w.Do = &done
+		}
+		if s.Plan == "out" && s.Key != "team" && s.Key != "leave" && !p.End.IsZero() {
+			w.Why = also(d.goes(p), w.Why)
 		}
 		out = append(out, w)
 	}
@@ -546,7 +558,7 @@ func (d *Do) waitApplicants() ([]Wait, error) {
 		if !d.fills(j) {
 			continue
 		}
-		if j.State == "draft" && j.Asked != "" && d.By.HR {
+		if j.State == "draft" && (j.Asked != "" && d.By.HR || j.Asked == "" && j.Lead == d.By.ID) { // the other's is with them
 			w, err := d.waitJob(j)
 			if err != nil {
 				return nil, err
@@ -615,13 +627,25 @@ func (d *Do) waitApplicants() ([]Wait, error) {
 	return out, nil
 }
 
-// waitJob is a lead who needs somebody: the ad is written and waits for a yes.
+// waitJob is a lead who needs somebody: the ad is written and waits for a yes. Or the lead has it already, and it
+// waits for them.
 func (d *Do) waitJob(j Job) (Wait, error) {
 	w := Wait{ID: "wanted-" + j.ID, Kind: "applicants", Title: Text{cmp.Or(j.Asks, "Eine Leitung") + " sucht jemanden: " + j.name(), cmp.Or(j.Asks, "A lead") + " needs somebody: " + j.name()}, Page: "/jobs/" + j.ID, Due: j.Start,
 		Do: &Act{Op: "openJob", Label: Text{"Veröffentlichen", "Publish it"}, In: map[string]any{"id": j.ID}}, Other: []Act{{Label: Text{"Anzeige lesen", "Read the ad"}, Page: "/jobs/" + j.ID}, {Op: "closeJob", Label: Text{"Gerade nicht", "Not now"}, In: map[string]any{"id": j.ID}}}}
+	if j.Asked == "" {
+		w.ID, w.Title, w.later = "ad-"+j.ID, Text{"Die Anzeige für " + j.name() + " ist noch nicht draußen", "The ad for " + j.name() + " is not out yet"}, true
+		p, ok, err := one(d, scanPerson, `SELECT `+personCols+` FROM people WHERE lead = ? AND team = ? AND end >= ? AND aside = 0 ORDER BY end LIMIT 1`, d.By.ID, j.Team, d.today())
+		if err != nil {
+			return w, err
+		}
+		if ok { // it is their place that has to be filled
+			goes := d.goes(p)
+			w.later, w.Why = false, Text{goes.DE + " ", goes.EN + " "}
+		}
+	}
 	facts := j.Facts(d.today())
-	if facts.DE != "" {
-		w.Why = Text{strings.ToUpper(facts.DE[:1]) + facts.DE[1:] + ". ", strings.ToUpper(facts.EN[:1]) + facts.EN[1:] + ". "}
+	if facts.DE != "" && j.Asked != "" { // who fills it knows them
+		w.Why.DE, w.Why.EN = w.Why.DE+strings.ToUpper(facts.DE[:1])+facts.DE[1:]+". ", w.Why.EN+strings.ToUpper(facts.EN[:1])+facts.EN[1:]+". "
 	}
 	same, err := d.running(j)
 	if err != nil {
