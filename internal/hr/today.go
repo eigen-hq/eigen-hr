@@ -181,7 +181,7 @@ func (d *Do) Today() (Today, error) {
 // Waits is what needs the asker, the most pressing first.
 func (d *Do) Waits() ([]Wait, error) {
 	out := []Wait{}
-	for _, f := range []func() ([]Wait, error){d.waitSetup, d.waitMails, d.waitSick, d.waitAccidents, d.waitShifts, d.waitEnd, d.waitClosing, d.waitWanted, d.waitLeave, d.waitWorked, d.waitWishes, d.waitFamily, d.waitPapers, d.waitPayslips, d.waitConfirmations, d.waitQuestions, d.waitSteps, d.waitApplicants, d.waitPINs, d.waitChanged, d.waitDays, d.waitPay, d.waitTerms, d.waitRaise, d.waitPeople, d.waitProofs, d.waitHours, d.waitTalks} {
+	for _, f := range []func() ([]Wait, error){d.waitSetup, d.waitMails, d.waitSick, d.waitAccidents, d.waitShifts, d.waitEnd, d.waitClosing, d.waitWanted, d.waitLeave, d.waitWorked, d.waitClocks, d.waitWishes, d.waitFamily, d.waitPapers, d.waitPayslips, d.waitConfirmations, d.waitQuestions, d.waitSteps, d.waitApplicants, d.waitPINs, d.waitChanged, d.waitDays, d.waitPay, d.waitTerms, d.waitRaise, d.waitPeople, d.waitProofs, d.waitHours, d.waitTalks} {
 		w, err := f()
 		if err != nil {
 			return out, err
@@ -602,6 +602,12 @@ func (d *Do) waitDays() ([]Wait, error) {
 	if s.Open == 1 {
 		t = Text{"Ein Tag ist noch offen", "One day is still open"}
 		why = Text{"Ich habe ihn so ausgefüllt, wie deine Tage sonst sind. Schau kurz drüber, dann zählt er.", "I filled it in the way your days usually are. Have a quick look, then it counts."}
+	}
+	for _, x := range s.Days {
+		if x.Running && x.State == "open" && x.Proposed != nil {
+			end := hhmm(x.Proposed.Work[len(x.Proposed.Work)-1].To)
+			why = Text{why.DE + " Am " + short(x.Day).DE + " hast du dich nicht abgemeldet, da habe ich " + end + " Uhr eingesetzt.", why.EN + " On " + short(x.Day).EN + " you did not clock out, so I put in " + end + "."}
+		}
 	}
 	return []Wait{{ID: "days", Kind: "days", Person: p.ID, Title: t, Why: why,
 		Do: &Act{Label: Text{"Ansehen", "Have a look"}, Page: "/time"}, Other: []Act{{Op: "confirmDays", Label: Text{"Stimmt so", "That is right"}}}, Page: "/time"}}, nil

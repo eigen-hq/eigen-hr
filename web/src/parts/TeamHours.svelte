@@ -15,11 +15,12 @@
 {#if people.length}
   <section class="card">
     <h2 class="ct"><Icon name="team" />{me.more.hr ? t("Zeitkonten", "Time accounts") : t("Zeitkonten im Team", "Time accounts in the team")}</h2>
+    {#if all.value?.says?.length}<p class="says small">{all.value.says.join(" ")}</p>{/if}
     <div class="all">
       {#each people as p (p.person)}
         <button class="row" onclick={() => go(`/time?person=${p.person}&account=1`)}>
           <Avatar name={p.name} size={32} />
-          <span class="mid"><span class="cut">{p.name}</span><span class="line"><i class:minus={p.balance < 0} style:width="{share(p)}%"></i></span></span>
+          <span class="mid"><span class="cut">{p.name}{#if p.over}<small>{t("über der Grenze", "over the limit")}</small>{/if}</span><span class="line"><i class:minus={p.balance < 0} style:width="{share(p)}%"></i></span></span>
           <b>{account(p.balance)}</b>
         </button>
       {/each}
@@ -41,6 +42,13 @@
   .mid {
     display: grid;
     gap: 6px;
+  }
+  small {
+    margin-left: 8px;
+    color: var(--t2);
+  }
+  .says {
+    margin-bottom: 8px;
   }
   b {
     min-width: 4.75rem;

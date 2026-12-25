@@ -2715,7 +2715,7 @@ export interface paths {
         put?: never;
         /**
          * See the team's time accounts
-         * @description The hours accounts of the people the person leads, or of everyone for who looks after people, by name, each with the limit the company set for it. Never rank people by it or compare them.
+         * @description The hours accounts of the people the person leads, or of everyone for who looks after people, by name, each with the limit the company set for it; what they are together and who is over the limit (says), and the asker's own (me). Never rank people by it or compare them.
          */
         post: operations["listHoursAccounts"];
         delete?: never;
@@ -7419,6 +7419,7 @@ export interface operations {
                                 break: number;
                                 minutes: number;
                             };
+                            /** @description somebody else entered or changed the day, and the person has not looked at it yet: they are asked, and agreeDays says it is right */
                             look?: boolean;
                             minutes: number;
                             due: number;
@@ -10044,6 +10045,7 @@ export interface operations {
                                 break: number;
                                 minutes: number;
                             };
+                            /** @description somebody else entered or changed the day, and the person has not looked at it yet: they are asked, and agreeDays says it is right */
                             look?: boolean;
                             minutes: number;
                             due: number;
@@ -12490,6 +12492,7 @@ export interface operations {
                                 break: number;
                                 minutes: number;
                             };
+                            /** @description somebody else entered or changed the day, and the person has not looked at it yet: they are asked, and agreeDays says it is right */
                             look?: boolean;
                             minutes: number;
                             due: number;
@@ -15822,8 +15825,26 @@ export interface operations {
                             name: string;
                             balance: number;
                             limit: number;
+                            /** @description more hours than the limit the company set */
+                            over?: boolean;
+                            /** @description paid by the hour: nothing gathers on the account */
                             hourly?: boolean;
                         }[];
+                        /** @description the asker's own account, not part of total */
+                        me?: {
+                            person: string;
+                            name: string;
+                            balance: number;
+                            limit: number;
+                            /** @description more hours than the limit the company set */
+                            over?: boolean;
+                            /** @description paid by the hour: nothing gathers on the account */
+                            hourly?: boolean;
+                        };
+                        /** @description minutes of all in people together, more and less against each other */
+                        total: number;
+                        /** @description what they are together, and who is over their limit */
+                        says?: string[];
                     };
                 };
             };
@@ -21223,6 +21244,7 @@ export interface operations {
                             break: number;
                             minutes: number;
                         };
+                        /** @description somebody else entered or changed the day, and the person has not looked at it yet: they are asked, and agreeDays says it is right */
                         look?: boolean;
                         minutes: number;
                         due: number;
@@ -21375,6 +21397,7 @@ export interface operations {
                             break: number;
                             minutes: number;
                         };
+                        /** @description somebody else entered or changed the day, and the person has not looked at it yet: they are asked, and agreeDays says it is right */
                         look?: boolean;
                         minutes: number;
                         due: number;
@@ -22168,6 +22191,7 @@ export interface operations {
                             break: number;
                             minutes: number;
                         };
+                        /** @description somebody else entered or changed the day, and the person has not looked at it yet: they are asked, and agreeDays says it is right */
                         look?: boolean;
                         minutes: number;
                         due: number;

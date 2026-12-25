@@ -357,13 +357,21 @@ type TeamHours struct {
 	Name    string `json:"name"`
 	Balance int    `json:"balance"`
 	Limit   int    `json:"limit"`
-	Hourly  bool   `json:"hourly,omitempty"`
+	Over    bool   `json:"over,omitempty" jsonschema:"more hours than the limit the company set"`
+	Hourly  bool   `json:"hourly,omitempty" jsonschema:"paid by the hour: nothing gathers on the account"`
 }
 
-// TeamHours are the hours accounts of who the asker leads or looks after, by name:
-// each against its own limit, never against another.
-func (d *Do) TeamHours() ([]TeamHours, error) {
-	out := []TeamHours{}
+// TeamAccounts are the hours accounts of who the asker leads or looks after,
+// by name: each against its own limit, never against another.
+type TeamAccounts struct {
+	People []TeamHours `json:"people"`
+	Me     *TeamHours  `json:"me,omitempty" jsonschema:"the asker's own account, not part of total"`
+	Total  int         `json:"total" jsonschema:"minutes of all in people together, more and less against each other"`
+	Says   []Text      `json:"says,omitempty" jsonschema:"what they are together, and who is over their limit"`
+}
+
+func (d *Do) TeamHours() (TeamAccounts, error) {
+	out := TeamAccounts{People: []TeamHours{}}
 	l, err := d.led()
 	if err != nil || len(l) == 0 {
 		return out, err
@@ -372,17 +380,69 @@ func (d *Do) TeamHours() ([]TeamHours, error) {
 	if err != nil {
 		return out, err
 	}
-	today := d.today()
-	for _, p := range l {
+	today, more, less, over := d.today(), 0, 0, []TeamHours{}
+	account := func(p Person) (TeamHours, error) {
 		c, err := d.calendar(p)
 		if err != nil {
-			return out, err
+			return TeamHours{}, err
 		}
 		x, err := d.sheet(p, civil.Span{From: today, To: today}, nil)
+		t := TeamHours{Person: p.ID, Name: p.Name, Balance: x.Balance, Limit: s.limit(c.weekly(today)), Hourly: c.hourly(today)}
+		t.Over = !t.Hourly && t.Limit > 0 && t.Balance > t.Limit
+		return t, err
+	}
+	for _, p := range l {
+		t, err := account(p)
 		if err != nil {
 			return out, err
 		}
-		out = append(out, TeamHours{p.ID, p.Name, x.Balance, s.limit(c.weekly(today)), c.hourly(today)})
+		if out.People = append(out.People, t); t.Hourly {
+			continue
+		}
+		if out.Total += t.Balance; t.Balance > 0 {
+			more += t.Balance
+		} else {
+			less -= t.Balance
+		}
+		if t.Over {
+			over = append(over, t)
+		}
+	}
+	say := func(de, en string) { out.Says = append(out.Says, Text{de, en}) }
+	switch {
+	case more > 0 && less > 0:
+		say("Zusammen sind es "+balance(out.Total)+": "+clock(more)+" im Plus und "+clock(less)+" im Minus.", "Together it is "+balance(out.Total)+": "+clock(more)+" over and "+clock(less)+" short.")
+	default:
+		say("Zusammen sind es "+balance(out.Total)+".", "Together it is "+balance(out.Total)+".")
+	}
+	if len(over) == 0 && s.Hours > 0 {
+		say("Über der Grenze, die ihr gesetzt habt, ist niemand.", "Nobody is over the limit you set.")
+	}
+	for i, t := range over {
+		if i == 0 {
+			say("Über der Grenze, die ihr gesetzt habt:", "Over the limit you set:")
+		}
+		x := &out.Says[len(out.Says)-1]
+		sep := map[bool]string{true: ",", false: ""}[i > 0]
+		x.DE += fmt.Sprintf("%s %s mit %s statt höchstens %s", sep, first(t.Name), clock(t.Balance), clock(t.Limit))
+		x.EN += fmt.Sprintf("%s %s with %s instead of %s at most", sep, first(t.Name), clock(t.Balance), clock(t.Limit))
+		if i == len(over)-1 {
+			x.DE, x.EN = x.DE+".", x.EN+"."
+		}
+	}
+	me, err := d.person(d.By.ID)
+	if err != nil || me.Stage(today) != "here" {
+		return out, nil // an admin from outside has none
+	}
+	mine, err := account(me)
+	if err != nil || mine.Hourly {
+		return out, err
+	}
+	out.Me = &mine
+	if mine.Over {
+		say("Du selbst bist mit "+clock(mine.Balance)+" über deiner Grenze von "+clock(mine.Limit)+".", "You are over your own limit of "+clock(mine.Limit)+", with "+clock(mine.Balance)+".")
+	} else {
+		say("Bei dir selbst sind es "+balance(mine.Balance)+".", "Your own account is at "+balance(mine.Balance)+".")
 	}
 	return out, nil
 }
@@ -490,8 +550,8 @@ type Was struct {
 // Changed says that a day came from someone else.
 type Changed struct {
 	ByName string `json:"byName,omitempty"`
-	Was    *Was   `json:"was,omitempty"`  // how the person had it
-	Look   bool   `json:"look,omitempty"` // the person has not seen it yet
+	Was    *Was   `json:"was,omitempty"` // how the person had it
+	Look   bool   `json:"look,omitempty" jsonschema:"somebody else entered or changed the day, and the person has not looked at it yet: they are asked, and agreeDays says it is right"`
 	seen   string
 }
 

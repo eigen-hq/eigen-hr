@@ -1,6 +1,7 @@
 package hr
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -146,9 +147,26 @@ func TestHoursAccount(t *testing.T) {
 	}
 
 	// Leads see their team, by name.
-	l := must(o.as("lena").TeamHours())(t)
-	if len(l) != 3 || l[0].Name != "ali" || l[2].Name != "tom" || len(must(tom.TeamHours())(t)) != 0 || len(must(hr.TeamHours())(t)) != 4 {
+	must(hr.CorrectHours(Correct{Person: o.id["ali"], Minutes: -90, Why: "Nachtrag"}))(t)
+	must(hr.CorrectHours(Correct{Person: o.id["lena"], Minutes: 2700, Why: "Nachtrag"}))(t)
+	l, sum := must(o.as("lena").TeamHours())(t), 0
+	for _, p := range l.People {
+		if !p.Hourly {
+			sum += p.Balance
+		}
+	}
+	if len(l.People) != 3 || l.People[0].Name != "ali" || l.People[2].Name != "tom" || len(must(tom.TeamHours())(t).People) != 0 || len(must(hr.TeamHours())(t).People) != 4 {
 		t.Errorf("the team: %+v", l)
+	}
+	if l.Total != sum || l.Me == nil || !l.Me.Over || l.People[0].Over {
+		t.Errorf("together %d, want %d, and Lena herself is over: %+v", l.Total, sum, l.Me)
+	}
+	says := ""
+	for _, x := range l.Says {
+		says += x.DE + "\n"
+	}
+	if !strings.Contains(says, "ist niemand") || !strings.Contains(says, "Du selbst bist mit 45:00 h über deiner Grenze") {
+		t.Errorf("in words:\n%s", says)
 	}
 }
 
@@ -176,6 +194,12 @@ func TestChangedByOthers(t *testing.T) {
 	for _, from := range []int{420, 480} {
 		must(lena.TellDay(Tell{Person: o.id["tom"], Work: nine(from)}))(t)
 	}
+	if x := must(lena.TellDay(Tell{Person: o.id["tom"], Day: day("2027-01-12"), Work: []law.Stretch{{From: 240, To: 540}, {From: 600, To: 960}}}))(t); len(x.Findings) != 1 || !strings.Contains(x.Findings[0].Says.DE, "nach zehn Stunden ist Schluss. Die Stunden zählen trotzdem") {
+		t.Errorf("eleven hours: it says what now: %+v", x.Findings)
+	}
+	must(tom.AgreeDays(nil))(t)
+	must(tom.TellDay(Tell{Work: nine(360)}))(t)
+	must(lena.TellDay(Tell{Person: o.id["tom"], Work: nine(480)}))(t)
 	x := must(tom.day(o.id["tom"], day("2027-01-13")))(t)
 	if !x.Look || x.ByName != "lena" || x.Was == nil || x.Was.Work[0].From != 360 || x.Was.Minutes != 540 {
 		t.Errorf("changed twice: %+v", x)
@@ -218,6 +242,14 @@ func TestForgottenStop(t *testing.T) {
 	w := must(tom.waitDays())(t)
 	if len(w) != 1 || w[0].Do.Op != "tellDay" {
 		t.Fatalf("nobody asks him: %+v", w)
+	}
+	// Who leads him is asked too, with the same hours: he may be off today.
+	l := must(o.as("lena").waitClocks())(t)
+	if len(l) != 1 || l[0].Do.Op != "tellDay" || l[0].Do.In["person"] != o.id["tom"] || l[0].Title.DE != "tom hat sich am Freitag, 15.1. nicht abgemeldet" || !strings.HasPrefix(l[0].Why.DE, "Die Uhr läuft seit 6:00 Uhr weiter.") {
+		t.Errorf("Lena reads: %+v", l)
+	}
+	if len(must(o.as("ali").waitClocks())(t)) != 0 || len(must(tom.waitClocks())(t)) != 0 {
+		t.Error("a colleague is not, and he not twice")
 	}
 	must(tom.ConfirmDays("me", civil.Span{}, nil))(t)
 	if x = must(tom.day(o.id["tom"], day("2027-01-15")))(t); x.State != "done" || x.Minutes != 525 {

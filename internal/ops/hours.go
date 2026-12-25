@@ -14,15 +14,9 @@ func (h *HR) hours() {
 	add(h, op.Op{Name: "getHoursAccount", Kind: op.Read, Title: t("Zeitkonto ansehen", "See the time account"),
 		About: "Someone's hours account (overtime, flexitime) and how it came about: what they brought along (before), then month by month worked against due, overtime paid out and corrections with their reason. All of it adds up to the balance. With what to do if it went far (advice). For the days of a month call getDays."},
 		func(d *hr.Do, in whose) (hr.HoursAccount, error) { return d.ShowHours(in.Person) })
-	type team struct {
-		People []hr.TeamHours `json:"people"`
-	}
 	add(h, op.Op{Name: "listHoursAccounts", Kind: op.Read, Rare: true, Title: t("Zeitkonten im Team ansehen", "See the team's time accounts"),
-		About: "The hours accounts of the people the person leads, or of everyone for who looks after people, by name, each with the limit the company set for it. Never rank people by it or compare them."},
-		func(d *hr.Do, _ none) (team, error) {
-			l, err := d.TeamHours()
-			return team{l}, err
-		})
+		About: "The hours accounts of the people the person leads, or of everyone for who looks after people, by name, each with the limit the company set for it; what they are together and who is over the limit (says), and the asker's own (me). Never rank people by it or compare them."},
+		func(d *hr.Do, _ none) (hr.TeamAccounts, error) { return d.TeamHours() })
 	add(h, op.Op{Name: "correctHours", Kind: op.Write, Title: t("Zeitkonto richtiggestellt", "Put a time account right"), Does: t("Zeitkonto richtigstellen", "Put a time account right"),
 		About: "Adds hours to someone's time account or takes them off, with a reason the person reads. Only for who looks after people. If a day itself is wrong, change the day with tellDay; for overtime paid out use keepExtra."},
 		func(d *hr.Do, in hr.Correct) (hr.HoursAccount, error) {
