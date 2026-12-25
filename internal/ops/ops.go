@@ -181,6 +181,7 @@ func (h *HR) Setup(k *app.Kit) error {
 	h.month()
 	h.payslips()
 	h.confirmations()
+	h.archives()
 	h.work()
 	return nil
 }

@@ -20,6 +20,7 @@
   import PaperSheet from "../parts/PaperSheet.svelte";
   import SickSheet from "../parts/SickSheet.svelte";
   import TermsSheet from "../parts/TermsSheet.svelte";
+  import TakeSheet from "../parts/TakeSheet.svelte";
   import Wanted from "../parts/Wanted.svelte";
   import { contracts, days, hours, kind, longDay, missing, papers, span, steps, week, weekLetters } from "../words.ts";
   let { me, id, view }: { me: Me; id: string; view?: string } = $props();
@@ -32,7 +33,7 @@
   const now = $derived(f?.terms.findLast((x) => daysTo(x.since) <= 0) ?? f?.terms[0]);
   const later = $derived(f?.terms.filter((x) => x !== now && daysTo(x.since) > 0) ?? []);
   const past = $derived(f?.terms.filter((x) => x !== now && daysTo(x.since) <= 0).reverse() ?? []);
-  type What = "edit" | "left" | "facts" | "terms" | "end" | "leave" | "sick" | "paper";
+  type What = "edit" | "left" | "facts" | "terms" | "end" | "leave" | "sick" | "paper" | "take";
   let given = $state.raw<Handover>();
   // svelte-ignore state_referenced_locally
   let sheet = $state<What | undefined>(view === "pay" ? "facts" : view === "terms" && hr ? "terms" : undefined);
@@ -70,6 +71,7 @@
   const account = $derived(f?.steps.find((s) => s.plan === "in" && s.key === "account"));
   const items = $derived<Item[]>([
     ...(hr || mine ? [{ label: t("Angaben ändern", "Change details"), press: () => (sheet = "edit") }] : []),
+    ...(hr || mine ? [{ label: mine ? t("Meine Daten mitnehmen", "Take my data along") : t("Alle Daten mitgeben", "Hand over all data"), press: () => (sheet = "take") }] : []),
     ...(!mine ? [{ label: t("Freie Tage eintragen", "Enter time off"), press: () => (sheet = "leave") }, { label: t("Krank melden", "Report ill"), press: () => (sheet = "sick") }, { label: t("Arbeitszeit ansehen", "See working time"), press: () => go("/time?person=" + id) }] : []),
     ...(hr && !p?.end && account?.done && daysTo(p?.start ?? "") > -60 ? [{ label: t("Noch einmal einladen", "Invite again"), press: () => doing.do(async () => (given = await openAccount(id, p!.name))), hint: t("Wenn die Einladung nicht ankam", "If the invitation did not arrive") }] : []),
     ...(hr && !p?.end ? (["-", { label: t("Verlässt uns", "Is leaving"), press: () => (sheet = "end"), hint: t("Letzten Tag ausrechnen und alles planen", "Work out the last day and plan everything") }] as Item[]) : []),
@@ -209,6 +211,7 @@
   {:else if sheet === "left"}<LeftSheet only={{ id, name: p.name, days: f.leave.days }} onclose={() => (close(), file.again())} />
   {:else if sheet === "leave"}<LeaveSheet person={id} me={id} name={p.name} onclose={close} ondone={file.again} />
   {:else if sheet === "sick"}<SickSheet person={id} name={p.name} onclose={close} ondone={file.again} />
+  {:else if sheet === "take"}<TakeSheet {id} {mine} left={f.stage === "left"} onclose={close} />
   {:else if sheet === "paper"}<PaperSheet person={id} name={p.name} onclose={close} />{/if}
 {/if}
 
