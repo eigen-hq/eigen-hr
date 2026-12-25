@@ -15,13 +15,13 @@ var ForHR = strings.Fields(`
 	accidentReported answerQuestion askPayrollOffice cancelClosing connectJobMail correctHours draftContract draftFamilyLetter
 	draftReference dropHouseRule dropMail dropPayslip endJob enterStaff forgetPaper getJobMail getMonth getMonthFiles getPayRound getPayslips
 	handOutConfirmation handOutPayslips handOutRaises handOverMonth hireApplicant hirePerson keepAside keepBalances keepClosing keepExtra
-	keepFreeDay keepHouseRule keepPaper keepTrade listOpenBalances lookAtClosing lookAtTerms lookAtTrade placePayslip raisePay
+	keepFreeDay keepHouseRule keepPaper keepTrade listOpenBalances lookAtClosing lookAtTerms lookAtTrade offerReturnTalk placePayslip raisePay
 	raiseToMinimumWage recommendPay readStaffList seenLine sendMailAgain sendPaper setTerms takeMail takeMonthBack takePayslips tellPayroll tellPayrollOfChild withdrawPaper`)
 
 // ForLeads is what who leads somebody does as well, or stands in for who does.
 var ForLeads = strings.Fields(`
 	addShift addStep answerBriefing askForCover askForDaysBack closeClock decideLeave decideShift decideWish draftBriefing dropShift endBriefing findCover
-	getNeed getProofs giveBriefing handOutThings holdBriefing keepNeed learnFromAccident moveShift newClockLink offerReturnTalk openClock
+	getNeed getProofs giveBriefing handOutThings holdBriefing keepNeed learnFromAccident moveShift newClockLink openClock
 	proposeOneOnOne publishPlan remindAbout rewritePlan suggestThings takeThingsBack`)
 
 // ForHiring is what who fills a job or meets an applicant does as well.

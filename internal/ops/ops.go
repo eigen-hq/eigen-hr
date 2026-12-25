@@ -108,7 +108,11 @@ func Work[O any](ctx context.Context, h *HR, f func(d *hr.Do) (O, error)) (out O
 func t(de, en string) words.T { return words.T{De: de, En: en} }
 
 // add registers an operation on the app's data.
-func add[I, O any](h *HR, o op.Op, f func(d *hr.Do, in I) (O, error), opts ...op.Option[I]) {
+func add[I, O any](h *HR, o op.Op, does func(d *hr.Do, in I) (O, error), opts ...op.Option[I]) {
+	f := func(d *hr.Do, in I) (O, error) {
+		out, err := does(d, in)
+		return out, d.Named(err)
+	}
 	switch o.Kind { // what an operation says for itself counts more, so it comes later
 	case op.Write:
 		opts = append([]op.Option[I]{tries(h, f)}, opts...)

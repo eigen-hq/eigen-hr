@@ -316,6 +316,12 @@ func TestOtherHours(t *testing.T) {
 	if l := must(hr.LookAtHours(Hours{Person: id, Since: ask.Since, Week: &fri}))(t); !strings.HasPrefix(l.Says.DE, "Darauf hat tom ein Recht. ") {
 		t.Errorf("Rita reads about Tom: %s", l.Says.DE)
 	}
+	if _, err := o.as("ali").LookAtHours(Hours{Person: o.id["mia"], Since: ask.Since, Hours: 20}); !strings.Contains(saysDE(err), "Zuständig für mia ist lena. | Frag lena.") {
+		t.Errorf("it does not say who leads her: %v", saysDE(err))
+	}
+	if err := o.as("lena").Named(errNotYours); !strings.Contains(saysDE(err), "Frag rita.") {
+		t.Errorf("it does not say who looks after people: %v", saysDE(err))
+	}
 	if _, err := o.as("lena").LookAtHours(Hours{Person: id, Since: ask.Since, Hours: 20}); code(err) != "not-yours" {
 		t.Errorf("which right it is may tell of a child: %v", err)
 	}

@@ -131,9 +131,29 @@ func (d *Do) may(id string) (Person, error) {
 	}
 	ok, err := d.leads(p)
 	if err == nil && !ok {
-		err = errNotYours
+		err = d.notYours(p)
 	}
 	return p, err
+}
+
+// notYours refuses what is up to who leads somebody, and names them: everyone
+// may know who that is.
+func (d *Do) notYours(p Person) error {
+	lead := d.Name(p.Lead)
+	if lead == "" || p.Stage(d.today()) != "here" {
+		return errNotYours
+	}
+	return fault(403, "not-yours", notOpen, Text{"Zuständig für " + p.Name + " ist " + lead + ".", p.Name + " is led by " + lead + "."},
+		Text{"Frag " + lead + ".", "Ask " + lead + "."}, "")
+}
+
+// Named says whom to ask where a refusal only says that it is up to who looks
+// after people.
+func (d *Do) Named(err error) error {
+	if err != errNotYours || d.By.HR {
+		return err
+	}
+	return fault(403, "not-yours", notOpen, notOpenWhy, d.askThem(), "")
 }
 
 // Card is what everyone may know about a colleague.

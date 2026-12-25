@@ -135,10 +135,12 @@ func fault(status int, code string, what, why, next Text, op string) error {
 	return kf.New(status, code, what.DE+" | "+why.DE+" | "+next.DE, what.EN+" | "+why.EN+" | "+next.EN).Then(op)
 }
 
-var errNotYours = fault(403, "not-yours",
-	Text{"Das ist hier nicht für dich offen.", "This is not open to you."},
-	Text{"An eine Personalakte kommen nur der Mensch selbst, die eigene Leitung und wer sich um Personal kümmert, und nicht alles darin ist für die Leitung.", "A file is open to the person, to who leads them and to who looks after people, and not all of it to the lead."},
-	Text{"Frag jemanden, der sich um Personal kümmert.", "Ask someone who looks after people."}, "")
+var (
+	notOpen    = Text{"Das ist hier nicht für dich offen.", "This is not open to you."}
+	notOpenWhy = Text{"An eine Personalakte kommen nur der Mensch selbst, die eigene Leitung und wer sich um Personal kümmert, und nicht alles darin ist für die Leitung.", "A file is open to the person, to who leads them and to who looks after people, and not all of it to the lead."}
+	// errNotYours is named when it leaves (Named).
+	errNotYours = fault(403, "not-yours", notOpen, notOpenWhy, Text{"Frag jemanden, der sich um Personal kümmert.", "Ask someone who looks after people."}, "")
+)
 
 func notFound(de, en string) error {
 	return fault(404, "gone", Text{de + " gibt es nicht mehr.", en + " is not here any more."},

@@ -79,7 +79,7 @@ func (d *Do) teams() ([]PlanTeam, error) {
 	l, err := list(d, func(r scanner) (t PlanTeam, err error) { return t, r.Scan(&t.Name, &t.Lead, &t.Plans, &t.boss) },
 		`WITH RECURSIVE led(id) AS (SELECT id FROM people WHERE lead = ?1 AND lead <> '' UNION SELECT p.id FROM people p JOIN led ON p.lead = led.id)
 		SELECT team, max(?2 OR id IN (SELECT id FROM led)) AS mine, EXISTS (SELECT 1 FROM needs WHERE needs.team = people.team) OR EXISTS (SELECT 1 FROM plans WHERE plans.team = people.team),
-		coalesce((SELECT q.lead FROM people q WHERE q.team = people.team AND q.lead <> '' GROUP BY q.lead ORDER BY count(*) DESC, q.lead IN (SELECT id FROM people i WHERE i.team = people.team) DESC LIMIT 1), '') FROM people
+		coalesce(`+teamLead+`, '') FROM people
 		WHERE team <> '' AND start <> '' AND (end = '' OR end >= ?3) GROUP BY team HAVING mine OR team = ?4 ORDER BY 2 DESC, 3 DESC, team COLLATE NOCASE`, d.By.ID, d.By.HR, d.today(), own)
 	return l, err
 }
@@ -103,11 +103,24 @@ func (d *Do) planTeam(name string) (PlanTeam, []PlanTeam, error) {
 	if name == "" {
 		return PlanTeam{}, l, fault(409, "no-team", Text{"Du bist noch in keinem Team.", "You are in no team yet."}, Text{"Ein Plan gehört zu einem Team.", "A plan belongs to a team."}, Text{"Sag der Personalstelle, wo du arbeitest.", "Tell who looks after people where you work."}, "")
 	}
-	return PlanTeam{}, l, errNotYourPlan
+	return PlanTeam{}, l, d.notYourPlan(name)
 }
 
-var errNotYourPlan = fault(403, "not-your-plan", Text{"Diesen Plan macht jemand anderes.", "Somebody else makes this plan."},
-	Text{"Einen Plan ändert, wer das Team leitet. Ansehen kann ihn das Team.", "Who leads the team changes its plan. The team can look at it."}, Text{"Frag die Leitung des Teams.", "Ask who leads the team."}, "")
+// teamLead is who leads most of a team; notYourPlan names them.
+const teamLead = `(SELECT q.lead FROM people q WHERE q.team = people.team AND q.lead <> '' GROUP BY q.lead ORDER BY count(*) DESC, q.lead IN (SELECT id FROM people i WHERE i.team = people.team) DESC LIMIT 1)`
+
+func (d *Do) notYourPlan(team string) error {
+	next := Text{"Frag die Leitung des Teams.", "Ask who leads the team."}
+	lead, _, err := one(d, text, `SELECT coalesce(`+teamLead+`, '') FROM people WHERE team = ? COLLATE NOCASE LIMIT 1`, team)
+	if err != nil {
+		return err
+	}
+	if n := d.Name(lead); n != "" {
+		next = Text{"Frag " + n + ".", "Ask " + n + "."}
+	}
+	return fault(403, "not-your-plan", Text{"Diesen Plan macht jemand anderes.", "Somebody else makes this plan."},
+		Text{"Einen Plan ändert, wer das Team leitet. Ansehen kann ihn das Team.", "Who leads the team changes its plan. The team can look at it."}, next, "")
+}
 
 // planning opens a team's plan for who may change it.
 func (d *Do) planning(team string) (*crew, error) {
@@ -116,7 +129,7 @@ func (d *Do) planning(team string) (*crew, error) {
 		return nil, err
 	}
 	if !t.Lead {
-		return nil, errNotYourPlan
+		return nil, d.notYourPlan(t.Name)
 	}
 	return d.crew(t.Name)
 }
@@ -437,8 +450,10 @@ func (d *Do) planShift(id string) (*crew, Shift, error) {
 	if err != nil {
 		return r, s, err
 	}
-	if t, _, err := d.planTeam(r.team); err != nil || !t.Lead {
-		return r, s, cmp.Or(err, errNotYourPlan)
+	if t, _, err := d.planTeam(r.team); err != nil {
+		return r, s, err
+	} else if !t.Lead {
+		return r, s, d.notYourPlan(t.Name)
 	}
 	if s.Day.Before(d.today()) {
 		return r, s, fault(409, "past", Text{"Dieser Tag ist vorbei.", "That day is over."}, Text{"Der Plan zeigt, wie es gedacht war. Gezählt wird, was jeder als Arbeitszeit bestätigt.", "The plan shows how it was meant. What counts is the time everyone confirms."}, Text{"Ändere die Arbeitszeit des Tages.", "Change the day's working time."}, "tellDay")

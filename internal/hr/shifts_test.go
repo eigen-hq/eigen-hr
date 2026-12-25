@@ -60,8 +60,8 @@ func TestPlanFromTheFirstYes(t *testing.T) {
 	if need.Guess != "days" || len(need.Needs) != 1 || need.Needs[0].Week != [7]int{0, 4, 4, 4, 4, 4, 0} || need.Needs[0].From != 240 || need.Needs[0].Break != 30 {
 		t.Fatalf("read from the days: %+v", need)
 	}
-	if _, err := tom.KeepNeed("", need.Needs); code(err) != "not-your-plan" {
-		t.Errorf("Tom plans the team: %v", err)
+	if _, err := tom.KeepNeed("", need.Needs); code(err) != "not-your-plan" || !strings.Contains(saysDE(err), "Frag lena.") {
+		t.Errorf("Tom plans the team, or hears not who does: %v", err)
 	}
 	must(lena.KeepNeed("", need.Needs))(t)
 	p := must(lena.Plan("", civil.Date{}))(t)

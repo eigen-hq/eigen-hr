@@ -135,7 +135,7 @@ func (d *Do) StillTheirs(ref string) bool {
 	case "team":
 		var t PlanTeam
 		if t, _, err = d.planTeam(id); err == nil && !t.Lead {
-			err = errNotYourPlan
+			err = errNotYours
 		}
 	case "applicant":
 		_, err = d.Applicant(id)
