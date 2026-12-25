@@ -68,6 +68,10 @@ func (s *script) RoundTrip(r *http.Request) (*http.Response, error) {
 	}
 	de := !strings.Contains(system, "in English")
 	switch {
+	case len(in.Tools) == 1 && in.Tools[0].Function.Name == ai.Answer && strings.HasPrefix(last.text(), "Kinds: "):
+		call(ai.Answer, scriptProof(last.text()))
+	case len(in.Tools) == 1 && in.Tools[0].Function.Name == ai.Answer && strings.Contains(last.text(), "<wish>"):
+		call(ai.Answer, scriptFit(last.text()))
 	case len(in.Tools) == 1 && in.Tools[0].Function.Name == ai.Answer:
 		call(ai.Answer, quotes(last.text()))
 	case last.Role == "tool":

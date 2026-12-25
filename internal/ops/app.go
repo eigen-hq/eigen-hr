@@ -29,13 +29,18 @@ func (h *HR) features(ctx context.Context, k *app.Kit) map[string]any {
 		ID         string
 		HR         bool
 		Lead, None bool
+		Proofs     bool
 	}
 	x, err := Look(ctx, h, func(d *hr.Do) (mine, error) {
 		lead, err := d.IsLead()
-		return mine{ID: d.By.ID, HR: d.By.HR, Lead: lead, None: d.By.ID == ""}, err
+		if err != nil {
+			return mine{}, err
+		}
+		proofs, err := d.ShowsProofs()
+		return mine{ID: d.By.ID, HR: d.By.HR, Lead: lead, None: d.By.ID == "", Proofs: proofs}, err
 	})
 	if err != nil {
 		k.Log.Error("features", "error", err)
 	}
-	return map[string]any{"id": x.ID, "hr": x.HR, "lead": x.Lead}
+	return map[string]any{"id": x.ID, "hr": x.HR, "lead": x.Lead, "proofs": x.Proofs}
 }
