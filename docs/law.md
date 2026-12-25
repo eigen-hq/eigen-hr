@@ -18,6 +18,8 @@ collective agreement has rules of its own on top, which the app does not know.
 | Coming back | More than six weeks sick within twelve months: the company has to offer a talk (SGB IX 167). The app drafts the letter | `law/sick.go` |
 | Working time | Eight hours a day, ten if it evens out over 24 weeks; a break of 30 minutes over six hours, 45 over nine; eleven hours of rest; a day off within two weeks for a Sunday, within eight for a holiday, the day itself counted (ArbZG 3 to 5, 11). Under 18: eight hours, five days, 40 hours a week (JArbSchG 8, 15) | `law/time.go`, `hr/terms.go` |
 | Writing it down | Companies have to record working time (BAG 1 ABR 22/21); in which form is theirs to choose | `hr/time.go` |
+| Clock and forgotten ends | Eleven hours of rest (ArbZG 5) leave a day at most thirteen long: after fourteen the app takes the end as forgotten, proposes the usual one and asks. A break the law wants and nobody pressed is asked for, never taken off by itself. Nobody is proven by finger or face (GDPR article 9) | `hr/hours.go`, `hr/clock.go` |
+| Hours account | In a mini job, hours above the agreed ones are made up for within twelve calendar months (MiLoG 2 (2)): the app says so a month before. Who was there and got no work owes no hours for it (BGB 615) | `hr/hours.go` |
 | Contracts | What has to be in one: NachwG 2. Open ended ones hold in text form. A fixed term holds only when both sign by hand, or with a qualified electronic signature, before the first day (TzBfG 14 (4), BGB 126a); the app asks for paper, which everyone has. An internship is written down and signed (NachwG 2 (1a)); under 18 the parents sign too | `hr/papers.go` |
 | Fixed terms | Without a reason: two years, three extensions, no job here before, and an extension changes nothing else (TzBfG 14 (2)). The app says so before the terms are entered, with the one change that mends it; a reason written down lifts it. The trial period fits the length: a quarter of it, six months at most (TzBfG 15 (3); courts name no share, so the quarter is our caution) | `law/notice.go`, `hr/advice.go` |
 | Apprentices | A trial of one to four months, no notice in it, only a grave reason or the apprentice's own four weeks after it (BBiG 20, 22). The least pay rises every year (BBiG 17). Contract words of their own (BBiG 11). Nobody is told to register as looking for work (SGB III 38) | `law/notice.go`, `hr/trainee.go` |
@@ -40,12 +42,13 @@ collective agreement has rules of its own on top, which the app does not know.
 | What | Until |
 |---|---|
 | An application after a no | Eight months, see below; 24 months if the applicant agreed. One nobody answered counts from the day the job closed, or after a year without a word |
-| Working time | The end of the second year after (ArbZG 16). The hours account keeps its balance |
+| Working time | The end of the second year after (ArbZG 16). What it left on the hours account stays as a number |
 | The days someone or their child was ill | The end of the third year after: the law names no time, claims over them are over by then (BGB 195, 199), and health data stays no longer than it is needed (GDPR 5 and 9). What the payroll office was told about a month stays with them |
 | The file of someone who left | The end of the third year after (BGB 195, 199) |
 | What the pay rests on: terms, absences, months, extras, the details for the payroll | The end of the sixth year after (EStG 41, AO 147). Why someone was away goes with the file |
 | A wish that was answered | Three years after the end of the year it was for, like claims from work (BGB 195) |
 | A child someone told of | Its eighth birthday, when parental leave is over for good (BEEG 15 (2)). After a loss: only that it ended, until nobody may give notice for it any more, 30 days at least |
+| PINs for the clock | Three days after someone's last day; which presses a clock has sent, three days |
 | An uploaded list of staff | Until everyone is entered, at most until the next night |
 
 The app holds no booking receipts, which a company keeps for eight years: they are at the payroll office.

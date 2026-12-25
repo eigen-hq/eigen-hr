@@ -89,6 +89,7 @@ type calendar struct {
 	job   law.Job
 	state civil.State
 	free  map[civil.Date]float64
+	terms []Terms
 }
 
 func (d *Do) calendar(p Person) (c calendar, err error) {
@@ -97,7 +98,7 @@ func (d *Do) calendar(p Person) (c calendar, err error) {
 		return c, err
 	}
 	c.state = p.state(s)
-	if c.job, _, err = d.job(p); err != nil {
+	if c.job, c.terms, err = d.job(p); err != nil {
 		return c, err
 	}
 	c.free, _, err = d.freeDays()

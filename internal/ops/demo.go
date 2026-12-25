@@ -64,6 +64,9 @@ func (h *HR) demo(ctx context.Context, _ *app.Kit) error {
 	_, err := Work(ctx, h, func(d *hr.Do) (struct{}, error) {
 		return struct{}{}, (&example{Do: d, id: map[string]string{}, now: h.Clock().UTC()}).fill()
 	})
+	if err == nil && h.k.Demo {
+		err = h.demoClock(ctx)
+	}
 	if err != nil {
 		return err
 	}
@@ -142,7 +145,7 @@ func (x *example) fill() error {
 				name = p.Name
 			}
 		}
-		f := did[hr.File](x)(x.as("", back).Hire(hr.Hire{NewTerms: hr.NewTerms{Person: x.id[c.sub], Kind: c.kind, Hours: c.hours, Days: c.days, Pay: ptr(c.pay), PayPer: c.per}, Name: name, Title: c.title, Team: c.team, Lead: lead, Start: start,
+		f := did[hr.File](x)(x.as("", since(c.sub, back)).Hire(hr.Hire{NewTerms: hr.NewTerms{Person: x.id[c.sub], Kind: c.kind, Hours: c.hours, Days: c.days, Pay: ptr(c.pay), PayPer: c.per}, Name: name, Title: c.title, Team: c.team, Lead: lead, Start: start,
 			Born: civil.Must(born[i]), Street: "Musterstraße " + string(rune('1'+i%9)), Town: "10997 Berlin"}))
 		did[none](x)(none{}, x.as("", back).KeepBalance(hr.Balance{Person: x.id[c.sub], Left: &f.Leave.Left}))
 		did[hr.Person](x)(x.as("", 120).ChangePerson(hr.Change{ID: x.id[c.sub], IBAN: ptr("DE02 1203 0000 0000 2020 51"), TaxID: ptr("00000000000"), SocialNo: ptr("00000000A000"), Insurer: ptr("Beispielkasse")}))
@@ -156,6 +159,7 @@ func (x *example) fill() error {
 	x.law(today)
 	x.family(today)
 	x.days(today, back)
+	x.hours(today)
 	x.hiring()
 	x.post()
 	if x.err == nil {
@@ -213,25 +217,28 @@ func (x *example) absences(today civil.Date) {
 
 func (x *example) days(today civil.Date, back int) {
 	r := rand.New(rand.NewPCG(7, 24)) //nolint:gosec // made-up hours
-	open := map[string]int{"rita": 1, "mia": 3, "paul": 5, "ben": 2, "tom": 1}
+	open := map[string]int{"rita": 1, "mia": 3, "paul": 5, "ben": 2, "tom": 1, "ali": 1}
 	projects := did[[]hr.Project](x)(x.Projects(false))
 	at := map[string]string{}
 	for _, p := range projects {
 		at[p.Number] = p.ID
 	}
 	for _, c := range crew {
-		for ago := back - 1; ago > open[c.sub]; ago-- {
-			day := today.Add(-ago)
-			sheet := did[hr.Sheet](x)(x.as(c.sub, 0).Days("me", civil.Span{From: day, To: day}, nil))
+		from := since(c.sub, back)
+		sheet := did[hr.Sheet](x)(x.as(c.sub, 0).Days("me", civil.Span{From: today.Add(-from), To: today}, nil))
+		for ago := from; ago > open[c.sub]; ago-- {
 			if x.err != nil {
 				return
 			}
-			d := sheet.Days[0]
+			day, d := today.Add(-ago), sheet.Days[from-ago]
 			if d.Due == 0 || d.Away != "" && !d.HalfAway || d.Holiday != "" {
 				continue
 			}
 			begin := c.begin + 5*r.IntN(4) - 5
 			long := d.Due + 5*r.IntN(5) - 5
+			if c.sub == "lena" { // first in, last out
+				long += 15
+			}
 			work := []law.Stretch{{From: begin, To: begin + long}}
 			if long > 360 {
 				pause := begin + 240 + 15*r.IntN(3)

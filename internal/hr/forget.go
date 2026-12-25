@@ -117,11 +117,17 @@ func (d *Do) Due() (Gone, error) {
 		if err != nil {
 			return g, err
 		}
+		if err := d.forgetCorrections(&g, keep); err != nil {
+			return g, err
+		}
 		if err := say("gone-days", n, Text{"Eine Arbeitszeit gelöscht, die Frist war um", "Deleted the working time of a day, its time was up"}, Text{"Arbeitszeiten von %d Tagen gelöscht, die Frist war um", "Deleted the working time of %d days, their time was up"}); err != nil {
 			return g, err
 		}
 	}
 	if err := d.oldSickness(&g, say); err != nil {
+		return g, err
+	}
+	if err := d.forgetClock(); err != nil {
 		return g, err
 	}
 	left, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE end <> '' AND end < ?`, today)
@@ -157,7 +163,7 @@ func (d *Do) Due() (Gone, error) {
 			return g, err
 		}
 		g.Files = append(g.Files, papers...)
-		n, tables := 0, []string{"days", "bookings", "told", "papers", "steps", "severe", "children", "wishes"}
+		n, tables := 0, []string{"days", "bookings", "told", "papers", "steps", "severe", "children", "wishes", "corrections", "later"}
 		last := law.PayTo(p.End).Before(today)
 		if last {
 			tables = append(tables, "payfacts", "terms", "absences", "extras")
@@ -266,34 +272,30 @@ func (p Person) forPay() Person {
 	return p
 }
 
-// carryHours makes the hours account start on a day with what it stood at, so
-// the days before it can go and the account stays what it is.
+// carryHours makes the hours accounts start on a day with what they stood at,
+// so the days before it can go and the accounts stay what they are.
 func (d *Do) carryHours(from civil.Date) error {
-	l, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE start <> '' AND time_from <> '' AND time_from < ?1 AND start < ?1`, from)
+	l, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE start <> '' AND start < ?1 AND (time_from <> '' AND time_from < ?1 OR id IN (SELECT person FROM days WHERE day < ?1))`, from)
 	if err != nil {
 		return err
 	}
-	today := civil.Span{From: d.today(), To: d.today()}
 	for _, p := range l {
-		was, err := d.Days(p.ID, today, nil)
+		s, err := d.sheet(p, civil.Span{From: p.Start, To: d.today()}, nil)
 		if err != nil {
 			return err
 		}
-		if p.CarriedYear == 0 {
+		if p.CarriedYear == 0 && p.TimeFrom.Before(from) {
 			// Where the leave account begins hung on the same day: it stays put.
 			if p.CarriedYear = p.Start.Year(); p.Start.Before(p.TimeFrom) {
 				p.CarriedYear = p.TimeFrom.Year() + 1
 			}
 		}
-		p.TimeFrom, p.TimeBefore = from, 0
-		if err := d.savePerson(p); err != nil {
-			return err
+		p.TimeFrom = civil.Max(p.TimeFrom, from)
+		for _, x := range s.Days {
+			if x.Day.Before(from) {
+				p.TimeBefore += x.Moves
+			}
 		}
-		now, err := d.Days(p.ID, today, nil)
-		if err != nil {
-			return err
-		}
-		p.TimeBefore = was.Balance - now.Balance
 		if err := d.savePerson(p); err != nil {
 			return err
 		}

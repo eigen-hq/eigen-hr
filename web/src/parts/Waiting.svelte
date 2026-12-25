@@ -3,11 +3,12 @@
   // its reason and the one step that is best, the others wait as a line.
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
-  import { call, Doing, go, t, talk, tell } from "@cell/app";
+  import { call, Doing, go, t, talk } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import { openAccount, type Handover } from "../account.ts";
   import type { Act, Paper, Wait } from "../api.ts";
+  import { done } from "../said.ts";
   import { iso } from "../words.ts";
   import AccountSheet from "./AccountSheet.svelte";
   let { waits, again }: { waits: Wait[]; again: () => void } = $props();
@@ -17,7 +18,7 @@
   /** The step that still wants a word or a day from the person. */
   let asks = $state.raw<Act>(), word = $state(""), all = $state(false);
   let given = $state.raw<Handover & { step: string }>();
-  const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", doctor: "files", term: "calendar", letter: "mail", mail: "mail", reference: "write", setup: "set", family: "home", away: "calendar", wish: "clock" };
+  const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", doctor: "files", term: "calendar", letter: "mail", mail: "mail", reference: "write", setup: "set", family: "home", away: "calendar", wish: "clock", hours: "clock", changed: "write", pin: "key" };
   const shown = $derived(all ? waits : waits.slice(0, 6));
 
   const did: Record<string, () => string> = {
@@ -35,6 +36,11 @@
     tellChild: () => t("Gesagt.", "Said."),
     tellPayrollOfChild: () => t("Die Mail ans Lohnbüro ist unterwegs.", "The mail to the payroll office is on its way."),
     decideWish: () => t("Gesagt. Die Antwort ist unterwegs.", "Said. The answer is on its way."),
+    askLeave: () => t("Steht. Das Zeitkonto geht damit von selbst herunter.", "Settled. The time account goes down with it by itself."),
+    keepExtra: () => t("Geht mit dem Lohn raus und ist vom Konto weg.", "Goes out with the pay and is off the account."),
+    tellDay: () => t("Danke, der Tag zählt.", "Thank you, the day counts."),
+    agreeDays: () => t("Gut, der Tag bleibt so.", "Good, the day stays like that."),
+    putOff: () => t("Ich frage in vier Wochen wieder.", "I ask again in four weeks."),
     closeAccount: () => t("Das Konto schließt am letzten Tag von selbst.", "The account closes by itself on the last day."),
   };
   async function press(a: Act, w: Wait, value?: string) {
@@ -52,9 +58,9 @@
       asks = undefined;
       picked = undefined;
       if (/^draft|^offerReturnTalk/.test(a.op)) return go("/papers/" + out.id);
+      done(a.op, did[a.op]?.() ?? t("Erledigt.", "Done."), out);
       // Other terms need a paper that both agree to.
       if (a.op === "setTerms") void go("/papers/" + (await call<Paper>("draftContract", { person: w.person })).id);
-      tell(did[a.op]?.() ?? t("Erledigt.", "Done."), { undo: true });
       again();
     }, true);
   }

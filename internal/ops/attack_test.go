@@ -108,6 +108,12 @@ func (z *house) last(op string) int64 {
 	return id
 }
 
+// latest is the newest act of all, if this operation did it; 0: it left none.
+func (z *house) latest(op string) int64 {
+	z.T.Helper()
+	return int64(z.count(`SELECT coalesce(max(id), 0) FROM kit_act WHERE op = ? AND id = (SELECT max(id) FROM kit_act)`, op))
+}
+
 func (z *house) count(q string, args ...any) (n int) {
 	z.T.Helper()
 	n, err := store.One[int](context.Background(), z.Kit.DB, q, args...)
@@ -152,6 +158,7 @@ var secrets = []struct{ name, mark, may string }{
 	{"bonus", "BONUS-OF-BEN", ""},
 	{"day note", "NOTE-OF-THE-DAY", "lea"},
 	{"booking note", "NOTE-OF-THE-BOOKING", "lea max"},
+	{"hours changed", "WHY-HOURS-CHANGED", "lea"},
 	{"adviser", "pay@office.test", "ada"},
 	{"disability", "2019-07-07", ""},
 	{"child", "2026-09-19", ""},
@@ -195,7 +202,11 @@ func fullHouse(t *testing.T) *full {
 	var other struct{ Wish hr.Wish }
 	z.ben.Must("askHours", m{"since": "2027-02-01", "hours": 30, "note": "NOTE-OF-THE-WISH"}, &other)
 	wish := z.str(`SELECT id FROM wishes LIMIT 1`)
-	step := z.file("ben").Steps[0].ID
+	var clock hr.Clock
+	z.hanna.Must("openClock", m{"team": "Oven"}, &clock)
+	z.hanna.Must("newClockLink", m{"id": clock.ID}, nil)
+	z.hanna.Must("correctHours", m{"person": ben, "day": "2026-03-10", "minutes": 30, "why": "WHY-HOURS-CHANGED"}, nil)
+	step := z.str(`SELECT id FROM steps WHERE title = 'STEP-FOR-BEN'`)
 	booking := z.str(`SELECT id FROM bookings LIMIT 1`)
 	var draft hr.Job
 	z.hanna.Must("keepJob", m{"title": "Driver (m/w/d)", "words": "SECRET-DRAFT", "lead": z.id["jo"]}, &draft)
@@ -203,7 +214,7 @@ func fullHouse(t *testing.T) *full {
 	return &full{z, map[string]m{
 		"getPerson": {"person": ben}, "changePerson": {"id": ben, "phone": "1"}, "payTo": {"person": ben, "iban": "GB82WEST12345698765432"}, "hirePerson": {"name": "X", "start": "2026-04-01"}, "setTerms": {"person": ben, "pay": 1, "since": "2026-05-01"},
 		"lookAtLeaving": {"person": ben, "by": "person"}, "endJob": {"person": ben, "last": "2026-12-31"}, "tickStep": {"id": step}, "addStep": {"person": ben, "title": "x"},
-		"offerReturnTalk": {"person": ben}, "keepRules": {"away": 40}, "nameHR": {"people": []string{z.id["eve"]}}, "namePayroll": {"mail": "x@evil.test"}, "keepFreeDay": {"day": "2026-12-24", "name": "Eve", "share": 1},
+		"offerReturnTalk": {"person": ben}, "keepRules": {"away": 40}, "nameHR": {"people": []string{z.id["hanna"], z.id["eve"]}}, "namePayroll": {"mail": "x@evil.test"}, "keepFreeDay": {"day": "2026-12-24", "name": "Eve", "share": 1},
 		"lookAtLeave": {"person": ben, "kind": "leave", "first": "2026-07-01"}, "askLeave": {"person": ben, "kind": "leave", "first": "2026-07-01"}, "decideLeave": {"id": asked.ID, "yes": true}, "cancelAbsence": {"id": leave.ID},
 		"saySick": {"person": ben, "first": "2026-03-11", "last": "2026-03-13"}, "recovered": {"person": ben, "last": "2026-03-11"}, "listAway": {"from": "2026-03-01", "to": "2026-06-30"}, "getLeave": {"person": ben},
 		"getDays": {"person": ben, "from": "2026-03-09", "to": "2026-03-11"}, "tellDay": {"person": ben, "day": "2026-03-09", "work": []m{{"from": 480, "to": 500}}}, "confirmDays": {"person": ben, "from": "2026-03-09", "to": "2026-03-10"},
@@ -220,6 +231,7 @@ func fullHouse(t *testing.T) *full {
 		"lookAtParentalLeave": {"person": ben, "sections": []m{{"from": "2026-10-01", "to": "2026-11-30"}}}, "takeParentalLeave": {"person": ben, "sections": []m{{"from": "2026-10-01", "to": "2026-11-30"}}}, "moveReturn": {"person": ben, "back": "2026-11-01"},
 		"sickChild": {"person": ben, "first": "2026-03-12"}, "careForRelative": {"person": ben, "first": "2026-03-12"}, "lookAtHours": {"person": ben, "since": "2026-09-01", "hours": 20}, "askHours": {"person": ben, "since": "2026-09-01", "hours": 20}, "decideWish": {"id": wish, "yes": true}, "takeWishBack": {"id": wish},
 		"lookAtClosing": {"first": "2026-08-03", "last": "2026-08-04"}, "keepClosing": {"first": "2026-08-03", "last": "2026-08-04"}, "cancelClosing": {"id": closing}, "answerClosing": {"id": leave.ID, "yes": true},
+		"getHoursAccount": {"person": ben}, "correctHours": {"person": ben, "minutes": 60, "why": "x"}, "openClock": {"team": "Oven"}, "newClockLink": {"id": clock.ID}, "newClockCode": {"person": ben}, "closeClock": {"id": clock.ID}, "putOff": {"wait": "hours-" + ben},
 	}}
 }
 
@@ -258,10 +270,10 @@ func (z *house) card() int64 {
 
 // may says who gets through with which operation, at things that are Ben's, Carla's or the company's. Everybody has the first line.
 var may = map[string]string{
-	"all": "getMe getRules getToday listAway listClosings listJobs listLog listPeople listProjects listProposals listStaff listTalks say stopTalk startWork stopWork",
+	"all": "getMe getRules getToday agreeDays listAway listClocks listClosings listHoursAccounts listJobs listLog listPeople listProjects listProposals listStaff listTalks putOff say stopTalk startWork stopWork",
 	"ada": "keepRules nameHR namePayroll",
-	"lea": "getFamily decideWish sickChild getStandIn getPerson getDays getLeave lookAtLeave lookAtLeaving addStep askLeave confirmDays decideLeave recovered saySick tellDay",
-	"ben": "getFamily lookAtHours askHours lookAtParentalLeave takeParentalLeave moveReturn sickChild careForRelative childBorn childLost takeWishBack tellChild getStandIn keepStandIn keepSevereDisability payTo getPerson getDays getLeave getPaper lookAtLeave lookAtLeaving agreePaper askLeave cancelAbsence changePerson confirmDays recovered saySick tellDay",
+	"lea": "getHoursAccount openClock newClockLink newClockCode closeClock getFamily decideWish sickChild getStandIn getPerson getDays getLeave lookAtLeave lookAtLeaving addStep askLeave confirmDays decideLeave recovered saySick tellDay",
+	"ben": "getHoursAccount newClockCode getFamily lookAtHours askHours lookAtParentalLeave takeParentalLeave moveReturn sickChild careForRelative childBorn childLost takeWishBack tellChild getStandIn keepStandIn keepSevereDisability payTo getPerson getDays getLeave getPaper lookAtLeave lookAtLeaving agreePaper askLeave cancelAbsence changePerson confirmDays recovered saySick tellDay",
 	"eve": "",
 	"jo":  "getApplicant listApplicants addApplicant changeApplicant closeJob openJob keepJob moveApplicant noteApplicant readApplicant deleteApplicant mailApplicant",
 	"max": "listProjectTime keepProject markTimeBilled",
@@ -278,9 +290,9 @@ func TestWhoReachesWhat(t *testing.T) {
 		}
 		return ops[i].Name < ops[j].Name
 	})
-	for _, who := range []string{"nobody", "ada", "lea", "ben", "eve", "jo", "max"} {
+	for _, who := range []string{"nobody", "ada", "hanna", "lea", "ben", "eve", "jo", "max"} {
 		for _, way := range []string{"page", "assistant", "agent"} {
-			if who == "nobody" && way != "page" {
+			if (who == "nobody" || who == "hanna") && way != "page" {
 				continue
 			}
 			t.Run(who+"/"+way, func(t *testing.T) {
@@ -308,11 +320,19 @@ func TestWhoReachesWhat(t *testing.T) {
 					} else {
 						n, b = c.Call(o.Name, in)
 					}
-					if n == 200 && !strings.Contains(string(b), `"waits":true`) && !strings.Contains(allowed, " "+o.Name+" ") {
+					if n == 200 && !strings.Contains(string(b), `"waits":true`) && who != "hanna" && !strings.Contains(allowed, " "+o.Name+" ") {
 						t.Errorf("%s gets through: %.200s", o.Name, b)
 					}
+					// Whoever did it on the page takes it back there, or reads why that cannot be.
+					if way == "page" && n == 200 && o.Kind != op.Read && o.Lasting == "" && o.Counter == "" && o.Name != "undo" {
+						if act := z.latest(o.Name); act != 0 {
+							if n, b := c.Call("undo", m{"act": act}); n != 200 {
+								t.Errorf("%s cannot be taken back: %.300s", o.Name, b)
+							}
+						}
+					}
 					for _, x := range secrets {
-						if who == "ben" && x.name != "hidden paper" || strings.Contains(x.may, who) {
+						if who == "hanna" || who == "ben" && x.name != "hidden paper" || strings.Contains(x.may, who) {
 							continue
 						}
 						if strings.Contains(string(b), x.mark) {
@@ -321,6 +341,19 @@ func TestWhoReachesWhat(t *testing.T) {
 					}
 				}
 			})
+		}
+	}
+}
+
+// The line on the page after something was done offers a way back only where there is one.
+func TestThePageKnowsWhatStays(t *testing.T) {
+	src, err := os.ReadFile("../../web/src/said.ts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, o := range newHouse(t).Kit.R.All() {
+		if o.Kind != op.Read && (o.Lasting != "" || o.Counter != "") && !strings.Contains(string(src), "\n  "+o.Name+": ") {
+			t.Errorf("%s has no undo, and web/src/said.ts does not say so", o.Name)
 		}
 	}
 }

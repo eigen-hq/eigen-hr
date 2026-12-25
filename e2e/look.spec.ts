@@ -4,7 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 test.describe.configure({ mode: "parallel", timeout: 240_000 });
-const pages = ["/", "/time", "/leave", "/team", "/people", "/people?view=tree", "/people?list=1", "/people?new=1", "/me", "/jobs", "/payroll", "/settings", "/join"];
+const pages = ["/", "/time", "/time?account=1", "/leave", "/team", "/people", "/people?view=tree", "/people?list=1", "/people?new=1", "/me", "/jobs", "/payroll", "/settings", "/join"];
 
 for (const tone of ["dark", "light"] as const)
   for (const width of [1440, 390])
@@ -20,7 +20,8 @@ for (const tone of ["dark", "light"] as const)
       const { people } = await ask("listStaff"), { jobs } = await ask("listJobs");
       const job = jobs.find((j: { state: string }) => j.state === "open"), { applicants } = await ask("listApplicants", { job: job.id });
       const mia = people.find((p: { name: string }) => p.name === "Mia Novak");
-      for (const path of [...pages, `/people/${mia.id}`, `/jobs/${job.id}`, `/applicants/${applicants[0].id}`, `/join/${job.slug}`]) {
+      const clock = await ask("openClock", { name: `${tone} ${width}` }), wall = new URL((await ask("newClockLink", { id: clock.id })).url).pathname;
+      for (const path of [...pages, `/settings?clock=${clock.id}`, wall, `/people/${mia.id}`, `/jobs/${job.id}`, `/applicants/${applicants[0].id}`, `/join/${job.slug}`]) {
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
         await page.waitForLoadState("networkidle");

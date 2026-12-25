@@ -619,6 +619,7 @@ func (h *HR) MayAct(ctx context.Context, e store.Entry) bool {
 // who sets the app up.
 var (
 	theirs = []string{"tellDay", "confirmDays", "startWork", "stopWork", "askLeave", "decideLeave", "cancelAbsence", "saySick", "recovered", "changePerson", "payTo", "tickStep", "addStep",
+		"keepStandIn", "keepSevereDisability", "answerClosing", "tellChild", "childBorn", "childLost", "takeParentalLeave", "moveReturn", "sickChild", "careForRelative", "askHours", "takeWishBack", "decideWish", "agreeDays", "putOff",
 		"keepProject", "markTimeBilled", "keepJob", "openJob", "closeJob", "readApplicant", "addApplicant", "moveApplicant", "noteApplicant", "changeApplicant", "declineProposal", "postponeProposal"}
 	admins = []string{"keepRules", "nameHR", "namePayroll", "connectJobMail"}
 )

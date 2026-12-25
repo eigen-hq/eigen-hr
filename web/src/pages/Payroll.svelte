@@ -28,7 +28,7 @@
   ];
   const shown = $derived(cols.filter(([k], i) => i < 2 || m?.rows.some((r) => r[k])));
   const news = (n: Month["news"][number]) =>
-    n.kind === "came" ? t(`fängt am ${longDay(n.day!)} an`, `starts on ${longDay(n.day!)}`) : n.kind === "left" ? t(`letzter Tag ${longDay(n.day!)}`, `last day ${longDay(n.day!)}`) : n.kind === "facts" ? t("hat neue Angaben für den Lohn", "has new details for the payroll") : t(`ab ${longDay(n.day!)}: ${hours(n.weekly ?? 0).replace(":00", "")} in der Woche, ${money(n.pay ?? 0)} ${n.payPer === "hour" ? "je Stunde" : "im Monat"}${n.term && contracts[n.term] ? `, ${contracts[n.term]!.de.toLowerCase()}` : ""}`, `from ${longDay(n.day!)}: ${hours(n.weekly ?? 0).replace(":00", "")} a week, ${money(n.pay ?? 0)} ${n.payPer === "hour" ? "an hour" : "a month"}`);
+    n.kind === "late" ? t(`Nachtrag für ${monthName(n.day!)}: ${n.late}`, `Late for ${monthName(n.day!)}: ${n.late}`) : n.kind === "came" ? t(`fängt am ${longDay(n.day!)} an`, `starts on ${longDay(n.day!)}`) : n.kind === "left" ? t(`letzter Tag ${longDay(n.day!)}`, `last day ${longDay(n.day!)}`) : n.kind === "facts" ? t("hat neue Angaben für den Lohn", "has new details for the payroll") : t(`ab ${longDay(n.day!)}: ${hours(n.weekly ?? 0).replace(":00", "")} in der Woche, ${money(n.pay ?? 0)} ${n.payPer === "hour" ? "je Stunde" : "im Monat"}${n.term && contracts[n.term] ? `, ${contracts[n.term]!.de.toLowerCase()}` : ""}`, `from ${longDay(n.day!)}: ${hours(n.weekly ?? 0).replace(":00", "")} a week, ${money(n.pay ?? 0)} ${n.payPer === "hour" ? "an hour" : "a month"}`);
   // Who has new details is one line, however many they are.
   const told = $derived((m?.news ?? []).filter((n) => n.kind === "facts"));
   const single = $derived((m?.news ?? []).filter((n) => n.kind !== "facts" || told.length < 3));
@@ -85,7 +85,7 @@
       </section>
     {/if}
     {#if m.late?.length}
-      <section class="card need"><p class="t-title">{t("Das weiß das Lohnbüro noch nicht", "The payroll office does not know this yet")}</p><p class="says gap">{t(`Bei ${m.late.join(", ")} stehen jetzt andere Zahlen als bei der Übergabe. Öffne den Monat und übergib ihn noch einmal, oder nimm es in den nächsten.`, `The numbers for ${m.late.join(", ")} differ from what was handed over. Open the month and hand it over again, or take it into the next one.`)}</p></section>
+      <section class="card need"><p class="t-title">{t("Das weiß das Lohnbüro noch nicht", "The payroll office does not know this yet")}</p><p class="says gap">{t(`Bei ${m.late.join(", ")} hat sich seit der Übergabe etwas geändert. Was den Lohn betrifft, geht mit dem nächsten Monat von selbst mit. Nur wenn es eilt: Öffne den Monat und übergib ihn noch einmal.`, `Something changed for ${m.late.join(", ")} since the hand-over. What matters for the pay goes along with the next month by itself. Only if it is urgent: open the month and hand it over again.`)}</p></section>
     {/if}
 
     {#if (gaps.length || m.news.length) && !m.sent}

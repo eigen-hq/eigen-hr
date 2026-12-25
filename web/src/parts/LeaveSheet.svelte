@@ -1,10 +1,11 @@
 <script lang="ts">
   // Asking for time off: pick the days and see at once what comes of it, who
   // is away then, and which days close by would be easier.
-  import { data, Doing, first as firstName, t, tell } from "@cell/app";
+  import { data, Doing, first as firstName, t } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type LeaveLook } from "../api.ts";
+  import { done } from "../said.ts";
   import { add, days, holiday, iso, kinds, occasion, snag, span } from "../words.ts";
   import Pick from "./Pick.svelte";
   let { person, me, name = "", from = "", to = "", kind: k = "leave", onclose, ondone }: { person?: string; /** Whose wish it is. */ me: string; name?: string; from?: string; to?: string; kind?: string; onclose: () => void; ondone?: () => void } = $props();
@@ -53,7 +54,7 @@
   const save = () =>
     doing.do(async () => {
       const a = await api.askLeave({ ...wish, note: note.trim() || undefined });
-      tell(a.state === "yes" ? t("Steht. Schöne freie Tage!", "Done. Enjoy the time off!") : t("Gefragt. Ich melde mich, sobald es eine Antwort gibt.", "Asked. I will tell you as soon as there is an answer."), { undo: true });
+      done("askLeave", a.state === "yes" ? t("Steht. Schöne freie Tage!", "Done. Enjoy the time off!") : t("Gefragt. Ich melde mich, sobald es eine Antwort gibt.", "Asked. I will tell you as soon as there is an answer."), a);
       ondone?.();
       onclose();
     }, true);

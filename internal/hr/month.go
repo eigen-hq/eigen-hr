@@ -30,12 +30,13 @@ type Month struct {
 type News struct {
 	Person string     `json:"person"`
 	Name   string     `json:"name"`
-	Kind   string     `json:"kind"` // came, left, terms, facts
+	Kind   string     `json:"kind"` // came, left, terms, facts, late
 	Day    civil.Date `json:"day,omitzero"`
 	Pay    int64      `json:"pay,omitempty"`
 	PayPer string     `json:"payPer,omitempty"`
 	Weekly int        `json:"weekly,omitempty"`
 	Term   string     `json:"term,omitempty"`
+	Late   Text       `json:"late,omitzero"` // kind late: what changed in the month Day, after it was handed over
 }
 
 // Gap is something to clear before a month goes out. None of them stops it.
@@ -231,8 +232,11 @@ func (d *Do) Month(first civil.Date) (Month, error) {
 				m.Late = append(m.Late, r.Name)
 			}
 		}
+		return m, nil
 	}
-	return m, nil
+	late, err := d.late(first, false)
+	m.News = append(m.News, late...)
+	return m, err
 }
 
 // monthOf works out one person's month, with the days nobody has told and the
@@ -412,7 +416,13 @@ func (d *Do) HandOver(first civil.Date, to string) (Month, error) {
 	if err := d.exec(`INSERT INTO months (month, sent, sent_by, sent_to, rows) VALUES (?, ?, ?, ?, ?)`, m.First, d.stamp(), d.By.ID, to, asJSON(m.Rows)); err != nil {
 		return m, err
 	}
-	return d.Month(m.First)
+	late, err := d.late(m.First, true)
+	if err != nil {
+		return m, err
+	}
+	m, err = d.Month(m.First)
+	m.News = append(m.News, late...)
+	return m, err
 }
 
 // TakeBack opens a month again that was handed over by mistake.

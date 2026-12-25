@@ -11,6 +11,7 @@
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type Applicant } from "../api.ts";
   import JobSheet from "../parts/JobSheet.svelte";
+  import { done } from "../said.ts";
   import { adNote } from "../words.ts";
   let { me, id }: { me: Me; id: string } = $props();
   const jobs = data(() => api.listJobs({}), ["jobs", "applicants"]);
@@ -22,7 +23,7 @@
   let edit = $state(false), add = $state(false), name = $state(""), mail = $state(""), words = $state(""), files = $state.raw<File[]>([]);
   const doing = new Doing();
   const url = $derived(j ? `${location.origin}/join/${j.slug}` : "");
-  const publish = () => doing.do(async () => (await api.openJob({ id }), tell(t("Die Stelle ist online.", "The job is online."), { undo: true }), jobs.again()), true);
+  const publish = () => doing.do(async () => (done("openJob", t("Die Stelle ist online.", "The job is online."), await api.openJob({ id })), jobs.again()), true);
   const shut = () => doing.do(async () => (await api.closeJob({ id }), tell(t("Die Stelle ist nicht mehr online. Wer noch wartet, freut sich über eine Antwort.", "The job is no longer online. Whoever still waits is glad about an answer."), { undo: true }), jobs.again()), true);
   const take = () =>
     doing.do(async () => {

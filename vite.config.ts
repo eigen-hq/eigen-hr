@@ -8,7 +8,8 @@ export default defineConfig({
   root: "web",
   plugins: [svelte()],
   // The page's own policy allows fonts and pictures only from itself: no data: addresses.
-  build: { outDir: "../dist", emptyOutDir: false, assetsInlineLimit: 0 },
+  // The clock on the wall is a page of its own (web/src/clock).
+  build: { outDir: "../dist", emptyOutDir: false, assetsInlineLimit: 0, rolldownOptions: { input: ["web/index.html", "web/clock.html"] } },
   resolve: { preserveSymlinks: false },
   server: { port: 5230, strictPort: true, proxy: { "/api": app, "/auth": app } },
 });

@@ -40,4 +40,6 @@ export type Wish = Family["wishes"][number];
 export type Quiet = Out<"/api/childLost">;
 export type ParentalLook = Out<"/api/lookAtParentalLeave">;
 export type HoursLook = Out<"/api/lookAtHours">;
+export type Clock = Out<"/api/listClocks">["clocks"][number];
+export type HoursAccount = Out<"/api/getHoursAccount">;
 export type { S as Schemas };

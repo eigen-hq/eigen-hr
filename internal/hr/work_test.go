@@ -236,6 +236,23 @@ func TestMonth(t *testing.T) {
 	if m = must(hr.Month(day("2027-02-01")))(t); len(m.Late) != 1 || m.Late[0] != "tom" {
 		t.Errorf("late %v", m.Late)
 	}
+	// What matters for the pay goes along with the next month, once.
+	must(hr.TellDay(Tell{Person: o.id["tom"], Day: day("2027-02-25"), Work: []law.Stretch{{From: 1080, To: 1440}}}))(t)
+	next := must(hr.Month(day("2027-03-01")))(t)
+	if len(next.News) != 1 || next.News[0].Kind != "late" || next.News[0].Late.DE != "nachts 4:00 h statt 0:00 h" {
+		t.Errorf("goes along %+v", next.News)
+	}
+	o.at = time.Date(2027, 3, 31, 9, 0, 0, 0, time.UTC)
+	hr = o.as("rita")
+	if next = must(hr.HandOver(day("2027-03-01"), "buero@steuer.test"))(t); len(next.News) != 1 {
+		t.Errorf("the mail lacks it: %+v", next.News)
+	}
+	if m = must(hr.Month(day("2027-02-01")))(t); len(m.Late) != 0 {
+		t.Errorf("told and still late %v", m.Late)
+	}
+	must(hr.TakeBack(day("2027-03-01")))(t)
+	o.at = time.Date(2027, 2, 26, 9, 0, 0, 0, time.UTC)
+	hr = o.as("rita")
 	w := must(hr.Waits())(t)
 	kinds := []string{}
 	for _, x := range w {
@@ -466,6 +483,9 @@ func TestTheHoursAccountOutlivesItsDays(t *testing.T) {
 	}
 	o.at = time.Date(2030, 1, 7, 9, 0, 0, 0, time.UTC)
 	hours, leave := map[string]int{}, map[string]float64{}
+	// Ali's record began later than a day he told of himself.
+	must(0, o.as("rita").exec(`UPDATE people SET time_from = '2028-03-01' WHERE id = ?`, o.id["ali"]))(t)
+	must(0, o.as("rita").exec(`INSERT INTO days (person, day, work, confirmed, changed) VALUES (?, '2027-01-13', '[{"from":480,"to":600}]', 'x', 'x')`, o.id["ali"]))(t)
 	for _, who := range []string{"tom", "ali"} {
 		hours[who], leave[who] = at(who)
 	}

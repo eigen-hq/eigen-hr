@@ -178,6 +178,8 @@ func (h *HR) Setup(k *app.Kit) error {
 	h.law()
 	h.family()
 	h.time()
+	h.hours()
+	h.clocks()
 	h.papers()
 	h.jobs()
 	h.mailboxes()
@@ -358,6 +360,7 @@ func (h *HR) people() {
 		Lapse    *string      `json:"lapse,omitempty" jsonschema:"month and day leave from last year lapses, 03-31"`
 		DoctorOn *int         `json:"doctorOn,omitempty" jsonschema:"the calendar day of a sickness a doctor's note is due, 1 to 4"`
 		CarePaid *int         `json:"carePaid,omitempty" jsonschema:"working days the company goes on paying each time somebody stays at home with a sick child or for a relative who suddenly needs care, 0 to 10; new contracts say so, older ones hold as they are"`
+		Hours    *int         `json:"hours,omitempty" jsonschema:"how many hours a time account may go over or under before I recommend something, for a week of 40 hours, less for part time; 0: any"`
 		Lang     *string      `json:"lang,omitempty" jsonschema:"language of mails, de or en"`
 		Adviser  *string      `json:"adviser,omitempty" jsonschema:"mail address of who runs the payroll"`
 		Payroll  *string      `json:"payroll,omitempty" jsonschema:"what goes to the payroll beside the table: table (nothing more), lodas or lug (DATEV)"`
@@ -393,6 +396,7 @@ func (h *HR) people() {
 			set(&s.Lapse, in.Lapse)
 			set(&s.DoctorOn, in.DoctorOn)
 			set(&s.CarePaid, in.CarePaid)
+			set(&s.Hours, in.Hours)
 			set(&s.Lang, in.Lang)
 			set(&s.Adviser, in.Adviser)
 			set(&s.Payroll, in.Payroll)
