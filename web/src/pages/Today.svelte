@@ -20,7 +20,7 @@
   import Asked from "../parts/Asked.svelte";
   import Away from "../parts/Away.svelte";
   import Waiting from "../parts/Waiting.svelte";
-  import { account, add, clock, days, dayName, holiday, hours, iso, kind, longDay, span } from "../words.ts";
+  import { account, add, clock, days, dayName, holiday, hours, iso, kind, longDay, span, welcome } from "../words.ts";
 
   let { me, today, made, waits }: { me: Me; today: Data<Today>; /** What the agent laid down for a yes. */ made: Data<P[]>; waits: Today["waits"] } = $props();
   const v = $derived(today.value);
@@ -105,7 +105,7 @@
                 {:else if v.sick.doctorBy}{t(`Eine Krankschreibung brauchst du erst ab ${longDay(v.sick.doctorBy)}.`, `You need a doctor's note only from ${longDay(v.sick.doctorBy)}.`)}{/if}
               </p>
               {#each v.sick.says ?? [] as s (s)}<p class="says small">{s}</p>{/each}
-              <div class="acts"><button class="b p l" disabled={doing.now} onclick={() => run(() => api.recovered({}), t("Schön, dass du wieder da bist.", "Good to have you back."))}>{t("Ich bin wieder da", "I am back")}</button>{#if !v.sick.last}<button class="b l" onclick={() => (sheet = "end")}>{t("Letzten Tag sagen", "Say the last day")}</button>{/if}</div>
+              <div class="acts"><button class="b p l" disabled={doing.now} onclick={() => doing.do(async () => { const s = await api.recovered({}); if (s) tell(welcome(s), { undo: true }); today.again(); })}>{t("Ich bin wieder da", "I am back")}</button>{#if !v.sick.last}<button class="b l" onclick={() => (sheet = "end")}>{t("Letzten Tag sagen", "Say the last day")}</button>{/if}</div>
             {:else if d.away}
               <p class="t-title">{kind(d.away)}</p>
               <p class="says">{v.next ? t(`Bis ${longDay(v.next.last || v.next.first)}. ${["leave", "special", "comp"].includes(d.away) ? "Genieß es, hier" : "Hier"} läuft alles weiter.`, `Until ${longDay(v.next.last || v.next.first)}. ${["leave", "special", "comp"].includes(d.away) ? "Enjoy it, everything" : "Everything"} goes on here.`) : t("Hier läuft alles weiter.", "Everything goes on here.")}</p>

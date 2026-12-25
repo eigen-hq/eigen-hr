@@ -9,7 +9,7 @@
   import { openAccount, type Handover } from "../account.ts";
   import { api, type Act, type Paper, type Wait } from "../api.ts";
   import { told } from "../back.ts";
-  import { iso, longDay } from "../words.ts";
+  import { iso, longDay, welcome } from "../words.ts";
   import AccountSheet from "./AccountSheet.svelte";
   import Answer from "./Answer.svelte";
   let { waits, again }: { waits: Wait[]; again: () => void } = $props();
@@ -37,7 +37,7 @@
     keepStandIn: (out) => out.says,
     tickStep: () => t("Abgehakt.", "Ticked off."),
     saySick: (_, of) => (of.person ? t("Eingetragen. Die Schichten bis dahin sind frei.", "Entered. The shifts until then are open.") : t("Eingetragen. Gute Besserung.", "Entered. Get well soon.")),
-    recovered: () => t("Schön, dass du wieder da bist.", "Good to have you back."),
+    recovered: welcome,
     tellPayroll: () => t("Die Mail ans Lohnbüro ist unterwegs.", "The mail to the payroll office is on its way."),
     sendPaper: () => t("Ist noch einmal unterwegs.", "On its way once more."),
     sendMailAgain: () => t("Ist noch einmal unterwegs.", "On its way once more."),

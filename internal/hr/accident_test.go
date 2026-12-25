@@ -72,6 +72,8 @@ func TestAccident(t *testing.T) {
 	}
 	if s := must(lena.SaySick(Sick{Person: o.id["tom"], Last: day("2027-01-15")}))(t); s.Accident != nil {
 		t.Error("a lead learns why somebody is sick")
+	} else if says := inDE(s.Says) + must(lena.AccidentPaper(a.ID))(t).Says.DE; strings.Count(says, "frage ich nur tom") != 2 || strings.Contains(says, "Geht morgen") {
+		t.Errorf("who is asked about it: %s", says)
 	}
 	if w := accidentCards(must(rita.Waits())(t)); len(w) != 0 {
 		t.Errorf("two days: nothing for HR yet, %+v", w)
@@ -82,7 +84,7 @@ func TestAccident(t *testing.T) {
 	if w := accidentCards(must(rita.Waits())(t)); len(w) != 1 || w[0].Do != nil || !strings.Contains(w[0].Why.DE, "Montag, 18. Januar") {
 		t.Errorf("HR is asked, with the day it would be due: %+v", w)
 	}
-	if _, err := lena.LinkAccident(Link{ID: a.ID, Yes: true}); code(err) != "not-yours" {
+	if _, err := lena.LinkAccident(Link{ID: a.ID, Yes: true}); code(err) != "not-yours" || !strings.Contains(err.Error(), "tom") {
 		t.Errorf("the lead answers for Tom: %v", err)
 	}
 	a = must(tom.LinkAccident(Link{ID: a.ID, Yes: true}))(t)

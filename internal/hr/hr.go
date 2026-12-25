@@ -60,6 +60,8 @@ type Do struct {
 	answer map[string]string // who answers for a lead today, see answers
 	asIf   *Absence          // a time off the plan is worked out with, as if it were agreed on
 	said   []Text
+	back   []Shift   // shifts that are with who had them again
+	spared []settled // and who need not step in for them any more
 }
 
 // tell keeps a sentence for whoever asked for a change: what came with it, or what it leaves to do.

@@ -66,7 +66,7 @@ type AccidentPaper struct {
 	Asks  []AccidentAsk  `json:"asks" jsonschema:"what nobody said yet, the most important first. Ask one at a time, and leave it where they do not know"`
 	Lines []AccidentLine `json:"lines,omitempty" jsonschema:"the report to the accident insurer, as it stands. A person sends it, the app never does"`
 	Also  []Text         `json:"also,omitempty" jsonschema:"what else the one who reports it has to know"`
-	Says  Text           `json:"says,omitzero" jsonschema:"which doctor to see; say it while they have not seen one"`
+	Says  Text           `json:"says,omitzero" jsonschema:"which doctor to see; say it while they have not seen one. For a lead also who is asked about a sick note after it"`
 	Link  *AccidentLink  `json:"link,omitempty" jsonschema:"a sickness after it that nobody asked about yet"`
 }
 
@@ -95,15 +95,25 @@ func (d *Do) AccidentPaper(id string) (AccidentPaper, error) {
 		return AccidentPaper{}, err
 	}
 	out := AccidentPaper{Accident: d.show(a), Asks: []AccidentAsk{}}
+	after := Text{}
+	if !d.By.HR && a.Person != d.By.ID && len(a.Away) > 0 {
+		after = whoSays(a, d.today())
+	}
 	if out.Closed {
+		out.Says = after
 		return out, nil
 	}
 	out.Asks = recordAsks(a)
 	if a.Doctor == "" {
 		// Section 24 (4) DGUV Vorschrift 1.
-		out.Says = Text{"Geht morgen das Arbeiten nicht, oder muss es länger behandelt werden, ist die richtige Praxis ein Durchgangsarzt. Der ist auf Arbeitsunfälle eingestellt, und die Unfallversicherung zahlt. Bei Auge, Ohr, Nase oder Hals geht es gleich in die passende Fachpraxis.",
-			"If work is not possible tomorrow, or it needs treatment for longer, the right doctor is a “Durchgangsarzt”. They are there for accidents at work, and the accident insurance pays. With an eye, ear, nose or throat go straight to the doctor for that."}
+		when := Text{"Geht morgen das Arbeiten nicht, oder muss es länger behandelt werden", "If work is not possible tomorrow, or it needs treatment for longer"}
+		if len(a.Away) > 0 || a.Day.Before(d.today().Add(-1)) { // that tomorrow is over
+			when = Text{"Muss die Verletzung behandelt werden", "If the injury needs treatment"}
+		}
+		out.Says = Text{when.DE + ", ist die richtige Praxis ein Durchgangsarzt. Der ist auf Arbeitsunfälle eingestellt, und die Unfallversicherung zahlt. Bei Auge, Ohr, Nase oder Hals geht es gleich in die passende Fachpraxis.",
+			when.EN + ", the right doctor is a “Durchgangsarzt”. They are there for accidents at work, and the accident insurance pays. With an eye, ear, nose or throat go straight to the doctor for that."}
 	}
+	out.Says = also(out.Says, after)
 	if !d.By.HR && a.Person != d.By.ID {
 		return out, nil
 	}

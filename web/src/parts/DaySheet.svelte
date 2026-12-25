@@ -38,7 +38,8 @@
     }, true);
   const well = () =>
     doing.do(async () => {
-      if (await api.recovered({ person, last: add(day.day, -1) })) tell(t("Eingetragen. Der Tag zählt wie jeder Arbeitstag.", "Entered. The day counts like any working day."), { undo: true });
+      const s = await api.recovered({ person, last: add(day.day, -1) });
+      if (s) tell([t("Eingetragen. Der Tag zählt wie jeder Arbeitstag.", "Entered. The day counts like any working day."), ...(s.says ?? [])].join(" "), { undo: true });
       ondone?.();
       onclose();
     }, true);

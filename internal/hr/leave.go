@@ -1060,7 +1060,7 @@ type SickState struct {
 	// Accident: there was one shortly before. Ask, and enter the answer with linkAccident.
 	Accident *AccidentLink `json:"accident,omitempty"`
 	Shifts   []civil.Date  `json:"shifts,omitempty" jsonschema:"days they still stand in the plan, as nobody knows until when they are sick"`
-	Says     []Text        `json:"says,omitempty" jsonschema:"until when pay goes on, and what is open. Say it, and ask for the last day where it asks"`
+	Says     []Text        `json:"says,omitempty" jsonschema:"until when pay goes on, and what is open; with recovered what became of the sick note, the shifts and who was asked to step in. Say it, and ask for the last day where it asks"`
 }
 
 // SaySick starts a sickness or moves its end. It is the person's word:
@@ -1160,8 +1160,12 @@ func (d *Do) Recovered(person string, last civil.Date) (SickState, error) {
 		}
 		return SickState{}, fault(409, "not-sick", well, Text{"Es gibt keine offene Krankmeldung.", "There is no open sick note."}, Text{"Dann ist alles gut.", "Then all is well."}, "")
 	}
+	was, kept := a, false
 	if last.IsZero() {
-		last = d.today().Add(-1)
+		// Whoever a doctor signed off was sick, if only for the first day.
+		if last = d.today().Add(-1); last.Before(a.First) && !a.DoctorTo.IsZero() {
+			last, kept = a.First, true
+		}
 	}
 	if last.Before(a.First) {
 		a.State = "off" // sick this morning, there at noon
@@ -1171,7 +1175,16 @@ func (d *Do) Recovered(person string, last civil.Date) (SickState, error) {
 	if err := d.saveAbsence(a); err != nil {
 		return SickState{}, err
 	}
-	return d.sickAfter(p, a, "")
+	st, err := d.sickAfter(p, a, "")
+	if err != nil {
+		return st, err
+	}
+	if !st.PaidTo.IsZero() && !a.Last.After(st.PaidTo) {
+		st.Says = nil // all of it was paid: nothing to say
+	}
+	l, err := d.backSays(p, was, a, kept)
+	st.Says = append(l, st.Says...)
+	return st, err
 }
 
 // sickState works out what a sickness means, and with give it hands back the

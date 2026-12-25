@@ -76,7 +76,7 @@ func (h *HR) accidents() {
 			return h.readAccident(ctx, cut(in.Words, 4000), today), nil
 		})
 	add(h, op.Op{Name: "linkAccident", Kind: op.Write, Rare: true, Title: t("Gesagt, ob es von dem Unfall kommt", "Said whether it comes from the accident"), Does: t("Sagen, ob es von dem Unfall kommt", "Say whether it comes from the accident"),
-		About: "Enters whether a sickness comes from an accident before it. saySick answers with that question (accident) when there was one: ask it in one sentence and enter the yes or no, never your own guess. With a yes the app counts the days, prepares the report to the accident insurer in time, and the payroll office reads that it was an accident at work."},
+		About: "Enters whether a sickness comes from an accident before it. saySick answers with that question (accident) when there was one: ask it in one sentence and enter the yes or no, never your own guess. With a yes the app counts the days, prepares the report to the accident insurer in time, and the payroll office reads that it was an accident at work. Only the person and who looks after people answer it, never a lead: the app asks the person itself."},
 		func(d *hr.Do, in hr.Link) (hr.Accident, error) {
 			a, err := d.LinkAccident(in)
 			if err == nil {

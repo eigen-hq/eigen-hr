@@ -379,8 +379,8 @@ func (d *Do) LinkAccident(in Link) (Accident, error) {
 	if err != nil {
 		return Accident{}, err
 	}
-	if !d.By.HR && a.Person != d.By.ID {
-		return Accident{}, errNotYours
+	if n := first(a.Name); !d.By.HR && a.Person != d.By.ID {
+		return Accident{}, fault(403, "not-yours", Text{"Das sagt nur " + n + ".", "Only " + n + " says that."}, Text{"Ob eine Krankheit von einem Unfall kommt, bleibt zwischen " + n + " und wer sich um Personal kümmert.", "Whether a sickness comes from an accident stays between " + n + " and who looks after people."}, Text{"Du musst nichts tun. Die Frage steht bei " + n + " auf der Startseite.", "There is nothing for you to do. The question is on " + n + "'s start page."}, "")
 	}
 	i := slices.IndexFunc(a.Away, func(w AccidentAway) bool {
 		return w.Absence == in.Absence || in.Absence == "" && w.Answer == ""
@@ -437,7 +437,22 @@ func (d *Do) sickAfter(p Person, a Absence, because string) (SickState, error) {
 		_, err = d.LinkAccident(Link{ID: because, Absence: a.ID, Yes: true})
 		s.Accident = nil
 	}
+	if err == nil && !d.By.HR && p.ID != d.By.ID {
+		l, err := d.accidents(`a.id = (SELECT accident FROM accident_away WHERE absence = ? AND answer = '')`, a.ID)
+		if err != nil {
+			return s, err
+		}
+		for _, x := range l {
+			s.Says = append(s.Says, whoSays(x, d.today()))
+		}
+	}
 	return s, err
+}
+
+// whoSays tells a lead who is asked about a sickness after an accident, and not what they answered.
+func whoSays(a Accident, today civil.Date) Text {
+	n, on := first(a.Name), onDay(a.Day, today)
+	return Text{"Ob eine Krankmeldung nach dem Unfall " + on.DE + " damit zu tun hat, frage ich nur " + n + ". Wenn ja, meldet ihn, wer sich um Personal kümmert. Du musst nichts tun.", "Whether a sick note after the accident " + on.EN + " has to do with it I ask only " + n + ". If so, who looks after people reports it. There is nothing for you to do."}
 }
 
 // fromAccident says whether a sickness comes from an accident at work: the

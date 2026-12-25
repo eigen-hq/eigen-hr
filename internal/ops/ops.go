@@ -100,6 +100,12 @@ func Work[O any](ctx context.Context, h *HR, f func(d *hr.Do) (O, error)) (out O
 		if err == nil {
 			out, err = f(d)
 		}
+		if err == nil {
+			var l []hr.Letter // whoever comes back spares a colleague, whatever brought them back
+			if l, err = d.Settled(); err == nil && len(l) > 0 {
+				err = h.planLetters(d, "settled", l)
+			}
+		}
 		return err
 	})
 	return out, err
@@ -725,7 +731,7 @@ func (h *HR) away() {
 		Last   civil.Date `json:"last,omitzero" jsonschema:"the last day of being sick, left out: yesterday"`
 	}
 	add(h, op.Op{Name: "recovered", Kind: op.Write, Later: true, Title: t("Wieder da", "Back at work"), Does: t("Sich gesund melden", "Say one is back at work"),
-		About: "Says that someone who was sick is back, or was back sooner than it says."},
+		About: "Says that someone who was sick is back, or was back sooner than it says. Say what stands in says: which shifts are theirs again, who need not step in any more, whether a doctor's note runs longer. Sick only today and back tomorrow: that is saySick with last."},
 		func(d *hr.Do, in back) (hr.SickState, error) {
 			s, err := d.Recovered(in.Person, in.Last)
 			h.aboutDays(d, in.Person, s.First, s.Last)

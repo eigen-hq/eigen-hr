@@ -123,4 +123,6 @@ export const regions: [string, string][] = [
 /** What an ad says at a glance. */
 export const adFacts = (j: { start?: string; seats?: number; place?: string; hours?: string; pay?: string }) =>
   [(j.seats ?? 1) > 1 && t(`${j.seats} Stellen`, `${j.seats} openings`), j.start && (j.start <= iso(new Date()) ? t("ab sofort", "right away") : t(`ab ${longDay(j.start)}`, `from ${longDay(j.start)}`)), j.place, j.hours, j.pay].filter(Boolean) as string[];
+/** What somebody hears who is well again: their shifts, a doctor's note that runs longer, a sick note that is gone. */
+export const welcome = (s: { says?: string[] }) => [t("Schön, dass du wieder da bist.", "Good to have you back."), ...(s.says ?? [])].join(" ");
 export const quoted = (s: string) => t(`„${s}“`, `“${s}”`);

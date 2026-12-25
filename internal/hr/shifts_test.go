@@ -363,7 +363,31 @@ func TestCoverFindsItself(t *testing.T) {
 		t.Errorf("Ali has it, and knows: %v", p.Tell)
 	}
 	// Mia is fine after all: what nobody took is hers again, what Ali has stays his.
-	must(o.as("mia").Recovered("", day("2027-01-21")))(t)
+	back := func(last string, first Text) (string, []Letter) {
+		t.Helper()
+		lena := o.as("lena")
+		s := must(lena.Recovered(o.id["mia"], day(last)))(t)
+		if s.Says[0] != first {
+			t.Errorf("Mia is back: %q", s.Says[0].DE)
+		}
+		return inDE(s.Says), must(lena.Settled())(t)
+	}
+	s, l := back("2027-01-21", Text{"Die Krankmeldung ab dem 22.1. ist damit ganz aufgehoben, kein Tag zählt als krank. War mia doch krank, nenn mir den letzten Tag.", "With this the sick note from 22 Jan is gone, no day counts as sick. If mia was sick after all, name the last day."})
+	if !strings.Contains(s, "Die Schicht am Freitag, 22.1., 10:00 bis 16:00, gehört wieder mia.") || !strings.Contains(s, "Samstag, 23.1., 10:00 bis 16:00, hat inzwischen ali übernommen") || strings.Contains(s, "Gehalt") || len(l) != 0 {
+		t.Errorf("what is hers again, what is not, and nobody was asked: %s %v", s, to(l))
+	}
+	// Signed off longer, and Tom was asked for Friday: he need not come, and nobody may ask Mia to.
+	must(o.as("mia").SaySick(Sick{First: day("2027-01-21"), DoctorTo: day("2027-01-25")}))(t)
+	must(0, o.as("lena").exec(`INSERT INTO x_asks (shift, person, at) VALUES (?, ?, '')`, open[0].ID, o.id["tom"]))(t)
+	s, l = back("2027-01-21", Text{"Die Schicht am Freitag, 22.1., 10:00 bis 16:00, gehört wieder mia.", "The shift on Friday, 22 Jan, 10:00 to 16:00, is mia's again."})
+	if !strings.Contains(s, "tom muss dafür nicht mehr einspringen") || !strings.Contains(s, "geht noch bis zum 25. Januar 2027. mia darf trotzdem arbeiten") || !slices.Equal(to(l), []string{"tom"}) || strings.Contains(l[0].Body.DE+l[0].Subject.DE, "mia") {
+		t.Errorf("%s %v", s, l)
+	}
+	// Without a last day a doctor's note is never dropped as a whole.
+	must(o.as("lena").Recovered(o.id["mia"], day("2027-01-20")))(t)
+	must(o.as("mia").SaySick(Sick{First: day("2027-01-22"), DoctorTo: day("2027-01-22")}))(t)
+	back("", Text{"Der 22.1. bleibt als kranker Tag stehen, denn da beginnt die Krankschreibung. War die ganze Krankmeldung falsch, nimm sie zurück.", "22 Jan stays a sick day, as the doctor's note begins then. If the whole sick note was wrong, take it back."})
+	must(o.as("lena").Recovered(o.id["mia"], day("2027-01-21")))(t)
 	p = must(o.as("lena").Plan("", day("2027-01-18")))(t)
 	if of(p, o.id["mia"], "2027-01-22") == nil || of(p, o.id["mia"], "2027-01-23") != nil {
 		t.Errorf("Mia's shifts: %+v", p.Shifts)

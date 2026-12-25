@@ -71,6 +71,9 @@ func (d *Do) sweep(person string, expects bool) error {
 			s.settle()
 			s.Person, s.Was = "", append(s.Was, person)
 		case s.Person == "" && !off && last >= 0 && s.Was[last] == person:
+			if err := d.again(s); err != nil {
+				return err
+			}
 			s.Person, s.Was, s.askedAt, s.Wish = person, s.Was[:last], "", ""
 			if err := d.exec(`DELETE FROM x_asks WHERE shift = ?`, s.ID); err != nil {
 				return err

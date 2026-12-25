@@ -2615,7 +2615,7 @@ export interface paths {
         put?: never;
         /**
          * Say whether it comes from the accident
-         * @description Enters whether a sickness comes from an accident before it. saySick answers with that question (accident) when there was one: ask it in one sentence and enter the yes or no, never your own guess. With a yes the app counts the days, prepares the report to the accident insurer in time, and the payroll office reads that it was an accident at work.
+         * @description Enters whether a sickness comes from an accident before it. saySick answers with that question (accident) when there was one: ask it in one sentence and enter the yes or no, never your own guess. With a yes the app counts the days, prepares the report to the accident insurer in time, and the payroll office reads that it was an accident at work. Only the person and who looks after people answer it, never a lead: the app asks the person itself.
          */
         post: operations["linkAccident"];
         delete?: never;
@@ -3975,7 +3975,7 @@ export interface paths {
         put?: never;
         /**
          * Say one is back at work
-         * @description Says that someone who was sick is back, or was back sooner than it says.
+         * @description Says that someone who was sick is back, or was back sooner than it says. Say what stands in says: which shifts are theirs again, who need not step in any more, whether a doctor's note runs longer. Sick only today and back tomorrow: that is saySick with last.
          */
         post: operations["recovered"];
         delete?: never;
@@ -9995,7 +9995,7 @@ export interface operations {
                         }[];
                         /** @description what else the one who reports it has to know */
                         also?: string[];
-                        /** @description which doctor to see; say it while they have not seen one */
+                        /** @description which doctor to see; say it while they have not seen one. For a lead also who is asked about a sick note after it */
                         says?: string;
                         /** @description a sickness after it that nobody asked about yet */
                         link?: {
@@ -13334,7 +13334,7 @@ export interface operations {
                             };
                             /** @description days they still stand in the plan, as nobody knows until when they are sick */
                             shifts?: string[];
-                            /** @description until when pay goes on, and what is open. Say it, and ask for the last day where it asks */
+                            /** @description until when pay goes on, and what is open; with recovered what became of the sick note, the shifts and who was asked to step in. Say it, and ask for the last day where it asks */
                             says?: string[];
                         };
                         next?: {
@@ -19391,7 +19391,7 @@ export interface operations {
                         }[];
                         /** @description what else the one who reports it has to know */
                         also?: string[];
-                        /** @description which doctor to see; say it while they have not seen one */
+                        /** @description which doctor to see; say it while they have not seen one. For a lead also who is asked about a sick note after it */
                         says?: string;
                         /** @description a sickness after it that nobody asked about yet */
                         link?: {
@@ -21146,7 +21146,7 @@ export interface operations {
                         };
                         /** @description days they still stand in the plan, as nobody knows until when they are sick */
                         shifts?: string[];
-                        /** @description until when pay goes on, and what is open. Say it, and ask for the last day where it asks */
+                        /** @description until when pay goes on, and what is open; with recovered what became of the sick note, the shifts and who was asked to step in. Say it, and ask for the last day where it asks */
                         says?: string[];
                     };
                 };
@@ -21807,7 +21807,7 @@ export interface operations {
                         };
                         /** @description days they still stand in the plan, as nobody knows until when they are sick */
                         shifts?: string[];
-                        /** @description until when pay goes on, and what is open. Say it, and ask for the last day where it asks */
+                        /** @description until when pay goes on, and what is open; with recovered what became of the sick note, the shifts and who was asked to step in. Say it, and ask for the last day where it asks */
                         says?: string[];
                     };
                 };
