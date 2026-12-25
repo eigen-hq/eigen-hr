@@ -5,7 +5,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 const errors: string[] = [];
 async function as(browser: Browser, who: string, width = 1280): Promise<Page> {
   const c = await browser.newContext({ viewport: { width, height: width < 500 ? 844 : 900 } });
-  await c.addCookies([{ name: "as", value: who, url: "http://localhost:8099" }]);
+  await c.addCookies([{ name: "as", value: who, url: `http://localhost:${process.env.PORT ?? 8099}` }]);
   const p = await c.newPage();
   p.on("pageerror", (e) => errors.push(e.message));
   p.on("console", (m) => m.type() === "error" && !/status of 4\d\d/.test(m.text()) && errors.push(m.text()));
