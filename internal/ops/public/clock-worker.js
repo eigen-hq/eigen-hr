@@ -7,6 +7,7 @@ addEventListener("activate", (e) => e.waitUntil(clients.claim()));
 addEventListener("fetch", (e) => {
   const { request } = e;
   if (request.method !== "GET" || new URL(request.url).origin !== location.origin) return;
+  if (new URL(request.url).pathname === "/healthz") return; // it asks whether there is a network: a kept yes would be a lie
   const fresh = () =>
     fetch(request).then((res) => {
       // A closed clock answers 404: then the kept page goes too.

@@ -208,7 +208,7 @@ func TestWhoSeesWhat(t *testing.T) {
 		{"tom.brandt", "exportPerson", m{"person": tom}, 200},
 		{"tom.brandt", "getProofs", m{}, 403},
 		{"tom.brandt", "getPersonProofs", m{"person": mia}, 403},
-		{"tom.brandt", "holdBriefing", m{"id": "x", "people": []string{mia}}, 404},
+		{"tom.brandt", "holdBriefing", m{"id": "x", "people": []string{mia}}, 403},
 		{"lena.vogt", "keepTrade", m{"trades": []string{"office"}}, 403},
 		{"lena.vogt", "keepProof", m{"person": mia, "kind": "right", "state": "none"}, 403},
 		{"sofia.marino", "remindAbout", m{"topic": "right", "person": s.id("Hana Sato")}, 403},

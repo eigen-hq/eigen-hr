@@ -79,6 +79,7 @@ test("where nobody works from home nothing of it shows, until one says so", asyn
   await oskar.goto("/");
   await expect(oskar.getByRole("heading", { name: "Dein Tag" })).toBeVisible();
   await expect(oskar.getByText("zu Hause")).toHaveCount(0);
+  await oskar.getByRole("button", { name: "Frag, erzähl oder such etwas" }).click();
   const ask = oskar.getByRole("textbox").last();
   await ask.fill("Montags und freitags arbeite ich zu Hause");
   await ask.press("Enter");

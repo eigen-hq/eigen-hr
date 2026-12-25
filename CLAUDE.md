@@ -21,6 +21,8 @@ it. Never a form to keep up, never a menu of choices without a recommendation.
 - **Who sees what** is decided in `internal/hr`, not on the page: colleagues see that someone is away
   and not why, a lead sees no pay, an admin of the cell is not HR. A new field needs its answer there
   and a line in `TestWhoSeesWhat`.
+- **Whose tool it is.** An operation only some people can ever use stands in `internal/hr/uses.go`, one that
+  is needed a few times a year is `Rare`: every assistant reads all its tools with each step.
 - **Nothing goes out without a yes.** Operations of kind `op.Reach` and `op.Final` become a card when
   an agent calls them. A page's click is the yes.
 - **Everything can be taken back.** Changes run inside `Work`, which logs them and undoes them. What
