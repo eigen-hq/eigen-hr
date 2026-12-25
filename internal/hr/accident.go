@@ -229,7 +229,7 @@ func (d *Do) NoteAccident(in AccidentIn) (Accident, error) {
 	if !in.Day.IsZero() {
 		a.Day = in.Day
 	}
-	if a.Day.After(today) || a.Day.Before(today.AddMonths(-12)) && in.ID == "" {
+	if a.Day.After(today) || a.Day != was.Day && a.Day.Before(today.AddMonths(-12)) {
 		return Accident{}, bad("day", Text{"Wann war das?", "When was that?"}, Text{"Der Tag liegt noch vor uns oder mehr als ein Jahr zurück.", "The day is still to come or more than a year ago."}, Text{"Nenn mir den Tag, an dem es passiert ist.", "Name the day it happened."})
 	}
 	if in.Minute != nil {

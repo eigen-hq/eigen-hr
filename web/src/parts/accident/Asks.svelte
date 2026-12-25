@@ -39,7 +39,7 @@
       {#if x.field === "insurer"}
         <InsurerForm known={x.known} options={x.options} ondone={again}><button type="button" class="b q l" onclick={skip}>{t("Später", "Later")}</button></InsurerForm>
       {:else if x.page}
-        <div class="acts"><a class="b p l" href={x.page}>{t("Zur Akte", "To the file")}</a><button class="b q l" onclick={skip}>{t("Später", "Later")}</button></div>
+        <div class="acts"><a class="b p l" href={x.page}>{x.field === "hours" ? t("Zum Tag", "To the day") : t("Zur Akte", "To the file")}</a><button class="b q l" onclick={skip}>{t("Später", "Later")}</button></div>
       {:else if x.options?.length}
         <div class="picks" role="group" aria-labelledby="ask-{x.field}">
           {#each x.options as o (o.key)}<button class="chip" class:on={picked.includes(o.key)} aria-pressed={x.many ? picked.includes(o.key) : undefined} disabled={doing.now} onclick={() => (x!.many ? flip(o.key) : put(o.key))}>{o.label}</button>{/each}

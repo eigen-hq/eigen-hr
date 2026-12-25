@@ -14,10 +14,16 @@
   let { me, person, name = "", onclose, ondone }: { /** Whoever leads others writes it down for them too. */ me?: Me; person?: string; name?: string; onclose: () => void; ondone?: () => void } = $props();
   const today = iso(new Date());
   const staff = data(async () => (me && (me.more.hr || me.more.lead) ? (await api.listStaff({})).people.filter((p) => p.id !== me!.more.id && p.stage !== "left" && (me!.more.hr || p.lead === me!.more.id)) : []), ["people"]);
-  let words = $state(""), who = $state<string>(), day = $state(""), other = $state(false), sick = $state(false), link = $state(false);
+  let words = $state(""), who = $state<string>(), day = $state<string>(), other = $state(false), sick = $state(false), link = $state(false);
   let paper = $state.raw<AccidentPaper>(), skipped = $state<string[]>([]);
-  // „Tom ist gestürzt“ says who it was.
-  const named = $derived(staff.value?.find((p) => new RegExp(`(^|[^\\p{L}])${firstName(p.name).replace(/[^\p{L}]/gu, "\\$&")}([^\\p{L}]|$)`, "u").test(words.split(/[,.;]/)[0] ?? "") && !/(^|[^\p{L}])(ich|mich|mir|i|my|myself)([^\p{L}]|$)/iu.test(words))?.id);
+  // „Tom ist gestern gestürzt“ says who it was and when. Two of one name are asked about.
+  const said = $derived(words.toLowerCase().split(/[^\p{L}-]+/u));
+  const named = $derived.by(() => {
+    const l = staff.value?.filter((p) => said.includes(firstName(p.name).toLowerCase())) ?? [];
+    return l.length === 1 && !["ich", "mich", "mir", "i", "my", "myself"].some((w) => said.includes(w)) ? l[0]!.id : undefined;
+  });
+  const guess = $derived(said.some((w) => w === "gestern" || w === "yesterday") ? add(today, -1) : said.some((w) => /^(vorgestern|(mon|diens|donners|frei|sams|sonn)tag|mittwoch|(mon|tues|wednes|thurs|fri|satur|sun)day)$/.test(w)) ? "" : today);
+  const at = $derived(day ?? guess);
   const whom = $derived(who ?? named ?? "");
   const hurt = $derived(person ?? (whom || undefined));
   const its = $derived(firstName(name || staff.value?.find((p) => p.id === hurt)?.name || ""));
@@ -26,7 +32,7 @@
     doing.do(async () => {
       // A rule reads the day and the time, a model the rest; without either it is asked.
       const heard = await api.readAccident({ words }).catch(() => ({}) as Awaited<ReturnType<typeof api.readAccident>>);
-      paper = await api.noteAccident({ ...heard, person: hurt, what: words.trim(), day: day || heard.day || today, second: second || undefined });
+      paper = await api.noteAccident({ ...heard, person: hurt, what: words.trim(), day: day || heard.day || at || today, second: second || undefined });
       tell(t("Ist aufgeschrieben.", "It is written down."), { undo: true });
       ondone?.();
     }, true);
@@ -57,8 +63,8 @@
           <label class="field"><span>{t("Wer hat sich verletzt?", "Who got hurt?")}</span><select value={whom} onchange={(e) => (who = e.currentTarget.value)}><option value="">{t("Ich", "I did")}</option>{#each staff.value as p (p.id)}<option value={p.id}>{p.name}</option>{/each}</select></label>
         {/if}
         <div class="acts" role="group" aria-label={t("Wann war es?", "When was it?")}>
-          {#each [["", t("Heute", "Today")], [add(today, -1), t("Gestern", "Yesterday")]] as [d, w] (w)}<button type="button" class="chip" class:on={!other && day === d} aria-pressed={!other && day === d} onclick={() => ((day = d!), (other = false))}>{w}</button>{/each}
-          <button type="button" class="chip" class:on={other} aria-pressed={other} onclick={() => (other = true)}>{t("Früher", "Earlier")}</button>
+          {#each [[today, t("Heute", "Today")], [add(today, -1), t("Gestern", "Yesterday")]] as [d, w] (w)}<button type="button" class="chip" class:on={!other && at === d} aria-pressed={!other && at === d} onclick={() => ((day = d), (other = false))}>{w}</button>{/each}
+          <button type="button" class="chip" class:on={other} aria-pressed={other} onclick={() => ((other = true), (day = ""))}>{t("Früher", "Earlier")}</button>
           {#if other}<input class="in" type="date" bind:value={day} max={today} aria-label={t("Tag des Unfalls", "Day of the accident")} />{/if}
         </div>
         {#if doing.fault}<Fault fault={doing.fault} small>{#if doing.fault.code === "noted-already"}<button type="button" class="b p" onclick={() => save(true)}>{t("Es war ein zweiter", "It was another one")}</button>{/if}</Fault>{/if}

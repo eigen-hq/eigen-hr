@@ -18,7 +18,7 @@ CREATE TABLE accidents (
   open_to   TEXT NOT NULL DEFAULT '',    -- the lead who wrote the words, and so may read them
   doctor    TEXT NOT NULL DEFAULT '',    -- who treated it first
   stopped   TEXT NOT NULL DEFAULT '',    -- no, once, later: stopped working because of it; empty: not asked
-  traits    TEXT NOT NULL DEFAULT '',    -- JSON: home, violence, family; empty: not asked
+  traits    TEXT NOT NULL DEFAULT '',    -- home, violence, family, with a space between, or none; empty: not asked
   reported  TEXT NOT NULL DEFAULT '',    -- the day the insurer was told
   report    TEXT NOT NULL DEFAULT '',    -- JSON: what the report said on that day
   lesson    TEXT NOT NULL DEFAULT '',    -- what helps so that it does not happen again

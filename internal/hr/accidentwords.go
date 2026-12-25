@@ -37,7 +37,7 @@ var insurerNames = map[string]string{
 
 // AccidentAsk is one thing that is still open, as one question.
 type AccidentAsk struct {
-	Field   string           `json:"field" jsonschema:"the input of noteAccident that takes the answer; insurer: accidentInsurer and accidentNumber of keepRules; file: page says where it is entered"`
+	Field   string           `json:"field" jsonschema:"the input of noteAccident that takes the answer; insurer: accidentInsurer and accidentNumber of keepRules; hours: work of tellDay; file: page says where it is entered"`
 	Asks    Text             `json:"asks"`
 	Why     Text             `json:"why"`
 	Options []AccidentOption `json:"options,omitempty"`
@@ -251,11 +251,15 @@ func (d *Do) report(a Accident, out *AccidentPaper) error {
 		}
 	}
 	name := first(p.Name)
+	related := Text{name + " ist mit der Chefin oder dem Chef verwandt", name + " is related to the owner"}
+	if p.ID == d.By.ID {
+		related = Text{"Ich bin mit der Chefin oder dem Chef verwandt", "I am related to the owner"}
+	}
 	add(a.Doctor == "", AccidentAsk{Field: "doctor", Asks: Text{"Wo wurde die Verletzung zuerst behandelt?", "Where was the injury treated first?"}, Why: Text{"Name und Ort der Praxis oder des Krankenhauses.", "Name and town of the practice or hospital."}})
 	add(a.Stopped == "", AccidentAsk{Field: "stopped", Asks: Text{"Ging die Arbeit danach weiter?", "Did the work go on afterwards?"}, Why: Text{"Die Unfallversicherung fragt, ob und wann aufgehört wurde.", "The accident insurer asks whether and when the work stopped."},
 		Options: []AccidentOption{{"once", Text{"Nein, gleich aufgehört", "No, stopped at once"}}, {"later", Text{"Erst noch, dann aufgehört", "For a while, then stopped"}}, {"no", Text{"Ja, bis zum Feierabend", "Yes, until the end of the day"}}}})
 	add(a.Traits == nil, AccidentAsk{Field: "traits", Many: true, Asks: Text{"Trifft etwas davon zu?", "Is any of this true?"}, Why: Text{"Danach fragt die Unfallversicherung bei jedem Unfall.", "The accident insurer asks this about every accident."},
-		Options: []AccidentOption{{"home", Text{"Es war im Homeoffice", "It was while working from home"}}, {"violence", Text{"Jemand hat angegriffen", "Somebody attacked"}}, {"family", Text{name + " ist mit der Chefin oder dem Chef verwandt", name + " is related to the owner"}}, {"none", Text{"Nichts davon", "None of it"}}}})
+		Options: []AccidentOption{{"home", Text{"Es war im Homeoffice", "It was while working from home"}}, {"violence", Text{"Jemand hat angegriffen", "Somebody attacked"}}, {"family", related}, {"none", Text{"Nichts davon", "None of it"}}}})
 	if !d.By.HR {
 		return nil
 	}
@@ -281,6 +285,7 @@ func (d *Do) report(a Accident, out *AccidentPaper) error {
 		out.Asks = append([]AccidentAsk{x}, out.Asks...)
 	}
 	add(p.Born.IsZero() || p.Street == "" || p.Town == "" || f.Insurer == "", AccidentAsk{Field: "file", Asks: Text{"In der Akte von " + name + " fehlt noch etwas.", "Something is missing in " + name + "'s file."}, Why: Text{"Gebraucht werden Geburtstag, Anschrift und Krankenkasse.", "The birthday, the address and the health insurance are needed."}, Page: "/people/" + p.ID})
+	add(hours.DE == "", AccidentAsk{Field: "hours", Asks: Text{"Von wann bis wann hat " + name + " an dem Tag gearbeitet?", "From when to when did " + name + " work that day?"}, Why: Text{"In der Zeiterfassung steht für den Tag nichts.", "The working times have nothing for that day."}, Page: "/time?person=" + p.ID + "&day=" + a.Day.String()})
 	out.Also = []Text{
 		{"Die Seite fragt auch nach Geschlecht und Staatsangehörigkeit. Beides steht nicht in dieser App, frag " + name + ".", "The page also asks for sex and nationality. Neither is in this app, ask " + name + "."},
 		{"Habt ihr einen Betriebsrat, liest er die Meldung vorher mit.", "If you have a works council, it reads the report before it goes out."},

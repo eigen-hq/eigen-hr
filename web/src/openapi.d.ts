@@ -7589,7 +7589,7 @@ export interface operations {
                         learned?: string;
                         /** @description what nobody said yet, the most important first. Ask one at a time, and leave it where they do not know */
                         asks: {
-                            /** @description the input of noteAccident that takes the answer; insurer: accidentInsurer and accidentNumber of keepRules; file: page says where it is entered */
+                            /** @description the input of noteAccident that takes the answer; insurer: accidentInsurer and accidentNumber of keepRules; hours: work of tellDay; file: page says where it is entered */
                             field: string;
                             asks: string;
                             why: string;
@@ -14823,7 +14823,7 @@ export interface operations {
                         learned?: string;
                         /** @description what nobody said yet, the most important first. Ask one at a time, and leave it where they do not know */
                         asks: {
-                            /** @description the input of noteAccident that takes the answer; insurer: accidentInsurer and accidentNumber of keepRules; file: page says where it is entered */
+                            /** @description the input of noteAccident that takes the answer; insurer: accidentInsurer and accidentNumber of keepRules; hours: work of tellDay; file: page says where it is entered */
                             field: string;
                             asks: string;
                             why: string;

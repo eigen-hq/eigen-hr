@@ -127,7 +127,7 @@
     </div>
   {/if}
 </div>
-{#if change && a}<ChangeSheet {a} onclose={() => (change = false)} ondone={one.set} />{/if}
+{#if change && a}<ChangeSheet {a} all={hr || mine} onclose={() => (change = false)} ondone={one.set} />{/if}
 
 <style>
   .tall {

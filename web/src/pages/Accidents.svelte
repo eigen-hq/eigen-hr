@@ -54,6 +54,17 @@
   .mid {
     display: grid;
   }
+  @media (max-width: 520px) {
+    .row {
+      flex-wrap: wrap;
+    }
+    .mid {
+      flex-basis: calc(100% - 44px);
+    }
+    .tag {
+      margin-left: 44px;
+    }
+  }
   small {
     color: var(--t2);
     font-size: var(--t-cap);

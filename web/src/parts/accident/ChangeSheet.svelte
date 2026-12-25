@@ -5,7 +5,7 @@
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type AccidentPaper } from "../../api.ts";
   import { field, iso, minutes } from "../../words.ts";
-  let { a, onclose, ondone }: { a: AccidentPaper; onclose: () => void; ondone: (p: AccidentPaper) => void } = $props();
+  let { a, all, onclose, ondone }: { a: AccidentPaper; /** Their own, or for who looks after people: a lead is told of no doctor. */ all: boolean; onclose: () => void; ondone: (p: AccidentPaper) => void } = $props();
   // svelte-ignore state_referenced_locally
   const was = { what: a.what ?? "", day: a.day, at: a.minute == null ? "" : field(a.minute), way: !!a.way, place: a.place ?? "", injury: a.injury ?? "", aid: a.aid ?? "", witness: a.witness ?? "", doctor: a.doctor ?? "" };
   let v = $state({ ...was });
@@ -34,7 +34,7 @@
       <label class="field"><span>{t("Uhrzeit", "Time")}</span><input type="time" bind:value={v.at} /></label>
     </div>
     <label class="check"><input type="checkbox" bind:checked={v.way} /><span>{t("Es war auf dem Arbeitsweg", "It was on the way to or from work")}</span></label>
-    {#each lines as [k, label] (k)}<label class="field"><span>{label}</span><input bind:value={v[k]} maxlength="600" autocomplete="off" /></label>{/each}
+    {#each lines.filter(([k]) => all || k !== "doctor") as [k, label] (k)}<label class="field"><span>{label}</span><input bind:value={v[k]} maxlength="600" autocomplete="off" /></label>{/each}
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </form>
   {#snippet foot()}

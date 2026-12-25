@@ -97,7 +97,7 @@ func TestAccident(t *testing.T) {
 	for _, x := range p.Asks {
 		fields += x.Field + " "
 	}
-	if fields != "insurer aid witness doctor stopped traits file " || p.Asks[0].Known != "" || p.Asks[0].Options[0].Key != "BGN" {
+	if fields != "insurer aid witness doctor stopped traits file hours " || p.Asks[0].Known != "" || p.Asks[0].Options[0].Key != "BGN" {
 		t.Errorf("HR is asked %s: %+v", fields, p.Asks[0])
 	}
 	open, all := 0, ""
