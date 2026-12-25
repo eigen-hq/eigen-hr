@@ -166,7 +166,7 @@ func (s *script) tell(op, raw string, de bool) string {
 	when := func(key string) string {
 		v, _ := x[key].(string)
 		d, err := civil.Parse(v)
-		if err != nil {
+		if err != nil || d.IsZero() {
 			return ""
 		}
 		return d.Time().Format(pick("2.1.", "2 Jan"))

@@ -31,7 +31,7 @@
         <button type="button" role="radio" aria-checked={role === "parent"} onclick={() => (role = "parent")}>{name ? t("Die Partnerin", "The partner is") : t("Meine Partnerin", "My partner is")}</button>
       </div>
     {/if}
-    <label class="field"><span>{t("Errechneter Termin", "Expected day")}</span><input type="date" bind:value={due} min={add(today, -21)} max={add(today, 290)} required data-first /></label>
+    {#if !child?.born}<label class="field"><span>{t("Errechneter Termin", "Expected day")}</span><input type="date" bind:value={due} min={add(today, -21)} max={add(today, 290)} required data-first /></label>{/if}
     {#if child?.role === "mother" && child.rests && !child.born}
       <label class="field"><span>{name ? t(`Letzter Arbeitstag, nur wenn ${name} selbst länger arbeiten möchte`, `Last day of work, only if ${name} wants to work longer`) : t("Letzter Arbeitstag, nur wenn du selbst länger arbeiten möchtest", "Last day of work, only if you want to work longer")}</span><input type="date" bind:value={works} min={add(child.rests.from, -1)} max={add(due, -1)} /></label>
     {/if}
@@ -49,7 +49,7 @@
     {/if}
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
     {#if child}
-      <div class="more">
+      <div class="more" class:only={child.born}>
         {#if !child.born}<button type="button" class="b" onclick={() => open("born")}>{t("Das Kind ist schon da", "The child is here already")}</button>
         {:else}<button type="button" class="b" onclick={() => open("born")}>{t("Geburtstag oder längerer Schutz", "Birthday or longer protection")}</button>{/if}
         <button type="button" class="b q" onclick={() => open("lost")}>{name ? t(`${name} hat das Kind verloren`, `${name} has lost the child`) : t("Ich habe mein Kind verloren", "I have lost my child")}</button>
@@ -57,7 +57,7 @@
     {/if}
   </div>
   {#snippet foot()}
-    <button class="b p l" disabled={!due || doing.now} onclick={save}>{child ? t("Speichern", "Save") : name ? t("Eintragen", "Enter it") : t("Erzählen", "Tell")}</button>
+    {#if !child?.born}<button class="b p l" disabled={!due || doing.now} onclick={save}>{child ? t("Speichern", "Save") : name ? t("Eintragen", "Enter it") : t("Erzählen", "Tell")}</button>{/if}
     <button class="b q l" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>
   {/snippet}
 </Sheet>
@@ -69,5 +69,9 @@
     gap: 8px;
     padding-top: 14px;
     border-top: 1px solid var(--field);
+  }
+  .only {
+    padding-top: 0;
+    border: 0;
   }
 </style>

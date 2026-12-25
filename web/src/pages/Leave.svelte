@@ -22,7 +22,7 @@
   // A no stays in sight, with its reason, until the person has asked for something else.
   const open = (a: Absence) => a.state === "no" && a.first > today && !all.some((b) => b.asked > a.decided!);
   const next = $derived(all.filter((a) => ((a.state === "yes" || a.state === "asked") && (a.last || today) >= today) || open(a)).sort((a, b) => a.first.localeCompare(b.first)));
-  const past = $derived(all.filter((a) => !next.includes(a) && a.state !== "gone" && a.first.slice(0, 4) === String(year)));
+  const past = $derived(all.filter((a) => !next.includes(a) && a.first.slice(0, 4) === String(year)));
   let sheet = $state<"leave" | "sick">(), from = $state(""), to = $state("");
   // A reminder leads right to the sheet it is about.
   const plan = at.query.get("plan");

@@ -79,7 +79,7 @@ func tellFamily(op string, x map[string]any, pick func(a, b string) string, when
 		if r, ok := x["rests"].(map[string]any); ok {
 			from, _ := r["from"].(string)
 			if d, err := civil.Parse(from); err == nil {
-				t += pick(" Ab dem "+d.Time().Format("2.1.")+" bist du im Mutterschutz, bei vollem Geld.", " From "+d.Time().Format("2 Jan")+" on you are protected and at home, with full pay.")
+				t += pick(" Ab dem "+d.Time().Format("2.1.")+" bist du im Mutterschutz, mit vollem Gehalt.", " From "+d.Time().Format("2 Jan")+" on you are protected and at home, with full pay.")
 			}
 		}
 		return t + pick(" Wer sich hier um Personal kümmert, weiß es jetzt, sonst niemand. Soll deine Leitung es auch wissen? Du musst nicht.", " Who looks after people here knows now, nobody else. Should who leads you know too? You do not have to say so.")
@@ -93,7 +93,9 @@ func tellFamily(op string, x map[string]any, pick func(a, b string) string, when
 		return t
 	case "sickChild":
 		t := pick("Gute Besserung an dein Kind. Bleib bei ihm, deine Leitung weiß, dass du nicht da bist, und nicht warum.", "I hope your child gets well soon. Stay with it, who leads you knows that you are away, and not why.")
-		if d := when("paidTo"); d != "" {
+		if d := when("paidTo"); d != "" && d == when("last") {
+			t += pick(" Dein Gehalt läuft weiter.", " Your pay goes on.")
+		} else if d != "" {
 			t += pick(" Bis zum "+d+" läuft dein Gehalt weiter.", " Your pay goes on until "+d+".")
 		}
 		return t
