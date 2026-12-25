@@ -132,6 +132,11 @@ test("a whole list of staff goes in at once", async ({ browser }) => {
   await p.getByRole("dialog").getByRole("button", { name: "Eintragen" }).click();
   await p.getByRole("button", { name: /Kai Kranich/ }).click();
   await expect(p.getByText("3,5 Tage übrig")).toBeVisible();
+  // Another app's assistant leads here with what it knows: the ref.
+  const at = new URL(p.url()).pathname;
+  await p.goto("/to" + at.replace("/people/", "/person/"));
+  await expect(p.getByText("3,5 Tage übrig")).toBeVisible();
+  expect(new URL(p.url()).pathname).toBe(at);
 });
 
 test("nobody opens what is not theirs", async ({ browser }) => {

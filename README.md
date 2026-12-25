@@ -35,6 +35,9 @@ What a person can do on a page, their own assistant can do over MCP, and an app 
 (`POST /api/<operation>`, described at `/api/openapi.json`): there is one list of operations behind all
 three. Everyone sees what is theirs; who leads a team sees no pay; an admin of the server is not HR.
 
+Its own assistant looks into the calendar of Eigen Office, where that runs beside it, when you enter
+a day: only yours, as you, and nothing counts before you said so.
+
 It knows German employment law and speaks German and English.
 
 ## Try it
