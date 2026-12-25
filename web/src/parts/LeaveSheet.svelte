@@ -20,11 +20,13 @@
     const out: Record<string, { free?: string; own?: boolean; who?: string[] }> = {};
     const at = (d: string) => (out[d] ??= {});
     for (const h of off.value?.holidays ?? []) at(h.day).free = holiday(h.name);
-    const by = new Map(staff.value?.people.map((p) => [p.id, p]));
+    const by = new Map(staff.value?.people.map((p) => [p.id, p])), seen = new Set<string>();
+    // Away for two reasons on one day is away once.
+    const there = (d: string, who: string) => seen.has(d + who) || !seen.add(d + who);
     for (const a of off.value?.away ?? []) {
       const p = by.get(a.person);
       if (a.person !== me && (!p || !team || p.team !== team)) continue;
-      for (let d = a.first < range![0] ? range![0] : a.first; d <= a.last && d <= range![1]; d = add(d, 1)) a.person === me ? (at(d).own = true) : (at(d).who ??= []).push(firstName(p!.name));
+      for (let d = a.first < range![0] ? range![0] : a.first; d <= a.last && d <= range![1]; d = add(d, 1)) a.person === me ? (at(d).own = true) : there(d, a.person) || (at(d).who ??= []).push(firstName(p!.name));
     }
     return out;
   });
@@ -55,7 +57,7 @@
       ondone?.();
       onclose();
     }, true);
-  const others = Object.entries(kinds).filter(([x]) => x !== "leave" && x !== "sick");
+  const others = Object.entries(kinds).filter(([x]) => !["leave", "sick", "child", "parental", "maternity", "care", "rest"].includes(x));
 </script>
 
 <Sheet title={person ? t(`Freie Tage für ${firstName(name)}`, `Time off for ${firstName(name)}`) : t("Wann möchtest du frei haben?", "When would you like time off?")} {onclose}>

@@ -157,15 +157,15 @@ func (d *Do) WhoAnswers(id string) (p Person, who []Person, err error) {
 		return p, nil, err
 	}
 	if at == "" {
-		who, err = d.people()
+		who, err = d.HRPeople()
 		return p, who, err
 	}
 	x, err := d.person(at)
 	return p, []Person{x}, err
 }
 
-// people are who looks after people.
-func (d *Do) people() ([]Person, error) {
+// HRPeople are who looks after people.
+func (d *Do) HRPeople() ([]Person, error) {
 	s, err := d.Settings()
 	if err != nil {
 		return nil, err

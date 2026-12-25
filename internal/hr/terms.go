@@ -254,6 +254,7 @@ type Leaving struct {
 	By      law.Who    `json:"by,omitempty" jsonschema:"who gave notice: company or person; left out: both agreed, or a fixed term ends"`
 	Arrives civil.Date `json:"arrives,omitzero" jsonschema:"the day the notice arrived, left out: today"`
 	Last    civil.Date `json:"last,omitzero" jsonschema:"the last day; left out after a notice: the earliest the law and the contract allow"`
+	Allowed bool       `json:"allowed,omitempty" jsonschema:"only when the state's authority allowed a notice by the company in writing, although the person is protected: around a birth, with parental or care leave"`
 }
 
 // LastDays answers "when would be the last day?" without ending anything.
@@ -280,6 +281,9 @@ func (d *Do) LookAtLeaving(l Leaving) (LastDays, error) {
 	}
 	if l.Arrives.IsZero() {
 		l.Arrives = d.today()
+	}
+	if err := d.mayEnd(p, l); err != nil {
+		return LastDays{}, err
 	}
 	now := t[len(t)-1]
 	out := LastDays{Last: l.Last}

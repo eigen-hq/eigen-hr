@@ -314,8 +314,23 @@ func (d *Do) monthOf(p Person, in civil.Span) (row payroll.Row, open, asked int,
 				row.Away[len(row.Away)-1].Ask = r.AskInsurer()
 			}
 			row.SickNo += add("sick-unpaid", civil.Span{From: r.PaidTo.Add(1), To: cut.To})
-		case "child":
-			row.Child += add("child", cut)
+		case "child", "care":
+			// The company pays the first days, the insurer the rest.
+			to, err := d.paidTo(p, c, a)
+			if err != nil {
+				return row, open, asked, err
+			}
+			if !to.IsZero() {
+				add(a.Kind+"-paid", civil.Span{From: cut.From, To: to})
+			}
+			n := add(a.Kind, civil.Span{From: civil.Max(cut.From, to.Add(1)), To: cut.To})
+			if a.Kind == "child" {
+				row.Child += n
+			} else {
+				row.Unpaid += n
+			}
+		case "rest":
+			add("maternity", cut) // the same money, and no word more
 		case "unpaid", "parental", "maternity":
 			n := add(a.Kind, cut)
 			if a.Kind == "unpaid" {

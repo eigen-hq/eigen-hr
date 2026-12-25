@@ -103,6 +103,9 @@ func (d *Do) Days(person string, span civil.Span, events map[civil.Date][]daypla
 	if err != nil {
 		return Sheet{}, err
 	}
+	if away, err = d.veil(p, away); err != nil {
+		return Sheet{}, err
+	}
 	projects, err := d.Projects(false)
 	if err != nil {
 		return Sheet{}, err
@@ -152,7 +155,7 @@ func (d *Do) Days(person string, span civil.Span, events map[civil.Date][]daypla
 				continue
 			}
 			x.Away, x.HalfAway = a.Kind, a.Half
-			if kinds[a.Kind].paid || a.Kind == "child" || a.Kind == "unpaid" || a.Kind == "parental" || a.Kind == "maternity" {
+			if a.Kind != "comp" {
 				// Nothing is expected while someone is away; time in lieu is
 				// the exception: there the account pays.
 				if a.Half {

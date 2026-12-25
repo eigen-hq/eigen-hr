@@ -208,6 +208,7 @@ type Settings struct {
 	Away     int         `json:"away"`     // how much of a team may be away at once, in percent
 	Lapse    string      `json:"lapse"`    // month and day carried leave lapses, 03-31
 	DoctorOn int         `json:"doctorOn"` // the calendar day a doctor's word is asked for
+	CarePaid int         `json:"carePaid"` // working days the company goes on paying each time a child or a relative needs someone
 	Lang     string      `json:"lang"`     // the language of mails: de, en
 	Adviser  string      `json:"adviser"`  // mail address of who runs the payroll
 	Payroll  string      `json:"payroll"`  // table, lodas, lug
@@ -229,7 +230,7 @@ type Settings struct {
 func (s Settings) State() civil.State { return s.Region.In(s.Town, s.Assumption) }
 
 func defaults() Settings {
-	return Settings{Region: "BE", Leave: 28, Weekly: 2400, Away: 50, Lapse: "03-31", DoctorOn: 4, Lang: "de", Payroll: "table", Special: occasions()}
+	return Settings{Region: "BE", Leave: 28, Weekly: 2400, Away: 50, Lapse: "03-31", DoctorOn: 4, CarePaid: 5, Lang: "de", Payroll: "table", Special: occasions()}
 }
 
 // Settings reads the company's rules.
@@ -254,6 +255,7 @@ func (d *Do) KeepSettings(s Settings) (Settings, error) {
 	s.Away = min(max(s.Away, 0), 100)
 	s.DoctorOn = min(max(s.DoctorOn, 1), 4)
 	s.Special = tidy(s.Special)
+	s.CarePaid = min(max(s.CarePaid, 0), 10)
 	return s, d.exec(`INSERT INTO settings (key, value) VALUES ('company', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value`, asJSON(s))
 }
 

@@ -7,11 +7,11 @@
   import { api } from "../api.ts";
   import { days, iso, longDay } from "../words.ts";
   let { id, name, onclose, ondone }: { id: string; name: string; onclose: () => void; ondone: () => void } = $props();
-  let by = $state<"person" | "company" | "">("person"), arrives = $state(iso(new Date())), last = $state("");
+  let by = $state<"person" | "company" | "">("person"), arrives = $state(iso(new Date())), last = $state(""), allowed = $state(false);
   let seen = $state.raw<Awaited<ReturnType<typeof api.lookAtLeaving>>>(), n = 0;
   const doing = new Doing(), looking = new Doing();
   $effect(() => {
-    const ask = { person: id, by: by || undefined, arrives: by ? arrives : undefined, last: last || undefined };
+    const ask = { person: id, by: by || undefined, arrives: by ? arrives : undefined, last: last || undefined, allowed: allowed || undefined };
     if (!by && !last) return void (seen = undefined);
     const mine = ++n;
     api.lookAtLeaving(ask).then(
@@ -21,7 +21,7 @@
   });
   const save = () =>
     doing.do(async () => {
-      await api.endJob({ person: id, by: by || undefined, arrives: by ? arrives : undefined, last: last || undefined });
+      await api.endJob({ person: id, by: by || undefined, arrives: by ? arrives : undefined, last: last || undefined, allowed: allowed || undefined });
       tell(t("Eingetragen. Was bis dahin zu tun ist, steht in der Akte.", "Entered. What to do until then stands in the file."), { undo: true });
       ondone();
       onclose();
@@ -41,6 +41,7 @@
     </div>
     <div class="out" aria-live="polite">
       {#if looking.fault}<Fault fault={looking.fault} small />
+        {#if looking.fault.code === "protected"}<label class="check"><input type="checkbox" bind:checked={allowed} /><span>{t("Die Behörde hat der Kündigung schriftlich zugestimmt", "The authority has allowed the notice in writing")}</span></label>{/if}
       {:else if seen}
         <p class="t-title">{t(`Der letzte Tag ist der ${longDay(seen.last)}.`, `The last day is ${longDay(seen.last)}.`)}</p>
         <p class="says">{seen.leave > 0 ? t(`Bis dahin sind noch ${days(seen.leave)} Urlaub übrig. Was nicht genommen wird, muss ausgezahlt werden.`, `${days(seen.leave)} of leave are left until then. What is not taken has to be paid out.`) : t("Urlaub ist keiner mehr offen.", "No leave is open.")}</p>

@@ -14,7 +14,7 @@ import (
 type Paper struct {
 	ID      string `json:"id"`
 	Person  string `json:"person"`
-	Kind    string `json:"kind"` // contract, change, certificate, reference, letter, other
+	Kind    string `json:"kind"` // contract, change, certificate, reference, letter, office (to an authority), other
 	Title   string `json:"title"`
 	Words   string `json:"words,omitempty"`
 	File    string `json:"file,omitempty"`
@@ -273,7 +273,8 @@ func contract(s Settings, p Person, t Terms, change bool) string {
 	sec("Krankheit",
 		"(1) Wenn du nicht arbeiten kannst, sag am selben Tag Bescheid, möglichst vor Arbeitsbeginn, und wie lange es voraussichtlich dauert.",
 		doctorWords(s.DoctorOn),
-		"(3) Bei Krankheit wird die Vergütung nach dem Gesetz bis zu sechs Wochen weitergezahlt.")
+		"(3) Bei Krankheit wird die Vergütung nach dem Gesetz bis zu sechs Wochen weitergezahlt.",
+		careWords(s.CarePaid, t.Kind))
 	sec("Verschwiegenheit", "Über vertrauliche Angelegenheiten der Firma und ihrer Kunden bewahrst du Stillschweigen, auch nach dem Ende des Arbeitsverhältnisses. Über deine eigenen Arbeitsbedingungen darfst du sprechen.")
 	notice := "Es gelten die gesetzlichen Kündigungsfristen, zurzeit vier Wochen zum 15. oder zum Ende eines Monats."
 	if t.Notice > 0 {
@@ -372,7 +373,7 @@ func (d *Do) SendPaper(id string) (Paper, error) {
 		return p, fault(409, "gaps", Text{"In dem Vertrag sind noch Lücken.", "The contract has gaps."}, Text{"Wo Striche stehen, fehlt eine Angabe.", "Where there are lines, something is missing."}, Text{"Ergänze, was fehlt. Der Entwurf füllt sich dann von selbst.", "Add what is missing. The draft fills in by itself."}, "draftContract")
 	}
 	if p.State == "draft" {
-		p.State, p.Sent, p.Seen = "sent", d.stamp(), true
+		p.State, p.Sent, p.Seen = "sent", d.stamp(), p.Kind != "office" // one to an office is not for the person
 	}
 	to, err := d.person(p.Person)
 	if err != nil {
@@ -385,7 +386,7 @@ func (d *Do) SendPaper(id string) (Paper, error) {
 	if err := d.savePaper(p); err != nil {
 		return p, err
 	}
-	return p, nil
+	return p, d.paperOut(p)
 }
 
 // AgreePaper is the person's yes to a paper, or, for one that both signed by

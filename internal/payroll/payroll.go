@@ -23,7 +23,7 @@ type Row struct {
 	Leave   float64 `json:"leave"`
 	Sick    float64 `json:"sick"`   // working days with pay
 	SickNo  float64 `json:"sickNo"` // working days the health insurance pays
-	Child   float64 `json:"child"`  // working days at home with a sick child
+	Child   float64 `json:"child"`  // working days at home with a sick child the health insurance pays
 	Unpaid  float64 `json:"unpaid"`
 	Sunday  int     `json:"sunday"` // minutes worked on Sundays
 	Holiday int     `json:"holiday"`
@@ -33,7 +33,7 @@ type Row struct {
 
 // Away is one absence as the payroll wants it, day by day.
 type Away struct {
-	Kind string     `json:"kind"` // leave, sick, sick-unpaid, child, unpaid, parental, maternity
+	Kind string     `json:"kind"` // leave, sick, sick-unpaid, child-paid, child, care-paid, care, unpaid, parental, maternity
 	From civil.Date `json:"from"`
 	To   civil.Date `json:"to"`
 	Half bool       `json:"half,omitempty"`
@@ -116,7 +116,7 @@ func (m Month) Table() []byte {
 		}
 		b.WriteString(strings.Join(v, ";") + "\r\n")
 	}
-	line("Personalnummer", "Name", "Monat", "Sollstunden", "Iststunden", "Überstunden zur Auszahlung", "Urlaubstage", "Krankheitstage mit Lohnfortzahlung", "Krankheitstage ohne Lohnfortzahlung", "Tage Kind krank", "Unbezahlte Tage", "Sonntagsstunden", "Feiertagsstunden", "Nachtstunden", "Abwesend")
+	line("Personalnummer", "Name", "Monat", "Sollstunden", "Iststunden", "Überstunden zur Auszahlung", "Urlaubstage", "Krankheitstage mit Lohnfortzahlung", "Krankheitstage ohne Lohnfortzahlung", "Tage Kind krank ohne Lohnfortzahlung", "Unbezahlte Tage", "Sonntagsstunden", "Feiertagsstunden", "Nachtstunden", "Abwesend")
 	for _, r := range m.Rows {
 		away := make([]string, len(r.Away))
 		for i, a := range r.Away {
@@ -136,7 +136,7 @@ func (m Month) Table() []byte {
 	return []byte(b.String())
 }
 
-var kinds = map[string]string{"leave": "Urlaub", "sick": "Krank", "sick-unpaid": "Krank ohne Lohnfortzahlung", "child": "Kind krank", "unpaid": "Unbezahlt frei", "parental": "Elternzeit", "maternity": "Mutterschutz"}
+var kinds = map[string]string{"leave": "Urlaub", "sick": "Krank", "sick-unpaid": "Krank ohne Lohnfortzahlung", "child-paid": "Kind krank mit Lohnfortzahlung", "child": "Kind krank ohne Lohnfortzahlung", "care-paid": "Pflege mit Lohnfortzahlung", "care": "Pflege ohne Lohnfortzahlung", "unpaid": "Unbezahlt frei", "parental": "Elternzeit", "maternity": "Mutterschutz"}
 
 // wage is every amount of hours with its wage type.
 func (s Setup) wage(r Row) (out [][2]string) {

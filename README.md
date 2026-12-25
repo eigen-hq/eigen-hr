@@ -18,6 +18,8 @@ The name is a working title. In the code it is only `hr`.
   little leave, then enters the days for everyone and writes to them.
 - **Sick in two presses.** Leave days come back, the doctor's note is asked for on the right day, the
   payroll office knows. Colleagues see that someone is away, never why.
+- **The big moments.** A child on its way, parental leave, a sick child, a relative who needs care,
+  fewer hours: said in one sentence, and the app knows the rights, the deadlines and the letters.
 - **Working time without a clock.** It fills in the day the way it usually is; people say yes or
   change it, and book on projects. It counts from their yes, and it says when a day breaks the law.
 - **Contracts and letters.** Drafted from the terms, agreed on with one press where the law allows

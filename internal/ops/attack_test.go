@@ -154,6 +154,9 @@ var secrets = []struct{ name, mark, may string }{
 	{"booking note", "NOTE-OF-THE-BOOKING", "lea max"},
 	{"adviser", "pay@office.test", "ada"},
 	{"disability", "2019-07-07", ""},
+	{"child", "2026-09-19", ""},
+	{"sick child", `"kind":"child"`, "lea"}, // she may enter it, when he calls her
+	{"wish note", "NOTE-OF-THE-WISH", "lea"},
 }
 
 type full struct {
@@ -187,6 +190,11 @@ func fullHouse(t *testing.T) *full {
 	z.ben.Must("keepSevereDisability", m{"since": "2019-07-07"}, nil)
 	z.hanna.Must("keepClosing", m{"name": "Christmas", "first": "2026-12-28", "last": "2026-12-30"}, nil)
 	closing := z.str(`SELECT id FROM closings LIMIT 1`)
+	z.ben.Must("tellChild", m{"role": "parent", "due": "2026-09-19"}, nil)
+	z.ben.Must("sickChild", m{"first": houseDay, "last": houseDay}, nil)
+	var other struct{ Wish hr.Wish }
+	z.ben.Must("askHours", m{"since": "2027-02-01", "hours": 30, "note": "NOTE-OF-THE-WISH"}, &other)
+	wish := z.str(`SELECT id FROM wishes LIMIT 1`)
 	step := z.file("ben").Steps[0].ID
 	booking := z.str(`SELECT id FROM bookings LIMIT 1`)
 	var draft hr.Job
@@ -208,6 +216,9 @@ func fullHouse(t *testing.T) *full {
 		"keepBalances": {"people": []m{{"person": ben, "left": 3}}}, "openAccount": {"person": ben, "username": "benny"}, "closeAccount": {"person": ben}, "getAct": {"act": z.last("setTerms")}, "undo": {"act": z.last("addStep")}, "getProposal": {"id": card},
 		"acceptProposal": {"id": card}, "declineProposal": {"id": card}, "postponeProposal": {"id": card, "until": "2026-04-01T00:00:00Z"}, "getTalk": {"talk": 1}, "say": {"text": "hello"},
 		"getStandIn": {"person": ben}, "keepStandIn": {"person": ben, "standIn": z.id["eve"]}, "keepSevereDisability": {"person": ben, "since": "2020-01-01"}, "lookAtTerms": {"person": ben, "pay": 1, "since": "2026-05-01"},
+		"getFamily": {"person": ben}, "tellChild": {"person": ben, "role": "mother", "due": "2026-10-01"}, "childBorn": {"person": ben, "born": "2026-03-01"}, "childLost": {"person": ben}, "draftFamilyLetter": {"person": ben, "which": "authority"}, "tellPayrollOfChild": {"person": ben},
+		"lookAtParentalLeave": {"person": ben, "sections": []m{{"from": "2026-10-01", "to": "2026-11-30"}}}, "takeParentalLeave": {"person": ben, "sections": []m{{"from": "2026-10-01", "to": "2026-11-30"}}}, "moveReturn": {"person": ben, "back": "2026-11-01"},
+		"sickChild": {"person": ben, "first": "2026-03-12"}, "careForRelative": {"person": ben, "first": "2026-03-12"}, "lookAtHours": {"person": ben, "since": "2026-09-01", "hours": 20}, "askHours": {"person": ben, "since": "2026-09-01", "hours": 20}, "decideWish": {"id": wish, "yes": true}, "takeWishBack": {"id": wish},
 		"lookAtClosing": {"first": "2026-08-03", "last": "2026-08-04"}, "keepClosing": {"first": "2026-08-03", "last": "2026-08-04"}, "cancelClosing": {"id": closing}, "answerClosing": {"id": leave.ID, "yes": true},
 	}}
 }
@@ -249,8 +260,8 @@ func (z *house) card() int64 {
 var may = map[string]string{
 	"all": "getMe getRules getToday listAway listClosings listJobs listLog listPeople listProjects listProposals listStaff listTalks say stopTalk startWork stopWork",
 	"ada": "keepRules nameHR namePayroll",
-	"lea": "getStandIn getPerson getDays getLeave lookAtLeave lookAtLeaving addStep askLeave confirmDays decideLeave recovered saySick tellDay",
-	"ben": "getStandIn keepStandIn keepSevereDisability payTo getPerson getDays getLeave getPaper lookAtLeave lookAtLeaving agreePaper askLeave cancelAbsence changePerson confirmDays recovered saySick tellDay",
+	"lea": "getFamily decideWish sickChild getStandIn getPerson getDays getLeave lookAtLeave lookAtLeaving addStep askLeave confirmDays decideLeave recovered saySick tellDay",
+	"ben": "getFamily lookAtHours askHours lookAtParentalLeave takeParentalLeave moveReturn sickChild careForRelative childBorn childLost takeWishBack tellChild getStandIn keepStandIn keepSevereDisability payTo getPerson getDays getLeave getPaper lookAtLeave lookAtLeaving agreePaper askLeave cancelAbsence changePerson confirmDays recovered saySick tellDay",
 	"eve": "",
 	"jo":  "getApplicant listApplicants addApplicant changeApplicant closeJob openJob keepJob moveApplicant noteApplicant readApplicant deleteApplicant mailApplicant",
 	"max": "listProjectTime keepProject markTimeBilled",

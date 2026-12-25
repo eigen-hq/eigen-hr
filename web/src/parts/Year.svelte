@@ -28,7 +28,7 @@
         {@const a = off.get(d)}
         {@const rest = weekday(d) === 0 || weekday(d) === 6 || free.has(d)}
         {#if d >= today && !rest && !a && onpick && wide > 760}<button class="d" class:now={d === today} aria-label={t(`${longDay(d)}: frei nehmen`, `${longDay(d)}: take it off`)} title={says(d)} onclick={() => onpick(d)}></button>
-        {:else}<i class="d {a && !rest ? (a.state === 'asked' ? 'asked' : a.kind) : ''}" class:off={a && !rest} class:rest class:free={free.has(d)} class:gone={d < today && !a} class:now={d === today} title={says(d)}></i>{/if}
+        {:else}<i class="d {a && !rest ? (a.state === 'asked' ? 'asked' : a.kind === 'rest' ? 'care' : a.kind) : ''}" class:off={a && !rest} class:rest class:free={free.has(d)} class:gone={d < today && !a} class:now={d === today} title={says(d)}></i>{/if}
       {/each}
     </div>
   {/each}
@@ -76,7 +76,7 @@
     background: var(--light);
     box-shadow: 0 0 12px -3px color-mix(in oklch, var(--g1) 60%, transparent);
   }
-  .sick {
+  :is(.sick, .child, .care) {
     background: color-mix(in oklch, var(--ink) 44%, transparent);
     box-shadow: none;
   }

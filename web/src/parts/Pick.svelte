@@ -65,7 +65,7 @@
         onpointerenter={() => first && !last && d > first && (over = d)}
       >
         <span>{+d.slice(8)}</span>
-        {#if m?.who?.length}<i class="who">{#each m.who.slice(0, 3) as w (w)}<i></i>{/each}</i>{/if}
+        {#if m?.who?.length}<i class="who">{#each m.who.slice(0, 3) as _, i (i)}<i></i>{/each}</i>{/if}
       </button>
     {/each}
   </div>

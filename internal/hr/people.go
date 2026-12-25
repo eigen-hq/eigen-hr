@@ -327,11 +327,18 @@ func (d *Do) File(id string) (File, error) {
 	if f.Absences, err = d.absencesOf(p); err != nil {
 		return f, err
 	}
+	if f.Absences, err = d.veil(p, f.Absences); err != nil {
+		return f, err
+	}
+	f.Absences = slices.DeleteFunc(f.Absences, func(a Absence) bool { return a.State == "off" })
 	if f.Papers, err = d.papersOf(p, full); err != nil {
 		return f, err
 	}
-	f.Steps, err = d.stepsOf(p.ID)
-	return f, err
+	if f.Steps, err = d.stepsOf(p.ID); err != nil || full {
+		return f, err
+	}
+	f.Steps = slices.DeleteFunc(f.Steps, func(s Step) bool { return s.Plan == "family" })
+	return f, nil
 }
 
 // missing names what a contract and the payroll cannot do without.

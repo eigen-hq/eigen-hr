@@ -154,6 +154,7 @@ func (x *example) fill() error {
 	x.comings(today)
 	x.absences(today)
 	x.law(today)
+	x.family(today)
 	x.days(today, back)
 	x.hiring()
 	x.post()

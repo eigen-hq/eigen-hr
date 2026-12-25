@@ -7,7 +7,7 @@ async function as(browser: Browser, who: string, width = 1280): Promise<Page> {
   const c = await browser.newContext({ viewport: { width, height: width < 500 ? 844 : 900 } });
   await c.addCookies([{ name: "as", value: who, url: `http://localhost:${process.env.PORT ?? 8099}` }]);
   const p = await c.newPage();
-  p.on("pageerror", (e) => errors.push(e.message));
+  p.on("pageerror", (e) => errors.push(e.message + " " + p.url() + " " + (e.stack ?? "").slice(0, 600)));
   return p;
 }
 test.afterEach(() => expect(errors.splice(0)).toEqual([]));
@@ -78,8 +78,8 @@ test("a lead names who answers while they are away", async ({ browser }) => {
   const p = await as(browser, "yusuf.arslan");
   await p.goto("/leave");
   await expect(p.getByText("Fragen aus deinem Team gehen dann an Jonas Reuter.")).toBeVisible();
-  await p.getByLabel("Jemand anderes übernimmt").selectOption({ label: "Klara Busch" });
-  await expect(p.getByText("Fragen aus deinem Team gehen dann an Klara Busch.")).toBeVisible();
+  await p.getByLabel("Jemand anderes übernimmt").selectOption({ label: "Tom Brandt" });
+  await expect(p.getByText("Fragen aus deinem Team gehen dann an Tom Brandt.")).toBeVisible();
 });
 
 test("a fixed term that would not hold is mended with one press before it is entered", async ({ browser }) => {

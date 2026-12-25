@@ -83,8 +83,8 @@ func (s *script) RoundTrip(r *http.Request) (*http.Response, error) {
 			call(name, args)
 		} else {
 			delta["content"] = words1(map[bool]string{true: "de", false: "en"}[de],
-				"Hier läuft das Beispiel, noch ohne KI-Modell. Ein paar Sätze verstehe ich trotzdem: „Ich bin krank“, „Wie viel Urlaub habe ich noch?“, „Am Freitag brauche ich frei“, „Gestern 8 bis 16:30 gearbeitet“ oder „Wer ist heute weg?“",
-				"This is the example, without an AI model yet. A few sentences I understand all the same: “I am sick”, “How much leave do I have?”, “I need Friday off”, “Worked 8 to 16:30 yesterday” or “Who is away today?”")
+				"Hier läuft das Beispiel, noch ohne KI-Modell. Ein paar Sätze verstehe ich trotzdem: „Ich bin krank“, „Wie viel Urlaub habe ich noch?“, „Am Freitag brauche ich frei“, „Mein Kind ist krank“, „Gestern 8 bis 16:30 gearbeitet“ oder „Wer ist heute weg?“",
+				"This is the example, without an AI model yet. A few sentences I understand all the same: “I am sick”, “How much leave do I have?”, “I need Friday off”, “My child is sick”, “Worked 8 to 16:30 yesterday” or “Who is away today?”")
 		}
 	}
 	end := "stop"
@@ -112,6 +112,9 @@ func (s *script) hear(q string) (string, map[string]any) {
 		return false
 	}
 	today := s.clock()
+	if op, args := s.hearFamily(q, has); op != "" {
+		return op, args
+	}
 	switch {
 	case has("bin ", "melde", " am ", "i'm ") && has("krank", "sick") && !has("wer ", "who "):
 		return "saySick", map[string]any{}
@@ -163,7 +166,7 @@ func (s *script) tell(op, raw string, de bool) string {
 	when := func(key string) string {
 		v, _ := x[key].(string)
 		d, err := civil.Parse(v)
-		if err != nil {
+		if err != nil || d.IsZero() {
 			return ""
 		}
 		return d.Time().Format(pick("2.1.", "2 Jan"))
@@ -175,6 +178,9 @@ func (s *script) tell(op, raw string, de bool) string {
 			n = strings.Replace(n, ".", ",", 1)
 		}
 		return n
+	}
+	if t := tellFamily(op, x, pick, when); t != "" {
+		return t
 	}
 	switch op {
 	case "saySick":

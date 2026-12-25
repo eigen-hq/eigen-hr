@@ -39,7 +39,7 @@ type Mate struct {
 // why, and the call that does it.
 type Wait struct {
 	ID     string `json:"id"`
-	Kind   string `json:"kind"` // leave, paper, step, applicants, days, return, month, doctor, term, mail
+	Kind   string `json:"kind"` // leave, wish, family, paper, step, applicants, days, return, month, doctor, term, mail
 	Person string `json:"person,omitempty"`
 	Name   string `json:"name,omitempty"`
 	Title  Text   `json:"title"`
@@ -84,7 +84,7 @@ func daysText(n float64) Text {
 
 var kindText = map[string]Text{
 	"leave": {"Urlaub", "leave"}, "special": {"Sonderurlaub", "special leave"}, "unpaid": {"unbezahlt frei", "unpaid time off"}, "comp": {"Überstunden abbauen", "time in lieu"},
-	"training": {"Fortbildung", "training"}, "parental": {"Elternzeit", "parental leave"}, "child": {"Kind krank", "a sick child"}, "maternity": {"Mutterschutz", "maternity leave"}, "sick": {"krank", "sick"},
+	"training": {"Fortbildung", "training"}, "parental": {"Elternzeit", "parental leave"}, "child": {"Kind krank", "a sick child"}, "maternity": {"Mutterschutz", "maternity leave"}, "care": {"Pflege", "care"}, "rest": {"zu Hause", "at home"}, "sick": {"krank", "sick"},
 }
 
 // first is the name people call someone by.
@@ -168,7 +168,7 @@ func (d *Do) Today() (Today, error) {
 // Waits is what needs the asker, the most pressing first.
 func (d *Do) Waits() ([]Wait, error) {
 	out := []Wait{}
-	for _, f := range []func() ([]Wait, error){d.waitSetup, d.waitMails, d.waitSick, d.waitClosing, d.waitLeave, d.waitPapers, d.waitSteps, d.waitApplicants, d.waitDays, d.waitPay, d.waitTerms, d.waitPeople} {
+	for _, f := range []func() ([]Wait, error){d.waitSetup, d.waitMails, d.waitSick, d.waitClosing, d.waitLeave, d.waitWishes, d.waitFamily, d.waitPapers, d.waitSteps, d.waitApplicants, d.waitDays, d.waitPay, d.waitTerms, d.waitPeople} {
 		w, err := f()
 		if err != nil {
 			return out, err
@@ -369,7 +369,7 @@ var StepText = map[string]struct{ Title, Why Text }{
 }
 
 func (d *Do) waitSteps() ([]Wait, error) {
-	steps, err := list(d, scanStep, `SELECT `+stepCols+` FROM steps WHERE done = '' AND who <> 'app' AND (due = '' OR due <= ?) ORDER BY due, pos`, d.today().Add(2))
+	steps, err := list(d, scanStep, `SELECT `+stepCols+` FROM steps WHERE done = '' AND plan <> 'family' AND who <> 'app' AND (due = '' OR due <= ?) ORDER BY due, pos`, d.today().Add(2))
 	if err != nil {
 		return nil, err
 	}

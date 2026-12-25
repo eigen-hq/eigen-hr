@@ -18,16 +18,16 @@ type Numbers struct {
 	// the Bundesgesetzblatt by November 1).
 	Trainee int64
 	// Child are the days off a year for a sick child that the health insurance
-	// pays for: for each child and at most, the same for who raises them alone
-	// (section 45 (2) and (2a) SGB V).
-	Child, ChildMost, ChildAlone, ChildAloneMost int
+	// pays for: for each child and at most. Who raises them alone has twice as
+	// many (section 45 (2) and (2a) SGB V).
+	Child, ChildMost int
 }
 
 var numbers = []Numbers{
-	{civil.Of(2024, 1, 1), 1241, 200000, 64900, 15, 35, 30, 70},
-	{civil.Of(2025, 1, 1), 1282, 200000, 68200, 15, 35, 30, 70},
-	{civil.Of(2026, 1, 1), 1390, 200000, 72400, 15, 35, 30, 70},
-	{civil.Of(2027, 1, 1), 1460, 200000, 76400, 10, 25, 20, 50},
+	{civil.Of(2024, 1, 1), 1241, 200000, 64900, 15, 35},
+	{civil.Of(2025, 1, 1), 1282, 200000, 68200, 15, 35},
+	{civil.Of(2026, 1, 1), 1390, 200000, 72400, 15, 35},
+	{civil.Of(2027, 1, 1), 1460, 200000, 76400, 10, 25},
 }
 
 // In is what holds on d. next is the day the numbers change, zero while
