@@ -820,6 +820,7 @@ type MyShifts struct {
 	NotAlone bool       `json:"notAlone,omitempty"`
 	Says     *Text      `json:"says,omitempty"`
 	To       civil.Date `json:"to,omitzero"`
+	Next     *Text      `json:"next,omitempty" jsonschema:"when the plan of the first week comes that is not out, and what they can still say about it"`
 	Swaps    string     `json:"swaps"`
 	Trades   []Shift    `json:"trades,omitempty"` // colleagues' shifts that fit for the one asked about
 }
@@ -835,7 +836,8 @@ func (d *Do) Trades(id string) (MyShifts, error) {
 		return out, err
 	}
 	if out.Trades = r.trades(me, s); len(out.Trades) == 0 {
-		out.Says = &Text{"Zum Tauschen passt gerade keine Schicht der anderen. Du kannst deine allen anbieten.", "None of the others' shifts fits for a swap right now. You can offer yours to everybody."}
+		says := also(also(Text{"Zum Tauschen passt gerade keine Schicht der anderen.", "None of the others' shifts fits for a swap right now."}, r.noTrade(me, s)), Text{"Du kannst deine allen anbieten.", "You can offer yours to everybody."})
+		out.Says = &says
 	}
 	return out, nil
 }
@@ -860,6 +862,20 @@ func (d *Do) Shifts(person string) (MyShifts, error) {
 	}
 	for mon := range r.out {
 		out.To = civil.Max(out.To, mon.Add(6))
+	}
+	if d.By.ID == p.ID && len(r.needs) > 0 {
+		t, _, err := d.planTeam(p.Team)
+		if err != nil {
+			return out, err
+		}
+		mon := d.today().Monday().Add(7)
+		for _, ok := r.out[mon]; ok; _, ok = r.out[mon] {
+			mon = mon.Add(7)
+		}
+		if !t.Lead {
+			next := r.comes(mon, t.boss)
+			out.Next = &next
+		}
 	}
 	for _, s := range r.rows {
 		if _, ok := r.out[s.Day.Monday()]; !ok || s.Day.Before(d.today()) {

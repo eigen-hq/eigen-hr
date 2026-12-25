@@ -121,7 +121,7 @@
       <section class="card">
         <div class="team"><h2 class="ct"><Icon name="team" />{v.team}, {weekOf(v.monday)}</h2>{@render weeks(v)}</div>
         {#if v.shifts.length}<WeekPlan plan={v} {me} /><div class="acts under"><button class="b" onclick={() => print()}><Icon name="files" size={13} />{t("Drucken", "Print")}</button></div>
-        {:else}<p class="says">{t("Für diese Woche ist noch kein Plan draußen.", "No plan is out for this week yet.")}</p>{/if}
+        {:else}<p class="says">{v.says || t("Für diese Woche ist noch kein Plan draußen.", "No plan is out for this week yet.")}</p>{/if}
       </section>
     {/if}
   {/if}

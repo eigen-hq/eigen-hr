@@ -68,7 +68,11 @@ func TestPlanFromTheFirstYes(t *testing.T) {
 	if p.Monday != day("2027-01-18") || p.State != "draft" || p.TellBy != day("2027-01-13") || len(p.Shifts) != 20 || p.People[0].Due != 40*60 || *p.People[0].Planned != 40*60 || p.Shifts[0].Why == nil {
 		t.Errorf("next week, by itself: %s %s %d %+v", p.Monday, p.State, len(p.Shifts), p.People)
 	}
-	if p := must(tom.Plan("", day("2027-01-18")))(t); len(p.Shifts) > 0 || p.Lead {
+	coming := "Der Plan für die Woche ab 18.1. wird noch gemacht. Er soll bis Mittwoch, 13.1. da sein. Kannst du an einem Tag nicht, sag es jetzt, dann geht der Plan darum herum. Alles andere besprichst du am besten jetzt mit lena."
+	if s := must(tom.Shifts(""))(t); s.Next == nil || s.Next.DE != coming {
+		t.Errorf("when it comes: %+v", s.Next)
+	}
+	if p := must(tom.Plan("", day("2027-01-18")))(t); len(p.Shifts) > 0 || p.Lead || p.Says == nil || p.Says.DE != coming {
 		t.Errorf("Tom sees a plan in the making: %+v", p.Shifts)
 	}
 	w := must(lena.Waits())(t)
@@ -611,6 +615,12 @@ func TestSwap(t *testing.T) {
 	if !slices.Equal(ids, []string{his.ID}) {
 		t.Errorf("Mia cannot on Thursdays, and Wednesday morning is too soon after Tuesday night: %v", ids)
 	}
+	thursdays := must(mia.Shifts(""))(t).Cannot
+	must(mia.KeepTimes("", []shiftplan.Block{{Weekday: 2, To: 1440}, {Weekday: 3, To: 1440}, {Weekday: 4, To: 1440}, {Weekday: 5, To: 1440}}))(t)
+	if got := must(mia.Trades(hers.ID))(t); len(got.Trades) > 0 || got.Says == nil || got.Says.DE != "Zum Tauschen passt gerade keine Schicht der anderen. An manchen Tagen kannst du nicht. Du kannst deine allen anbieten." {
+		t.Errorf("why nothing fits: %+v", got.Says)
+	}
+	must(mia.KeepTimes("", thursdays))(t)
 	if _, _, err := tom.OfferShift(mine.ID, early.ID, false); code(err) != "not-allowed" || !strings.Contains(saysDE(err), "9:00 h Ruhe") {
 		t.Errorf("nor by hand: %v", saysDE(err))
 	}

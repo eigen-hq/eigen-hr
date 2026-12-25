@@ -144,7 +144,7 @@ var (
 
 func notFound(de, en string) error {
 	return fault(404, "gone", Text{de + " gibt es nicht mehr.", en + " is not here any more."},
-		Text{"Vielleicht wurde es inzwischen gelöscht.", "It may have been deleted meanwhile."}, Text{"Such es in der Liste, vielleicht heißt es jetzt anders.", "Look for it in the list, it may have another name now."}, "")
+		Text{"Vielleicht ist der Eintrag inzwischen gelöscht.", "It may have been deleted meanwhile."}, Text{"Such in der Liste, vielleicht hat sich der Name geändert.", "Look for it in the list, it may have another name now."}, "")
 }
 
 func bad(code string, what, why, next Text) error { return fault(400, code, what, why, next, "") }

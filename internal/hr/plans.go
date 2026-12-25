@@ -21,12 +21,13 @@ type Plan struct {
 	State string `json:"state"`
 	// Lead: the asker plans this team and sees what goes with it.
 	Lead bool `json:"lead"`
-	// TellBy is the last day to tell people, so that everybody has to come.
+	// TellBy is the last day to tell people of a draft, so that everybody has to come.
 	TellBy civil.Date `json:"tellBy,omitzero"`
 	// Told is when people were told last, Tell who does not know yet what changed.
 	Told string   `json:"told,omitempty"`
 	Tell []string `json:"tell"`
-	// Says names who has shifts in a plan that is out and hears of it from nobody.
+	// Says names who has shifts in a plan that is out and hears of it from nobody; the team it tells when a draft
+	// comes.
 	Says   *Text        `json:"says,omitempty"`
 	Days   []PlanDay    `json:"days"`
 	People []PlanPerson `json:"people"`
@@ -166,8 +167,9 @@ func (r *crew) show(t PlanTeam, all []PlanTeam, mon civil.Date) Plan {
 		p.State, p.Told = "out", week.At
 	} else if len(r.needs) == 0 {
 		p.State = "none"
-	} else if t.Lead {
-		p.TellBy = shiftplan.NoticeBy(mon, law.NoticeDays)
+	} else if p.TellBy = shiftplan.NoticeBy(mon, law.NoticeDays); !t.Lead {
+		says := r.comes(mon, t.boss)
+		p.Says = &says
 	}
 	for i := range 7 {
 		x := PlanDay{Day: mon.Add(i), Closed: true}
@@ -221,6 +223,25 @@ func (r *crew) show(t PlanTeam, all []PlanTeam, mon civil.Date) Plan {
 		p.People = append(p.People, l)
 	}
 	return p
+}
+
+// comes tells the team when the plan of a week comes that is not out, and what
+// can still be said about it.
+func (r *crew) comes(mon civil.Date, boss string) Text {
+	at, today, lead := short(mon), r.today(), r.Name(boss)
+	if !mon.After(today) {
+		return Text{"Für die Woche ab " + at.DE + " gibt es keinen Plan.", "There is no plan for the week from " + at.EN + "."}
+	}
+	by := shiftplan.NoticeBy(mon, law.NoticeDays)
+	out := Text{"Der Plan für die Woche ab " + at.DE + " wird noch gemacht. Er soll bis " + dayText(by).DE + " da sein.", "The plan for the week from " + at.EN + " is still being made. It should be here by " + dayText(by).EN + "."}
+	if by.Before(today) {
+		out = Text{"Der Plan für die Woche ab " + at.DE + " wird noch gemacht. Er sollte seit " + dayText(by).DE + " da sein.", "The plan for the week from " + at.EN + " is still being made. It should have been here since " + dayText(by).EN + "."}
+	}
+	out = also(out, Text{"Kannst du an einem Tag nicht, sag es jetzt, dann geht der Plan darum herum.", "If you cannot work on a day, say so now, and the plan goes around it."})
+	if lead != "" {
+		out = also(out, Text{"Alles andere besprichst du am besten jetzt mit " + first(lead) + ".", "Anything else is best talked over with " + first(lead) + " now."})
+	}
+	return out
 }
 
 // unreached are the ones with shifts from today on whom neither a mail nor an

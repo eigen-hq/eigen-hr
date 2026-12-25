@@ -17,11 +17,12 @@
   type Mine = MyShifts["shifts"][number];
   const range = $derived(axis([...v.shifts, ...v.free], [360, 1080]));
   const weeks = $derived([...Map.groupBy(v.shifts, (s) => monday(s.day))]);
-  let giving = $state.raw<Mine>(), edit = $state(false), sick = $state(false), trades = $state.raw<Shift[]>();
+  let giving = $state.raw<Mine>(), edit = $state(false), sick = $state(false), trades = $state.raw<Shift[]>(), none = $state("");
   const open = (s: Mine) => {
     giving = s;
     trades = undefined;
-    void api.getShifts({ swap: s.id }).then((x) => (trades = x.trades ?? []), () => (trades = []));
+    none = "";
+    void api.getShifts({ swap: s.id }).then((x) => ((trades = x.trades ?? []), (none = x.trades?.length ? "" : (x.says ?? ""))), () => (trades = []));
   };
   const doing = new Doing(), taking = new Doing();
   const offer = (s: Mine, back: boolean) =>
@@ -65,6 +66,7 @@
       </ul>
     {:else}<p class="says">{v.to ? t(`Bis ${longDay(v.to)} bist du nicht eingeplant.`, `You are not planned until ${longDay(v.to)}.`) : t("Es ist noch kein Plan draußen. Sobald es einen gibt, bekommst du eine Mail.", "No plan is out yet. As soon as there is one you get a mail.")}</p>{/each}
     {#if v.shifts.length && v.to}<p class="small mute">{t(`Der Plan steht bis ${longDay(v.to)}.`, `The plan is set until ${longDay(v.to)}.`)}</p>{/if}
+    {#if v.next}<p class="small mute">{v.next}</p>{/if}
   </section>
 
   <div class="stack">
@@ -100,7 +102,7 @@
             {#each trades.slice(0, 5) as o (o.id)}<button class="row" disabled={doing.now} onclick={() => swap(giving!, o)}><Avatar name={o.name ?? "?"} size={32} /><span class="mid"><b>{o.name}</b><small>{upper(soon(o.day).replace(/^(am|on) /, ""))}, {times(o)}</small></span><Icon name="arrow" size={13} /></button>{/each}
           </div>
         </section>
-      {/if}
+      {:else if none}<p class="says">{none}</p>{/if}
       {#if doing.fault}<Fault fault={doing.fault} small />{/if}
       <p class="says small">{t("Bist du krank, dann melde dich krank. Die Schicht wird dann von selbst frei, und du musst niemanden fragen.", "If you are ill, say so. Your shift opens by itself then, and you need not ask anybody.")} <button class="lk" onclick={() => ((sick = true), (giving = undefined))}>{t("Krank melden", "Say I am ill")}</button></p>
     </div>

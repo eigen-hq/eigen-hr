@@ -1855,7 +1855,7 @@ export interface paths {
         put?: never;
         /**
          * Look at the shift plan
-         * @description A team's shifts in a week: who works when, what is open (a shift without a name), and for who plans the team also why somebody stands there, hours planned against hours due, who does not know yet what changed (tell), and whom it cannot reach (says). A week that is not out (state draft) wrote itself from what the team needs, hours, time off, rest and fairness; only its lead sees it. State none: nobody has said yet what the team needs, see getNeed.
+         * @description A team's shifts in a week: who works when, what is open (a shift without a name), and for who plans the team also why somebody stands there, hours planned against hours due, who does not know yet what changed (tell), and whom it cannot reach (says). A week that is not out (state draft) wrote itself from what the team needs, hours, time off, rest and fairness; only its lead sees it, and the team reads in says when it comes; what they cannot do then is keepTimes with day. State none: nobody has said yet what the team needs, see getNeed.
          */
         post: operations["getPlan"];
         delete?: never;
@@ -1955,7 +1955,7 @@ export interface paths {
         put?: never;
         /**
          * Look at one's shifts
-         * @description Somebody's own shifts from today on with who else is there, open shifts they could take (free), and the times of the week and single days they said they cannot work (cannot). With swap also what they could swap a shift for.
+         * @description Somebody's own shifts from today on with who else is there, open shifts they could take (free), and the times of the week and single days they said they cannot work (cannot), and when the next plan comes (next). With swap also what they could swap a shift for.
          */
         post: operations["getShifts"];
         delete?: never;
@@ -12987,6 +12987,8 @@ export interface operations {
                         says?: null | string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         to?: string;
+                        /** @description when the plan of the first week comes that is not out, and what they can still say about it */
+                        next?: null | string;
                         swaps: string;
                         trades?: {
                             id: string;
@@ -16005,6 +16007,8 @@ export interface operations {
                         says?: null | string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         to?: string;
+                        /** @description when the plan of the first week comes that is not out, and what they can still say about it */
+                        next?: null | string;
                         swaps: string;
                         trades?: {
                             id: string;
