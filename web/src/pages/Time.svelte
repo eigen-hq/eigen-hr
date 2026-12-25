@@ -6,6 +6,7 @@
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import { api, type Day, type Project } from "../api.ts";
+  import Calendar from "../parts/Calendar.svelte";
   import DayBar, { axis } from "../parts/DayBar.svelte";
   import DaySheet from "../parts/DaySheet.svelte";
   import HoursSheet from "../parts/HoursSheet.svelte";
@@ -114,6 +115,7 @@
           </li>
         {/each}
       </ol>
+      {#if mine}<div class="cal"><Calendar /></div>{/if}
     </section>
 
     {#if mine && others.length > 1}<TeamHours {me} />{/if}
@@ -156,6 +158,9 @@
   .sel {
     background: var(--ink);
     color: var(--bg-page);
+  }
+  .cal {
+    margin-top: 16px;
   }
   .bals {
     display: flex;

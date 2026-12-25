@@ -165,6 +165,7 @@ func (x *example) fill() error {
 	x.shifts(today)
 	x.days(today, back)
 	x.hours(today)
+	x.calendar(today)
 	x.hiring()
 	x.post()
 	if x.err == nil {

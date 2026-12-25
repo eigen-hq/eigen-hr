@@ -6,6 +6,7 @@
   import { api, type Absence, type FreeDay } from "../api.ts";
   import BackSheet, { ahead } from "../parts/BackSheet.svelte";
   import Beads from "../parts/Beads.svelte";
+  import Calendar from "../parts/Calendar.svelte";
   import Family, { type Sheets } from "../parts/family/Family.svelte";
   import LeaveSheet from "../parts/LeaveSheet.svelte";
   import SevereSheet from "../parts/SevereSheet.svelte";
@@ -71,7 +72,7 @@
     </section>
     <div class="grid2">
       <section class="card">
-        <h2 class="ct"><Icon name="calendar" />{t("Kommt noch", "Coming up")}</h2>
+        <h2 class="ct"><Icon name="calendar" />{t("Kommt noch", "Coming up")}<Calendar /></h2>
         {#each next as a (a.id)}
           <div class="a">
             <div>

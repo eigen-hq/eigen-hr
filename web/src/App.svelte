@@ -14,7 +14,7 @@
 
   things((ref) => {
     const [kind, id] = ref.split("/");
-    return { person: `/people/${id}`, paper: `/papers/${id}`, job: `/jobs/${id}`, applicant: `/applicants/${id}`, month: `/payroll/${id}`, payslip: `/payslips/${id}`, confirmation: `/confirmations/${id}`, briefing: `/read/${id}`, project: "/time", leave: "/leave" }[kind ?? ""];
+    return { person: `/people/${id}`, paper: `/papers/${id}`, job: `/jobs/${id}`, applicant: `/applicants/${id}`, month: `/payroll/${id}`, payslip: `/payslips/${id}`, confirmation: `/confirmations/${id}`, briefing: `/read/${id}`, project: "/time", leave: "/leave", calendar: "/leave?calendar=1" }[kind ?? ""];
   });
   const plain = { card: Plain };
   cards({

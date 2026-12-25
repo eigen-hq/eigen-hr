@@ -188,6 +188,7 @@ func (h *HR) Setup(k *app.Kit) error {
 	h.mailboxes()
 	h.month()
 	h.shifts()
+	h.calendar()
 	h.payslips()
 	h.raises()
 	h.confirmations()

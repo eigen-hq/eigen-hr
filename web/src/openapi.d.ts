@@ -1284,6 +1284,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/getMyCalendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See one's own calendar
+         * @description Whether the asker has their shifts and days off in the calendar of their phone, by a private address it comes to by itself, and when it last did. They switch it on at page, in the browser: the address is a secret, so you never see it and cannot pass it on. Without it, send them there with a link.
+         */
+        post: operations["getMyCalendar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/getNeed": {
         parameters: {
             query?: never;
@@ -1798,6 +1818,26 @@ export interface paths {
          * @description Enters what people bring along from the time before this app, or corrects it: the days of leave they still have this year and the hours on their time account, both as of today.
          */
         post: operations["keepBalances"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/keepCalendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Changed one's own calendar
+         * @description Switches the asker's calendar on the phone off, also right when the address got into wrong hands, or says for a lead whether days off in the team are in it.
+         */
+        post: operations["keepCalendar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2738,6 +2778,26 @@ export interface paths {
          * @description Sets the mail address of who runs the payroll: every month with all pay goes there. Only when the person named the address.
          */
         post: operations["namePayroll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/newCalendarLink": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Got the address of one's own calendar
+         * @description Makes the private address a phone fetches the asker's shifts and days off from, shown this once. The one before stops. Not for an AI: Wer die Adresse hat, sieht die Schichten. Whoever has the address sees the shifts.
+         */
+        post: operations["newCalendarLink"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8336,6 +8396,47 @@ export interface operations {
             };
         };
     };
+    getMyCalendar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        on: boolean;
+                        made?: string;
+                        used?: string;
+                        team: boolean;
+                        leads: boolean;
+                        plan: boolean;
+                        page: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     getNeed: {
         parameters: {
             query?: never;
@@ -10868,6 +10969,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": Record<string, never>;
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    keepCalendar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description true switches it off: the address opens nothing from then on */
+                    off?: boolean;
+                    /** @description for a lead: also who of their team has a day off, first names only */
+                    team?: null | boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        on: boolean;
+                        made?: string;
+                        used?: string;
+                        team: boolean;
+                        leads: boolean;
+                        plan: boolean;
+                        page: string;
+                    };
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -14017,6 +14164,44 @@ export interface operations {
                             name: string;
                             share: number;
                         }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    newCalendarLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description for a lead: also who of their team has a day off, first names only */
+                    team?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        url: string;
                     };
                 };
             };
