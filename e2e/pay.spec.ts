@@ -106,3 +106,39 @@ test("a question is answered once and is a house rule for the next one", async (
   await t.getByLabel("Was möchtest du wissen?").fill("Kann ich im Ausland arbeiten?");
   await expect(t.getByText("Sag uns zwei Wochen vorher Bescheid.")).toBeVisible();
 });
+
+test("a job gets its pay from what the same work earns here, and goes out complete", async ({ browser }) => {
+  const p = await as(browser, "rita.sommer");
+  await p.goto("/jobs");
+  await p.getByRole("link", { name: /Verkäufer/ }).click();
+  await expect(p.getByText("Vor dem Veröffentlichen kurz ansehen")).toBeVisible();
+  await p.getByRole("button", { name: "Ergänzen" }).click();
+  await p.getByRole("button", { name: "Spanne nehmen" }).click();
+  await expect(p.getByLabel("Von, in Euro")).toHaveValue("2.150");
+  await p.getByRole("button", { name: "Speichern" }).click();
+  await expect(p.getByText("Bereit zum Veröffentlichen")).toBeVisible();
+  await p.getByRole("button", { name: "Veröffentlichen" }).click();
+  await p.getByRole("button", { name: "Text für die Arbeitsagentur" }).click();
+  await expect(p.getByLabel("Der Text der Anzeige")).toHaveValue(/Arbeitsort: Beispielweg 12, 10999 Berlin.*Gehalt: 2\.150 bis 2\.300 Euro im Monat/s);
+
+  // A stranger on the phone reads it, and the way to apply is in reach.
+  const x = await as(browser, "", 390);
+  await x.goto("/join/verkaeufer");
+  await expect(x.getByText("2.150 bis 2.300 Euro im Monat").first()).toBeInViewport();
+  await x.getByRole("link", { name: "Bewerben" }).click();
+  await expect(x.getByLabel("Dein Name")).toBeInViewport();
+});
+
+test("everything about oneself in one file, and nobody else's", async ({ browser }) => {
+  const t = await as(browser, "tom.brandt", 390);
+  await t.goto("/me");
+  await t.getByRole("button", { name: "Mehr", exact: true }).click();
+  await t.getByRole("menuitem", { name: /Meine Daten mitnehmen/ }).click();
+  const file = t.waitForEvent("download");
+  await t.getByRole("dialog").getByRole("link", { name: "Herunterladen" }).click();
+  expect((await file).suggestedFilename()).toMatch(/\.zip$/);
+  const mine = new URL((await file).url()).pathname;
+  const lead = await as(browser, "lena.vogt");
+  expect((await lead.request.get(mine)).status()).toBe(403);
+  expect((await lead.request.get("/api/archive/company.zip")).status()).toBe(403);
+});

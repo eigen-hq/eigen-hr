@@ -160,7 +160,17 @@ export function adNote(n: { code: string; word?: string }): string {
       return t(`„${n.word}“ kann als Benachteiligung nach Herkunft gelten. Besser: „sehr gutes Deutsch“.`, `"${n.word}" can count as discrimination by origin. Better: "very good German".`);
     case "photo":
       return t(`Fotos und Familienstand darf man nicht verlangen („${n.word}“).`, `Photos and family status must not be asked for ("${n.word}").`);
+    case "history":
+      return t(`„${n.word}“: Was jemand bisher verdient, geht euch nichts an. Danach zu fragen wird in der EU verboten. Nennt lieber, was ihr zahlt.`, `"${n.word}": what someone earned so far is not your business. Asking for it is being banned in the EU. Say what you pay instead.`);
+    case "range":
+      return t(`„${n.word}“ sagt nicht, wie viel es höchstens ist. Mit einer Obergrenze weiß jeder, woran er ist.`, `The pay has no upper end. With one, everyone knows where they stand.`);
+    case "wage":
+      return t(`Das liegt unter dem Mindestlohn. Für diese Stunden sind es mindestens ${n.word}.`, `That is below the minimum wage. For these hours it is at least ${n.word}.`);
+    case "hours":
+      return t("Vollzeit oder Teilzeit? Mit den Stunden finden euch die Richtigen, auch bei Google.", "Full time or part time? With the hours the right people find you, on Google too.");
+    case "address":
+      return t("Straße, Postleitzahl und Ort fehlen. Nur damit zeigt Google die Stelle Leuten in der Nähe.", "Street, postcode and town are missing. Only with them does Google show the job to people nearby.");
     default:
-      return t("Ohne Gehalt bewerben sich deutlich weniger. Eine Spanne genügt.", "Far fewer people apply without a pay range. A span is enough.");
+      return t("Ohne Gehalt bewerben sich deutlich weniger, und vor dem ersten Gespräch sollte es ohnehin jeder kennen. Eine Spanne genügt.", "Far fewer people apply without the pay, and everyone should know it before the first talk anyway. A range is enough.");
   }
 }

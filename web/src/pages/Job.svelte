@@ -10,6 +10,7 @@
   import Prose from "@cell/app/Prose.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type Applicant } from "../api.ts";
+  import AdSheet from "../parts/AdSheet.svelte";
   import JobSheet from "../parts/JobSheet.svelte";
   import { adNote } from "../words.ts";
   let { me, id }: { me: Me; id: string } = $props();
@@ -19,7 +20,7 @@
   const all = $derived(people.value?.applicants ?? []);
   const stages: [string, string][] = [["new", t("Neu", "New")], ["talk", t("Gespräch", "Talk")], ["offer", t("Angebot", "Offer")], ["hired", t("Eingestellt", "Hired")], ["no", t("Absage", "Turned down")]];
   const groups = $derived(stages.map(([k, w]) => ({ k, w, l: all.filter((a) => a.stage === k) })).filter((g) => g.l.length));
-  let edit = $state(false), add = $state(false), name = $state(""), mail = $state(""), words = $state(""), files = $state.raw<File[]>([]);
+  let edit = $state(false), copying = $state(false), add = $state(false), name = $state(""), mail = $state(""), words = $state(""), files = $state.raw<File[]>([]);
   const doing = new Doing();
   const url = $derived(j ? `${location.origin}/join/${j.slug}` : "");
   const publish = () => doing.do(async () => (await api.openJob({ id }), tell(t("Die Stelle ist online.", "The job is online."), { undo: true }), jobs.again()), true);
@@ -52,6 +53,7 @@
         {#if j.state === "open"}<button class="b l" onclick={copy}><Icon name="copy" size={14} />{t("Link kopieren", "Copy the link")}</button>{/if}
         <Menu label={t("Mehr", "More")} class="b l round" items={[
           ...(j.state === "standing" ? [] : [{ label: t("Stelle ändern", "Change the job"), press: () => (edit = true) }]),
+          ...(j.state === "open" ? [{ label: t("Text für andere Börsen", "Text for other boards"), press: () => (copying = true), hint: t("Zum Beispiel für die Arbeitsagentur", "Such as the employment agency") }] : []),
           { label: t("Bewerbung aufnehmen, die anders kam", "Take in an application that came another way"), press: () => (add = true) },
           ...(j.state === "open" ? [{ label: t("Nicht mehr suchen", "Stop looking"), press: () => void shut() }] : []),
         ]}><Icon name="dots" size={16} /></Menu>
@@ -72,6 +74,12 @@
       </section>
     {/if}
 
+    {#if j.state === "open" && j.notes?.length}
+      <section class="card pub">
+        <div><p class="t-title">{t("So finden mehr Leute diese Stelle", "This way more people find the job")}</p>{#each j.notes as n, i (i)}<p class="says">{adNote(n)}</p>{/each}</div>
+        <div class="acts"><button class="b p l" onclick={() => (edit = true)}>{t("Ergänzen", "Complete it")}</button></div>
+      </section>
+    {/if}
     <div class="cols">
       <div class="stack">
         {#each groups as g (g.k)}
@@ -91,7 +99,7 @@
             </div>
           </section>
         {:else}
-          {#if people.value}<section class="card"><Empty mood="sleep" title={j.state === "open" ? t("Noch hat sich niemand beworben", "Nobody has applied yet") : t("Noch keine Bewerbungen", "No applications yet")} text={j.state === "open" ? t("Teil den Link dort, wo die Richtigen ihn sehen: im Laden, in Gruppen, bei der Arbeitsagentur.", "Share the link where the right people see it: in the shop, in groups, with the job centre.") : ""} /></section>{/if}
+          {#if people.value}<section class="card"><Empty mood="sleep" title={j.state === "open" ? t("Noch hat sich niemand beworben", "Nobody has applied yet") : t("Noch keine Bewerbungen", "No applications yet")} text={j.state === "open" ? t("Google findet die Anzeige von selbst. Teil den Link auch dort, wo die Richtigen ihn sehen: im Laden, in Gruppen, bei der Arbeitsagentur.", "Google finds the ad by itself. Share the link where the right people see it too: in the shop, in groups, with the employment agency.") : ""}>{#if j.state === "open"}<button class="b l" onclick={() => (copying = true)}>{t("Text für die Arbeitsagentur", "Text for the employment agency")}</button>{/if}</Empty></section>{/if}
         {/each}
       </div>
       {#if j.state !== "standing"}<section class="card ad">
@@ -103,7 +111,8 @@
   {/if}
 </div>
 
-{#if edit && j}<JobSheet job={j} onclose={() => (edit = false)} ondone={jobs.again} />{/if}
+{#if copying && j}<AdSheet id={j.id} onclose={() => (copying = false)} />{/if}
+{#if edit && j}<JobSheet {me} job={j} onclose={() => (edit = false)} ondone={jobs.again} />{/if}
 {#if add}
   <Sheet title={t("Eine Bewerbung aufnehmen", "Take in an application")} onclose={() => (add = false)}>
     <div class="stack">
