@@ -7,7 +7,7 @@
   import Fault from "@cell/app/Fault.svelte";
   import { api, type Job } from "../api.ts";
   import JobSheet from "../parts/JobSheet.svelte";
-  import { longDay } from "../words.ts";
+  import { adFacts, longDay } from "../words.ts";
   let { me }: { me: Me } = $props();
   const jobs = data(() => api.listJobs({}), ["jobs", "applicants"]);
   const all = $derived(jobs.value?.jobs ?? []);
@@ -39,7 +39,7 @@
 
 {#snippet tile(j: Job)}
   <a class="card job" href="/jobs/{j.id}">
-    <div><p class="t-title">{j.title}</p><p class="t2 small">{[j.place, j.hours, j.pay].filter(Boolean).join(", ")}</p></div>
+    <div><p class="t-title">{j.title}</p><p class="t2 small">{adFacts(j).join(", ")}</p></div>
     {#if j.state === "draft"}<p class="says small">{j.askedBy ? (me.more.hr ? t(`${j.askedBy} sucht jemanden und wartet auf dein Ja.`, `${j.askedBy} needs somebody and waits for your yes.`) : t("Wartet auf ein Ja vom Personal.", "Waits for a yes from HR.")) : t("Noch nicht veröffentlicht.", "Not published yet.")}{#if j.notes?.length}{" "}{t("Ein Hinweis dazu wartet.", "There is a note on it.")}{/if}</p>
     {:else}
       <div class="st">{#each stages as [k, w] (k)}<span class:zero={!j.stages?.[k]}><b>{j.stages?.[k] ?? 0}</b><small>{w}</small></span>{/each}</div>

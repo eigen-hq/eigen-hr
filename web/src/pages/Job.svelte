@@ -14,7 +14,7 @@
   import JobSheet from "../parts/JobSheet.svelte";
   import { moment, type Meet } from "../parts/meet.ts";
   import { told } from "../back.ts";
-  import { iso, longDay, part, quoted } from "../words.ts";
+  import { adFacts, part, quoted } from "../words.ts";
   let { me }: { me: Me } = $props();
   const id = part(1);
   const jobs = data(() => api.listJobs({}), ["jobs", "applicants"]);
@@ -32,7 +32,6 @@
   const refuse = () => doing.do(async () => (await api.closeJob({ id }), tell(t(`${j!.askedBy} bekommt eine Mail, dass ihr gerade niemanden dafür sucht.`, `${j!.askedBy} gets a mail that you are not looking for anyone just now.`), { undo: true }), jobs.again()), true);
   const waiting = $derived(!!j?.askedBy && !me.more.hr); // a lead who needs somebody: the yes comes from who looks after people
   const asks = (j: Job) => (!waiting ? t(`${j.askedBy} sucht jemanden`, `${j.askedBy} needs somebody`) : j.state === "closed" ? t("Dafür sucht ihr gerade niemanden", "You are not looking for anyone for this just now") : t("Deine Anzeige wartet auf ein Ja vom Personal", "Your ad waits for a yes from HR"));
-  const from = (d: string) => (d <= iso(new Date()) ? t("ab sofort", "right away") : t(`ab ${longDay(d)}`, `from ${longDay(d)}`));
   const take = () =>
     doing.do(async () => {
       const ups = await Promise.all(files.map(async (f) => ({ id: String((await upload(f)).id), name: f.name })));
@@ -56,7 +55,7 @@
       <div>
         <p class="eyebrow"><a class="lk" href="/jobs">{t("Bewerbungen", "Hiring")}</a>{j.team ? `, ${j.team}` : ""}</p>
         <h1 class="headline">{j.title}</h1>
-        <p class="lead">{j.state === "standing" ? t("Wer sich bewirbt, ohne eine Stelle zu nennen, steht hier. Passt jemand zu einer offenen Stelle, geht es in der Bewerbung mit einem Klick dorthin.", "Who applies without naming a job stands here. If someone fits an open job, one click in their application moves it there.") : [(j.seats ?? 1) > 1 && t(`${j.seats} Stellen`, `${j.seats} openings`), j.start && from(j.start), j.place, j.hours, j.pay].filter(Boolean).join(", ")}</p>
+        <p class="lead">{j.state === "standing" ? t("Wer sich bewirbt, ohne eine Stelle zu nennen, steht hier. Passt jemand zu einer offenen Stelle, geht es in der Bewerbung mit einem Klick dorthin.", "Who applies without naming a job stands here. If someone fits an open job, one click in their application moves it there.") : adFacts(j).join(", ")}</p>
       </div>
       <div class="acts">
         {#if j.state === "open"}<button class="b l" onclick={copy}><Icon name="copy" size={14} />{t("Link kopieren", "Copy the link")}</button>{/if}

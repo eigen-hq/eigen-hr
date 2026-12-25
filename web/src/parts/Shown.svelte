@@ -4,13 +4,14 @@
   import Prose from "@cell/app/Prose.svelte";
   import { data, fileURL, t, type CardProps } from "@cell/app";
   import { api } from "../api.ts";
+  import { adFacts } from "../words.ts";
   let { p, input }: CardProps = $props();
   const ad = $derived(p.op === "openJob");
   const it = data(
     async () => {
       if (p.op === "openJob") {
         const j = (await api.listJobs({})).jobs.find((x) => x.id === input.id);
-        return j && { href: `/jobs/${j.id}`, facts: [j.place, j.hours, j.pay].filter(Boolean).join(" | "), words: [j.words, ...(j.needs.length ? [j.needs.map((n) => `- ${n}`).join("\n")] : [])].join("\n\n"), file: false };
+        return j && { href: `/jobs/${j.id}`, facts: adFacts(j).join(" | "), words: [j.words, ...(j.needs.length ? [j.needs.map((n) => `- ${n}`).join("\n")] : [])].join("\n\n"), file: false, also: j.askedBy && t(`${j.askedBy} bekommt eine Mail, dass die Anzeige online ist.`, `${j.askedBy} gets a mail that the ad is online.`) };
       }
       if (p.op === "handOutConfirmation") {
         const c = await api.getConfirmation({ id: input.id });
@@ -37,6 +38,7 @@
 {#if it.value}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -- it scrolls, so the keyboard has to reach it -->
   {#if it.value.words}<div class="w" tabindex="0" role="region" aria-label={ad ? t("Die Anzeige", "The ad") : t("Das Dokument", "The paper")}>{#if it.value.facts}<p class="f">{it.value.facts}</p>{/if}<Prose text={it.value.words} /></div>{/if}
+  {#if "also" in it.value && it.value.also}<p class="says small">{it.value.also}</p>{/if}
   {#if it.value.href}<p><a class="lk" href={it.value.href}>{ad ? t("Zur Stelle", "To the job") : it.value.file ? t("Datei ansehen", "See the file") : t("Ganz lesen", "Read all of it")}</a></p>{/if}
 {/if}
 
