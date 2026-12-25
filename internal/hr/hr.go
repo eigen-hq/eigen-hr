@@ -213,6 +213,7 @@ type Settings struct {
 	Hours    int         `json:"hours"`    // how far an hours account may go either way, for a week of forty; 0: any
 	Adviser  string      `json:"adviser"`  // mail address of who runs the payroll
 	Payroll  string      `json:"payroll"`  // table, lodas, lug
+	Swaps    string      `json:"swaps"`    // who decides when people swap shifts: free (the rules), lead
 	DATEV    struct {
 		Adviser string `json:"adviser"`
 		Client  string `json:"client"`
@@ -231,7 +232,7 @@ type Settings struct {
 func (s Settings) State() civil.State { return s.Region.In(s.Town, s.Assumption) }
 
 func defaults() Settings {
-	return Settings{Region: "BE", Leave: 28, Weekly: 2400, Away: 50, Lapse: "03-31", DoctorOn: 4, CarePaid: 5, Hours: 40, Lang: "de", Payroll: "table", Special: occasions()}
+	return Settings{Region: "BE", Leave: 28, Weekly: 2400, Away: 50, Lapse: "03-31", DoctorOn: 4, CarePaid: 5, Hours: 40, Lang: "de", Payroll: "table", Swaps: "free", Special: occasions()}
 }
 
 // Settings reads the company's rules.
@@ -258,6 +259,9 @@ func (d *Do) KeepSettings(s Settings) (Settings, error) {
 	s.Special = tidy(s.Special)
 	s.CarePaid = min(max(s.CarePaid, 0), 10)
 	s.Hours = min(max(s.Hours, 0), 400)
+	if s.Swaps != "lead" {
+		s.Swaps = "free"
+	}
 	return s, d.exec(`INSERT INTO settings (key, value) VALUES ('company', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value`, asJSON(s))
 }
 

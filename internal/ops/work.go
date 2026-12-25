@@ -122,6 +122,9 @@ func (h *HR) work() {
 			if err := d.OldPosts(); err != nil {
 				return hr.Gone{}, err
 			}
+			if err := d.ForgetAsks(); err != nil {
+				return hr.Gone{}, err
+			}
 			if err := h.forgetLists(d, true); err != nil {
 				return hr.Gone{}, err
 			}
@@ -620,6 +623,7 @@ func (h *HR) MayAct(ctx context.Context, e store.Entry) bool {
 var (
 	theirs = []string{"tellDay", "confirmDays", "startWork", "stopWork", "askLeave", "decideLeave", "cancelAbsence", "saySick", "recovered", "changePerson", "payTo", "tickStep", "addStep",
 		"keepStandIn", "keepSevereDisability", "answerClosing", "tellChild", "childBorn", "childLost", "takeParentalLeave", "moveReturn", "sickChild", "careForRelative", "askHours", "takeWishBack", "decideWish", "agreeDays", "putOff",
+		"keepNeed", "moveShift", "addShift", "dropShift", "rewritePlan", "passShift", "offerShift", "decideShift", "keepTimes",
 		"keepProject", "markTimeBilled", "keepJob", "openJob", "closeJob", "readApplicant", "addApplicant", "moveApplicant", "noteApplicant", "changeApplicant", "declineProposal", "postponeProposal"}
 	admins = []string{"keepRules", "nameHR", "namePayroll", "connectJobMail"}
 )

@@ -339,7 +339,11 @@ func (d *Do) TellChild(t TellChild) (out Told, err error) {
 			return out, err
 		}
 	}
-	return Told{Kid: *kid(c), News: news, ToLead: !knew && c.LeadKnows}, d.follow(p, c)
+	if err := d.follow(p, c); err != nil {
+		return out, err
+	}
+	// The shifts she may not work any more are open, and she keeps their hours.
+	return Told{Kid: *kid(c), News: news, ToLead: !knew && c.LeadKnows}, d.sweep(p.ID)
 }
 
 // follow puts everything where the child's dates want it: the protection in

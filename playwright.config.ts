@@ -1,15 +1,20 @@
+import { readdirSync } from "node:fs";
 import { defineConfig } from "@playwright/test";
 
-// The walk through the example bakery, in a real browser against the real
-// program. It builds what it needs: `make e2e`.
+// The walks through the example bakery, in a real browser against the real
+// program: `make e2e`. Each file has a program of its own, so the files run
+// side by side and no walk stumbles over what another one did.
 // PORT lets several checkouts run side by side.
-const at = `http://localhost:${process.env.PORT ?? 8099}`;
+const from = Number(process.env.PORT ?? 8099);
+const files = readdirSync("e2e").filter((f) => f.endsWith(".spec.ts")).sort();
+const at = (i: number) => `http://localhost:${from + i}`;
 export default defineConfig({
   testDir: "e2e",
-  // The walk goes one step after the other in one worker, the looks beside it only read.
   workers: 3,
   timeout: 30_000,
   expect: { timeout: 5_000 },
-  use: { baseURL: at, locale: "de-DE", timezoneId: "Europe/Berlin", contextOptions: { reducedMotion: "reduce" }, launchOptions: { executablePath: process.env.CHROMIUM || undefined } },
-  webServer: { command: `go run . demo --port ${new URL(at).port}`, url: `${at}/healthz`, reuseExistingServer: false, timeout: 120_000 },
+  use: { locale: "de-DE", timezoneId: "Europe/Berlin", contextOptions: { reducedMotion: "reduce" }, launchOptions: { executablePath: process.env.CHROMIUM || undefined } },
+  projects: files.map((f, i) => ({ name: f.replace(".spec.ts", ""), testMatch: f, use: { baseURL: at(i) } })),
+  // `npm run e2e` builds the program first.
+  webServer: files.map((_, i) => ({ command: `node_modules/.cache/hr demo --port ${from + i}`, url: `${at(i)}/healthz`, reuseExistingServer: false, timeout: 60_000 })),
 });

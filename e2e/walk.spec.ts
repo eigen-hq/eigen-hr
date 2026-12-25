@@ -1,20 +1,9 @@
 // What people do here most, done as they do it. The example is made anew for
 // every run and lies around today, so no test names a date.
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test } from "./as";
 
-const errors: string[] = [];
-async function as(browser: Browser, who: string, width = 1280): Promise<Page> {
-  const c = await browser.newContext({ viewport: { width, height: width < 500 ? 844 : 900 } });
-  await c.addCookies([{ name: "as", value: who, url: `http://localhost:${process.env.PORT ?? 8099}` }]);
-  const p = await c.newPage();
-  p.on("pageerror", (e) => errors.push(e.message));
-  p.on("console", (m) => m.type() === "error" && !/status of 4\d\d/.test(m.text()) && errors.push(m.text()));
-  return p;
-}
-test.afterEach(() => expect(errors.splice(0)).toEqual([]));
-
-test("leave that is in nobody's way is settled at once", async ({ browser }) => {
-  const p = await as(browser, "sofia.marino");
+test("leave that is in nobody's way is settled at once", async ({ as }) => {
+  const p = await as("sofia.marino");
   await p.goto("/leave");
   await p.getByRole("button", { name: "Frei nehmen", exact: true }).click();
   const sheet = p.getByRole("dialog");
@@ -28,21 +17,21 @@ test("leave that is in nobody's way is settled at once", async ({ browser }) => 
   await expect(sheet).toHaveCount(0);
 });
 
-test("a wish in the way comes with other days, for the lead to suggest", async ({ browser }) => {
-  const p = await as(browser, "lena.vogt");
+test("a wish in the way comes with other days, for the lead to suggest", async ({ as }) => {
+  const p = await as("lena.vogt");
   await p.goto("/");
   const card = p.locator("article", { hasText: "Tom möchte" });
   await expect(card.getByText("ist schon Mia, Oskar und Ali weg").or(card.getByText("weg. Dann wäre zu wenig vom Team da"))).toBeVisible();
   await card.getByRole("button", { name: "Andere Tage vorschlagen" }).click();
   await expect(p.getByText("Gesagt. Die Antwort ist unterwegs.")).toBeVisible();
   await expect(p.locator("article", { hasText: "Tom möchte" })).toHaveCount(0);
-  const t = await as(browser, "tom.brandt");
+  const t = await as("tom.brandt");
   await t.goto("/leave");
   await expect(t.getByText("würde es gehen, magst du das nehmen?")).toBeVisible();
 });
 
-test("a day is right with one press, or changed and booked on a project", async ({ browser }) => {
-  const p = await as(browser, "mia.novak");
+test("a day is right with one press, or changed and booked on a project", async ({ as }) => {
+  const p = await as("mia.novak");
   await p.goto("/time");
   await p.getByRole("button", { name: "Stimmt so" }).or(p.getByRole("link", { name: "Ansehen" })).first().waitFor();
   if (!(await p.getByRole("button", { name: "Stimmt so" }).isVisible())) await p.getByRole("link", { name: "Ansehen" }).click();
@@ -58,8 +47,8 @@ test("a day is right with one press, or changed and booked on a project", async 
   await expect(p.getByText("Neue Rezepte").first()).toBeVisible();
 });
 
-test("ill in two presses on a phone, and back again", async ({ browser }) => {
-  const p = await as(browser, "ali.demir", 390);
+test("ill in two presses on a phone, and back again", async ({ as }) => {
+  const p = await as("ali.demir", 390);
   await p.goto("/");
   await p.getByRole("button", { name: "Ich bin krank" }).click();
   await p.getByRole("dialog").getByRole("button", { name: "Krank melden" }).click();
@@ -68,8 +57,8 @@ test("ill in two presses on a phone, and back again", async ({ browser }) => {
   await expect(p.getByText("Schön, dass du wieder da bist.")).toBeVisible();
 });
 
-test("someone new: a file, a contract to send, the payroll office told", async ({ browser }) => {
-  const p = await as(browser, "rita.sommer", 390);
+test("someone new: a file, a contract to send, the payroll office told", async ({ as }) => {
+  const p = await as("rita.sommer", 390);
   await p.goto("/people?new=1");
   const sheet = p.getByRole("dialog");
   await sheet.getByLabel("Name").fill("Emil Sander");
@@ -87,15 +76,15 @@ test("someone new: a file, a contract to send, the payroll office told", async (
   await expect(p.getByText("38,5 Stunden")).toBeVisible();
 });
 
-test("an application comes in from outside and gets an answer", async ({ browser }) => {
-  const out = await (await browser.newContext()).newPage();
+test("an application comes in from outside and gets an answer", async ({ as }) => {
+  const out = await as("");
   await out.goto("/join/baecker");
   await out.getByLabel("Dein Name").fill("Mara Lenz");
   await out.getByLabel("Deine Mailadresse").fill("mara@post.example");
   await out.getByLabel(/Warum du/).fill("Ich habe sechs Jahre in einer Backstube gearbeitet und fange gern um vier Uhr an.");
   await out.getByRole("button", { name: "Abschicken" }).click();
   await expect(out.getByText("Danke, das ist angekommen")).toBeVisible();
-  const p = await as(browser, "rita.sommer");
+  const p = await as("rita.sommer");
   await p.goto("/jobs");
   await p.getByRole("link", { name: /Bäcker/ }).click();
   await p.getByRole("link", { name: /Mara Lenz/ }).click();
@@ -105,8 +94,8 @@ test("an application comes in from outside and gets an answer", async ({ browser
   await expect(p.getByText(/Alles darüber wird am .* gelöscht/)).toBeVisible();
 });
 
-test("the month goes to the payroll office, and opens again", async ({ browser }) => {
-  const p = await as(browser, "rita.sommer");
+test("the month goes to the payroll office, and opens again", async ({ as }) => {
+  const p = await as("rita.sommer");
   await p.goto("/payroll");
   await p.getByRole("button", { name: "Übergeben" }).click();
   await p.getByRole("dialog").getByRole("button", { name: "Schicken und schließen" }).click();
@@ -115,8 +104,8 @@ test("the month goes to the payroll office, and opens again", async ({ browser }
   await expect(p.getByRole("button", { name: "Übergeben" })).toBeVisible();
 });
 
-test("a whole list of staff goes in at once", async ({ browser }) => {
-  const p = await as(browser, "rita.sommer");
+test("a whole list of staff goes in at once", async ({ as }) => {
+  const p = await as("rita.sommer");
   await p.goto("/people");
   await p.getByRole("button", { name: "Liste hochladen" }).click();
   await p.getByRole("dialog").locator("input[type=file]").setInputFiles({ name: "liste.csv", mimeType: "text/csv", buffer: Buffer.from("Name;Eintritt;Wochenstunden;Resturlaub\nPia Pfau;01.04.2020;40;6\nKai Kranich;;40;\nTom Brandt;01.01.2022;40;\n") });
@@ -139,8 +128,8 @@ test("a whole list of staff goes in at once", async ({ browser }) => {
   expect(new URL(p.url()).pathname).toBe(at);
 });
 
-test("nobody opens what is not theirs", async ({ browser }) => {
-  const p = await as(browser, "tom.brandt");
+test("nobody opens what is not theirs", async ({ as }) => {
+  const p = await as("tom.brandt");
   for (const path of ["/payroll", "/settings", "/people"]) {
     await p.goto(path);
     await expect(p.locator("main")).not.toContainText(/€|Bankverbindung DE/);

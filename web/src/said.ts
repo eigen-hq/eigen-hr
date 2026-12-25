@@ -28,6 +28,9 @@ const ways: Record<string, ((out: never) => Promise<unknown>) | null> = {
   dropMail: null,
   openAccount: null,
   closeAccount: null,
+  publishPlan: null,
+  askForCover: null,
+  takeShift: null, // whoever has it offers it to the others
   connectJobMail: null,
 };
 

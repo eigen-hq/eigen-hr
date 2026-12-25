@@ -126,6 +126,11 @@ func (d *Do) StillTheirs(ref string) bool {
 	switch kind {
 	case "person":
 		_, err = d.may(id)
+	case "team":
+		var t PlanTeam
+		if t, _, err = d.planTeam(id); err == nil && !t.Lead {
+			err = errNotYourPlan
+		}
 	case "applicant":
 		_, err = d.Applicant(id)
 	case "job":

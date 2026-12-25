@@ -13,6 +13,7 @@
   import DayBar, { axis } from "../parts/DayBar.svelte";
   import DaySheet from "../parts/DaySheet.svelte";
   import LeaveSheet from "../parts/LeaveSheet.svelte";
+  import NextShift from "../parts/NextShift.svelte";
   import SickSheet from "../parts/SickSheet.svelte";
   import Waiting from "../parts/Waiting.svelte";
   import { account, add, clock, days, dayName, holiday, hours, kind, longDay, span } from "../words.ts";
@@ -70,6 +71,7 @@
       </div>
 
       <div class="stack">
+        {#if v.shift && !v.sick}<NextShift shift={v.shift} />{/if}
         {#if d}
           <section class="card">
             <h2 class="ct"><Icon name="clock" />{t("Dein Tag", "Your day")}<a class="lk end" href="/time">{t("Zur Woche", "To the week")}</a></h2>
@@ -93,6 +95,8 @@
               <p class="says sub">
                 {#if running}{t(`Du arbeitest seit ${clock(work.at(-1)!.from)} Uhr.`, `Working since ${clock(work.at(-1)!.from)}.`)}
                 {:else if d.work.length}{d.confirmed ? t("Steht so im Buch.", "It is on the books.") : t("Heute gearbeitet.", "Worked today.")}
+                {:else if over && d.shift}{t("So steht es im Plan. Stimmt das für heute?", "That is what the plan says. Is that right for today?")}
+                {:else if d.shift}{t("Dann beginnt deine Schicht.", "That is when your shift begins.")}
                 {:else if over}{d.proposed?.usual ? t("So sieht dein Tag sonst aus. Stimmt das für heute?", "That is how your day usually looks. Is that right for today?") : t("Das ergibt sich aus deinen Stunden. Stimmt das für heute?", "That follows from your hours. Is that right for today?")}
                 {:else if d.proposed?.usual}{t("So fängst du sonst an.", "That is when you usually start.")}
                 {:else}{t("Drück einfach, wenn du anfängst. Nach ein paar Tagen kenne ich deine Zeiten.", "Just press when you start. After a few days I know your hours.")}{/if}

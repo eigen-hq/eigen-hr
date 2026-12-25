@@ -563,7 +563,7 @@ func (d *Do) stamped(t Tap, kept bool, now time.Time) error {
 	if fresh, err := d.touched(`INSERT INTO x_presses (id, person, at) VALUES (?, ?, ?) ON CONFLICT (id) DO NOTHING`, t.ID, t.Person, d.stamp()); err != nil || !fresh {
 		return err // the same press again changes nothing
 	}
-	x, _, err := d.shift()
+	x, _, err := d.onClock()
 	if err != nil {
 		return err
 	}
@@ -627,9 +627,9 @@ func (d *Do) needsRest(x Day) (int, error) {
 	return max(0, law.NeedBreak(w.Minutes(), c.job.MinorOn(x.Day))-w.Rested()), err
 }
 
-// shift is the day a press belongs to, and the balance: today, or yesterday
+// onClock is the day a press belongs to, and the balance: today, or yesterday
 // while a night goes on and for four hours after it.
-func (d *Do) shift() (Day, int, error) {
+func (d *Do) onClock() (Day, int, error) {
 	s, err := d.Days("me", civil.Span{From: d.today().Add(-1), To: d.today()}, nil)
 	if err != nil {
 		return Day{}, 0, err
@@ -642,7 +642,7 @@ func (d *Do) shift() (Day, int, error) {
 }
 
 func (d *Do) clockDay() (ClockDay, error) {
-	x, balance, err := d.shift()
+	x, balance, err := d.onClock()
 	if err != nil {
 		return ClockDay{}, err
 	}

@@ -1,17 +1,8 @@
 // The big moments, each walked as the person it happens to and as the one who
 // has something to do for them.
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test } from "./as";
+import type { Page } from "@playwright/test";
 
-const errors: string[] = [];
-async function as(browser: Browser, who: string, width = 1280): Promise<Page> {
-  const c = await browser.newContext({ baseURL: `http://localhost:${process.env.PORT ?? 8099}`, viewport: { width, height: width < 500 ? 844 : 900 } });
-  await c.addCookies([{ name: "as", value: who, url: `http://localhost:${process.env.PORT ?? 8099}` }]);
-  const p = await c.newPage();
-  p.on("pageerror", (e) => errors.push(e.message));
-  p.on("console", (m) => m.type() === "error" && !/status of 4\d\d/.test(m.text()) && errors.push(m.text()));
-  return p;
-}
-test.afterEach(() => expect(errors.splice(0)).toEqual([]));
 async function file(p: Page, name: string) {
   await p.goto("/");
   const { people } = await (await p.request.post("/api/listStaff", { data: {} })).json();
@@ -19,8 +10,8 @@ async function file(p: Page, name: string) {
 }
 const inDays = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 
-test("a child is coming, only who has to know knows, and one press takes it all back", async ({ browser }) => {
-  const klara = await as(browser, "klara.busch", 390);
+test("a child is coming, only who has to know knows, and one press takes it all back", async ({ as }) => {
+  const klara = await as("klara.busch", 390);
   await klara.goto("/leave");
   await klara.getByRole("button", { name: "Familie und Stunden" }).click();
   await klara.getByRole("button", { name: /Ich bekomme ein Kind/ }).click();
@@ -31,11 +22,11 @@ test("a child is coming, only who has to know knows, and one press takes it all 
   await expect(klara.getByText("Yusuf noch nicht.")).toBeVisible();
 
   // Her lead reads nothing of it, who looks after people has the letter ready.
-  const yusuf = await as(browser, "yusuf.arslan");
+  const yusuf = await as("yusuf.arslan");
   await file(yusuf, "Klara Busch");
   await expect(yusuf.getByRole("heading", { name: "Klara Busch" })).toBeVisible();
   await expect(yusuf.getByText(/Mutterschutz|Kind/)).toHaveCount(0);
-  const rita = await as(browser, "rita.sommer");
+  const rita = await as("rita.sommer");
   await rita.goto("/");
   const card = rita.locator("article", { hasText: "Klara Busch: Der Behörde Bescheid sagen" });
   if (!(await card.isVisible())) await rita.getByRole("button", { name: /weitere zeigen/ }).click();
@@ -56,8 +47,8 @@ test("a child is coming, only who has to know knows, and one press takes it all 
   await expect(klara.getByText("Zu Hause").first()).toBeVisible();
 });
 
-test("the child came early: every day moves along, the parental leave too", async ({ browser }) => {
-  const ali = await as(browser, "ali.demir", 390);
+test("the child came early: every day moves along, the parental leave too", async ({ as }) => {
+  const ali = await as("ali.demir", 390);
   await ali.goto("/leave");
   await expect(ali.getByRole("heading", { name: /Wochen ist dein Kind da/ })).toBeVisible();
   await ali.getByRole("button", { name: "Etwas hat sich geändert" }).click();
@@ -66,15 +57,15 @@ test("the child came early: every day moves along, the parental leave too", asyn
   await expect(ali.getByText("Willkommen auf der Welt. Alles Liebe für euch.")).toBeVisible();
   await expect(ali.getByRole("heading", { name: "Herzlich willkommen, kleiner Mensch." })).toBeVisible();
   await expect(ali.getByText("Elternzeit bis")).toBeVisible();
-  const rita = await as(browser, "rita.sommer");
+  const rita = await as("rita.sommer");
   await rita.goto("/");
   const card = rita.locator("article", { hasText: "Ali Demir: Elternzeit bescheinigen" });
   if (!(await card.isVisible())) await rita.getByRole("button", { name: /weitere zeigen/ }).click();
   await expect(card).toBeVisible();
 });
 
-test("other hours: asked with one press on a day, answered with a better one", async ({ browser }) => {
-  const yusuf = await as(browser, "yusuf.arslan");
+test("other hours: asked with one press on a day, answered with a better one", async ({ as }) => {
+  const yusuf = await as("yusuf.arslan");
   await yusuf.goto("/");
   const card = yusuf.locator("article", { hasText: "Klara möchte" });
   await card.getByRole("button").first().click();
@@ -85,7 +76,7 @@ test("other hours: asked with one press on a day, answered with a better one", a
   }
   await expect(yusuf.getByText("Gesagt. Die Antwort ist unterwegs.")).toBeVisible();
 
-  const klara = await as(browser, "klara.busch", 390);
+  const klara = await as("klara.busch", 390);
   await klara.goto("/leave?plan=hours");
   await expect(klara.getByText("Das geht leider nicht.")).toBeVisible();
   const sheet = klara.getByRole("dialog");
@@ -97,8 +88,8 @@ test("other hours: asked with one press on a day, answered with a better one", a
   await expect(klara.getByText(/Stunden in der Woche, montags frei/)).toBeVisible();
 });
 
-test("a sick child in two presses, and the lead reads only that someone is away", async ({ browser }) => {
-  const sofia = await as(browser, "sofia.marino", 390);
+test("a sick child in two presses, and the lead reads only that someone is away", async ({ as }) => {
+  const sofia = await as("sofia.marino", 390);
   await sofia.goto("/");
   await sofia.getByRole("button", { name: "Ich bin krank" }).click();
   await sofia.getByRole("dialog").getByRole("radio", { name: "Mein Kind" }).click();
@@ -106,8 +97,8 @@ test("a sick child in two presses, and the lead reads only that someone is away"
   await expect(sofia.getByText(/Gute Besserung an dein Kind/)).toBeVisible();
 });
 
-test("nobody can be given notice while the law protects them", async ({ browser }) => {
-  const rita = await as(browser, "rita.sommer");
+test("nobody can be given notice while the law protects them", async ({ as }) => {
+  const rita = await as("rita.sommer");
   await file(rita, "Mia Novak");
   await rita.getByRole("button", { name: "Mehr" }).click();
   await rita.getByRole("menuitem", { name: /Verlässt uns/ }).or(rita.getByRole("button", { name: /Verlässt uns/ })).first().click();

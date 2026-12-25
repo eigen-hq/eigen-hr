@@ -1,16 +1,7 @@
 // Closing days, leave at its edges and terms that hold, walked as the people
 // who meet them. Every date is counted from today.
-import { expect, test, type Browser, type Page } from "@playwright/test";
-
-const errors: string[] = [];
-async function as(browser: Browser, who: string, width = 1280): Promise<Page> {
-  const c = await browser.newContext({ viewport: { width, height: width < 500 ? 844 : 900 } });
-  await c.addCookies([{ name: "as", value: who, url: `http://localhost:${process.env.PORT ?? 8099}` }]);
-  const p = await c.newPage();
-  p.on("pageerror", (e) => errors.push(e.message + " " + p.url() + " " + (e.stack ?? "").slice(0, 600)));
-  return p;
-}
-test.afterEach(() => expect(errors.splice(0)).toEqual([]));
+import { expect, test } from "./as";
+import type { Page } from "@playwright/test";
 
 /** The third Tuesday some months from now: never a public holiday in Berlin. */
 function tuesday(months: number): string {
@@ -22,8 +13,8 @@ const months = async (p: Page, n: number) => {
 };
 const pick = (p: Page, day: string) => p.getByRole("dialog").getByRole("group", { name: "Tage" }).getByText(day, { exact: true }).click();
 
-test("closing days: what they cost before the yes, on everyone's page after it, and gone again", async ({ browser }) => {
-  const rita = await as(browser, "rita.sommer"), day = tuesday(6);
+test("closing days: what they cost before the yes, on everyone's page after it, and gone again", async ({ as }) => {
+  const rita = await as("rita.sommer"), day = tuesday(6);
   await rita.goto("/team");
   await rita.getByRole("button", { name: "Noch welche eintragen" }).click();
   const sheet = rita.getByRole("dialog");
@@ -36,7 +27,7 @@ test("closing days: what they cost before the yes, on everyone's page after it, 
   await sheet.getByLabel("Name").fill("Inventur");
   await sheet.getByRole("button", { name: "Eintragen und allen schreiben" }).click();
   await expect(rita.getByText("Eingetragen. Alle bekommen eine Mail.")).toBeVisible();
-  const ali = await as(browser, "ali.demir", 390);
+  const ali = await as("ali.demir", 390);
   await ali.goto("/leave");
   await expect(ali.getByText("Inventur")).toBeVisible();
   const row = rita.locator("#closing .a", { hasText: "Inventur" });
@@ -48,8 +39,8 @@ test("closing days: what they cost before the yes, on everyone's page after it, 
   await expect(ali.getByText("Inventur")).toHaveCount(0);
 });
 
-test("a move is agreed on at once, and a leave can be given back in part", async ({ browser }) => {
-  const oskar = await as(browser, "oskar.lind", 390);
+test("a move is agreed on at once, and a leave can be given back in part", async ({ as }) => {
+  const oskar = await as("oskar.lind", 390);
   await oskar.goto("/leave");
   await oskar.getByRole("button", { name: "Frei nehmen", exact: true }).click();
   const sheet = oskar.getByRole("dialog");
@@ -62,7 +53,7 @@ test("a move is agreed on at once, and a leave can be given back in part", async
   await expect(sheet).toHaveCount(0);
   await expect(oskar.getByText("Sonderurlaub")).toBeVisible();
 
-  const lena = await as(browser, "lena.vogt", 390);
+  const lena = await as("lena.vogt", 390);
   await lena.goto("/leave");
   await lena.getByRole("button", { name: "Doch nicht" }).click();
   const back = lena.getByRole("dialog");
@@ -74,16 +65,16 @@ test("a move is agreed on at once, and a leave can be given back in part", async
   await expect(lena.getByRole("button", { name: "Doch nicht" })).toHaveCount(1);
 });
 
-test("a lead names who answers while they are away", async ({ browser }) => {
-  const p = await as(browser, "yusuf.arslan");
+test("a lead names who answers while they are away", async ({ as }) => {
+  const p = await as("yusuf.arslan");
   await p.goto("/leave");
   await expect(p.getByText("Fragen aus deinem Team gehen dann an Jonas Reuter.")).toBeVisible();
   await p.getByLabel("Jemand anderes übernimmt").selectOption({ label: "Tom Brandt" });
   await expect(p.getByText("Fragen aus deinem Team gehen dann an Tom Brandt.")).toBeVisible();
 });
 
-test("a fixed term that would not hold is mended with one press before it is entered", async ({ browser }) => {
-  const p = await as(browser, "rita.sommer");
+test("a fixed term that would not hold is mended with one press before it is entered", async ({ as }) => {
+  const p = await as("rita.sommer");
   const { people } = await (await p.request.post("/api/listStaff", { data: {} })).json();
   await p.goto(`/people/${people.find((x: { name: string }) => x.name === "Nele Friedrich").id}/terms`);
   const sheet = p.getByRole("dialog");

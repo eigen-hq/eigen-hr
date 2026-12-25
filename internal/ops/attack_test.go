@@ -17,6 +17,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -159,6 +160,7 @@ var secrets = []struct{ name, mark, may string }{
 	{"day note", "NOTE-OF-THE-DAY", "lea"},
 	{"booking note", "NOTE-OF-THE-BOOKING", "lea max"},
 	{"hours changed", "WHY-HOURS-CHANGED", "lea"},
+	{"times", `"from":1021`, "lea"},
 	{"adviser", "pay@office.test", "ada"},
 	{"disability", "2019-07-07", ""},
 	{"child", "2026-09-19", ""},
@@ -206,6 +208,25 @@ func fullHouse(t *testing.T) *full {
 	z.hanna.Must("openClock", m{"team": "Oven"}, &clock)
 	z.hanna.Must("newClockLink", m{"id": clock.ID}, nil)
 	z.hanna.Must("correctHours", m{"person": ben, "day": "2026-03-10", "minutes": 30, "why": "WHY-HOURS-CHANGED"}, nil)
+	z.lea.Must("keepNeed", m{"team": "Oven", "needs": []m{{"from": 480, "to": 990, "break": 30, "week": []int{0, 1, 1, 1, 1, 1, 0}}}}, nil)
+	var plan struct {
+		Shifts []struct {
+			ID    string
+			Extra bool
+		}
+	}
+	z.lea.Must("getPlan", m{"team": "Oven", "week": "2026-03-23"}, &plan)
+	plan.Shifts = slices.DeleteFunc(plan.Shifts, func(s struct {
+		ID    string
+		Extra bool
+	}) bool {
+		return s.Extra
+	})
+	z.lea.Must("moveShift", m{"shift": plan.Shifts[0].ID, "person": ben, "anyway": true}, nil)
+	z.lea.Must("moveShift", m{"shift": plan.Shifts[1].ID, "open": true}, nil)
+	z.lea.Must("publishPlan", m{"team": "Oven", "week": "2026-03-23"}, nil)
+	z.ben.Must("keepTimes", m{"times": []m{{"weekday": 2, "from": 1021, "to": 1440}}}, nil)
+	shift, open := z.str(`SELECT id FROM shifts WHERE day = '2026-03-23' AND person = '` + ben + `'`), z.str(`SELECT id FROM shifts WHERE day = '2026-03-24' AND extra = 0`)
 	step := z.str(`SELECT id FROM steps WHERE title = 'STEP-FOR-BEN'`)
 	booking := z.str(`SELECT id FROM bookings LIMIT 1`)
 	var draft hr.Job
@@ -232,6 +253,9 @@ func fullHouse(t *testing.T) *full {
 		"sickChild": {"person": ben, "first": "2026-03-12"}, "careForRelative": {"person": ben, "first": "2026-03-12"}, "lookAtHours": {"person": ben, "since": "2026-09-01", "hours": 20}, "askHours": {"person": ben, "since": "2026-09-01", "hours": 20}, "decideWish": {"id": wish, "yes": true}, "takeWishBack": {"id": wish},
 		"lookAtClosing": {"first": "2026-08-03", "last": "2026-08-04"}, "keepClosing": {"first": "2026-08-03", "last": "2026-08-04"}, "cancelClosing": {"id": closing}, "answerClosing": {"id": leave.ID, "yes": true},
 		"getHoursAccount": {"person": ben}, "correctHours": {"person": ben, "minutes": 60, "why": "x"}, "openClock": {"team": "Oven"}, "newClockLink": {"id": clock.ID}, "newClockCode": {"person": ben}, "closeClock": {"id": clock.ID}, "putOff": {"wait": "hours-" + ben},
+		"getPlan": {"team": "Oven", "week": "2026-03-23"}, "getShifts": {"person": ben}, "getNeed": {"team": "Oven"}, "keepNeed": {"team": "Oven", "needs": []m{}}, "moveShift": {"shift": shift, "open": true}, "addShift": {"team": "Oven", "day": "2026-03-25", "from": 480, "to": 720},
+		"dropShift": {"shift": open}, "rewritePlan": {"team": "Oven", "week": "2026-03-30"}, "publishPlan": {"team": "Oven", "week": "2026-03-30"}, "findCover": {"shift": open}, "askForCover": {"shifts": []string{open}}, "takeShift": {"shift": open}, "passShift": {"shift": open},
+		"offerShift": {"shift": shift}, "decideShift": {"shift": shift, "yes": true}, "keepTimes": {"person": ben, "times": []m{}},
 	}}
 }
 
@@ -272,8 +296,8 @@ func (z *house) card() int64 {
 var may = map[string]string{
 	"all": "getMe getRules getToday agreeDays listAway listClocks listClosings listHoursAccounts listJobs listLog listPeople listProjects listProposals listStaff listTalks putOff say stopTalk startWork stopWork",
 	"ada": "keepRules nameHR namePayroll",
-	"lea": "getHoursAccount openClock newClockLink newClockCode closeClock getFamily decideWish sickChild getStandIn getPerson getDays getLeave lookAtLeave lookAtLeaving addStep askLeave confirmDays decideLeave recovered saySick tellDay",
-	"ben": "getHoursAccount newClockCode getFamily lookAtHours askHours lookAtParentalLeave takeParentalLeave moveReturn sickChild careForRelative childBorn childLost takeWishBack tellChild getStandIn keepStandIn keepSevereDisability payTo getPerson getDays getLeave getPaper lookAtLeave lookAtLeaving agreePaper askLeave cancelAbsence changePerson confirmDays recovered saySick tellDay",
+	"lea": "getPlan getShifts getNeed keepNeed moveShift addShift dropShift rewritePlan publishPlan findCover askForCover takeShift passShift decideShift keepTimes getHoursAccount openClock newClockLink newClockCode closeClock getFamily decideWish sickChild getStandIn getPerson getDays getLeave lookAtLeave lookAtLeaving addStep askLeave confirmDays decideLeave recovered saySick tellDay",
+	"ben": "getPlan getShifts offerShift takeShift passShift keepTimes getHoursAccount newClockCode getFamily lookAtHours askHours lookAtParentalLeave takeParentalLeave moveReturn sickChild careForRelative childBorn childLost takeWishBack tellChild getStandIn keepStandIn keepSevereDisability payTo getPerson getDays getLeave getPaper lookAtLeave lookAtLeaving agreePaper askLeave cancelAbsence changePerson confirmDays recovered saySick tellDay",
 	"eve": "",
 	"jo":  "getApplicant listApplicants addApplicant changeApplicant closeJob openJob keepJob moveApplicant noteApplicant readApplicant deleteApplicant mailApplicant",
 	"max": "listProjectTime keepProject markTimeBilled",

@@ -1,0 +1,21 @@
+// The people of the example bakery, each in a browser of their own. Every
+// file has a bakery to itself (playwright.config.ts): what one walk changes,
+// no other one meets.
+import { expect, test as base, type Page } from "@playwright/test";
+
+type As = (who: string, width?: number) => Promise<Page>;
+export const test = base.extend<{ as: As }>({
+  as: async ({ browser, baseURL }, use) => {
+    const wrong: string[] = [];
+    await use(async (who, width = 1280) => {
+      const c = await browser.newContext({ baseURL, viewport: { width, height: width < 500 ? 844 : 900 } });
+      if (who) await c.addCookies([{ name: "as", value: who, url: baseURL! }]);
+      const p = await c.newPage();
+      p.on("pageerror", (e) => wrong.push(`${e.message} ${p.url()} ${(e.stack ?? "").slice(0, 600)}`));
+      p.on("console", (m) => m.type() === "error" && !/status of 4\d\d|ERR_INTERNET_DISCONNECTED/.test(m.text()) && wrong.push(m.text()));
+      return p;
+    });
+    expect(wrong).toEqual([]);
+  },
+});
+export { expect };

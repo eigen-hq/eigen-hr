@@ -28,14 +28,18 @@ func (h *HR) features(ctx context.Context, k *app.Kit) map[string]any {
 	type mine struct {
 		ID         string
 		HR         bool
-		Lead, None bool
+		Lead, Plan bool
 	}
 	x, err := Look(ctx, h, func(d *hr.Do) (mine, error) {
 		lead, err := d.IsLead()
-		return mine{ID: d.By.ID, HR: d.By.HR, Lead: lead, None: d.By.ID == ""}, err
+		if err != nil {
+			return mine{}, err
+		}
+		plan, err := d.Plans()
+		return mine{ID: d.By.ID, HR: d.By.HR, Lead: lead, Plan: plan}, err
 	})
 	if err != nil {
 		k.Log.Error("features", "error", err)
 	}
-	return map[string]any{"id": x.ID, "hr": x.HR, "lead": x.Lead}
+	return map[string]any{"id": x.ID, "hr": x.HR, "lead": x.Lead, "plan": x.Plan}
 }

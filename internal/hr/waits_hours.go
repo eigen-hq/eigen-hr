@@ -147,8 +147,6 @@ func inHours(min int) Text {
 	return Text{fmt.Sprintf("%d Stunden", min/60), fmt.Sprintf("%d hours", min/60)}
 }
 
-var weekdaysDE = [7]string{"Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"}
-
 // twoDays names two days in a row: Donnerstag und Freitag, 14. und 15. Januar.
 func twoDays(s civil.Span) Text {
 	a, b := s.From, s.To
@@ -156,7 +154,7 @@ func twoDays(s civil.Span) Text {
 	if a.Month() != b.Month() {
 		de, en = fmt.Sprintf("%d. %s und %d. %s", a.Day(), monthName(a).DE, b.Day(), monthName(b).DE), fmt.Sprintf("%d %s and %d %s", a.Day(), monthName(a).EN, b.Day(), monthName(b).EN)
 	}
-	return Text{weekdaysDE[a.Weekday()] + " und " + weekdaysDE[b.Weekday()] + ", " + de + ",", a.Weekday().String() + " and " + b.Weekday().String() + ", " + en + ","}
+	return Text{daysDE[a.Weekday()] + " und " + daysDE[b.Weekday()] + ", " + de + ",", a.Weekday().String() + " and " + b.Weekday().String() + ", " + en + ","}
 }
 
 // waitChanged asks the person to look at days someone else entered for them.
@@ -190,19 +188,19 @@ func (d *Do) waitChanged() ([]Wait, error) {
 		w.Why = Text{"Sie zählen schon. Schau kurz drüber und ändere, was nicht stimmt.", "They count already. Have a quick look and change what is not right."}
 		return []Wait{w}, nil
 	}
-	day := Text{weekdaysDE[x.Day.Weekday()] + ", " + short(x.Day).DE, x.Day.Weekday().String() + ", " + short(x.Day).EN}
-	now := Text{"Jetzt steht dort " + dayText(x).DE + ".", "Now it says " + dayText(x).EN + "."}
+	day := Text{daysDE[x.Day.Weekday()] + ", " + short(x.Day).DE, x.Day.Weekday().String() + ", " + short(x.Day).EN}
+	now := Text{"Jetzt steht dort " + workText(x).DE + ".", "Now it says " + workText(x).EN + "."}
 	w.Title = Text{who + " hat deinen Tag eingetragen: " + day.DE, en + " entered your day: " + day.EN}
 	if x.Was != nil {
 		w.Title = Text{who + " hat deinen Tag geändert: " + day.DE, en + " changed your day: " + day.EN}
-		was := dayText(Day{Work: x.Was.Work})
+		was := workText(Day{Work: x.Was.Work})
 		now.DE, now.EN = "Du hattest "+was.DE+". "+now.DE, "You had "+was.EN+". "+now.EN
 	}
 	w.Why = Text{now.DE + " So zählt er auch. Stimmt etwas nicht, ändere ihn.", now.EN + " That is how it counts. If something is not right, change it."}
 	return []Wait{w}, nil
 }
 
-func dayText(x Day) Text {
+func workText(x Day) Text {
 	n := len(x.Work)
 	if n == 0 {
 		return Text{"nicht gearbeitet", "not worked"}
@@ -224,7 +222,7 @@ func forgotWait(s Sheet) *Wait {
 		if !p.Usual {
 			why = Text{"Die Uhr lief weiter. Nach deinem Vertrag wäre um " + end + " Uhr Schluss gewesen, also habe ich das eingesetzt. Sag kurz ja, dann zählt der Tag.", "The clock ran on. By your contract the day would have ended at " + end + ", so I put that in. Say yes and the day counts."}
 		}
-		return &Wait{ID: "days", Kind: "days", Person: s.Person, Title: Text{"Am " + weekdaysDE[x.Day.Weekday()] + " hast du dich nicht abgemeldet", "You did not clock out on " + x.Day.Weekday().String()}, Why: why,
+		return &Wait{ID: "days", Kind: "days", Person: s.Person, Title: Text{"Am " + daysDE[x.Day.Weekday()] + " hast du dich nicht abgemeldet", "You did not clock out on " + x.Day.Weekday().String()}, Why: why,
 			Do:    &Act{Op: "tellDay", Label: Text{"Ja, bis " + end + " Uhr", "Yes, until " + end}, In: map[string]any{"day": x.Day, "work": p.Work, "break": p.Break}},
 			Other: []Act{{Label: Text{"Andere Zeit", "Another time"}, Page: "/time?day=" + x.Day.String()}}, Page: "/time"}
 	}

@@ -31,6 +31,8 @@ type Day struct {
 	Findings []law.Finding `json:"findings"`
 	// Proposed: nobody said this; it is how the day most likely was.
 	Proposed *dayplan.Plan `json:"proposed,omitempty"`
+	// Shift is what the plan says about the day, once it is out.
+	Shift *law.Stretch `json:"shift,omitempty"`
 	// State: free, away, open (not told yet), running, done, ahead, before (the record began later).
 	State string `json:"state"`
 	// Moves is what the day does to the hours account.
@@ -158,6 +160,10 @@ func (d *Do) sheet(p Person, span civil.Span, events map[civil.Date][]dayplan.Ev
 	for i, x := range projects {
 		pick[i] = dayplan.Project{ID: x.ID, Name: x.Name, Customer: x.Customer, Number: x.Number}
 	}
+	plan, err := d.onPlan(p, c.job.MinorOn, from)
+	if err != nil {
+		return Sheet{}, err
+	}
 	var before *law.Worked
 	build := func(day civil.Date) Day {
 		x := Day{Person: p.ID, Day: day, Work: []law.Stretch{}}
@@ -172,6 +178,11 @@ func (d *Do) sheet(p Person, span civil.Span, events map[civil.Date][]dayplan.Ev
 				if fd.Day == day {
 					x.Holiday = fd.Name
 				}
+			}
+		}
+		if on, ok := plan[day]; ok { // the week's hours lie where the shifts are
+			if x.Due = on.due; on.shift != nil {
+				x.Shift = &law.Stretch{From: on.shift.From, To: on.shift.To}
 			}
 		}
 		full := x.Due
@@ -242,8 +253,15 @@ func (d *Do) sheet(p Person, span civil.Span, events map[civil.Date][]dayplan.Ev
 		}
 		x.Sent = slices.Contains(sent, day.MonthStart())
 		if x.State == "open" && len(x.Work) == 0 {
-			plan := dayplan.Propose(day, x.Due, c.job.MinorOn(day), past, events[day], pick)
-			x.Proposed = &plan
+			due, on := x.Due, plan[day].shift
+			if on != nil {
+				due = on.minutes(c.job.MinorOn(day))
+			}
+			likely := dayplan.Propose(day, due, c.job.MinorOn(day), past, events[day], pick)
+			if on != nil {
+				likely = on.propose(likely, c.job.MinorOn(day))
+			}
+			x.Proposed = &likely
 		} else if x.State == "open" && day.Before(today) {
 			x.Proposed = asPressed(x, past, c.job.MinorOn(day))
 		}
