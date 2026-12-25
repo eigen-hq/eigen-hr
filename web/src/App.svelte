@@ -14,6 +14,7 @@
   import Payroll from "./pages/Payroll.svelte";
   import People from "./pages/People.svelte";
   import Person from "./pages/Person.svelte";
+  import Plan from "./pages/Plan.svelte";
   import Settings from "./pages/Settings.svelte";
   import Team from "./pages/Team.svelte";
   import Time from "./pages/Time.svelte";
@@ -47,6 +48,8 @@
     openAccount: { ...plain, yes: { de: "Anlegen und einladen", en: "Create and invite" } },
     closeAccount: { ...plain, yes: { de: "Schließen", en: "Close it" } },
     handOverMonth: { ...plain, yes: { de: "Übergeben", en: "Hand over" }, did: { de: "Der Monat ist beim Lohn.", en: "The month is with the payroll." } },
+    publishPlan: { ...plain, yes: { de: "Dem Team schicken", en: "Send to the team" }, did: { de: "Ist unterwegs.", en: "On its way." } },
+    askForCover: { ...plain, yes: { de: "Fragen", en: "Ask them" }, did: { de: "Gefragt.", en: "Asked." } },
     deleteApplicant: { ...plain, yes: { de: "Für immer löschen", en: "Delete for good" } },
   });
 
@@ -76,7 +79,7 @@
   ];
   const on = (a: Area) => {
     const p = "/" + (parts[0] ?? "");
-    const home: Record<string, string> = { "/": "/", "/time": "/time", "/leave": "/leave", "/team": "/leave", "/people": "/people", "/me": "/people", "/papers": "/people", "/jobs": "/jobs", "/applicants": "/jobs", "/payroll": "/payroll" };
+    const home: Record<string, string> = { "/": "/", "/time": "/time", "/plan": "/time", "/leave": "/leave", "/team": "/leave", "/people": "/people", "/me": "/people", "/papers": "/people", "/jobs": "/jobs", "/applicants": "/jobs", "/payroll": "/payroll" };
     return home[p] === a.href;
   };
   const tabs = $derived(
@@ -84,22 +87,25 @@
       ? [{ href: "/leave", label: t("Mein Urlaub", "My time off") }, { href: "/team", label: t("Wer ist da", "Who is here") }]
       : (parts[0] === "people" && !parts[1]) || parts[0] === "me"
         ? [{ href: "/people", label: t("Alle", "Everyone") }, { href: "/me", label: t("Meine Akte", "My file") }]
-        : [],
+        : parts[0] === "time" || parts[0] === "plan"
+          ? [{ href: "/time", label: t("Meine Zeit", "My time") }, { href: "/plan", label: t("Plan", "Plan") }]
+          : [],
   );
   const ideas = (me: Me) =>
     me.more.hr
       ? [t("Wer hat nächste Woche Urlaub?", "Who is off next week?"), t("Nele fängt am 4. Januar an, ist alles bereit?", "Nele starts on 4 January, is everything ready?"), t("Schreib eine Stelle für den Laden aus", "Write a job ad for the shop"), t("Was fehlt noch für den Lohn?", "What is still missing for the payroll?")]
       : [t("Ich bin krank", "I am ill"), t("Ich möchte Anfang Februar eine Woche frei", "I would like a week off in early February"), t("Gestern war ich bis 17 Uhr da", "Yesterday I was here until 5 pm"), t("Wie viel Urlaub habe ich noch?", "How much leave do I have left?")];
 
-  const today = data(() => api.getToday({}), ["people", "absences", "days", "papers", "steps", "applicants", "jobs", "months", "settings", "terms", "proposal", "notes"]);
+  const today = data(() => api.getToday({}), ["people", "absences", "days", "papers", "steps", "applicants", "jobs", "months", "settings", "terms", "proposal", "notes", "shifts", "plans", "needs"]);
 </script>
 
 <Start>
   {#snippet children(me)}
-    <Frame title="HR" {me} areas={areas(me, today.value?.waits.length ?? 0)} {tabs} {on} {find} ideas={ideas(me)}>
+    <Frame title="HR" {me} areas={areas(me, today.value?.waits.length ?? 0)} tabs={parts[0] === "time" && !me.more.plan ? [] : tabs} {on} {find} ideas={ideas(me)}>
       {#key parts.slice(0, 2).join("/")}
         {#if !parts.length}<Today {me} {today} />
         {:else if parts[0] === "time"}<Time {me} person={at.query.get("person") ?? undefined} />
+        {:else if parts[0] === "plan"}<Plan {me} />
         {:else if parts[0] === "leave"}<Leave {me} />
         {:else if parts[0] === "team"}<Team {me} />
         {:else if parts[0] === "me"}<Person {me} id={me.more.id} view={parts[1]} />

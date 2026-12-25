@@ -11,6 +11,7 @@
   const say: Record<string, [string, (v: V) => string]> = {
     person: [t("Wer", "Who"), (v) => name(v)],
     name: [t("Name", "Name"), String],
+    people: [t("Wen", "Whom"), (v) => v.map(name).join(", ")],
     kind: [t("Was", "What"), (v) => (contracts[v] ? t(contracts[v]!.de, contracts[v]!.en) : papers[v] ? t(papers[v]!.de, papers[v]!.en) : kind(v))],
     title: [t("Aufgabe", "Title"), String],
     team: [t("Team", "Team"), String],

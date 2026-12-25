@@ -17,13 +17,17 @@
   /** The step that still wants a word or a day from the person. */
   let asks = $state.raw<Act>(), word = $state(""), all = $state(false);
   let given = $state.raw<Handover & { step: string }>();
-  const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", doctor: "files", term: "calendar", letter: "mail", reference: "write", setup: "set" };
+  const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", doctor: "files", term: "calendar", letter: "mail", reference: "write", setup: "set", shift: "user", plan: "calendar" };
   const shown = $derived(all ? waits : waits.slice(0, 6));
 
   const did: Record<string, () => string> = {
     decideLeave: () => t("Gesagt. Die Antwort ist unterwegs.", "Said. The answer is on its way."),
     confirmDays: () => t("Danke, die Tage zählen.", "Thank you, the days count."),
     raiseToMinimumWage: () => t("Angehoben. In der Akte steht, ab wann.", "Raised. The file says from when."),
+    askForCover: () => t("Gefragt. Sobald jemand zusagt, steht es im Plan.", "Asked. As soon as somebody says yes, the plan has it."),
+    publishPlan: () => t("Ist unterwegs. Jeder hört, was für ihn neu ist.", "On its way. Everyone hears what is new for them."),
+    takeShift: () => t("Danke! Wer es wissen muss, erfährt es von mir.", "Thank you! I tell everyone who has to know."),
+    passShift: () => t("Alles klar, danke für die Antwort.", "All right, thank you for answering."),
     tickStep: () => t("Abgehakt.", "Ticked off."),
     recovered: () => t("Schön, dass du wieder da bist.", "Good to have you back."),
     tellPayroll: () => t("Die Mail ans Lohnbüro ist unterwegs.", "The mail to the payroll office is on its way."),

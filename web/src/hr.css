@@ -51,7 +51,7 @@
   font-weight: 500;
   transition: background var(--d1) var(--ease);
 }
-button.chip:hover,
+button.chip:not(.sel):hover,
 a.chip:hover {
   background: var(--tint2);
 }

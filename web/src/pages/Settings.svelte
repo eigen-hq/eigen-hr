@@ -8,6 +8,7 @@
   import Log from "@cell/app/Log.svelte";
   import Look from "@cell/app/Look.svelte";
   import { api, type Rules } from "../api.ts";
+  import SwapRule from "../parts/SwapRule.svelte";
   import { dayName, longDay, regions } from "../words.ts";
   let { me }: { me: Me } = $props();
   const may = $derived(!!me.more.hr || me.person.admin);
@@ -64,6 +65,7 @@
         <h2 class="ct"><Icon name="sun" />{t("Urlaub und Krankheit", "Leave and sickness")}</h2>
         <div class="stack">
           <div class="sw-row"><div><b>{t("Über jeden Urlaub entscheidet ein Mensch", "A person decides on every leave")}</b><small>{t("Aus: Was niemandem in die Quere kommt, steht sofort fest, und die Leitung erfährt es.", "Off: what gets in nobody's way is settled at once, and the lead hears of it.")}</small></div><button class="sw" role="switch" aria-checked={s.leaveAsk} aria-label={t("Über jeden Urlaub entscheidet ein Mensch", "A person decides on every leave")} disabled={doing.now} onclick={() => keep({ leaveAsk: !s!.leaveAsk })}></button></div>
+          <SwapRule swaps={s.swaps} busy={doing.now} keep={(swaps) => keep({ swaps })} />
           <label class="field"><span>{t(`Höchstens so viel vom Team darf zugleich weg sein: ${s.away} Prozent`, `At most this much of a team may be away at once: ${s.away} percent`)}</span><input type="range" min="10" max="100" step="10" value={s.away} onchange={(e) => keep({ away: +e.currentTarget.value })} /></label>
           <div class="pair">
             <label class="field"><span>{t("Urlaubstage im Jahr", "Days of leave a year")}</span><input type="number" min="20" max="60" value={s.leave} onchange={(e) => keep({ leave: +e.currentTarget.value })} /></label>

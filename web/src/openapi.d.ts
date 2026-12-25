@@ -44,6 +44,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/addShift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Added a shift
+         * @description Puts one more shift into a week, beside what the team needs. For the same change every week use keepNeed.
+         */
+        post: operations["addShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/addStep": {
         parameters: {
             query?: never;
@@ -78,6 +98,26 @@ export interface paths {
          * @description The person's yes to a paper, or, for one signed by hand, the word of who looks after people that both signed. Not for an AI: Einem Vertrag stimmt nur der Mensch selbst zu. Only the person agrees to a contract.
          */
         post: operations["agreePaper"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/askForCover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Asked who can step in
+         * @description Asks people of the team by mail and on their page whether they can take open shifts. The first yes gets a shift, the others hear that it is settled.
+         */
+        post: operations["askForCover"];
         delete?: never;
         options?: never;
         head?: never;
@@ -264,6 +304,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/decideShift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decided on a swap
+         * @description Says yes or no to somebody who would like to take a shift, where the lead decides on that (rule swaps: lead). Only when they said which.
+         */
+        post: operations["decideShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/declineProposal": {
         parameters: {
             query?: never;
@@ -344,6 +404,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dropShift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Took a shift out
+         * @description Takes a shift out: that day it takes one person less. To have somebody else work it, use moveShift.
+         */
+        post: operations["dropShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/endJob": {
         parameters: {
             query?: never;
@@ -378,6 +458,26 @@ export interface paths {
          * @description Opens the files of everyone in a list at once, all or nobody. Someone with an account is found by address or name; who has a file already stays as they are. For a single new person use hirePerson.
          */
         post: operations["enterStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/findCover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look for cover
+         * @description Who can take a shift by the rules (rest, hours, what it takes, not away), who fits best first, and what speaks against the others. For who leads the team.
+         */
+        post: operations["findCover"];
         delete?: never;
         options?: never;
         head?: never;
@@ -544,6 +644,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/getNeed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See how many it takes
+         * @description What a team needs: its kinds of shifts and how many people on each weekday. With guess set nobody has said it yet: it was read from the days the team worked lately (days) or from the contracts (contracts). Show it and ask whether it is right, then call keepNeed with it.
+         */
+        post: operations["getNeed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/getPaper": {
         parameters: {
             query?: never;
@@ -584,6 +704,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/getPlan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look at the shift plan
+         * @description A team's shifts in a week: who works when, what is open, and for who plans the team also why somebody stands there, hours planned against hours due, and who does not know yet what changed (tell). A week that is not out (state draft) wrote itself from what the team needs, hours, time off, rest and fairness; only its lead sees it. State none: nobody has said yet what the team needs, see getNeed.
+         */
+        post: operations["getPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/getProposal": {
         parameters: {
             query?: never;
@@ -618,6 +758,26 @@ export interface paths {
          * @description The company's own rules: leave days, hours, state for public holidays, how many of a team may be away at once, when a doctor's note is due, extra days off, and who looks after people.
          */
         post: operations["getRules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getShifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look at one's shifts
+         * @description Somebody's own shifts from today on with who else is there, open shifts they could take (free), and the times of the week they said they cannot work (cannot).
+         */
+        post: operations["getShifts"];
         delete?: never;
         options?: never;
         head?: never;
@@ -804,6 +964,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/keepNeed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Said how many it takes
+         * @description Says what a team needs from now on, also other numbers for single days such as Christmas Eve. Every week that is not out writes itself anew from it. For who leads the team.
+         */
+        post: operations["keepNeed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/keepPaper": {
         parameters: {
             query?: never;
@@ -858,6 +1038,26 @@ export interface paths {
          * @description Changes the company's rules; only what is given changes. For who looks after people and for admins. Who looks after people is named with nameHR, where the payroll goes with namePayroll.
          */
         post: operations["keepRules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/keepTimes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Said when it does not work
+         * @description Keeps at which times of the week somebody cannot work, every week; the plan goes around them. Never ask why. For single days off use askLeave.
+         */
+        post: operations["keepTimes"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1184,6 +1384,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/moveShift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Changed a shift
+         * @description Gives a shift to somebody else, leaves it open, or changes its day or times. What the law forbids is refused with the reason; what is merely not good is refused once and done with anyway, after the person heard why. In a week that is out nobody hears of it before publishPlan.
+         */
+        post: operations["moveShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/nameHR": {
         parameters: {
             query?: never;
@@ -1264,6 +1484,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/offerShift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Offered a shift
+         * @description Offers the asker's own shift to colleagues who can take it. Until somebody does, it stays theirs, so say that. Somebody who is ill does not offer shifts: call saySick, and their shifts open by themselves.
+         */
+        post: operations["offerShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/openAccount": {
         parameters: {
             query?: never;
@@ -1304,6 +1544,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/passShift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Said that it does not work
+         * @description The asker cannot step in, or takes back a wish to take a shift. Never ask for a reason: none is needed, and the no is forgotten the next day.
+         */
+        post: operations["passShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/postponeProposal": {
         parameters: {
             query?: never;
@@ -1318,6 +1578,26 @@ export interface paths {
          * @description Puts a prepared step off until a day or time; it comes back by itself.
          */
         post: operations["postponeProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishPlan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sent the plan to the team
+         * @description Tells the team a week of the plan: everyone gets a mail with their shifts, and once it is out only who has something new, with what changed. Should go out four days before the week at the latest, see tellBy.
+         */
+        post: operations["publishPlan"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1398,6 +1678,26 @@ export interface paths {
          * @description Says that someone who was sick is back.
          */
         post: operations["recovered"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rewritePlan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Wrote the plan anew
+         * @description Forgets what was changed by hand in a week that is not out, so it writes itself again.
+         */
+        post: operations["rewritePlan"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1578,6 +1878,26 @@ export interface paths {
          * @description Opens a month again that was handed over by mistake. Tell who runs the payroll: what they were sent, they have.
          */
         post: operations["takeMonthBack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/takeShift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Took a shift
+         * @description The asker takes an open shift, or one a colleague offers. The rules are checked again; the first one gets it. Where the lead decides on swaps the answer has a wish: the lead is asked, and nothing has changed yet. Only when they said they can.
+         */
+        post: operations["takeShift"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1860,6 +2180,116 @@ export interface operations {
             };
         };
     };
+    addShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description left out: the asker's */
+                    team?: string;
+                    /** @description a day, such as 2026-12-24; empty: none */
+                    day: string;
+                    /** @description minutes from midnight */
+                    from: number;
+                    /** @description minutes from midnight, past midnight more than 1440 */
+                    to: number;
+                    break?: number;
+                    /** @description a job title, only where it takes one */
+                    skill?: string;
+                    /** @description left out: open, the plan finds somebody */
+                    person?: string;
+                    /** @description only after a person heard what speaks against it and wants it all the same */
+                    anyway?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        team: string;
+                        teams: {
+                            name: string;
+                            plans: boolean;
+                            lead: boolean;
+                        }[];
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        monday: string;
+                        state: string;
+                        lead: boolean;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        tellBy?: string;
+                        told?: string;
+                        tell: string[];
+                        days: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            holiday?: string;
+                            closed?: boolean;
+                        }[];
+                        people: {
+                            id: string;
+                            name: string;
+                            title: string;
+                            planned: number;
+                            due?: number;
+                            away: string[];
+                            cannot?: {
+                                /** @description 0 is Sunday, 6 is Saturday */
+                                weekday: number;
+                                /** @description minutes from midnight */
+                                from: number;
+                                /** @description minutes from midnight, the whole day is 0 to 1440 */
+                                to: number;
+                            }[];
+                        }[];
+                        shifts: {
+                            id: string;
+                            team: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            from: number;
+                            to: number;
+                            break: number;
+                            skill?: string;
+                            person?: string;
+                            name?: string;
+                            hand?: boolean;
+                            extra?: boolean;
+                            offered?: boolean;
+                            why?: null | string;
+                            was?: string[];
+                            wish?: string;
+                            asked?: number;
+                            cannot?: number;
+                        }[];
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        first: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        last: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     addStep: {
         parameters: {
             query?: never;
@@ -1950,6 +2380,105 @@ export interface operations {
                         sent?: string;
                         agreed?: string;
                         seen: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    askForCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description ids of open shifts */
+                    shifts: string[];
+                    /** @description whom to ask; left out: the best three for each, or everybody who can when it is less than a day away */
+                    people?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        team: string;
+                        teams: {
+                            name: string;
+                            plans: boolean;
+                            lead: boolean;
+                        }[];
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        monday: string;
+                        state: string;
+                        lead: boolean;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        tellBy?: string;
+                        told?: string;
+                        tell: string[];
+                        days: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            holiday?: string;
+                            closed?: boolean;
+                        }[];
+                        people: {
+                            id: string;
+                            name: string;
+                            title: string;
+                            planned: number;
+                            due?: number;
+                            away: string[];
+                            cannot?: {
+                                /** @description 0 is Sunday, 6 is Saturday */
+                                weekday: number;
+                                /** @description minutes from midnight */
+                                from: number;
+                                /** @description minutes from midnight, the whole day is 0 to 1440 */
+                                to: number;
+                            }[];
+                        }[];
+                        shifts: {
+                            id: string;
+                            team: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            from: number;
+                            to: number;
+                            break: number;
+                            skill?: string;
+                            person?: string;
+                            name?: string;
+                            hand?: boolean;
+                            extra?: boolean;
+                            offered?: boolean;
+                            why?: null | string;
+                            was?: string[];
+                            wish?: string;
+                            asked?: number;
+                            cannot?: number;
+                        }[];
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        first: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        last: string;
                     };
                 };
             };
@@ -2442,6 +2971,10 @@ export interface operations {
                                 }[];
                                 usual: boolean;
                             };
+                            shift?: {
+                                from: number;
+                                to: number;
+                            };
                             state: string;
                         }[];
                         due: number;
@@ -2568,6 +3101,103 @@ export interface operations {
                         /** @description a day, such as 2026-12-24; empty: none */
                         doctorTo?: string;
                         days: number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    decideShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    shift: string;
+                    yes: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        team: string;
+                        teams: {
+                            name: string;
+                            plans: boolean;
+                            lead: boolean;
+                        }[];
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        monday: string;
+                        state: string;
+                        lead: boolean;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        tellBy?: string;
+                        told?: string;
+                        tell: string[];
+                        days: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            holiday?: string;
+                            closed?: boolean;
+                        }[];
+                        people: {
+                            id: string;
+                            name: string;
+                            title: string;
+                            planned: number;
+                            due?: number;
+                            away: string[];
+                            cannot?: {
+                                /** @description 0 is Sunday, 6 is Saturday */
+                                weekday: number;
+                                /** @description minutes from midnight */
+                                from: number;
+                                /** @description minutes from midnight, the whole day is 0 to 1440 */
+                                to: number;
+                            }[];
+                        }[];
+                        shifts: {
+                            id: string;
+                            team: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            from: number;
+                            to: number;
+                            break: number;
+                            skill?: string;
+                            person?: string;
+                            name?: string;
+                            hand?: boolean;
+                            extra?: boolean;
+                            offered?: boolean;
+                            why?: null | string;
+                            was?: string[];
+                            wish?: string;
+                            asked?: number;
+                            cannot?: number;
+                        }[];
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        first: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        last: string;
                     };
                 };
             };
@@ -2781,6 +3411,103 @@ export interface operations {
                         sent?: string;
                         agreed?: string;
                         seen: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    dropShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the shift's id, from getPlan or getShifts */
+                    shift: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        team: string;
+                        teams: {
+                            name: string;
+                            plans: boolean;
+                            lead: boolean;
+                        }[];
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        monday: string;
+                        state: string;
+                        lead: boolean;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        tellBy?: string;
+                        told?: string;
+                        tell: string[];
+                        days: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            holiday?: string;
+                            closed?: boolean;
+                        }[];
+                        people: {
+                            id: string;
+                            name: string;
+                            title: string;
+                            planned: number;
+                            due?: number;
+                            away: string[];
+                            cannot?: {
+                                /** @description 0 is Sunday, 6 is Saturday */
+                                weekday: number;
+                                /** @description minutes from midnight */
+                                from: number;
+                                /** @description minutes from midnight, the whole day is 0 to 1440 */
+                                to: number;
+                            }[];
+                        }[];
+                        shifts: {
+                            id: string;
+                            team: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            from: number;
+                            to: number;
+                            break: number;
+                            skill?: string;
+                            person?: string;
+                            name?: string;
+                            hand?: boolean;
+                            extra?: boolean;
+                            offered?: boolean;
+                            why?: null | string;
+                            was?: string[];
+                            wish?: string;
+                            asked?: number;
+                            cannot?: number;
+                        }[];
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        first: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        last: string;
                     };
                 };
             };
@@ -3091,6 +3818,71 @@ export interface operations {
             };
         };
     };
+    findCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the shift's id, from getPlan or getShifts */
+                    shift: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        shift: {
+                            id: string;
+                            team: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            from: number;
+                            to: number;
+                            break: number;
+                            skill?: string;
+                            person?: string;
+                            name?: string;
+                            hand?: boolean;
+                            extra?: boolean;
+                            offered?: boolean;
+                            why?: null | string;
+                            was?: string[];
+                            wish?: string;
+                            asked?: number;
+                            cannot?: number;
+                        };
+                        people: {
+                            id: string;
+                            name: string;
+                            can: boolean;
+                            asked?: boolean;
+                            says: string;
+                        }[];
+                        ask: string[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     getAct: {
         parameters: {
             query?: never;
@@ -3300,6 +4092,10 @@ export interface operations {
                                     from?: string;
                                 }[];
                                 usual: boolean;
+                            };
+                            shift?: {
+                                from: number;
+                                to: number;
                             };
                             state: string;
                         }[];
@@ -3652,6 +4448,64 @@ export interface operations {
             };
         };
     };
+    getNeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    team?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        team: string;
+                        needs: {
+                            /** @description left out for a new one */
+                            id?: string;
+                            /** @description minutes from midnight: 6:30 is 390 */
+                            from: number;
+                            /** @description minutes from midnight; past midnight more than 1440 */
+                            to: number;
+                            /** @description minutes of break in it, at least what the law asks for; left out: that */
+                            break?: number;
+                            /** @description the job title it takes, such as Konditorin, only where not everybody can do it */
+                            skill?: string;
+                            /** @description how many people on each weekday, seven numbers beginning with Sunday */
+                            week: number[];
+                            /** @description other numbers on single days, by date. On public holidays nobody is needed unless one stands here */
+                            days?: {
+                                [key: string]: number;
+                            };
+                        }[];
+                        guess?: string;
+                        since?: number;
+                        can: string[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     getPaper: {
         parameters: {
             query?: never;
@@ -3866,6 +4720,105 @@ export interface operations {
             };
         };
     };
+    getPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description left out: the asker's */
+                    team?: string;
+                    /** @description any day of the week; left out: the one that runs, or the next one if nobody works any more in this one */
+                    week?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        team: string;
+                        teams: {
+                            name: string;
+                            plans: boolean;
+                            lead: boolean;
+                        }[];
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        monday: string;
+                        state: string;
+                        lead: boolean;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        tellBy?: string;
+                        told?: string;
+                        tell: string[];
+                        days: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            holiday?: string;
+                            closed?: boolean;
+                        }[];
+                        people: {
+                            id: string;
+                            name: string;
+                            title: string;
+                            planned: number;
+                            due?: number;
+                            away: string[];
+                            cannot?: {
+                                /** @description 0 is Sunday, 6 is Saturday */
+                                weekday: number;
+                                /** @description minutes from midnight */
+                                from: number;
+                                /** @description minutes from midnight, the whole day is 0 to 1440 */
+                                to: number;
+                            }[];
+                        }[];
+                        shifts: {
+                            id: string;
+                            team: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            from: number;
+                            to: number;
+                            break: number;
+                            skill?: string;
+                            person?: string;
+                            name?: string;
+                            hand?: boolean;
+                            extra?: boolean;
+                            offered?: boolean;
+                            why?: null | string;
+                            was?: string[];
+                            wish?: string;
+                            asked?: number;
+                            cannot?: number;
+                        }[];
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        first: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        last: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     getProposal: {
         parameters: {
             query?: never;
@@ -3974,6 +4927,7 @@ export interface operations {
                             lang: string;
                             adviser: string;
                             payroll: string;
+                            swaps: string;
                             datev: {
                                 adviser: string;
                                 client: string;
@@ -3990,6 +4944,95 @@ export interface operations {
                             name: string;
                             share: number;
                         }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    getShifts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description their id from listStaff; left out: the person asking */
+                    person?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        shifts: {
+                            id: string;
+                            team: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            from: number;
+                            to: number;
+                            break: number;
+                            skill?: string;
+                            person?: string;
+                            name?: string;
+                            hand?: boolean;
+                            extra?: boolean;
+                            offered?: boolean;
+                            why?: null | string;
+                            was?: string[];
+                            wish?: string;
+                            asked?: number;
+                            cannot?: number;
+                            with: string[];
+                        }[];
+                        free: {
+                            id: string;
+                            team: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            from: number;
+                            to: number;
+                            break: number;
+                            skill?: string;
+                            person?: string;
+                            name?: string;
+                            hand?: boolean;
+                            extra?: boolean;
+                            offered?: boolean;
+                            why?: null | string;
+                            was?: string[];
+                            wish?: string;
+                            asked?: number;
+                            cannot?: number;
+                        }[];
+                        cannot: {
+                            /** @description 0 is Sunday, 6 is Saturday */
+                            weekday: number;
+                            /** @description minutes from midnight */
+                            from: number;
+                            /** @description minutes from midnight, the whole day is 0 to 1440 */
+                            to: number;
+                        }[];
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        to?: string;
+                        swaps: string;
                     };
                 };
             };
@@ -4151,6 +5194,10 @@ export interface operations {
                                 }[];
                                 usual: boolean;
                             };
+                            shift?: {
+                                from: number;
+                                to: number;
+                            };
                             state: string;
                         };
                         leave: {
@@ -4294,6 +5341,27 @@ export interface operations {
                             years?: number;
                         }[];
                         new?: boolean;
+                        shift?: {
+                            id: string;
+                            team: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            from: number;
+                            to: number;
+                            break: number;
+                            skill?: string;
+                            person?: string;
+                            name?: string;
+                            hand?: boolean;
+                            extra?: boolean;
+                            offered?: boolean;
+                            why?: null | string;
+                            was?: string[];
+                            wish?: string;
+                            asked?: number;
+                            cannot?: number;
+                            with: string[];
+                        };
                     };
                 };
             };
@@ -4959,6 +6027,7 @@ export interface operations {
                             lang: string;
                             adviser: string;
                             payroll: string;
+                            swaps: string;
                             datev: {
                                 adviser: string;
                                 client: string;
@@ -5045,6 +6114,84 @@ export interface operations {
                             code: string;
                             word?: string;
                         }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    keepNeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description left out: the asker's */
+                    team?: string;
+                    /** @description all kinds of shifts of the team; replaces the list, so read it with getNeed first */
+                    needs: {
+                        /** @description left out for a new one */
+                        id?: string;
+                        /** @description minutes from midnight: 6:30 is 390 */
+                        from: number;
+                        /** @description minutes from midnight; past midnight more than 1440 */
+                        to: number;
+                        /** @description minutes of break in it, at least what the law asks for; left out: that */
+                        break?: number;
+                        /** @description the job title it takes, such as Konditorin, only where not everybody can do it */
+                        skill?: string;
+                        /** @description how many people on each weekday, seven numbers beginning with Sunday */
+                        week: number[];
+                        /** @description other numbers on single days, by date. On public holidays nobody is needed unless one stands here */
+                        days?: {
+                            [key: string]: number;
+                        };
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        team: string;
+                        needs: {
+                            /** @description left out for a new one */
+                            id?: string;
+                            /** @description minutes from midnight: 6:30 is 390 */
+                            from: number;
+                            /** @description minutes from midnight; past midnight more than 1440 */
+                            to: number;
+                            /** @description minutes of break in it, at least what the law asks for; left out: that */
+                            break?: number;
+                            /** @description the job title it takes, such as Konditorin, only where not everybody can do it */
+                            skill?: string;
+                            /** @description how many people on each weekday, seven numbers beginning with Sunday */
+                            week: number[];
+                            /** @description other numbers on single days, by date. On public holidays nobody is needed unless one stands here */
+                            days?: {
+                                [key: string]: number;
+                            };
+                        }[];
+                        guess?: string;
+                        since?: number;
+                        can: string[];
                     };
                 };
             };
@@ -5230,6 +6377,8 @@ export interface operations {
                     adviser?: null | string;
                     /** @description what goes to the payroll beside the table: table (nothing more), lodas or lug (DATEV) */
                     payroll?: null | string;
+                    /** @description who decides when people swap shifts: free (they do, within the rules, and the lead is told) or lead */
+                    swaps?: null | string;
                     datev?: {
                         /** @description Beraternummer */
                         adviser?: string;
@@ -5270,6 +6419,7 @@ export interface operations {
                             lang: string;
                             adviser: string;
                             payroll: string;
+                            swaps: string;
                             datev: {
                                 adviser: string;
                                 client: string;
@@ -5286,6 +6436,104 @@ export interface operations {
                             name: string;
                             share: number;
                         }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    keepTimes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description left out: the person asking */
+                    person?: string;
+                    /** @description all times of the week they cannot work; replaces the list. "Tuesdays not after 2 pm" is weekday 2 from 840 to 1440 */
+                    times: {
+                        /** @description 0 is Sunday, 6 is Saturday */
+                        weekday: number;
+                        /** @description minutes from midnight */
+                        from: number;
+                        /** @description minutes from midnight, the whole day is 0 to 1440 */
+                        to: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        shifts: {
+                            id: string;
+                            team: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            from: number;
+                            to: number;
+                            break: number;
+                            skill?: string;
+                            person?: string;
+                            name?: string;
+                            hand?: boolean;
+                            extra?: boolean;
+                            offered?: boolean;
+                            why?: null | string;
+                            was?: string[];
+                            wish?: string;
+                            asked?: number;
+                            cannot?: number;
+                            with: string[];
+                        }[];
+                        free: {
+                            id: string;
+                            team: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            from: number;
+                            to: number;
+                            break: number;
+                            skill?: string;
+                            person?: string;
+                            name?: string;
+                            hand?: boolean;
+                            extra?: boolean;
+                            offered?: boolean;
+                            why?: null | string;
+                            was?: string[];
+                            wish?: string;
+                            asked?: number;
+                            cannot?: number;
+                        }[];
+                        cannot: {
+                            /** @description 0 is Sunday, 6 is Saturday */
+                            weekday: number;
+                            /** @description minutes from midnight */
+                            from: number;
+                            /** @description minutes from midnight, the whole day is 0 to 1440 */
+                            to: number;
+                        }[];
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        to?: string;
+                        swaps: string;
                     };
                 };
             };
@@ -6220,6 +7468,117 @@ export interface operations {
             };
         };
     };
+    moveShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the shift's id, from getPlan */
+                    shift: string;
+                    /** @description who shall work it. Someone who has a shift that day swaps with who had this one */
+                    person?: string;
+                    /** @description nobody shall work it for now */
+                    open?: boolean;
+                    /** @description another day of the same week */
+                    day?: string;
+                    /** @description minutes from midnight */
+                    from?: number;
+                    /** @description minutes from midnight, past midnight more than 1440 */
+                    to?: number;
+                    /** @description minutes */
+                    break?: number;
+                    /** @description only after a person heard what speaks against it and wants it all the same. What the law forbids stays refused */
+                    anyway?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        team: string;
+                        teams: {
+                            name: string;
+                            plans: boolean;
+                            lead: boolean;
+                        }[];
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        monday: string;
+                        state: string;
+                        lead: boolean;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        tellBy?: string;
+                        told?: string;
+                        tell: string[];
+                        days: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            holiday?: string;
+                            closed?: boolean;
+                        }[];
+                        people: {
+                            id: string;
+                            name: string;
+                            title: string;
+                            planned: number;
+                            due?: number;
+                            away: string[];
+                            cannot?: {
+                                /** @description 0 is Sunday, 6 is Saturday */
+                                weekday: number;
+                                /** @description minutes from midnight */
+                                from: number;
+                                /** @description minutes from midnight, the whole day is 0 to 1440 */
+                                to: number;
+                            }[];
+                        }[];
+                        shifts: {
+                            id: string;
+                            team: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            from: number;
+                            to: number;
+                            break: number;
+                            skill?: string;
+                            person?: string;
+                            name?: string;
+                            hand?: boolean;
+                            extra?: boolean;
+                            offered?: boolean;
+                            why?: null | string;
+                            was?: string[];
+                            wish?: string;
+                            asked?: number;
+                            cannot?: number;
+                        }[];
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        first: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        last: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     nameHR: {
         parameters: {
             query?: never;
@@ -6259,6 +7618,7 @@ export interface operations {
                             lang: string;
                             adviser: string;
                             payroll: string;
+                            swaps: string;
                             datev: {
                                 adviser: string;
                                 client: string;
@@ -6328,6 +7688,7 @@ export interface operations {
                             lang: string;
                             adviser: string;
                             payroll: string;
+                            swaps: string;
                             datev: {
                                 adviser: string;
                                 client: string;
@@ -6450,6 +7811,63 @@ export interface operations {
             };
         };
     };
+    offerShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the shift's id, from getShifts */
+                    shift: string;
+                    /** @description take the offer back */
+                    back?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        team: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        day: string;
+                        from: number;
+                        to: number;
+                        break: number;
+                        skill?: string;
+                        person?: string;
+                        name?: string;
+                        hand?: boolean;
+                        extra?: boolean;
+                        offered?: boolean;
+                        why?: null | string;
+                        was?: string[];
+                        wish?: string;
+                        asked?: number;
+                        cannot?: number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     openAccount: {
         parameters: {
             query?: never;
@@ -6555,6 +7973,42 @@ export interface operations {
             };
         };
     };
+    passShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the shift's id, from getPlan or getShifts */
+                    shift: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     postponeProposal: {
         parameters: {
             query?: never;
@@ -6615,6 +8069,105 @@ export interface operations {
                         at: string;
                         decidedBy?: string;
                         decidedAt?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    publishPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description left out: the asker's */
+                    team?: string;
+                    /** @description any day of the week; left out: the one that runs, or the next one if nobody works any more in this one */
+                    week?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        team: string;
+                        teams: {
+                            name: string;
+                            plans: boolean;
+                            lead: boolean;
+                        }[];
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        monday: string;
+                        state: string;
+                        lead: boolean;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        tellBy?: string;
+                        told?: string;
+                        tell: string[];
+                        days: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            holiday?: string;
+                            closed?: boolean;
+                        }[];
+                        people: {
+                            id: string;
+                            name: string;
+                            title: string;
+                            planned: number;
+                            due?: number;
+                            away: string[];
+                            cannot?: {
+                                /** @description 0 is Sunday, 6 is Saturday */
+                                weekday: number;
+                                /** @description minutes from midnight */
+                                from: number;
+                                /** @description minutes from midnight, the whole day is 0 to 1440 */
+                                to: number;
+                            }[];
+                        }[];
+                        shifts: {
+                            id: string;
+                            team: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            from: number;
+                            to: number;
+                            break: number;
+                            skill?: string;
+                            person?: string;
+                            name?: string;
+                            hand?: boolean;
+                            extra?: boolean;
+                            offered?: boolean;
+                            why?: null | string;
+                            was?: string[];
+                            wish?: string;
+                            asked?: number;
+                            cannot?: number;
+                        }[];
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        first: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        last: string;
                     };
                 };
             };
@@ -6943,6 +8496,105 @@ export interface operations {
                         };
                         backDays?: number;
                         needsWord?: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    rewritePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description left out: the asker's */
+                    team?: string;
+                    /** @description any day of the week; left out: the one that runs, or the next one if nobody works any more in this one */
+                    week?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        team: string;
+                        teams: {
+                            name: string;
+                            plans: boolean;
+                            lead: boolean;
+                        }[];
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        monday: string;
+                        state: string;
+                        lead: boolean;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        tellBy?: string;
+                        told?: string;
+                        tell: string[];
+                        days: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            holiday?: string;
+                            closed?: boolean;
+                        }[];
+                        people: {
+                            id: string;
+                            name: string;
+                            title: string;
+                            planned: number;
+                            due?: number;
+                            away: string[];
+                            cannot?: {
+                                /** @description 0 is Sunday, 6 is Saturday */
+                                weekday: number;
+                                /** @description minutes from midnight */
+                                from: number;
+                                /** @description minutes from midnight, the whole day is 0 to 1440 */
+                                to: number;
+                            }[];
+                        }[];
+                        shifts: {
+                            id: string;
+                            team: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            from: number;
+                            to: number;
+                            break: number;
+                            skill?: string;
+                            person?: string;
+                            name?: string;
+                            hand?: boolean;
+                            extra?: boolean;
+                            offered?: boolean;
+                            why?: null | string;
+                            was?: string[];
+                            wish?: string;
+                            asked?: number;
+                            cannot?: number;
+                        }[];
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        first: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        last: string;
                     };
                 };
             };
@@ -7316,6 +8968,10 @@ export interface operations {
                             }[];
                             usual: boolean;
                         };
+                        shift?: {
+                            from: number;
+                            to: number;
+                        };
                         state: string;
                     };
                 };
@@ -7438,6 +9094,10 @@ export interface operations {
                                 from?: string;
                             }[];
                             usual: boolean;
+                        };
+                        shift?: {
+                            from: number;
+                            to: number;
                         };
                         state: string;
                     };
@@ -7632,6 +9292,61 @@ export interface operations {
             };
         };
     };
+    takeShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the shift's id, from getPlan or getShifts */
+                    shift: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        team: string;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        day: string;
+                        from: number;
+                        to: number;
+                        break: number;
+                        skill?: string;
+                        person?: string;
+                        name?: string;
+                        hand?: boolean;
+                        extra?: boolean;
+                        offered?: boolean;
+                        why?: null | string;
+                        was?: string[];
+                        wish?: string;
+                        asked?: number;
+                        cannot?: number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     tellDay: {
         parameters: {
             query?: never;
@@ -7727,6 +9442,10 @@ export interface operations {
                                 from?: string;
                             }[];
                             usual: boolean;
+                        };
+                        shift?: {
+                            from: number;
+                            to: number;
                         };
                         state: string;
                     };
