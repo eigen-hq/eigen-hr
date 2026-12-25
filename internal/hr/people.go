@@ -271,9 +271,11 @@ type File struct {
 	Absences []Absence `json:"absences"`
 	Papers   []Paper   `json:"papers"`
 	Steps    []Step    `json:"steps"`
-	Missing  []string  `json:"missing"` // what the payroll or a contract still lacks
+	Missing  []string  `json:"missing,omitzero" jsonschema:"what the payroll or a contract still lacks; for the person and who looks after people, not there for a lead"`
 	// Ends are the days something about the job ends by itself.
 	Ends []End `json:"ends"`
+	Says *Text `json:"says,omitempty" jsonschema:"for somebody who has not started yet: what is still to do, and by whom"`
+	Away *Text `json:"leadAway,omitempty" jsonschema:"who leads them is not there on their first day, and what helps"`
 }
 
 // End is a day something runs out: a trial period, a fixed term, the job.
@@ -290,7 +292,7 @@ func (d *Do) File(id string) (File, error) {
 		return File{}, err
 	}
 	full := d.By.HR || p.ID == d.By.ID
-	f := File{Person: p, Stage: p.Stage(d.today()), Missing: []string{}, Ends: []End{}}
+	f := File{Person: p, Stage: p.Stage(d.today()), Ends: []End{}}
 	if f.Terms, err = d.terms(p.ID); err != nil {
 		return f, err
 	}
@@ -352,12 +354,18 @@ func (d *Do) File(id string) (File, error) {
 	if f.Papers, err = d.papersOf(p, full); err != nil {
 		return f, err
 	}
-	if f.Steps, err = d.stepsOf(p.ID); err != nil || full {
+	if f.Steps, err = d.stepsOf(p); err != nil {
 		return f, err
 	}
-	// That somebody expects a child or has a permit is not for who leads them.
-	f.Steps = slices.DeleteFunc(f.Steps, func(s Step) bool { return s.Plan == "family" || s.Key == "permit" })
-	return f, nil
+	if !full { // that somebody expects a child or has a permit is not for who leads them
+		f.Steps = slices.DeleteFunc(f.Steps, func(s Step) bool { return s.Plan == "family" || s.Key == "permit" })
+	}
+	if f.Stage == "coming" {
+		if err := d.arrival(&f); err != nil {
+			return f, err
+		}
+	}
+	return f, err
 }
 
 // missing names what a contract and the payroll cannot do without.
@@ -412,7 +420,7 @@ func (d *Do) ChangePerson(c Change) (Person, error) {
 	if err != nil {
 		return p, err
 	}
-	own := p.ID == d.By.ID
+	own, was := p.ID == d.By.ID, p.Lead
 	if !own && !d.By.HR {
 		return p, errNotYours
 	}
@@ -464,6 +472,11 @@ func (d *Do) ChangePerson(c Change) (Person, error) {
 	}
 	if err := d.savePerson(p); err != nil {
 		return p, err
+	}
+	if was != p.Lead {
+		if err := d.settled(was); err != nil {
+			return p, err
+		}
 	}
 	if c.IBAN == nil && c.TaxID == nil && c.SocialNo == nil && c.Insurer == nil && c.PrivateInsured == nil {
 		return p, nil

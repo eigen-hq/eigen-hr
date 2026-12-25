@@ -1915,7 +1915,7 @@ export interface paths {
         put?: never;
         /**
          * See the stand-in
-         * @description Who answers for a lead while they are away: the stand-in they named, else who leads them, else who looks after people. leads says how many people it is about; none: they need no stand-in.
+         * @description Who answers for a lead while they are away, on which days and why: the stand-in they named, else who leads them, else who looks after people. says is the answer. leads says how many people it is about; none: they need no stand-in.
          */
         post: operations["getStandIn"];
         delete?: never;
@@ -2455,7 +2455,7 @@ export interface paths {
         put?: never;
         /**
          * Name a stand-in
-         * @description Names who answers wishes for time off, and what else waits for a lead, while the lead is away for more than two days. The stand-in sees what the lead sees for that time, no pay, and nothing before or after. For the lead themselves and who looks after people.
+         * @description Names who answers wishes for time off, and what else waits for a lead, while the lead is away for more than two days. The stand-in sees what the lead sees for that time, no pay, and nothing before or after. For the lead themselves and who looks after people. For a lead who leaves, who looks after people settles with it who leads the team from the day after.
          */
         post: operations["keepStandIn"];
         delete?: never;
@@ -3655,7 +3655,7 @@ export interface paths {
         put?: never;
         /**
          * Propose a talk
-         * @description Sets a day, and a time if they name one, for a talk with somebody the asker leads or looks after, and tells them kindly by mail. Yearly only for the talk once a year: no grades, no form, three questions to think about. The app finds the time for that one by itself (getToday), so only when someone asks for it. A talk with who leads the asker: askForOneOnOne. Only the two read it: never tell anybody else about it, not that there is one either.
+         * @description Sets a day, and a time if they name one, for a talk with somebody the asker leads, and tells them kindly by mail. Yearly only for the talk once a year: no grades, no form, three questions to think about. The app finds the time for that one by itself (getToday), so only when someone asks for it. A talk with who leads the asker: askForOneOnOne. Only the two read it: never tell anybody else about it, not that there is one either.
          */
         post: operations["proposeOneOnOne"];
         delete?: never;
@@ -5142,7 +5142,11 @@ export interface operations {
                         person: string;
                         plan: string;
                         key?: string;
-                        title?: string;
+                        title: string;
+                        /** @description done, open, or late: its day has passed */
+                        state: string;
+                        /** @description the asker does it */
+                        yours?: boolean;
                         who: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         due?: string;
@@ -8807,7 +8811,11 @@ export interface operations {
                             person: string;
                             plan: string;
                             key?: string;
-                            title?: string;
+                            title: string;
+                            /** @description done, open, or late: its day has passed */
+                            state: string;
+                            /** @description the asker does it */
+                            yours?: boolean;
                             who: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             due?: string;
@@ -8815,12 +8823,17 @@ export interface operations {
                             doneBy?: string;
                             said?: string;
                         }[];
-                        missing: string[];
+                        /** @description what the payroll or a contract still lacks; for the person and who looks after people, not there for a lead */
+                        missing?: string[];
                         ends: {
                             kind: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
                         }[];
+                        /** @description for somebody who has not started yet: what is still to do, and by whom */
+                        says?: null | string;
+                        /** @description who leads them is not there on their first day, and what helps */
+                        leadAway?: null | string;
                     };
                 };
             };
@@ -11455,7 +11468,11 @@ export interface operations {
                             person: string;
                             plan: string;
                             key?: string;
-                            title?: string;
+                            title: string;
+                            /** @description done, open, or late: its day has passed */
+                            state: string;
+                            /** @description the asker does it */
+                            yours?: boolean;
                             who: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             due?: string;
@@ -11463,12 +11480,17 @@ export interface operations {
                             doneBy?: string;
                             said?: string;
                         }[];
-                        missing: string[];
+                        /** @description what the payroll or a contract still lacks; for the person and who looks after people, not there for a lead */
+                        missing?: string[];
                         ends: {
                             kind: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
                         }[];
+                        /** @description for somebody who has not started yet: what is still to do, and by whom */
+                        says?: null | string;
+                        /** @description who leads them is not there on their first day, and what helps */
+                        leadAway?: null | string;
                     };
                 };
             };
@@ -12198,8 +12220,12 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description their id from listStaff; left out: the person asking */
+                    /** @description the lead; left out: the person asking */
                     person?: string;
+                    /** @description the first day they are away; left out: their next time away */
+                    first?: string;
+                    /** @description a day, such as 2026-12-24; empty: none */
+                    last?: string;
                 };
             };
         };
@@ -12215,9 +12241,11 @@ export interface operations {
                         leads: number;
                         /** @description who they named; empty: nobody, so it goes to who leads them or who looks after people */
                         standIn?: string;
-                        /** @description who answers while they are away, by name; empty: who looks after people */
+                        /** @description who answers on the first of those days, by name; empty: who looks after people */
                         answers?: string;
                         now?: boolean;
+                        /** @description who answers on which days, and why */
+                        says: string;
                     };
                 };
             };
@@ -13234,7 +13262,11 @@ export interface operations {
                             person: string;
                             plan: string;
                             key?: string;
-                            title?: string;
+                            title: string;
+                            /** @description done, open, or late: its day has passed */
+                            state: string;
+                            /** @description the asker does it */
+                            yours?: boolean;
                             who: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             due?: string;
@@ -13242,12 +13274,17 @@ export interface operations {
                             doneBy?: string;
                             said?: string;
                         }[];
-                        missing: string[];
+                        /** @description what the payroll or a contract still lacks; for the person and who looks after people, not there for a lead */
+                        missing?: string[];
                         ends: {
                             kind: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
                         }[];
+                        /** @description for somebody who has not started yet: what is still to do, and by whom */
+                        says?: null | string;
+                        /** @description who leads them is not there on their first day, and what helps */
+                        leadAway?: null | string;
                     };
                 };
             };
@@ -13483,7 +13520,11 @@ export interface operations {
                             person: string;
                             plan: string;
                             key?: string;
-                            title?: string;
+                            title: string;
+                            /** @description done, open, or late: its day has passed */
+                            state: string;
+                            /** @description the asker does it */
+                            yours?: boolean;
                             who: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             due?: string;
@@ -13491,12 +13532,17 @@ export interface operations {
                             doneBy?: string;
                             said?: string;
                         }[];
-                        missing: string[];
+                        /** @description what the payroll or a contract still lacks; for the person and who looks after people, not there for a lead */
+                        missing?: string[];
                         ends: {
                             kind: string;
                             /** @description a day, such as 2026-12-24; empty: none */
                             day: string;
                         }[];
+                        /** @description for somebody who has not started yet: what is still to do, and by whom */
+                        says?: null | string;
+                        /** @description who leads them is not there on their first day, and what helps */
+                        leadAway?: null | string;
                     };
                 };
             };
@@ -14709,9 +14755,11 @@ export interface operations {
                         leads: number;
                         /** @description who they named; empty: nobody, so it goes to who leads them or who looks after people */
                         standIn?: string;
-                        /** @description who answers while they are away, by name; empty: who looks after people */
+                        /** @description who answers on the first of those days, by name; empty: who looks after people */
                         answers?: string;
                         now?: boolean;
+                        /** @description who answers on which days, and why */
+                        says: string;
                     };
                 };
             };
@@ -22094,7 +22142,11 @@ export interface operations {
                         person: string;
                         plan: string;
                         key?: string;
-                        title?: string;
+                        title: string;
+                        /** @description done, open, or late: its day has passed */
+                        state: string;
+                        /** @description the asker does it */
+                        yours?: boolean;
                         who: string;
                         /** @description a day, such as 2026-12-24; empty: none */
                         due?: string;

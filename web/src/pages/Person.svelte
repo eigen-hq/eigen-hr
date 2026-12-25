@@ -23,6 +23,7 @@
   import PaperGone from "../parts/PaperGone.svelte";
   import House from "../parts/House.svelte";
   import MySlips from "../parts/MySlips.svelte";
+  import NextLeadSheet from "../parts/NextLeadSheet.svelte";
   import PaperSheet from "../parts/PaperSheet.svelte";
   import SevereSheet from "../parts/SevereSheet.svelte";
   import ProofCard from "../parts/ProofCard.svelte";
@@ -31,7 +32,7 @@
   import TermsSheet from "../parts/TermsSheet.svelte";
   import TakeSheet from "../parts/TakeSheet.svelte";
   import Wanted from "../parts/Wanted.svelte";
-  import { contracts, days, hours, howLong, kind, longDay, missing, off, papers, part, span, steps, week, weekLetters } from "../words.ts";
+  import { contracts, days, hours, howLong, kind, longDay, missing, off, papers, part, span, week, weekLetters } from "../words.ts";
   let { me }: { me: Me } = $props();
   // svelte-ignore state_referenced_locally
   const own = part(0) === "me", id = own || part(1) === "me" ? String(me.more.id) : part(1);
@@ -46,19 +47,19 @@
   const now = $derived(f?.terms.findLast((x) => daysTo(x.since) <= 0) ?? f?.terms[0]);
   const later = $derived(f?.terms.filter((x) => x !== now && daysTo(x.since) > 0) ?? []);
   const past = $derived(f?.terms.filter((x) => x !== now && daysTo(x.since) <= 0).reverse() ?? []);
-  type What = "edit" | "left" | "facts" | "terms" | "end" | "leave" | "sick" | "paper" | "severe" | "take" | "hurt" | "forget" | "looks";
+  type What = "edit" | "left" | "facts" | "terms" | "end" | "leave" | "sick" | "paper" | "severe" | "take" | "hurt" | "forget" | "looks" | "team";
   let given = $state.raw<Handover>(), big = $state<Sheets>();
   // svelte-ignore state_referenced_locally
-  let sheet = $state<What | undefined>(view === "pay" ? "facts" : view === "terms" && hr ? "terms" : undefined);
+  let sheet = $state<What | undefined>(view === "pay" ? "facts" : (view === "terms" || view === "team") && hr ? view : undefined);
   const close = () => {
     sheet = undefined;
     if (view) void go(mine ? "/me" : `/people/${id}`, true);
   };
   const doing = new Doing();
   const tick = (s: Step) => doing.do(async () => (await api.tickStep({ id: s.id, undo: !!s.done || undefined }), file.again()));
-  const label = (s: Step) => (s.key && steps[`${s.plan}/${s.key}`] ? t(steps[`${s.plan}/${s.key}`]!.de, steps[`${s.plan}/${s.key}`]!.en) : (s.title ?? ""));
   const whose = (s: Step) => (s.who === "app" ? t("mache ich", "I do it") : s.who === "it" ? "IT" : s.who === "lead" ? (lead ? first(lead.name) : t("Leitung", "Lead")) : s.who === "person" ? (p ? first(p.name) : "") : t("Personal", "HR"));
   const plan = $derived(f?.steps.filter((s) => s.plan === (p?.end ? "out" : "in")) ?? []);
+  const lacks = $derived(f?.missing ?? []);
   const doneAll = $derived(plan.length > 0 && plan.every((s) => s.done));
   type Run = (fn: () => Promise<unknown>, says: string) => { label: string; press: () => unknown };
   const payroll = (run: Run) => run(async () => (await api.tellPayroll({ person: id }), tell(t("Die Mail ans Lohnbüro ist unterwegs.", "The mail to the payroll office is on its way."))), t("Dem Lohnbüro schicken", "Send to the payroll office"));
@@ -76,10 +77,11 @@
       "out/payroll": () => payroll(run),
       "out/notice": () => ({ label: t("Ablegen", "File it"), press: () => ((as = "notice"), box?.click()) }),
       "out/leave": () => ({ label: t("Freie Tage eintragen", "Enter time off"), press: () => (sheet = "leave") }),
+      "out/team": () => ({ label: t("Festlegen", "Settle it"), press: () => (sheet = "team") }),
       "in/facts": () => ({ label: t("Eintragen", "Enter it"), press: () => (sheet = "facts") }),
     };
     const k = `${s.plan}/${s.key}`;
-    return hr || s.who === "person" ? known[k]?.() : undefined;
+    return hr || s.yours ? known[k]?.() : undefined;
   };
   const account = $derived(f?.steps.find((s) => s.plan === "in" && s.key === "account"));
   const gone = $derived(f?.stage === "left");
@@ -130,11 +132,11 @@
       </div>
     </header>
 
-    {#if f.missing.length && (hr || mine) && f.stage !== "left"}
+    {#if f.missing?.length && f.stage !== "left"}
       <section class="card need miss">
-        <div><p class="t-title">{mine && !hr ? t("Für dein Gehalt fehlt noch etwas", "Your pay still needs something") : t("Hier fehlt noch etwas", "Something is missing here")}</p><p class="says">{t(`Für Vertrag und Lohn: ${list(f.missing.map(word))}.`, `For contract and payroll: ${list(f.missing.map(word))}.`)}</p></div>
+        <div><p class="t-title">{mine && !hr ? t("Für dein Gehalt fehlt noch etwas", "Your pay still needs something") : t("Hier fehlt noch etwas", "Something is missing here")}</p><p class="says">{t(`Für Vertrag und Lohn: ${list(lacks.map(word))}.`, `For contract and payroll: ${list(lacks.map(word))}.`)}</p></div>
         <div class="acts">
-          <button class="b p l" onclick={() => (sheet = f!.missing.some((m) => ["terms", "pay"].includes(m)) && hr ? "terms" : f!.missing.some((m) => ["iban", "taxId", "socialNo", "insurer"].includes(m)) && !f!.missing.some((m) => ["address", "born", "title", "start"].includes(m)) ? "facts" : "edit")}>{t("Eintragen", "Enter it")}</button>
+          <button class="b p l" onclick={() => (sheet = lacks.some((m) => ["terms", "pay"].includes(m)) && hr ? "terms" : lacks.some((m) => ["iban", "taxId", "socialNo", "insurer"].includes(m)) && !lacks.some((m) => ["address", "born", "title", "start"].includes(m)) ? "facts" : "edit")}>{t("Eintragen", "Enter it")}</button>
         </div>
       </section>
     {/if}
@@ -142,14 +144,15 @@
     {#if plan.length && !doneAll}
       <section class="card">
         <h2 class="ct"><Icon name="todo" />{p.end ? t("Bis zum Abschied", "Until the farewell") : t("Bis zum Ankommen", "Until they have settled in")}<span class="end">{t(`${plan.filter((s) => s.done).length} von ${plan.length}`, `${plan.filter((s) => s.done).length} of ${plan.length}`)}</span></h2>
+        {#if f.leadAway}<p class="says ahead">{f.leadAway}</p>{/if}
         <ol class="road">
           {#each plan as s (s.id)}
             {@const a = act(s)}
-            {@const own = hr || (s.who === "lead" && p.lead === me.more.id) || (s.who === "person" && mine) || (s.who === "it" && me.person.admin)}
-            <li class:done={s.done} class:late={!s.done && s.due && daysTo(s.due) < 0}>
+            {@const own = hr || s.yours}
+            <li class:done={s.done} class:late={s.state === "late"}>
               {#if s.who === "app" || !own}<span class="dot">{#if s.done}<Icon name="check" size={12} />{:else if s.who === "app"}<Icon name="ai" size={12} />{/if}</span>
-              {:else}<button class="dot" aria-label={s.done ? t(`${label(s)}: doch nicht erledigt`, `${label(s)}: not done after all`) : t(`${label(s)}: erledigt`, `${label(s)}: done`)} aria-pressed={!!s.done} disabled={doing.now} onclick={() => tick(s)}>{#if s.done}<Icon name="check" size={12} />{/if}</button>{/if}
-              <span class="mid"><b>{label(s)}</b><small>{s.done ? `${day(s.done)}${s.said ? `, ${s.said}` : ""}` : [s.said === "asked" ? t("Die IT ist gebeten", "IT is asked") : whose(s), s.due && (daysTo(s.due) < 0 ? t(`seit ${longDay(s.due)} dran`, `due since ${longDay(s.due)}`) : t(`bis ${longDay(s.due)}`, `by ${longDay(s.due)}`))].filter(Boolean).join(", ")}</small></span>
+              {:else}<button class="dot" aria-label={s.done ? t(`${s.title}: doch nicht erledigt`, `${s.title}: not done after all`) : t(`${s.title}: erledigt`, `${s.title}: done`)} aria-pressed={!!s.done} disabled={doing.now} onclick={() => tick(s)}>{#if s.done}<Icon name="check" size={12} />{/if}</button>{/if}
+              <span class="mid"><b>{s.title}</b><small>{s.done ? `${day(s.done)}${s.said ? `, ${s.said}` : ""}` : [s.said === "asked" ? t("Die IT ist gebeten", "IT is asked") : whose(s), s.due && (s.state === "late" ? t(`seit ${longDay(s.due)} dran`, `due since ${longDay(s.due)}`) : t(`bis ${longDay(s.due)}`, `by ${longDay(s.due)}`))].filter(Boolean).join(", ")}</small></span>
               {#if a}<button class="b" disabled={doing.now} onclick={() => void a.press()}>{a.label}</button>{/if}
             </li>
           {/each}
@@ -237,6 +240,7 @@
   {#if sheet === "edit" || sheet === "facts"}<EditSheet file={f} {hr} {mine} pay={sheet === "facts"} people={staff.value?.people ?? []} onclose={close} ondone={file.again} />
   {:else if sheet === "terms"}<TermsSheet file={f} onclose={close} ondone={file.again} />
   {:else if sheet === "end"}<EndSheet {id} name={p.name} onclose={close} ondone={file.again} />
+  {:else if sheet === "team" && p.end}<NextLeadSheet file={f} people={staff.value?.people ?? []} onclose={close} ondone={file.again} />
   {:else if sheet === "left"}<LeftSheet only={{ id, name: p.name, days: f.leave.days }} onclose={() => (close(), file.again())} />
   {:else if sheet === "leave"}<LeaveSheet person={id} me={id} name={p.name} onclose={close} ondone={file.again} />
   {:else if sheet === "hurt"}<AccidentSheet person={id} name={p.name} onclose={close} />
@@ -300,6 +304,9 @@
   }
   .miss > div:first-child {
     flex: 1 1 20rem;
+  }
+  .ahead {
+    margin-bottom: 12px;
   }
   .road li {
     position: relative;

@@ -21,7 +21,7 @@
     <h2 class="ct"><Icon name="team" />{s.now ? t("Während du weg bist", "While you are away") : t("Wenn du weg bist", "When you are away")}</h2>
     <div class="l">
       <Avatar name={s.answers || "?"} size={40} />
-      <p class="says">{t(`Fragen aus deinem Team ${s.now ? "gehen gerade" : "gehen dann"} an ${s.answers || "die Menschen, die sich um das Personal kümmern"}. Das gilt für ${count(s.leads, { de: "Menschen", en: "" }, { de: "Menschen", en: "" })}, und nur solange du mehr als zwei Tage weg bist.`, `Questions from your team ${s.now ? "go" : "then go"} to ${s.answers || "who looks after people"}. It holds for ${count(s.leads, { de: "", en: "person" }, { de: "", en: "people" })}, and only while you are away for more than two days.`)}</p>
+      <p class="says">{s.says} {t(`Das gilt für ${count(s.leads, { de: "Menschen", en: "" }, { de: "Menschen", en: "" })}.`, `It holds for ${count(s.leads, { de: "", en: "person" }, { de: "", en: "people" })}.`)}</p>
     </div>
     <label class="field"><span>{t("Jemand anderes übernimmt", "Somebody else takes over")}</span><select value={s.standIn ?? ""} disabled={doing.now} onchange={(e) => keep(e.currentTarget.value)}><option value="">{t("Niemand Bestimmtes", "Nobody in particular")}</option>{#each all as p (p.id)}<option value={p.id}>{p.name}</option>{/each}</select></label>
     {#if s.standIn}<p class="mute small">{t(`${first(s.answers ?? "")} sieht dann, was du siehst: Urlaub und Zeiten, kein Gehalt.`, `${first(s.answers ?? "")} then sees what you see: leave and hours, no pay.`)}</p>{/if}

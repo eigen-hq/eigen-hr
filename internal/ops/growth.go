@@ -87,7 +87,7 @@ func (h *HR) oneOnOnes() {
 		func(d *hr.Do, in byID) (hr.Talk, error) { return d.OneTalk(in.ID) })
 	const heard = " The other one gets a mail."
 	quiet(h, op.Op{Name: "proposeOneOnOne", Kind: op.Reach, Title: t("Gespräch vorgeschlagen", "Proposed a talk"), Does: t("Gespräch vorschlagen", "Propose a talk"), Counter: "dropOneOnOne",
-		About: "Sets a day, and a time if they name one, for a talk with somebody the asker leads or looks after, and tells them kindly by mail. Yearly only for the talk once a year: no grades, no form, three questions to think about. The app finds the time for that one by itself (getToday), so only when someone asks for it. A talk with who leads the asker: askForOneOnOne." + private},
+		About: "Sets a day, and a time if they name one, for a talk with somebody the asker leads, and tells them kindly by mail. Yearly only for the talk once a year: no grades, no form, three questions to think about. The app finds the time for that one by itself (getToday), so only when someone asks for it. A talk with who leads the asker: askForOneOnOne." + private},
 		func(d *hr.Do, in hr.NewTalk) (hr.Talk, error) {
 			x, err := d.ProposeTalk(in)
 			if err != nil {

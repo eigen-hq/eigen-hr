@@ -1,6 +1,7 @@
 package hr
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -110,7 +111,8 @@ func TestStandIn(t *testing.T) {
 	if _, err := o.as("tom").KeepStandIn(o.id["lena"], o.id["tom"]); code(err) != "not-yours" {
 		t.Errorf("tom names himself: %v", err)
 	}
-	if s := must(o.as("lena").StandInOf("me"))(t); s.Leads != 3 || s.Answers != "rita" || s.Now {
+	if s := must(o.as("lena").StandInOf("me", civil.Date{}, civil.Date{}))(t); s.Leads != 3 || s.Answers != "rita" || s.Now ||
+		s.Says.DE != "Vom 1.2. bis 12.2. gehen Fragen aus deinem Team an rita. Eine Vertretung ist nicht festgelegt, und rita leitet auch dich." {
 		t.Errorf("who leads the lead, without a word: %+v", s)
 	}
 	o.at = day("2027-02-03").Time()
@@ -135,6 +137,44 @@ func TestStandIn(t *testing.T) {
 	o.at = day("2027-02-15").Time()
 	_, err = o.as("ali").File(o.id["tom"])
 	refused(t, err, "not-yours") // lena is back
+
+	// The one she named is away for a part of it: who answers when, and why.
+	if a := must(o.as("rita").AskLeave(Ask{Person: o.id["ali"], Kind: "leave", First: day("2027-03-01"), Last: day("2027-03-05")}))(t); a.State != "yes" {
+		t.Fatalf("%+v", a)
+	}
+	if s := must(o.as("lena").StandInOf("me", day("2027-03-02"), day("2027-03-10")))(t); s.Answers != "rita" ||
+		s.Says.DE != "Vom 2.3. bis 5.3. gehen Fragen aus deinem Team an rita. ali ist deine Vertretung, ist aber bis 5.3. auch nicht da. Vom 6.3. bis 10.3. gehen sie an ali." {
+		t.Errorf("%+v", s)
+	}
+
+	// She leaves. Who leads her team afterwards is asked at once, with a name,
+	// and comes about by itself on the day after.
+	hr := o.as("rita")
+	f := must(hr.End(Leaving{Person: o.id["lena"], Last: day("2027-03-31")}))(t)
+	i := slices.IndexFunc(f.Steps, func(s Step) bool { return s.Key == "team" })
+	if i < 0 || !f.Steps[i].Yours || f.Steps[i].State != "open" || f.Steps[i].Title.DE != "Festlegen, wer das Team danach leitet" {
+		t.Fatalf("%+v", f.Steps)
+	}
+	x, ok := o.waits("rita", f.Steps[i].ID)
+	if !ok || x.Do.Op != "keepStandIn" || x.Do.In["standIn"] != o.id["rita"] || x.Title.DE != "Wer leitet ab dem 1. April 2027 ali, mia und tom?" || !strings.Contains(x.Why.DE, "Ohne Antwort mache ich es so.") {
+		t.Fatalf("%+v", x)
+	}
+	if s := must(hr.KeepStandIn(o.id["lena"], o.id["ali"]))(t); !strings.HasSuffix(s.Says.DE, "Ab dem 1. April 2027 leitet ali das Team.") {
+		t.Error(s.Says.DE)
+	}
+	if _, ok := o.waits("rita", f.Steps[i].ID); ok {
+		t.Error("it is settled and asked all the same")
+	}
+	must(o.as("lena").KeepStandIn("me", o.id["mia"]))(t) // for her last weeks, and no longer
+	o.at = day("2027-04-01").Time()
+	l := must(o.app().Round())(t)
+	lead := func(who string) string { return must(hr.person(o.id[who]))(t).Lead }
+	if lead("tom") != o.id["ali"] || lead("mia") != o.id["ali"] || lead("ali") != o.id["rita"] {
+		t.Errorf("tom: %s, mia: %s, ali: %s", lead("tom"), lead("mia"), lead("ali"))
+	}
+	if !slices.ContainsFunc(l, func(l Letter) bool { return l.To.ID == o.id["ali"] && l.Subject.DE == "Du leitest jetzt mia und tom" }) {
+		t.Errorf("nobody tells him: %+v", l)
+	}
 }
 
 func spanOf(from, to string) civil.Span { return civil.Span{From: day(from), To: day(to)} }

@@ -169,11 +169,7 @@ func (d *Do) beforeForgetting(p Person) ([]Text, error) {
 	if len(open) > 0 {
 		de, en := []string{}, []string{}
 		for _, s := range open {
-			x := Text{s.Title, s.Title}
-			if k, ok := StepText["out/"+s.Key]; ok {
-				x = k.Title
-			}
-			de, en = append(de, x.DE), append(en, x.EN)
+			de, en = append(de, s.Title.DE), append(en, s.Title.EN)
 		}
 		out = append(out, Text{"Beim Abschied ist noch offen: " + strings.Join(de, ", ") + ".", "Still open from the goodbye: " + strings.Join(en, ", ") + "."})
 	}

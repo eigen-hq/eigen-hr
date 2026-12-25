@@ -34,6 +34,7 @@
     publishPlan: () => t("Ist unterwegs. Jeder hört, was für ihn neu ist.", "On its way. Everyone hears what is new for them."),
     takeShift: () => t("Danke! Wer es wissen muss, erfährt es von mir.", "Thank you! I tell everyone who has to know."),
     passShift: () => t("Alles klar, danke für die Antwort.", "All right, thank you for answering."),
+    keepStandIn: (out) => out.says,
     tickStep: () => t("Abgehakt.", "Ticked off."),
     recovered: () => t("Schön, dass du wieder da bist.", "Good to have you back."),
     tellPayroll: () => t("Die Mail ans Lohnbüro ist unterwegs.", "The mail to the payroll office is on its way."),

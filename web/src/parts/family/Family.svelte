@@ -11,7 +11,7 @@
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type Family, type Step } from "../../api.ts";
-  import { between, iso, longDay, steps } from "../../words.ts";
+  import { between, iso, longDay } from "../../words.ts";
   import SickSheet from "../SickSheet.svelte";
   import BornSheet from "./BornSheet.svelte";
   import CareSheet from "./CareSheet.svelte";
@@ -68,8 +68,7 @@
     ] as [string, string | undefined][]).filter(([l, d]) => l && d) as [string, string][],
   );
   const wishes = $derived((f?.wishes ?? []).filter((w) => w.state === "asked" || (w.decided && between(w.decided.slice(0, 10), today) < 45)).slice(0, 3));
-  const paper = $derived(plan.filter((s) => s.plan === "family" && s.who !== "person" && steps[`family/${s.key}`]));
-  const label = (s: Step) => t(steps[`family/${s.key}`]!.de, steps[`family/${s.key}`]!.en);
+  const paper = $derived(plan.filter((s) => s.plan === "family" && s.who !== "person" && ["authority", "place", "payroll", "born", "cover", "return", "first"].includes(s.key ?? "")));
   const choices = $derived([
     ...(c && !c.born ? [] : [["child", "spark", name ? t("Bekommt ein Kind", "Is having a child") : t("Ich bekomme ein Kind", "I am having a child"), name ? t("Schutz, Fristen und Briefe rechne ich aus", "I work out protection, dates and letters") : t("Auch als Vater. Es bleibt unter uns, bis du es erzählst", "As a father too. It stays between us until you tell")]]),
     ["sick", "home", name ? t("Das Kind ist krank", "The child is sick") : t("Mein Kind ist krank", "My child is sick"), t("Zu Hause bleiben, ab sofort", "Stay at home, right now")],
@@ -97,7 +96,7 @@
     <Road child={c} parental={f.parental} back={f.back} />
     <dl>{#each marks as [l, d] (l)}<div><dt>{l}</dt><dd>{longDay(d)}</dd></div>{/each}</dl>
     {#if paper.length}
-      <ul class="pa">{#each paper as s (s.id)}<li class:done={s.done}><Icon name={s.done ? "check" : "clock"} size={14} /><span>{label(s)}</span><small>{s.done ? day(s.done) : s.due && s.due > today ? t(`ab ${longDay(s.due)}`, `from ${longDay(s.due)}`) : t("jetzt dran", "up now")}</small></li>{/each}</ul>
+      <ul class="pa">{#each paper as s (s.id)}<li class:done={s.done}><Icon name={s.done ? "check" : "clock"} size={14} /><span>{s.title}</span><small>{s.done ? day(s.done) : s.due && s.due > today ? t(`ab ${longDay(s.due)}`, `from ${longDay(s.due)}`) : t("jetzt dran", "up now")}</small></li>{/each}</ul>
     {/if}
     {#if c && may && !c.born && f.lead}
       <p class="says small knows"><Icon name="lock" size={14} /><span>{c.leadKnows ? t(`${f.lead} weiß es, sonst nur, wer sich um Personal kümmert.`, `${f.lead} knows, and who looks after people. Nobody else.`) : later.length ? (name ? t(`${f.lead} weiß, dass ${who} in der Zeit nicht da ist, aber nicht, warum.`, `${f.lead} knows that ${who} is away then, but not why.`) : t(`${f.lead} weiß, dass du in der Zeit nicht da bist, aber nicht, warum.`, `${f.lead} knows that you are away then, but not why.`)) : t(`Es weiß nur, wer sich um Personal kümmert. ${f.lead} noch nicht.`, `Only who looks after people knows. ${f.lead} does not yet.`)}</span>{#if !c.leadKnows && !name}<button class="b" disabled={doing.now} onclick={tellLead}>{t(`${f.lead} Bescheid sagen`, `Tell ${f.lead}`)}</button>{/if}</p>

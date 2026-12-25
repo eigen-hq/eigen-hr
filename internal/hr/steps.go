@@ -13,7 +13,9 @@ type Step struct {
 	Person string     `json:"person"`
 	Plan   string     `json:"plan"` // in, out
 	Key    string     `json:"key,omitempty"`
-	Title  string     `json:"title,omitempty"`
+	Title  Text       `json:"title"`
+	State  string     `json:"state" jsonschema:"done, open, or late: its day has passed"`
+	Yours  bool       `json:"yours,omitempty" jsonschema:"the asker does it"`
 	Who    string     `json:"who"` // app: does itself; people, lead, person, it
 	Due    civil.Date `json:"due,omitzero"`
 	Done   string     `json:"done,omitempty"`
@@ -24,11 +26,37 @@ type Step struct {
 const stepCols = `id, person, plan, key, title, who, due, done, done_by, said`
 
 func scanStep(r scanner) (s Step, err error) {
-	return s, r.Scan(&s.ID, &s.Person, &s.Plan, &s.Key, &s.Title, &s.Who, &s.Due, &s.Done, &s.DoneBy, &s.Said)
+	var own string // the company's own words; what the app plans has its words in StepText
+	err = r.Scan(&s.ID, &s.Person, &s.Plan, &s.Key, &own, &s.Who, &s.Due, &s.Done, &s.DoneBy, &s.Said)
+	s.Title = Text{own, own}
+	if x, ok := StepText[s.Plan+"/"+s.Key]; ok {
+		s.Title = x.Title
+	}
+	return s, err
 }
 
-func (d *Do) stepsOf(person string) ([]Step, error) {
-	return list(d, scanStep, `SELECT `+stepCols+` FROM steps WHERE person = ? ORDER BY plan = 'in', pos`, person)
+func (d *Do) stepsOf(p Person) ([]Step, error) {
+	l, err := list(d, scanStep, `SELECT `+stepCols+` FROM steps WHERE person = ? ORDER BY plan = 'in', pos`, p.ID)
+	for i := range l {
+		l[i] = d.stands(l[i], p)
+	}
+	return l, err
+}
+
+// stands says how far a step is, and whether it is the asker's.
+func (d *Do) stands(s Step, p Person) Step {
+	switch {
+	case s.Done != "":
+		s.State = "done"
+	case !s.Due.IsZero() && s.Due.Before(d.today()):
+		s.State = "late"
+	default:
+		s.State = "open"
+	}
+	if s.Yours = d.mine(s, p); s.Key == "team" {
+		s.Said = d.Name(s.Said) // who takes the team, see heir
+	}
+	return s
 }
 
 type planned struct {
@@ -67,7 +95,7 @@ func (d *Do) planIn(id string) error {
 		{"payroll", "people", soon(7)}, // some trades have to report someone before the first hour
 		{"account", "it", soon(7)},
 		{"computer", "it", soon(3)},
-		{"firstday", "lead", soon(3)},
+		{"firstday", "lead", soon(7)}, // early enough to change a plan
 		{"hello", "app", soon(1)},
 	}
 	if len(t) > 0 && t[0].Kind == "trainee" {
@@ -103,15 +131,23 @@ func (d *Do) planOut(id string) error {
 	if err != nil {
 		return err
 	}
-	return d.plan(id, "out", append([]planned{
-		{"notice", "people", d.today()},
+	led, err := d.ledBy(p)
+	if err != nil {
+		return err
+	}
+	steps := []planned{{"notice", "people", d.today()}}
+	if len(led) > 0 {
+		steps = append(steps, planned{"team", "people", d.today()})
+	}
+	steps = append(steps, []planned{
 		{"leave", "lead", soon(30)},
 		{"account", "it", soon(7)},
 		{"handover", "lead", soon(14)},
 		{"reference", "people", soon(7)},
 		{"computer", "lead", p.End},
 		{"payroll", "people", p.End},
-	}, more...))
+	}...)
+	return d.plan(id, "out", append(steps, more...))
 }
 
 // stepDone ticks a step the app knows, wherever it was done.
@@ -155,7 +191,7 @@ func (d *Do) TickStep(id, said string, undo bool) (Step, error) {
 	if undo {
 		s.Done, s.DoneBy = "", ""
 	}
-	return s, d.exec(`UPDATE steps SET done = ?, done_by = ?, said = ? WHERE id = ?`, s.Done, s.DoneBy, s.Said, id)
+	return d.stands(s, p), d.exec(`UPDATE steps SET done = ?, done_by = ?, said = ? WHERE id = ?`, s.Done, s.DoneBy, s.Said, id)
 }
 
 // AddStep adds something of the company's own to a plan.
@@ -167,7 +203,7 @@ func (d *Do) AddStep(s Step) (Step, error) {
 	if p.ID == d.By.ID && !d.By.HR {
 		return s, errNotYours
 	}
-	if s.Title == "" {
+	if s.Title.DE == "" {
 		return s, bad("no-title", Text{"Was ist zu tun?", "What is to do?"}, Text{"Ein kurzer Satz reicht.", "A short sentence is enough."}, Text{"Schreib ihn dazu.", "Add it."})
 	}
 	if s.Plan != "out" {
@@ -179,8 +215,8 @@ func (d *Do) AddStep(s Step) (Step, error) {
 		s.Who = "people"
 	}
 	s.ID, s.Key, s.Done, s.DoneBy = newID("s"), "", "", ""
-	return s, d.exec(`INSERT INTO steps (id, person, plan, key, title, who, due, pos) VALUES (?, ?, ?, '', ?, ?, ?, (SELECT coalesce(max(pos), 0) + 1 FROM steps WHERE person = ? AND plan = ?))`,
-		s.ID, s.Person, s.Plan, s.Title, s.Who, s.Due, s.Person, s.Plan)
+	return d.stands(s, p), d.exec(`INSERT INTO steps (id, person, plan, key, title, who, due, pos) VALUES (?, ?, ?, '', ?, ?, ?, (SELECT coalesce(max(pos), 0) + 1 FROM steps WHERE person = ? AND plan = ?))`,
+		s.ID, s.Person, s.Plan, s.Title.DE, s.Who, s.Due, s.Person, s.Plan)
 }
 
 // ReturnTalk says who has been sick for more than six weeks within a year, so

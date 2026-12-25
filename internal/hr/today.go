@@ -383,8 +383,8 @@ var StepText = map[string]struct{ Title, Why Text }{
 	"in/firstday":   {Text{"Den ersten Tag planen", "Plan the first day"}, Text{"Wer holt ab, wer zeigt alles, was gibt es zu tun? Eine Stunde Vorbereitung entscheidet, wie jemand ankommt.", "Who picks them up, who shows them around, what is there to do? An hour of preparation decides how someone arrives."}},
 	"in/chamber":    {Text{"Ausbildung bei der Kammer eintragen lassen", "Register the apprenticeship with the chamber"}, Text{"Schick der Kammer den Vertrag und den Ausbildungsplan, am besten gleich nach dem Unterschreiben. Ohne den Eintrag gibt es später keine Prüfung.", "Send the chamber the contract and the training plan, best right after signing. Without it there is no exam later."}},
 	"in/health":     {Text{"Ärztliche Bescheinigung zeigen lassen", "Ask for the doctor's certificate"}, Text{"Wer noch keine 18 ist, darf erst anfangen, wenn die Bescheinigung über die erste Untersuchung da ist. Sie darf höchstens 14 Monate alt sein.", "Nobody under 18 may start before the certificate of the first examination is there. It may be 14 months old at most."}},
-	"in/hello":      {Text{"Das Team begrüßt", "The team says hello"}, Text{"Ich sage am Tag vorher allen im Team Bescheid.", "I tell everyone in the team the day before."}},
-	"in/trial":      {Text{"Bleibt es dabei?", "Is it a keeper?"}, Text{"Die Probezeit endet in einem Monat. Danach gelten längere Fristen, also sprecht vorher miteinander.", "The trial period ends in a month. Longer notice holds after it, so talk before."}},
+	"in/hello":      {Text{"Dem Team Bescheid sagen", "Tell the team"}, Text{"Ich sage am Tag vorher allen im Team Bescheid.", "I tell everyone in the team the day before."}},
+	"in/trial":      {Text{"Über die Probezeit sprechen", "Talk about the trial period"}, Text{"Die Probezeit endet in einem Monat. Danach gelten längere Fristen, also sprecht vorher miteinander.", "The trial period ends in a month. Longer notice holds after it, so talk before."}},
 	"in/atonce":     {Text{"Vor der ersten Stunde anmelden", "Register before the first hour"}, Text{"In eurer Branche muss die Sofortmeldung bei der Rentenversicherung sein, bevor die Arbeit beginnt. Frag das Lohnbüro kurz, ob sie raus ist. Der Zoll prüft genau das.", "In your trade the immediate registration has to be with the pension insurance before work begins. Ask the payroll office whether it went out. Customs checks exactly that."}},
 	"in/things":     {Text{"Schlüssel und Kleidung ausgeben", "Hand out keys and clothes"}, Text{"Mit einem Klick steht in der Akte, wer was hat.", "One press, and the file says who has what."}},
 	"out/permit":    {Text{"Der Ausländerbehörde Bescheid geben", "Tell the immigration office"}, Text{"Die Erlaubnis gilt für die Arbeit bei euch, und die endet früher als geplant. Dafür habt ihr vier Wochen. Ein kurzer Brief oder eine Mail genügt.", "The permit is for the work here, and that ends earlier than planned. You have four weeks. A short letter or mail is enough."}},
@@ -394,11 +394,14 @@ var StepText = map[string]struct{ Title, Why Text }{
 	"out/handover":  {Text{"Aufgaben übergeben", "Hand over the work"}, Text{"Wer übernimmt was? Am besten, solange man noch fragen kann.", "Who takes over what? Best while one can still ask."}},
 	"out/reference": {Text{"Zeugnis schreiben", "Write the reference"}, Text{"Darauf gibt es einen Anspruch. Ich kann einen Entwurf machen.", "They have a right to it. I can draft one."}},
 	"out/computer":  {Text{"Computer und Schlüssel zurücknehmen", "Take back computer and keys"}, Text{"Am letzten Tag, damit nichts hinterhergeschickt werden muss.", "On the last day, so nothing has to be sent after."}},
+	"out/team":      {Text{"Festlegen, wer das Team danach leitet", "Settle who leads the team afterwards"}, Text{}},
 	"out/payroll":   {Text{"Bei der Lohnabrechnung abmelden", "Sign off with the payroll"}, Text{"Das Steuerbüro braucht den letzten Tag und den Resturlaub.", "The tax adviser needs the last day and the leave that is left."}},
 }
 
+// waitSteps are the steps that are due. The first day of somebody new comes two
+// weeks ahead, with everything a lead has to do for it, while a plan can change.
 func (d *Do) waitSteps() ([]Wait, error) {
-	steps, err := list(d, scanStep, `SELECT `+stepCols+` FROM steps WHERE done = '' AND plan <> 'family' AND who <> 'app' AND (due = '' OR due <= ?) ORDER BY due, pos`, d.today().Add(2))
+	steps, err := list(d, scanStep, `SELECT `+stepCols+` FROM steps WHERE done = '' AND plan <> 'family' AND who <> 'app' AND (due = '' OR due <= ?1 OR key = 'firstday' AND person IN (SELECT id FROM people WHERE start <= ?2)) ORDER BY due, pos`, d.today().Add(2), d.today().Add(14))
 	if err != nil {
 		return nil, err
 	}
@@ -413,11 +416,7 @@ func (d *Do) waitSteps() ([]Wait, error) {
 		}
 		w := Wait{ID: s.ID, Kind: "step", Person: p.ID, Name: p.Name, Page: "/people/" + p.ID}
 		done := Act{Op: "tickStep", Label: Text{"Erledigt", "Done"}, In: map[string]any{"id": s.ID}}
-		if t, ok := StepText[s.Plan+"/"+s.Key]; ok {
-			w.Title, w.Why = t.Title, t.Why
-		} else {
-			w.Title = Text{s.Title, s.Title}
-		}
+		w.Title, w.Why = s.Title, StepText[s.Plan+"/"+s.Key].Why
 		if s.Who != "person" {
 			w.Title = Text{p.Name + ": " + w.Title.DE, p.Name + ": " + w.Title.EN}
 		}
@@ -453,6 +452,20 @@ func (d *Do) waitSteps() ([]Wait, error) {
 		case "out/account":
 			w.Do = &Act{Op: "closeAccount", Label: Text{"Zum letzten Tag schließen", "Close on the last day"}, In: map[string]any{"person": p.ID}}
 			w.Other = []Act{done}
+		case "out/team":
+			if ok, err := d.waitTeamless(&w, p); err != nil {
+				return nil, err
+			} else if !ok {
+				continue
+			}
+		case "in/firstday":
+			if d.today().After(p.Start) {
+				continue // it was
+			}
+			w.Do = &done
+			if err := d.welcome(&w, p); err != nil {
+				return nil, err
+			}
 		case "out/reference":
 			w.Do = &Act{Op: "draftReference", Label: Text{"Entwurf machen", "Draft it"}, In: map[string]any{"person": p.ID}}
 			w.Other = []Act{done}

@@ -235,7 +235,9 @@ func TestAnotherTalk(t *testing.T) {
 			t.Errorf("%s: %v", who, err)
 		}
 	}
-	must(o.as("rita").ProposeTalk(NewTalk{Person: tom, Day: day("2027-03-04")}))(t) // who looks after people may
+	if _, err := o.as("rita").ProposeTalk(NewTalk{Person: tom}); code(err) != "not-with-them" { // who looks after people is asked, and does not ask
+		t.Error(err)
+	}
 	if l := must(o.as("lena").Talks(tom))(t); !l.Last.IsZero() || len(l.Now) != 1 || l.Ahead == nil || l.Ahead.Well != "Das Brot" {
 		t.Errorf("it is not the yearly one, and Rita's is not Lena's: %+v", l)
 	}

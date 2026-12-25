@@ -3,7 +3,9 @@ package ops
 import (
 	"context"
 	"fmt"
+	"strings"
 
+	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/hr"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
@@ -20,32 +22,47 @@ func (h *HR) law() {
 		About: "Notes since when somebody has a severe disability (a degree of 50 or more), and to when their card holds: the law then gives them a week more leave. Only they and who looks after people know it. Never ask anyone about it; only enter it when they brought it up. Answers their leave account."},
 		func(d *hr.Do, in hr.Severe) (hr.LeaveYear, error) { return d.KeepSevere(in) })
 
+	type standing struct {
+		Person string     `json:"person,omitempty" jsonschema:"the lead; left out: the person asking"`
+		First  civil.Date `json:"first,omitzero" jsonschema:"the first day they are away; left out: their next time away"`
+		Last   civil.Date `json:"last,omitzero"`
+	}
 	add(h, op.Op{Name: "getStandIn", Kind: op.Read, Rare: true, Title: t("Vertretung ansehen", "See the stand-in"),
-		About: "Who answers for a lead while they are away: the stand-in they named, else who leads them, else who looks after people. leads says how many people it is about; none: they need no stand-in."},
-		func(d *hr.Do, in byPerson) (hr.StandIn, error) { return d.StandInOf(in.Person) })
+		About: "Who answers for a lead while they are away, on which days and why: the stand-in they named, else who leads them, else who looks after people. says is the answer. leads says how many people it is about; none: they need no stand-in."},
+		func(d *hr.Do, in standing) (hr.StandIn, error) { return d.StandInOf(in.Person, in.First, in.Last) })
 	type standin struct {
 		Person  string `json:"person,omitempty" jsonschema:"the lead; left out: the person asking"`
 		StandIn string `json:"standIn,omitempty" jsonschema:"the id of who answers for them; empty: nobody any more, so it goes to who leads them"`
 	}
 	add(h, op.Op{Name: "keepStandIn", Kind: op.Reach, Rare: true, Title: t("Vertretung festgelegt", "Named a stand-in"), Does: t("Vertretung festlegen", "Name a stand-in"),
-		About: "Names who answers wishes for time off, and what else waits for a lead, while the lead is away for more than two days. The stand-in sees what the lead sees for that time, no pay, and nothing before or after. For the lead themselves and who looks after people."},
+		About: "Names who answers wishes for time off, and what else waits for a lead, while the lead is away for more than two days. The stand-in sees what the lead sees for that time, no pay, and nothing before or after. For the lead themselves and who looks after people. For a lead who leaves, who looks after people settles with it who leads the team from the day after."},
 		func(d *hr.Do, in standin) (hr.StandIn, error) {
 			h.about(d, in.Person)
 			return d.KeepStandIn(in.Person, in.StandIn)
 		}, op.Card(func(ctx context.Context, in standin) (string, string) {
-			x, err := Look(ctx, h, func(d *hr.Do) (x struct{ lead, by string }, err error) {
-				p, err := d.StandInOf(in.Person)
+			x, err := Look(ctx, h, func(d *hr.Do) (x struct {
+				lead, by string
+				after    civil.Date
+			}, err error) {
+				s, err := d.StandInOf(in.Person, civil.Date{}, civil.Date{})
 				if err != nil {
 					return x, err
 				}
-				x.lead, x.by = d.Name(p.Person), d.Name(in.StandIn)
-				return x, nil
+				p, _, err := d.Lead(s.Person)
+				if x.lead, x.by = p.Name, d.Name(in.StandIn); d.By.HR && !p.End.IsZero() && s.Leads > 0 {
+					x.after = p.End.Add(1)
+				}
+				return x, err
 			})
 			if err != nil {
 				return "", ""
 			}
 			if in.StandIn == "" {
 				return t("Niemand vertritt "+x.lead+" mehr", "Nobody stands in for "+x.lead+" any more").In(who.From(ctx).Lang), ""
+			}
+			if !x.after.IsZero() {
+				at := hr.OnDay(x.after)
+				return t(x.by+" vertritt "+x.lead+" und leitet ab "+strings.TrimPrefix(at.DE, "am ")+", das Team", x.by+" stands in for "+x.lead+" and leads the team from "+strings.TrimPrefix(at.EN, "on ")+" on").In(who.From(ctx).Lang), ""
 			}
 			return t(x.by+" vertritt "+x.lead+" und sieht dann, was die Leitung sieht", x.by+" stands in for "+x.lead+" and then sees what the lead sees").In(who.From(ctx).Lang), ""
 		}))

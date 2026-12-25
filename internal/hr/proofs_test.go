@@ -191,6 +191,23 @@ func TestBriefings(t *testing.T) {
 	if n := o.need("nele", "safety"); n.Due != day("2027-01-18") {
 		t.Errorf("%+v", n)
 	}
+	// Her lead hears early what is theirs, that it is the lead's own day off, and
+	// not a word of what the payroll lacks. Every step has a name and a state.
+	must(hr.AskLeave(Ask{Person: o.id["lena"], Kind: "leave", First: day("2027-01-18")}))(t)
+	her := must(lena.File(nele.Person.ID))(t)
+	if her.Missing != nil || nele.Missing == nil || her.Says == nil || her.Says.DE != "Nele fängt am Montag, 18. Januar an. Von dir fehlt noch: Den ersten Tag planen (bis 13.1.), „Sicher arbeiten“ durchgehen (vor der ersten Arbeit)." || her.Away == nil || her.Away.DE != "Am ersten Tag bist du nicht da. Bitte jemanden aus dem Team, Nele in Empfang zu nehmen." {
+		t.Errorf("%v %+v %+v", her.Missing, her.Says, her.Away)
+	}
+	for _, s := range her.Steps {
+		if s.Title.DE == "" || s.State != "open" || s.Yours != (s.Who == "lead") {
+			t.Errorf("%+v", s)
+		}
+	}
+	o.on("2027-01-15")
+	if says := must(o.as("lena").File(nele.Person.ID))(t).Says.DE; !strings.Contains(says, "Bei anderen überfällig: Vertrag schicken (Personalstelle), ") || !strings.Contains(says, "(überfällig seit 13.1.)") {
+		t.Error(says)
+	}
+	o.on("2027-01-13")
 	// Nobody confirms what was not held, or for somebody else.
 	refused(t, second(tom.Say(safety.Topic, "")), "not-held")
 	refused(t, second(tom.Hold(safety.Topic, []string{o.id["mia"]}, civil.Date{}, false)), "not-yours")

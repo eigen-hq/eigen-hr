@@ -105,6 +105,19 @@ func TestPlanFromTheFirstYes(t *testing.T) {
 	if _, letters, _ = lena.PublishPlan("", day("2027-01-18")); len(letters) != 1 || !strings.Contains(letters[0].Body.DE, "Nicht mehr:\nMontag, 18.1.") {
 		t.Errorf("only Tom, and what changed: %+v", letters)
 	}
+	// Somebody new comes on a day the lead is not on the plan: the lead hears it with the way out.
+	nele := must(o.as("rita").Hire(Hire{NewTerms: NewTerms{Hours: 40, Days: 5}, Name: "Nele Neu", Team: "Backstube", Lead: o.id["lena"], Start: day("2027-01-20")}))(t).Person
+	first := func() Wait {
+		l := must(lena.Waits())(t)
+		return l[slices.IndexFunc(l, func(w Wait) bool { return w.Person == nele.ID && w.Kind == "step" })]
+	}
+	if w := first(); strings.Contains(w.Why.DE, "Am ersten Tag") || w.Do.Op != "tickStep" {
+		t.Errorf("Lena is there: %+v", w)
+	}
+	must(lena.DropShift(of(must(lena.Plan("", day("2027-01-18")))(t), o.id["lena"], "2027-01-20").ID))(t)
+	if w := first(); !strings.Contains(w.Why.DE, "Am ersten Tag bist du nicht eingeteilt. Teil dich da ein") || w.Do.Page != "/plan?team=Backstube&week=2027-01-18" || len(w.Other) != 1 {
+		t.Errorf("Lena is off on the first day: %+v", w)
+	}
 }
 
 // What a person changes stays, the rest goes around it. What the law forbids

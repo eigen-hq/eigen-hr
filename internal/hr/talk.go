@@ -214,8 +214,8 @@ func (d *Do) Talks(person string) (Talks, error) {
 	if err != nil {
 		return Talks{}, err
 	}
-	out := Talks{Person: p.ID, Name: p.Name, Now: []Talk{}, Before: []Talk{}, Open: []Point{}, May: !mine && (does || d.By.HR) && p.Stage(d.today()) == "here"}
-	out.Can = does && s.Talks && out.May
+	out := Talks{Person: p.ID, Name: p.Name, Now: []Talk{}, Before: []Talk{}, Open: []Point{}, May: does && p.Stage(d.today()) == "here"}
+	out.Can = out.May && s.Talks
 	people, err := d.HRPeople()
 	if err != nil {
 		return out, err
@@ -377,7 +377,7 @@ func (d *Do) begin(t Talk) (Talk, error) {
 	return t, err
 }
 
-// NewTalk is a talk somebody proposes to somebody they lead or look after.
+// NewTalk is a talk somebody proposes to somebody they lead.
 type NewTalk struct {
 	Person string     `json:"person" jsonschema:"their id from listStaff"`
 	Yearly bool       `json:"yearly,omitempty" jsonschema:"only for the talk once a year, with three questions to think about; left out: any other talk"`
@@ -393,17 +393,16 @@ func (d *Do) ProposeTalk(n NewTalk) (Talk, error) {
 	if err != nil {
 		return Talk{}, err
 	}
-	if !n.Yearly {
-		if p.ID == d.By.ID || !d.talks(p) && !d.By.HR {
-			return Talk{}, fault(403, "not-with-them", Text{"Das geht nur mit Menschen, die du leitest.", "This only works with people you lead."}, Text{"Einen Termin schlägt hier vor, wer jemanden direkt leitet oder sich um Personal kümmert.", "Here a day is proposed by who leads somebody directly or looks after people."}, Text{"Sprich " + first(p.Name) + " einfach an. Willst du mit deiner Leitung reden, frag hier danach.", "Just speak to " + first(p.Name) + ". If you want to talk with who leads you, ask for it here."}, "askForOneOnOne")
+	if !d.talks(p) {
+		return Talk{}, fault(403, "not-with-them", Text{"Dieses Gespräch führt jemand anderes.", "Somebody else has this talk."}, Text{"Einen Tag schlägt hier vor, wer einen Menschen direkt leitet.", "Here a day is proposed by who leads somebody directly."}, Text{"Sprich " + first(p.Name) + " einfach an. Willst du mit deiner Leitung reden, frag hier danach.", "Just speak to " + first(p.Name) + ". If you want to talk with who leads you, ask for it here."}, "askForOneOnOne")
+	}
+	if n.About = strings.TrimSpace(n.About); len(n.About) > 400 {
+		return Talk{}, errMuch
+	}
+	if n.Yearly {
+		if n.About = ""; !d.yearlyOn() {
+			return Talk{}, errTalksOff
 		}
-		if n.About = strings.TrimSpace(n.About); len(n.About) > 400 {
-			return Talk{}, errMuch
-		}
-	} else if !d.talks(p) {
-		return Talk{}, fault(403, "not-with-them", Text{"Dieses Gespräch führt jemand anderes.", "Somebody else has this talk."}, Text{"Einmal im Jahr spricht mit einem Menschen, wer ihn direkt leitet.", "Once a year, who leads somebody directly talks with them."}, Text{"Möchtest du aus einem anderen Grund mit " + first(p.Name) + " reden, geht das auch ohne das jährliche Gespräch.", "If you would like to talk with " + first(p.Name) + " for another reason, that works without the yearly talk."}, "proposeOneOnOne")
-	} else if n.About = ""; !d.yearlyOn() {
-		return Talk{}, errTalksOff
 	}
 	if p.Stage(d.today()) != "here" {
 		return Talk{}, bad("not-here", Text{first(p.Name) + " arbeitet gerade nicht hier.", first(p.Name) + " does not work here at the moment."}, Text{"Das Gespräch ist für Menschen, die da sind.", "The talk is for people who are here."}, Text{"Warte bis nach dem ersten Tag.", "Wait until after the first day."})

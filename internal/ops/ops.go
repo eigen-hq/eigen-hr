@@ -377,7 +377,7 @@ func (h *HR) people() {
 						"This would leave the house by mail. | "+p.Name+" has no account yet, so steps of theirs are mailed to a private address. | Ask the person to add it in the file.")
 				}
 			}
-			return d.AddStep(hr.Step{Person: in.Person, Plan: in.Plan, Title: in.Title, Who: in.Who, Due: in.Due})
+			return d.AddStep(hr.Step{Person: in.Person, Plan: in.Plan, Title: same(in.Title), Who: in.Who, Due: in.Due})
 		})
 	add(h, op.Op{Name: "offerReturnTalk", Kind: op.Write, Rare: true, Title: t("Rückkehrgespräch vorbereitet", "Prepared a talk about coming back"), Does: t("Rückkehrgespräch vorbereiten", "Prepare a talk about coming back"),
 		About: "Drafts the letter that offers someone who was sick for more than six weeks in twelve months a talk about coming back; the law asks for it. It stays a draft until sendPaper."},
