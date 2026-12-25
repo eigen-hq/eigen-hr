@@ -87,17 +87,18 @@
             <label class="field"><span>{t("Betreff", "Subject")}</span><input value={subject ?? l.subject} oninput={(e) => (subject = e.currentTarget.value)} /></label>
             <label class="field"><span>{t("So beginnt sie", "How it begins")}</span><textarea value={words ?? l.words} oninput={(e) => (words = e.currentTarget.value)}></textarea></label>
             <p class="mute small">{t("Darunter stehen die Zeiten, der persönliche Link zum Aussuchen und dein Gruß.", "Below it stand the times, the private link to pick one and your goodbye.")}</p>
+            <label class="check"><input type="checkbox" bind:checked={mailed} /><span>{t("Diese Mail schicken. Ohne sie gebt ihr den Link selbst weiter.", "Send this mail. Without it you pass the link on yourselves.")}</span></label>
           </div>
         </details>
       {/if}
       {#if !a.mail && !agreed}<p class="says">{t(`Von ${first(a.name)} habt ihr keine Mailadresse. Ich mache einen persönlichen Link daraus, den ihr weitergebt, zum Beispiel als Nachricht aufs Handy.`, `You have no mail address for ${first(a.name)}. I make a private link of it for you to pass on, as a message to their phone for example.`)}</p>{/if}
       <label class="check"><input type="checkbox" bind:checked={agreed} onchange={() => ((on = []), (mailed = !!a.mail))} /><span>{t("Wir haben den Termin schon ausgemacht", "We have agreed on the date already")}</span></label>
       {#if agreed && a.mail}<label class="check"><input type="checkbox" bind:checked={mailed} /><span>{t("Bestätigung mit Kalendereintrag schicken", "Send a confirmation with a calendar entry")}</span></label>{/if}
-      {#if !agreed && a.mail}<p class="mute small">{t("Ist eine Zeit gewählt, verschicke ich Bestätigung und Kalendereintrag und erinnere euch beide.", "Once a time is picked, I send the confirmation and the calendar entry and remind you both.")}</p>{/if}
+      {#if !agreed && mailed}<p class="mute small">{t("Ist eine Zeit gewählt, verschicke ich Bestätigung und Kalendereintrag und erinnere euch beide.", "Once a time is picked, I send the confirmation and the calendar entry and remind you both.")}</p>{/if}
     {/if}
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </div>
-  {#snippet foot()}<button class="b p l" disabled={doing.now || !chosen.length || !l} onclick={send}>{agreed ? t("Termin eintragen", "Enter the date") : !a.mail ? t("Link dazu machen", "Make the link") : chosen.length === 1 ? t("Diese Zeit schicken", "Send this time") : t(`${chosen.length || ""} Zeiten schicken`.trim(), `Send ${chosen.length || ""} times`.replace("  ", " "))}</button><button class="b q l" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>{/snippet}
+  {#snippet foot()}<button class="b p l" disabled={doing.now || !chosen.length || !l} onclick={send}>{agreed ? t("Termin eintragen", "Enter the date") : !mailed ? t("Link dazu machen", "Make the link") : chosen.length === 1 ? t("Diese Zeit schicken", "Send this time") : t(`${chosen.length || ""} Zeiten schicken`.trim(), `Send ${chosen.length || ""} times`.replace("  ", " "))}</button><button class="b q l" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>{/snippet}
 </Sheet>
 
 <style>
