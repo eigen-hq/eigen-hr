@@ -23,6 +23,7 @@ type Today struct {
 	Coming []Mate     `json:"coming"`
 	Years  []Mate     `json:"years"` // whole years here, today
 	New    bool       `json:"new,omitempty"`
+	Shift  *MyShift   `json:"shift,omitempty"` // the one that runs or comes next
 }
 
 // Mate is a colleague in a list.
@@ -113,6 +114,9 @@ func (d *Do) Today() (Today, error) {
 			if out.Leave, err = d.leaveOf(p, today.Year()); err != nil {
 				return out, err
 			}
+			if out.Shift, err = d.nextShift(p); err != nil {
+				return out, err
+			}
 			abs, err := list(d, scanAbsence, `SELECT `+absenceCols+` FROM absences WHERE person = ? AND state IN ('yes', 'asked') AND (last = '' OR last >= ?) ORDER BY first`, p.ID, today)
 			if err != nil {
 				return out, err
@@ -166,7 +170,7 @@ func (d *Do) Today() (Today, error) {
 // Waits is what needs the asker, the most pressing first.
 func (d *Do) Waits() ([]Wait, error) {
 	out := []Wait{}
-	for _, f := range []func() ([]Wait, error){d.waitSetup, d.waitSick, d.waitLeave, d.waitPapers, d.waitSteps, d.waitApplicants, d.waitDays, d.waitPay, d.waitPeople} {
+	for _, f := range []func() ([]Wait, error){d.waitSetup, d.waitSick, d.waitShifts, d.waitLeave, d.waitPapers, d.waitSteps, d.waitApplicants, d.waitDays, d.waitPay, d.waitPeople} {
 		w, err := f()
 		if err != nil {
 			return out, err

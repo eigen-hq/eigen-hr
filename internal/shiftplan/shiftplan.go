@@ -38,7 +38,7 @@ const (
 	Usual = "usual" // they usually work then
 	Turn  = "turn"  // the others had more weekends lately
 	Hours = "hours" // they still had the most hours to go
-	Extra = "extra" // the need is met, their hours were not
+	Extra = "extra" // the need is met, their hours are not
 )
 
 // sunday says whether the day counts as one for the law: Sundays and public holidays.
@@ -52,9 +52,9 @@ func (s Shift) Minutes(minor bool) int {
 
 // Block is a time of the week someone cannot work.
 type Block struct {
-	Weekday time.Weekday `json:"weekday"`
-	From    int          `json:"from"`
-	To      int          `json:"to"`
+	Weekday time.Weekday `json:"weekday" jsonschema:"0 is Sunday, 6 is Saturday"`
+	From    int          `json:"from" jsonschema:"minutes from midnight"`
+	To      int          `json:"to" jsonschema:"minutes from midnight, the whole day is 0 to 1440"`
 }
 
 // Person is what the plan knows of someone.
@@ -76,6 +76,11 @@ type Person struct {
 	Sundays int
 	// Carry is what earlier weeks gave too few minutes of, below zero too many.
 	Carry int
+	// Strict: not a minute more than agreed, as with a mini job, which ends
+	// where its pay limit does (section 8 (1) no. 1 SGB IV).
+	Strict bool
+	// Enough: in the weeks of these Mondays no shift beside the need for them.
+	Enough map[civil.Date]bool
 }
 
 // Reason is why someone cannot take a shift, or better should not.
@@ -104,6 +109,8 @@ type Hit struct {
 	Must   int
 	// Law: not even by hand.
 	Law bool
+	// Firm: with these hours it matters that they stay as agreed.
+	Firm bool
 }
 
 type member struct {
@@ -279,8 +286,11 @@ func (m *member) check(s Shift, quick bool) (out []Hit) {
 	if m.loose {
 		due = max(due, m.Due[mon])
 	}
+	if m.Strict {
+		due = m.Due[mon] - n/2
+	}
 	if m.planned[mon]+n/2 > due {
-		out = append(out, Hit{Reason: OverTime, Is: m.planned[mon] + n, Must: m.Due[mon]})
+		out = append(out, Hit{Reason: OverTime, Is: m.planned[mon] + n, Must: m.Due[mon], Firm: m.Strict})
 	}
 	return out
 }
@@ -313,8 +323,8 @@ func Trade(title string) string {
 // cost says how well someone fits a shift: the lowest gets it. The numbers
 // are minutes of preference, so they compare.
 func (m *member) cost(s Shift) int {
-	mon, n := s.Day.Monday(), s.Minutes(m.Limits.Minor)
-	c := 600 * (m.planned[mon] + n) / max(60, m.Due[mon]+m.carry)
+	mon := s.Day.Monday()
+	c := 600 * m.planned[mon] / max(60, m.Due[mon]+m.carry)
 	if m.Week[s.Day.Weekday()] == 0 {
 		c += 200
 	}
@@ -495,11 +505,11 @@ func (t *Team) extras(mon civil.Date, out []Shift) []Shift {
 		}
 	}
 	for _, m := range t.members {
-		for n := 1; ; n++ {
+		for !m.Enough[mon] {
 			best, low := -1, 0
 			for i, s := range out[:need] {
-				if len(m.check(s, true)) > 0 {
-					continue
+				if s.Hand || len(m.check(s, true)) > 0 {
+					continue // what somebody set by hand is no pattern for others
 				}
 				if c := m.cost(s) + 100*at[s.Day]; best < 0 || c < low {
 					best, low = i, c
@@ -529,7 +539,7 @@ type Candidate struct {
 
 // Free says whether nothing speaks against it but more hours than agreed.
 func (c Candidate) Free() bool {
-	return !slices.ContainsFunc(c.Hits, func(h Hit) bool { return h.Reason != OverTime })
+	return !slices.ContainsFunc(c.Hits, func(h Hit) bool { return h.Reason != OverTime || h.Firm })
 }
 
 // Cover looks who can take an open shift: first who has hours to go, and who
