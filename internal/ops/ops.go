@@ -189,6 +189,7 @@ func (h *HR) Setup(k *app.Kit) error {
 	h.month()
 	h.shifts()
 	h.calendar()
+	h.homes()
 	h.payslips()
 	h.raises()
 	h.confirmations()
@@ -607,11 +608,12 @@ func (h *HR) away() {
 		To   civil.Date `json:"to"`
 	}
 	type bars struct {
-		Away     []hr.Bar  `json:"away"`
-		Holidays []holiday `json:"holidays"`
+		Away     []hr.Bar      `json:"away"`
+		Holidays []holiday     `json:"holidays"`
+		Home     []hr.HomeWork `json:"home,omitempty"`
 	}
 	add(h, op.Op{Name: "listAway", Kind: op.Read, Title: t("Kalender ansehen", "See the calendar"),
-		About: "Who is away between two days, and the public holidays. Why someone is away only shows to them, who leads them and who looks after people: say \"away\" to everyone else."},
+		About: "Who is away between two days, and the public holidays. Why someone is away only shows to them, who leads them and who looks after people: say \"away\" to everyone else. home is who works from home on which days, up to ten weeks ahead: they work, they are not away."},
 		func(d *hr.Do, in span) (out bars, err error) {
 			if in.To.Sub(in.From) > 400 {
 				in.To = in.From.Add(400)
@@ -633,7 +635,8 @@ func (h *HR) away() {
 					}
 				}
 			}
-			return out, nil
+			out.Home, err = d.Homes(civil.Span{From: in.From, To: in.To}, out.Away, r)
+			return out, err
 		})
 	type year struct {
 		Person string `json:"person,omitempty"`

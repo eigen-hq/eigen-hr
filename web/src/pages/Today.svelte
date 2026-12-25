@@ -2,7 +2,7 @@
   // The day at a glance: what waits for this person, their own day, their
   // leave, and who is not here.
   import Icon from "@cell/ui/Icon.svelte";
-  import { data, day, daysTo, Doing, first, t, tell, type Data, type Me } from "@cell/app";
+  import { data, day, daysTo, Doing, first, list as names, t, tell, type Data, type Me } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
@@ -12,6 +12,7 @@
   import Beads from "../parts/Beads.svelte";
   import DayBar, { axis } from "../parts/DayBar.svelte";
   import DaySheet from "../parts/DaySheet.svelte";
+  import HomeToday from "../parts/HomeToday.svelte";
   import LeaveSheet from "../parts/LeaveSheet.svelte";
   import NextShift from "../parts/NextShift.svelte";
   import SickSheet from "../parts/SickSheet.svelte";
@@ -113,6 +114,7 @@
                 <button class="b l" onclick={() => (sheet = "day")}>{d.work.length ? t("Ändern", "Change") : t("War anders", "It was different")}</button>
                 <a class="b q l" href="/time?day={add(d.day, -1)}">{t("Gestern ändern", "Change yesterday")}</a>
               </div>
+              {#if v.home}<HomeToday day={d.day} now={v.home.now} again={today.again} />{/if}
             {/if}
             <hr />
             <dl class="nums">
@@ -133,12 +135,13 @@
           <section class="card"><p class="t-title">{t("Willkommen!", "Welcome!")}</p><p class="says">{t("Dein erster Tag und deine Stunden sind noch nicht eingetragen. Sobald das jemand erledigt hat, siehst du hier deinen Urlaub und deine Zeiten.", "Your first day and hours are not entered yet. Once someone has done that, you see your leave and your times here.")}</p></section>
         {/if}
 
-        {#if v.away.length || v.coming.length || v.years.length}
+        {#if v.away.length || v.coming.length || v.years.length || v.home?.mates.length}
           <section class="card">
             <h2 class="ct"><Icon name="team" />{t("Im Haus", "Around here")}<a class="lk end" href="/team">{t("Wer ist da", "Who is here")}</a></h2>
             <ul class="folk">
               {#each v.years as p (p.id)}<li><Avatar name={p.name} /><span><b>{p.name}</b><small>{t(`Heute ${p.years} ${p.years === 1 ? "Jahr" : "Jahre"} dabei`, `${p.years} ${p.years === 1 ? "year" : "years"} here today`)}</small></span></li>{/each}
               {#each v.coming as p (p.id)}<li><Avatar name={p.name} /><span><b>{p.name}</b><small>{t(`Fängt ${daysTo(p.day!) < 7 && daysTo(p.day!) > 1 ? "am " + dayName(p.day!) : daysTo(p.day!) > 1 ? "am " + longDay(p.day!) : day(p.day!)} an`, `Starts ${daysTo(p.day!) > 1 ? "on " : ""}${day(p.day!)}`)}</small></span></li>{/each}
+              {#if v.home?.mates.length}{@const l = v.home.mates.map((p) => (v.home!.mates.length > 1 ? first(p.name) : p.name))}<li><span class="at"><Icon name="home" /></span><span><b>{names(l.length > 4 ? [...l.slice(0, 3), t(`${l.length - 3} weitere`, `${l.length - 3} more`)] : l)}</b><small>{l.length > 1 ? t("Arbeiten heute zu Hause", "Work from home today") : t("Arbeitet heute zu Hause", "Works from home today")}</small></span></li>{/if}
               {#each v.away.slice(0, 6) as p (p.id)}<li><Avatar name={p.name} /><span><b>{p.name}</b><small>{daysTo(p.day!) === 0 ? t("Heute nicht da", "Not here today") : t(`Nicht da bis ${longDay(p.day!)}`, `Away until ${longDay(p.day!)}`)}</small></span></li>{/each}
             </ul>
           </section>
@@ -230,5 +233,13 @@
   .folk span {
     display: grid;
     min-width: 0;
+  }
+  .folk .at {
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--field);
   }
 </style>

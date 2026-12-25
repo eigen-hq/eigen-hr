@@ -1,5 +1,5 @@
-// One's own shifts on the phone. Every walk holds on any day of the year,
-// weekends and holidays too.
+// When do I work, and where: one's own shifts on the phone, and who works from
+// home. Every walk holds on any day of the year, weekends and holidays too.
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./as";
@@ -54,4 +54,46 @@ test("a lead takes along who of the team is off, and never who is ill", async ({
   const feed = await (await (await playwright.request.newContext()).get(await copied(p))).text();
   expect(feed).toContain("SUMMARY:Paul: Frei");
   expect(feed).not.toMatch(/Hana|[Kk]rank/); // Hana is ill today
+});
+
+test("who works from home says it once, and it stands in the calendar, not as away", async ({ as }) => {
+  const rita = await as("rita.sommer");
+  await rita.goto("/team");
+  await rita.getByRole("button", { name: "Deine Tage" }).click();
+  const sheet = rita.getByRole("dialog", { name: "Wann arbeitest du zu Hause?" });
+  const week = sheet.getByRole("button", { name: /^Jeden/ });
+  await expect(week).toHaveCount(5);
+  await fair(rita);
+  for (const day of await week.all()) {
+    if ((await day.getAttribute("aria-pressed")) === "false") await day.click();
+    await expect(day).toHaveAttribute("aria-pressed", "true");
+  }
+  await sheet.getByRole("button", { name: "Fertig" }).click();
+  // Five weeks are on the page. Holidays and her own leave take some of the days.
+  const jonas = await as("jonas.reuter", 390);
+  await jonas.goto("/team");
+  await expect(jonas.locator(".line", { hasText: "Rita Sommer" }).getByRole("img", { name: /^Zu Hause am/ }).nth(9)).toBeAttached();
+});
+
+test("where nobody works from home nothing of it shows, until one says so", async ({ as }) => {
+  const oskar = await as("oskar.lind", 390);
+  await oskar.goto("/");
+  await expect(oskar.getByRole("heading", { name: "Dein Tag" })).toBeVisible();
+  await expect(oskar.getByText("zu Hause")).toHaveCount(0);
+  const ask = oskar.getByRole("textbox").last();
+  await ask.fill("Montags und freitags arbeite ich zu Hause");
+  await ask.press("Enter");
+  await expect(oskar.getByText("Gemerkt: montags und freitags arbeitest du zu Hause.", { exact: false })).toBeVisible();
+  await oskar.goto("/team");
+  await expect(oskar.getByRole("button", { name: "Deine Tage" })).toBeVisible();
+  // On a day to work it is one press; a holiday has no such line.
+  await oskar.goto("/");
+  await expect(oskar.getByRole("heading", { name: "Dein Tag" })).toBeVisible();
+  const home = oskar.getByRole("radio", { name: "zu Hause" });
+  if (await home.isVisible()) {
+    const to = (await home.isChecked()) ? "vor Ort" : "zu Hause";
+    await oskar.getByRole("radio", { name: to }).click();
+    await oskar.reload();
+    await expect(oskar.getByRole("radio", { name: to })).toBeChecked();
+  }
 });

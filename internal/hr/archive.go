@@ -67,6 +67,8 @@ var parts = []part{
 	{table: "corrections", Text: Text{"Stunden berichtigt", "Hours put right"}, order: "day DESC", cols: []column{
 		{"day", Text{"Tag", "Day"}, asDay}, {"minutes", Text{"Dazu oder weg", "Added or taken off"}, asMin}, {"why", Text{"Warum", "Why"}, asIs}, {"by", Text{"Von", "By"}, asIs}, {"at", Text{"Wann", "When"}, asDate}}},
 	{table: "cannot", Text: Text{"Wann es nie geht", "Times that never work"}, cols: []column{{"times", Text{"Zeiten", "Times"}, asTimes}}},
+	{table: "homes", Text: Text{"Arbeit zu Hause", "Work from home"}, order: "day", cols: []column{
+		{"day", Text{"Wann", "When"}, asHome}, {"here", Text{"Doch bei der Arbeit", "At work after all"}, asYes}}},
 	{table: "x_feeds", Text: Text{"Kalender auf dem Telefon", "Calendar on the phone"}, cols: []column{
 		{"made", Text{"Eingeschaltet", "Switched on"}, asDate}, {"used", Text{"Zuletzt geholt", "Last fetched"}, asTime}, {"team", Text{"Mit dem Team", "With the team"}, asYes}}},
 	{table: "shifts", Text: Text{"Schichten", "Shifts"}, only: out, order: "day DESC", cols: []column{

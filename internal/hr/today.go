@@ -25,6 +25,7 @@ type Today struct {
 	Years  []Mate     `json:"years"` // whole years here, today
 	New    bool       `json:"new,omitempty"`
 	Shift  *MyShift   `json:"shift,omitempty"` // the one that runs or comes next
+	Home   *HomeToday `json:"home,omitempty"`  // who works from home, where people do
 }
 
 // Mate is a colleague in a list.
@@ -153,6 +154,9 @@ func (d *Do) Today() (Today, error) {
 		case c.Stage == "coming" && c.Start.Sub(today) <= 60:
 			out.Coming = append(out.Coming, Mate{ID: c.ID, Name: c.Name, Title: c.Title, Day: c.Start})
 		}
+	}
+	if out.Home, err = d.homeToday(cards, out.Day.Holiday != "" && out.Day.Due == 0); err != nil {
+		return out, err
 	}
 	years, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE active = 1 AND start <> '' AND substr(start, 6) = ? AND start < ?`, today.String()[5:], today)
 	if err != nil {

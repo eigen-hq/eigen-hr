@@ -21,6 +21,7 @@ collective agreement has rules of its own on top, which the app does not know.
 | Telling people in time | Who works on call need not come when told less than four days ahead (TzBfG 12). The app takes that as the day for every plan | `law/plan.go`, `shiftplan/due.go` |
 | Few hours | A mini job is never planned beyond the hours agreed (SGB IV 8), a student not beyond twenty a week (SGB V 6) | `shiftplan/shiftplan.go` |
 | Hours of a plan | A plan spreads the hours of the contract over its shifts. It makes them neither more nor fewer, and a shift missed for sickness, leave or a holiday counts as worked (EFZG 2, 4) | `shiftplan/due.go` |
+| Working from home | No law gives a right to it. The company says where the work is done, as far as the contract leaves that open (GewO 106); the two of them agree on it. The app only shows who is where. It is work: hours, leave and pay stay as they are | `hr/home.go` |
 | Writing it down | Companies have to record working time (BAG 1 ABR 22/21); in which form is theirs to choose | `hr/time.go` |
 | Clock and forgotten ends | Eleven hours of rest (ArbZG 5) leave a day at most thirteen long: after fourteen the app takes the end as forgotten, proposes the usual one and asks. A break the law wants and nobody pressed is asked for, never taken off by itself. Nobody is proven by finger or face (GDPR article 9) | `hr/hours.go`, `hr/clock.go` |
 | Hours account | In a mini job, hours above the agreed ones are made up for within twelve calendar months (MiLoG 2 (2)): the app says so a month before. Who was there and got no work owes no hours for it (BGB 615) | `hr/hours.go` |
@@ -69,6 +70,7 @@ collective agreement has rules of its own on top, which the app does not know.
 | A wish that was answered | Three years after the end of the year it was for, like claims from work (BGB 195) |
 | A child someone told of | Its eighth birthday, when parental leave is over for good (BEEG 15 (2)). After a loss: only that it ended, until nobody may give notice for it any more, 30 days at least |
 | PINs for the clock | Three days after someone's last day; which presses a clock has sent, three days |
+| Single days at home | Until the day is over. Weekdays at home until someone changes them or leaves |
 | The address of a calendar on the phone | Until a new one, until it is switched off, at most until the last day |
 | Payslips | The end of the eighth year after (AO 147). For who left they go with what the pay rests on: the payroll office keeps the records of the books |
 | Confirmations that were asked for, questions to HR that were answered | A year; the letter itself stays with the file. A house rule stays until someone takes it back |

@@ -1144,6 +1144,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/getHomeDays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See the days at home
+         * @description On which weekdays somebody works from home, and single days that are different. Who works from home on which day is in listAway.
+         */
+        post: operations["getHomeDays"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/getHoursAccount": {
         parameters: {
             query?: never;
@@ -2155,7 +2175,7 @@ export interface paths {
         put?: never;
         /**
          * See the calendar
-         * @description Who is away between two days, and the public holidays. Why someone is away only shows to them, who leads them and who looks after people: say "away" to everyone else.
+         * @description Who is away between two days, and the public holidays. Why someone is away only shows to them, who leads them and who looks after people: say "away" to everyone else. home is who works from home on which days, up to ten weeks ahead: they work, they are not away.
          */
         post: operations["listAway"];
         delete?: never;
@@ -3758,6 +3778,26 @@ export interface paths {
          * @description Takes back one act from listLog: everything it changed is as before. What someone changed again since stays. An undo can be undone too.
          */
         post: operations["undo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workFromHome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Said who works from home
+         * @description Keeps when somebody works from home, every week or on single days. They work, so it is no time off and nothing is counted; nobody has to agree. "I am at home tomorrow" may also mean ill or off: ask when it is not clear.
+         */
+        post: operations["workFromHome"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7927,6 +7967,50 @@ export interface operations {
             };
         };
     };
+    getHomeDays: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description their id from listStaff; left out: the person asking */
+                    person?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        person: string;
+                        weekdays: number[];
+                        days: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            home: boolean;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     getHoursAccount: {
         parameters: {
             query?: never;
@@ -10000,6 +10084,17 @@ export interface operations {
                             asked?: number;
                             cannot?: number;
                             with: string[];
+                        };
+                        home?: {
+                            now: boolean;
+                            mates: {
+                                id: string;
+                                name: string;
+                                title?: string;
+                                /** @description a day, such as 2026-12-24; empty: none */
+                                day?: string;
+                                years?: number;
+                            }[];
                         };
                     };
                 };
@@ -12208,6 +12303,10 @@ export interface operations {
                             day: string;
                             name: string;
                             share: number;
+                        }[];
+                        home?: {
+                            person: string;
+                            days: string[];
                         }[];
                     };
                 };
@@ -17330,6 +17429,56 @@ export interface operations {
                         back: number;
                         /** @description rows someone changed again since, left as they are */
                         kept: number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    workFromHome: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description left out: the person asking */
+                    person?: string;
+                    /** @description the weekdays they work from home every week, all of them: 1 is Monday, 5 Friday, 6 Saturday, 0 Sunday. Replaces what held; an empty list ends it; left out, it stays */
+                    weekdays?: number[];
+                    /** @description single days they work from home */
+                    home?: string[];
+                    /** @description single days they are at work after all, although they usually work from home then */
+                    here?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        person: string;
+                        weekdays: number[];
+                        days: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            home: boolean;
+                        }[];
                     };
                 };
             };
