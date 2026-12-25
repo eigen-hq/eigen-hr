@@ -76,7 +76,7 @@ func (d *Do) checkClosing(c Closing) (Closing, error) {
 	}
 	if n, _, err := one(d, count, `SELECT count(*) FROM closings WHERE id <> ? AND first <= ? AND last >= ?`, c.ID, c.Last, c.First); err != nil || n > 0 {
 		if err == nil {
-			err = fault(409, "overlap", Text{"In der Zeit ist schon einmal zu.", "You are closed then already."}, Text{"Betriebsferien stehen für einen Teil dieser Tage schon da.", "There are closing days for some of these days."}, Text{"Nimm die anderen zuerst zurück.", "Take the others back first."}, "cancelClosing")
+			err = fault(409, "overlap", Text{"In der Zeit ist schon einmal zu.", "You are closed then already."}, Text{"Betriebsferien stehen für einen Teil dieser Tage schon da.", "There are closing days for some of these days."}, Text{"Nimm die Tage, die schon eingetragen sind, zuerst zurück.", "First take back the days that are entered already."}, "cancelClosing")
 		}
 		return c, err
 	}
@@ -423,10 +423,10 @@ func (d *Do) waitClosing() ([]Wait, error) {
 	for _, a := range l {
 		at, n := stretch(a.First, a.Last), daysText(c.days(a, a.span(d.today())))
 		out = append(out, Wait{ID: "closing-" + a.ID, Kind: "leave", Person: p.ID, Page: "/leave",
-			Title: Text{"Wir haben " + at.DE + " zu, und dein Urlaub reicht nicht für alles", "We are closed " + at.EN + ", and your leave does not cover it all"},
-			Why:   Text{"Es geht um " + n.DE + ". Unbezahlt frei ist es nur mit deinem Ja. Sagst du Nein oder nichts, wird die Zeit bezahlt.", "It is about " + n.EN + ". It is only unpaid with your yes. If you say no, or nothing, the time is paid."},
-			Do:    &Act{Op: "answerClosing", Label: Text{"Unbezahlt ist in Ordnung", "Unpaid is fine"}, In: map[string]any{"id": a.ID, "yes": true}},
-			Other: []Act{{Op: "answerClosing", Label: Text{"Lieber bezahlt", "Rather with pay"}, In: map[string]any{"id": a.ID, "yes": false}}}})
+			Title: Text{"Nimmst du " + n.DE + " unbezahlt frei?", "Do you take " + n.EN + " off without pay?"},
+			Why:   Text{"Wir haben zu, und " + at.DE + " reicht dein Urlaub nicht mehr. Unbezahlt ist es nur mit deinem Ja. Sagst du Nein oder nichts, wird die Zeit bezahlt.", "We are closed, and your leave no longer covers " + at.EN + ". It is only unpaid with your yes. If you say no, or nothing, the time is paid."},
+			Do:    &Act{Op: "answerClosing", Label: Text{"Ja, unbezahlt", "Yes, without pay"}, In: map[string]any{"id": a.ID, "yes": true}},
+			Other: []Act{{Op: "answerClosing", Label: Text{"Nein, bezahlt", "No, with pay"}, In: map[string]any{"id": a.ID, "yes": false}}}})
 	}
 	return out, nil
 }

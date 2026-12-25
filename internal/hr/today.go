@@ -143,7 +143,7 @@ func (d *Do) Today() (Today, error) {
 		switch {
 		case c.Stage == "here" && !c.Away.IsZero():
 			out.Away = append(out.Away, Mate{ID: c.ID, Name: c.Name, Title: c.Title, Day: c.Away})
-		case c.Stage == "coming":
+		case c.Stage == "coming" && c.Start.Sub(today) <= 60:
 			out.Coming = append(out.Coming, Mate{ID: c.ID, Name: c.Name, Title: c.Title, Day: c.Start})
 		}
 	}
@@ -331,7 +331,7 @@ func (d *Do) waitPapers() ([]Wait, error) {
 				Why: Text{"Lies ihn in Ruhe. Mit deinem Ja gilt er, und du findest ihn immer in deiner Akte.", "Take your time to read it. Your yes makes it hold, and it stays in your file."}, Do: &Act{Label: Text{"Lesen", "Read it"}, Page: page}, Page: page})
 		case x.Person == d.By.ID:
 			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Title: Text{x.Title + " braucht deine Unterschrift auf Papier", x.Title + " needs your signature on paper"},
-				Why: Text{"Unterschreibt ihn beide von Hand, bevor der erste Arbeitstag beginnt. Erst dann gilt er so, wie er dasteht.", "Sign it by hand, both of you, before the first day of work. Only then it holds as it is written."}, Do: &Act{Label: Text{"Lesen und drucken", "Read and print"}, Page: page}, Page: page})
+				Why: Text{"Unterschreibt ihn von Hand, bevor der erste Arbeitstag beginnt. Erst dann gilt er so, wie er dasteht.", "Sign it by hand before the first day of work. Only then it holds as it is written."}, Do: &Act{Label: Text{"Lesen und drucken", "Read and print"}, Page: page}, Page: page})
 		case d.By.HR && x.OnPaper:
 			p, err := d.person(x.Person)
 			if err != nil {
@@ -339,7 +339,7 @@ func (d *Do) waitPapers() ([]Wait, error) {
 			}
 			out = append(out, Wait{ID: x.ID, Kind: "paper", Person: x.Person, Name: p.Name, Title: Text{"Ist der Vertrag mit " + p.Name + " unterschrieben?", "Is the contract with " + p.Name + " signed?"},
 				Why: Text{"Vor dem ersten Tag muss er auf Papier unterschrieben sein. Hat er ein Ende, gilt das sonst nicht.", "It has to be signed on paper before the first day. If it has an end, that does not hold otherwise."},
-				Do:  &Act{Op: "agreePaper", Label: Text{"Ja, von beiden", "Yes, by both"}, In: map[string]any{"id": x.ID}}, Page: page})
+				Do:  &Act{Op: "agreePaper", Label: Text{"Ja, von allen", "Yes, by everyone"}, In: map[string]any{"id": x.ID}}, Page: page})
 		}
 	}
 	return out, nil

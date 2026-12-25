@@ -75,7 +75,7 @@ func TestContract(t *testing.T) {
 		{NewTerms{Kind: "trainee", Until: day("2030-07-31"), Pay: ptr(int64(90000))}, "2005-01-01", "Ausbildungsvertrag", false, []string{"Ausbildungsplan"}},
 	} {
 		x.in.Hours, x.in.Days = 40, 5
-		f = must(hr.Hire(Hire{NewTerms: x.in, Name: "Kim Klein", Title: "Bäcker", Start: day("2027-08-01"), Born: day(x.born), Street: "Weg 2", Town: "Berlin"}))(t)
+		f = must(hr.Hire(Hire{NewTerms: x.in, Name: "Kim Klein", Title: "Auszubildender zum Bäcker", Start: day("2027-08-01"), Born: day(x.born), Street: "Weg 2", Town: "Berlin"}))(t)
 		c, lacks, err = hr.Contract(f.Person.ID)
 		if err != nil || len(lacks) > 0 || c.Title != x.title || c.OnPaper != x.onPaper {
 			t.Errorf("%s born %s: %s, on paper %v, lacks %v, %v", x.in.Kind, x.born, c.Title, c.OnPaper, lacks, err)

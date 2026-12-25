@@ -59,9 +59,9 @@
               <p class="says">{t(`Im Vertrag ist Platz gelassen für: ${list(lacks.map((k) => missing[k]?.de ?? k))}. Trag es in der Akte ein, dann fülle ich ihn neu aus.`, `The contract leaves room for: ${list(lacks.map((k) => missing[k]?.en ?? k))}. Enter it in the file and I fill it in again.`)}</p>
               <div class="acts"><a class="b p l" href="/people/{p.person}">{t("Zur Akte", "To the file")}</a><button class="b l" disabled={doing.now} onclick={again}>{t("Neu ausfüllen", "Fill in again")}</button></div>
             {:else}
-              <p class="t-title">{p.onPaper ? t("Diesen Vertrag unterschreibt ihr von Hand", "This contract you both sign by hand") : contract ? t("Bereit zum Schicken", "Ready to send") : t("Soll es raus?", "Shall it go out?")}</p>
+              <p class="t-title">{p.onPaper ? t("Diesen Vertrag unterschreibt ihr von Hand", "You sign this contract by hand") : contract ? t("Bereit zum Schicken", "Ready to send") : t("Soll es raus?", "Shall it go out?")}</p>
               <p class="says">
-                {#if p.onPaper}{t("Er ist befristet. Das gilt nur, wenn beide ihn vor dem ersten Tag auf Papier unterschreiben. Druck ihn zweimal aus.", "It has an end. That only holds when both sign it on paper before the first day. Print it twice.")}
+                {#if p.onPaper}{t("Ein Klick genügt hier nicht. Unterschreibt ihn vor dem ersten Tag auf Papier, wer und warum, steht ganz am Ende. Druck ihn für jeden einmal aus.", "A press is not enough here. Sign it on paper before the first day; who signs and why stands at the very end. Print one for each of you.")}
                 {:else if contract}{t(`${first(name)} liest ihn hier und stimmt mit einem Klick zu. Für einen Vertrag ohne Ende genügt das.`, `${first(name)} reads it here and agrees with one press. For a contract without an end that is enough.`)}
                 {:else if p.kind === "reference"}{t(`Lies es in Ruhe durch. Ein Zeugnis gehört am Ende auf euer Briefpapier, mit Unterschrift.`, `Read it through calmly. In the end a reference belongs on your letterhead, signed.`)}
                 {:else}{t(`${first(name)} bekommt eine Mail und liest es hier.`, `${first(name)} gets a mail and reads it here.`)}{/if}
@@ -85,9 +85,9 @@
           </section>
         {:else if p.state === "sent" && hr && contract}
           <section class="card" class:need={p.onPaper}>
-            <p class="t-title">{p.onPaper ? t("Haben beide unterschrieben?", "Have both signed?") : t(`Wartet auf ${first(name)}`, `Waiting for ${first(name)}`)}</p>
-            <p class="says">{p.onPaper ? t("Beide Unterschriften auf demselben Papier, vor dem ersten Tag. Heb das Original auf.", "Both signatures on the same paper, before the first day. Keep the original.") : t("Sobald die Zustimmung da ist, sage ich dir Bescheid.", "I will tell you as soon as the yes is there.")}</p>
-            {#if p.onPaper}<div class="acts"><button class="b p l" disabled={doing.now} onclick={() => run(() => api.agreePaper({ id }), t("Abgelegt.", "Filed."))}>{t("Ja, von beiden", "Yes, by both")}</button></div>{/if}
+            <p class="t-title">{p.onPaper ? t("Haben alle unterschrieben?", "Has everyone signed?") : t(`Wartet auf ${first(name)}`, `Waiting for ${first(name)}`)}</p>
+            <p class="says">{p.onPaper ? t("Alle Unterschriften auf demselben Papier, vor dem ersten Tag. Heb das Original auf.", "All signatures on the same paper, before the first day. Keep the original.") : t("Sobald die Zustimmung da ist, sage ich dir Bescheid.", "I will tell you as soon as the yes is there.")}</p>
+            {#if p.onPaper}<div class="acts"><button class="b p l" disabled={doing.now} onclick={() => run(() => api.agreePaper({ id }), t("Abgelegt.", "Filed."))}>{t("Ja, von allen", "Yes, by everyone")}</button></div>{/if}
           </section>
         {:else if contract && p.state === "agreed"}
           <section class="card"><p class="done"><Icon name="check" size={16} />{t("Alle sind sich einig. Der Vertrag gilt.", "Everyone agrees. The contract holds.")}</p></section>

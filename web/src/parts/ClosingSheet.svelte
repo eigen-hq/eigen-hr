@@ -2,7 +2,7 @@
   // The company shuts: pick the days, see what it takes from each person, and
   // settle the few whose leave does not cover it before anyone says yes.
   import Icon from "@cell/ui/Icon.svelte";
-  import { data, Doing, first as firstName, t, tell } from "@cell/app";
+  import { data, Doing, first as firstName, num, t, tell } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
@@ -52,7 +52,7 @@
   <li>
     <Avatar name={p.name} size={28} />
     <span class="mid"><b class="cut">{p.name}</b><i class="track" aria-hidden="true"><i class="cost" style:width="{((p.days - (p.short ?? 0)) / most) * 100}%"></i><i class="lack" style:width="{((p.short ?? 0) / most) * 100}%"></i><i class="rest" style:width="{(p.left / most) * 100}%"></i></i></span>
-    <small>{p.short ? t(`${days(p.short)} zu wenig`, `${days(p.short)} short`) : t(`${days(p.days)}, dann noch ${p.left}`, `${days(p.days)}, then ${p.left} left`)}</small>
+    <small>{p.short ? t(`${days(p.short)} zu wenig`, `${days(p.short)} short`) : t(`${days(p.days)}, dann noch ${num(p.left)}`, `${days(p.days)}, then ${num(p.left)} left`)}</small>
   </li>
 {/snippet}
 

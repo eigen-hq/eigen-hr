@@ -78,7 +78,7 @@
       {#if looking.fault}<Fault fault={looking.fault} small />
       {:else if !first}<p class="mute">{t("Tipp den ersten und den letzten Tag an. Punkte zeigen, wer aus dem Team weg ist.", "Press the first and the last day. Dots show who of the team is away.")}</p>
       {:else if seen}
-        <p class="t-title">{seen.days ? days(seen.days) : t("Kostet nichts", "Costs nothing")}{#if kind === "leave" && seen.days}<span class="t2">, {seen.left >= 0 ? t(`danach bleiben ${days(seen.left)}`, `${days(seen.left)} left after`) : t("mehr, als übrig ist", "more than is left")}</span>{/if}</p>
+        <p class="t-title cap">{seen.days ? days(seen.days) : t("Kostet nichts", "Costs nothing")}{#if kind === "leave" && seen.days}<span class="t2">, {seen.left >= 0 ? t(`danach bleiben ${days(seen.left)}`, `${days(seen.left)} left after`) : t("mehr, als übrig ist", "more than is left")}</span>{/if}</p>
         {#if clear && seen.gives}<p class="says">{t(`Dafür gibt es bei euch ${days(seen.gives)}. Es steht fest, sobald du ja sagst.`, `You get ${days(seen.gives)} for this here. It is settled once you say yes.`)}</p>
         {:else if clear}<p class="says">{t("Passt für alle. Sobald du ja sagst, steht es fest.", "Fine for everyone. Once you say yes, it is settled.")}</p>
         {:else if seen.gives}<p class="says">{t(`Dafür gibt es bei euch ${days(seen.gives)}. Über mehr entscheidet ${seen.answers || "ein Mensch"}.`, `You get ${days(seen.gives)} for this here. ${seen.answers || "A person"} decides on more.`)}</p>
@@ -101,6 +101,9 @@
 </Sheet>
 
 <style>
+  .cap::first-letter {
+    text-transform: uppercase;
+  }
   .top {
     display: flex;
     flex-wrap: wrap;

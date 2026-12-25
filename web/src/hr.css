@@ -55,6 +55,10 @@ button.chip:hover,
 a.chip:hover {
   background: var(--tint2);
 }
+button.chip.on {
+  background: var(--ink);
+  color: var(--bg-page);
+}
 .check {
   display: flex;
   align-items: flex-start;

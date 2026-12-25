@@ -19,7 +19,7 @@
   import SevereSheet from "../parts/SevereSheet.svelte";
   import SickSheet from "../parts/SickSheet.svelte";
   import TermsSheet from "../parts/TermsSheet.svelte";
-  import { contracts, days, hours, longDay, missing, off, papers, span, steps, week, weekLetters } from "../words.ts";
+  import { contracts, days, hours, howLong, longDay, missing, off, papers, span, steps, week, weekLetters } from "../words.ts";
   let { me, id, view }: { me: Me; id: string; view?: string } = $props();
   const file = data(() => api.getPerson({ person: id }), ["people", "terms", "payfacts", "absences", "papers", "steps", "settings"]);
   const staff = data(() => api.listStaff({}), ["people"]);
@@ -154,9 +154,10 @@
       <section class="card">
         <h2 class="ct"><Icon name="sun" />{t(`Urlaub ${f.leave.year}`, `Leave in ${f.leave.year}`)}<span class="end">{f.leave.unsure ? t("Rest noch offen", "rest not known yet") : `${days(Math.max(0, f.leave.left))} ${t("übrig", "left")}`}</span></h2>
         <Beads y={f.leave} />
+        {#if f.leave.extra}<p class="says small open">{t(`${days(f.leave.extra)} davon gibt es wegen einer Schwerbehinderung.`, `${days(f.leave.extra)} of these are for a severe disability.`)}</p>{/if}
         {#if f.leave.unsure}<p class="says small open">{t("Was vor dieser App schon genommen war, hat noch niemand eingetragen.", "Nobody has entered yet what was taken before this app.")}</p>{#if hr}<div class="acts"><button class="b l" onclick={() => (sheet = "left")}>{t("Resturlaub eintragen", "Enter leave left")}</button></div>{/if}{/if}
         {#if f.absences.length}
-          <ul class="abs">{#each f.absences.slice(0, 5) as a (a.id)}<li><span>{off(a)}</span><span class="t2">{a.last ? span(a.first, a.last) : t(`seit ${longDay(a.first)}`, `since ${longDay(a.first)}`)}</span><small>{a.state === "asked" ? t("angefragt", "asked for") : a.state === "no" ? t("abgesagt", "turned down") : a.days ? days(a.days) : ""}</small></li>{/each}</ul>
+          <ul class="abs">{#each f.absences.slice(0, 5) as a (a.id)}<li><span>{off(a)}</span><span class="t2">{a.last ? span(a.first, a.last) : t(`seit ${longDay(a.first)}`, `since ${longDay(a.first)}`)}</span><small>{a.state === "asked" ? t("angefragt", "asked for") : a.state === "no" ? t("abgesagt", "turned down") : howLong(a)}</small></li>{/each}</ul>
         {/if}
       </section>
 

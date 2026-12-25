@@ -3,15 +3,15 @@
   import Icon from "@cell/ui/Icon.svelte";
   import { at, data, Doing, t, tell, type Me } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
-  import { api, type Absence } from "../api.ts";
-  import BackSheet from "../parts/BackSheet.svelte";
+  import { api, type Absence, type FreeDay } from "../api.ts";
+  import BackSheet, { ahead } from "../parts/BackSheet.svelte";
   import Beads from "../parts/Beads.svelte";
   import LeaveSheet from "../parts/LeaveSheet.svelte";
   import SevereSheet from "../parts/SevereSheet.svelte";
   import SickSheet from "../parts/SickSheet.svelte";
   import StandIn from "../parts/StandIn.svelte";
   import Year from "../parts/Year.svelte";
-  import { days, iso, longDay, off, snag, span } from "../words.ts";
+  import { days, howLong, iso, longDay, off, snag, span } from "../words.ts";
   let { me }: { me: Me } = $props();
   const current = new Date().getFullYear();
   const year = $derived(Number(at.query.get("year")) || current);
@@ -25,9 +25,13 @@
   const open = (a: Absence) => a.state === "no" && a.first > today && !all.some((b) => b.asked > a.decided!);
   const next = $derived(all.filter((a) => ((a.state === "yes" || a.state === "asked") && (a.last || today) >= today) || open(a)).sort((a, b) => a.first.localeCompare(b.first)));
   const past = $derived(all.filter((a) => !next.includes(a) && a.state !== "gone" && a.first.slice(0, 4) === String(year)));
-  let sheet = $state<"leave" | "sick" | "severe">(), back = $state.raw<Absence>(), from = $state(""), to = $state("");
+  let sheet = $state<"leave" | "sick" | "severe">(), back = $state.raw<{ a: Absence; holidays: FreeDay[] }>(), from = $state(""), to = $state("");
   const doing = new Doing();
   const drop = (id: string) => doing.do(async () => (await api.cancelAbsence({ id }), tell(t("Zurückgenommen. Die Tage sind wieder frei.", "Taken back. The days are free again."), { undo: true }), file.again(), leave.again()));
+  // Of several days they choose which; the holidays in between are none of them.
+  const giveBack = (a: Absence) =>
+    a.state === "yes" && a.days > 1 ? doing.do(async () => void (back = { a, holidays: (await api.listAway({ from: a.first, to: a.last! })).holidays ?? [] })) : drop(a.id);
+  const over = (a: Absence) => !!a.last && a.first < today && !ahead(a, free.value?.holidays ?? []).length;
   const answer = (id: string, yes: boolean) => doing.do(async () => (await api.answerClosing({ id, yes }), tell(yes ? t("Danke, so machen wir es.", "Thank you, that is how we do it.") : t("Gut, dann wird die Zeit bezahlt.", "Fine, then the time is paid."), { undo: true }), file.again()));
   const left = $derived(y ? Math.max(0, y.left - y.asked) : 0);
 </script>
@@ -63,23 +67,23 @@
         {#each next as a (a.id)}
           <div class="a">
             <div>
-              <b>{off(a)}</b> <span class="t2">{a.last ? span(a.first, a.last) : t(`seit ${longDay(a.first)}`, `since ${longDay(a.first)}`)}{a.days ? `, ${days(a.days)}` : ""}</span>
+              <b>{off(a)}</b> <span class="t2">{a.last ? span(a.first, a.last) : t(`seit ${longDay(a.first)}`, `since ${longDay(a.first)}`)}{howLong(a) && `, ${howLong(a)}`}</span>
               {#if a.closing && a.state === "asked"}<p class="says small">{t("Dein Urlaub reicht dafür nicht. Unbezahlt ist es nur mit deinem Ja, sonst wird die Zeit bezahlt.", "Your leave does not cover this. It is only unpaid with your yes, otherwise the time is paid.")}</p>
-              {:else if a.closing}<p class="says small">{t("Da ist für alle zu.", "Everyone is off then.")}</p>
+              {:else if a.closing}<p class="says small">{t("Da habt ihr zu.", "You are closed then.")}</p>
               {:else if a.state === "asked"}<p class="says small">{a.answers ? t(`Wartet auf ${a.answers}.`, `Waiting for ${a.answers}.`) : t("Wartet auf eine Antwort.", "Waiting for an answer.")} {(a.waits ?? []).map(snag).join(" ")}</p>
               {:else if a.state === "no"}<p class="says small">{t("Das geht leider nicht.", "Sadly this does not work.")} {a.answer ?? ""}</p>{/if}
             </div>
             {#if a.state === "no"}<button class="b" onclick={() => ((from = to = ""), (sheet = "leave"))}>{t("Andere Tage", "Other days")}</button>
-            {:else if a.closing && a.state === "asked"}<div class="two"><button class="b" disabled={doing.now} onclick={() => answer(a.id, true)}>{t("In Ordnung", "That is fine")}</button><button class="b q" disabled={doing.now} onclick={() => answer(a.id, false)}>{t("Lieber bezahlt", "Rather with pay")}</button></div>
+            {:else if a.closing && a.state === "asked"}<div class="two"><button class="b" disabled={doing.now} onclick={() => answer(a.id, true)}>{t("Ja, unbezahlt", "Yes, without pay")}</button><button class="b q" disabled={doing.now} onclick={() => answer(a.id, false)}>{t("Nein, bezahlt", "No, with pay")}</button></div>
             {:else if a.closing}<Icon name="home" size={16} />
-            {:else if a.kind !== "sick"}<button class="b" disabled={doing.now} onclick={() => (a.state === "yes" && a.days > 1 ? (back = a) : drop(a.id))}>{a.state === "asked" ? t("Zurückziehen", "Withdraw") : t("Doch nicht", "Cancel it")}</button>{/if}
+            {:else if a.kind !== "sick" && !over(a)}<button class="b" disabled={doing.now} onclick={() => giveBack(a)}>{a.state === "asked" ? t("Zurückziehen", "Withdraw") : t("Doch nicht", "Cancel it")}</button>{/if}
           </div>
         {:else}<p class="mute">{t("Noch nichts geplant. Pausen tun gut, such dir etwas aus.", "Nothing planned yet. Breaks do you good, pick something.")}</p>{/each}
       </section>
       <section class="card">
         <h2 class="ct"><Icon name="past" />{t(`Bisher ${year}`, `So far in ${year}`)}</h2>
         {#each past.slice(0, 8) as a (a.id)}
-          <div class="a"><div><b>{off(a)}</b> <span class="t2">{span(a.first, a.last)}{a.days ? `, ${days(a.days)}` : ""}</span>{#if a.state === "no"}<p class="says small">{t("Abgesagt.", "Turned down.")} {a.answer ?? ""}</p>{/if}</div></div>
+          <div class="a"><div><b>{off(a)}</b> <span class="t2">{span(a.first, a.last)}{howLong(a) && `, ${howLong(a)}`}</span>{#if a.state === "no"}<p class="says small">{t("Abgesagt.", "Turned down.")} {a.answer ?? ""}</p>{/if}</div></div>
         {:else}<p class="mute">{t("Nichts bisher.", "Nothing so far.")}</p>{/each}
       </section>
       <StandIn me={me.more.id} />
@@ -90,7 +94,7 @@
 {#if sheet === "leave"}<LeaveSheet me={me.more.id} {from} {to} onclose={() => (sheet = undefined)} ondone={() => (leave.again(), file.again())} />
 {:else if sheet === "sick"}<SickSheet onclose={() => (sheet = undefined)} ondone={file.again} />
 {:else if sheet === "severe"}<SevereSheet now={file.value?.severe} onclose={() => (sheet = undefined)} ondone={() => (leave.again(), file.again())} />{/if}
-{#if back}<BackSheet a={back} holidays={free.value?.holidays ?? []} onclose={() => (back = undefined)} ondone={() => (leave.again(), file.again())} />{/if}
+{#if back}<BackSheet {...back} onclose={() => (back = undefined)} ondone={() => (leave.again(), file.again())} />{/if}
 
 <style>
   .tall {

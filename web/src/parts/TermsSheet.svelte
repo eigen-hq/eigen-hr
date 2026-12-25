@@ -1,7 +1,7 @@
 <script lang="ts">
   // Other hours, other pay, an end or none: from a day on. The past keeps
   // what held then, and the paper for it writes itself.
-  import { Doing, first, go, t, tell } from "@cell/app";
+  import { Doing, first, go, money, t, tell } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type Act, type File, type TermsLook } from "../api.ts";
@@ -11,7 +11,7 @@
   // svelte-ignore state_referenced_locally
   const now = file.terms.at(-1), soon = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1), dec = t(",", ".");
   // svelte-ignore state_referenced_locally
-  let since = $state(now ? iso(soon) : (file.person.start ?? "")), kind = $state(now?.kind ?? "open"), until = $state(now?.until ?? ""), pay = $state(typed(now?.pay)), per = $state(now?.payPer ?? "month"), leave = $state(now ? String(now.leave).replace(".", dec) : ""), why = $state(""), notice = $state(now?.notice ?? 0), paper = $state(!!now);
+  let since = $state([now ? iso(soon) : "", file.person.start ?? ""].sort().at(-1)!), kind = $state(now?.kind ?? "open"), until = $state(now?.until ?? ""), pay = $state(typed(now?.pay)), per = $state(now?.payPer ?? "month"), leave = $state(now ? String(now.leave).replace(".", dec) : ""), why = $state(""), notice = $state(now?.notice ?? 0), paper = $state(!!now);
   let each = $state((now?.week ?? [0, 480, 480, 480, 480, 480, 0]).map((m) => (m ? String(m / 60).replace(".", dec) : "")));
   const min = (v: string) => Math.round((Number(v.replace(",", ".")) || 0) * 60);
   const sum = $derived(each.reduce((a, x) => a + min(x), 0) / 60);
@@ -26,6 +26,7 @@
     const wait = setTimeout(() => api.lookAtTerms(q).then((v) => mine === n && (seen = v), () => mine === n && (seen = undefined)), 250);
     return () => clearTimeout(wait);
   });
+  const least = $derived(seen?.leastPay && ask.pay && ask.pay < seen.leastPay && !seen.advice.some((a) => a.code === "trainee-pay") ? seen.leastPay : 0);
   /** Takes a change over into the form, where one still sees it before it holds. */
   function take(a: Act) {
     const x = a.in as Record<string, never>;
@@ -74,6 +75,13 @@
           <div class="acts"><button type="button" class="b p" onclick={() => take(a.do)}>{a.do.label}</button>{#if a.other}{@const o = a.other}<button type="button" class="b" onclick={() => take(o)}>{o.label}</button>{/if}</div>
         </div>
       {/each}
+      {#if least}
+        <div class="adv">
+          <b>{t(`Ab dem ${longDay(since)} sind mindestens ${money(least)} nötig`, `From ${longDay(since)} it takes at least ${money(least)}`)}</b>
+          <p class="says small">{kind === "trainee" ? t("So viel gibt es in diesem Ausbildungsjahr mindestens.", "That is the least for this year of an apprenticeship.") : per === "hour" ? t("Das ist der Mindestlohn für eine Stunde.", "That is the minimum wage for an hour.") : t("Das ist der Mindestlohn für diese Stunden.", "That is the minimum wage for these hours.")}</p>
+          <div class="acts"><button type="button" class="b p" onclick={() => (pay = typed(least))}>{t(`Auf ${money(least)} anheben`, `Raise to ${money(least)}`)}</button></div>
+        </div>
+      {/if}
       {#if seen?.terms.trialTo && seen.terms.trialTo >= since && !seen.advice.some((a) => a.code === "trial")}<p class="mute small">{t(`Die Probezeit geht bis ${longDay(seen.terms.trialTo)}.`, `The trial period runs until ${longDay(seen.terms.trialTo)}.`)}</p>{/if}
     </div>
     <label class="field"><span>{t("Was ändert sich und warum? Steht nur in der Akte.", "What changes and why? It stands in the file only.")}</span><input bind:value={why} /></label>

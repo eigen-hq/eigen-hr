@@ -12,7 +12,7 @@ export const clock = (min: number) => `${Math.floor(min / 60) % 24}:${String(min
 /** For a time field, and back. */
 export const field = (min: number) => clock(min).padStart(5, "0");
 export const minutes = (v: string) => (/^\d\d:\d\d/.test(v) ? +v.slice(0, 2) * 60 + +v.slice(3, 5) : NaN);
-export const days = (n: number) => (n === 1 ? t("1 Tag", "1 day") : `${num(n)} ${t("Tage", "days")}`);
+export const days = (n: number) => (n === 1 ? t("1 Tag", "1 day") : n === 0.5 ? t("ein halber Tag", "half a day") : `${num(n)} ${t("Tage", "days")}`);
 export const count = (n: number, one: T, many: T) => `${num(n)} ${(n === 1 ? one : many)[lang]}`;
 
 /** 3. bis 7. Februar. */
@@ -57,9 +57,11 @@ export const occasions: Record<string, T> = {
   move: { de: "Umzug", en: "Moving house" },
 };
 export const occasion = (o: { id: string; name?: string }) => o.name || (occasions[o.id] ? occasions[o.id]![lang] : o.id);
-/** A time off in a word: what it is, and which half of a day. */
-export const off = (a: { kind: string; closing?: string; note?: string; part?: string; half?: boolean }) =>
-  (a.closing ? a.note || t("Betriebsferien", "Closing days") : kind(a.kind)) + (a.part === "morning" ? t(", vormittags", ", morning") : a.part === "afternoon" ? t(", nachmittags", ", afternoon") : a.half ? t(", halber Tag", ", half a day") : "");
+/** A time off in a word. */
+export const off = (a: { kind: string; closing?: string; note?: string }) => (a.closing ? a.note || t("Betriebsferien", "Closing days") : kind(a.kind));
+/** Half a day says which one, everything else how long it is. */
+export const howLong = (a: { days: number; part?: string; half?: boolean }) =>
+  a.part === "morning" ? t("vormittags", "in the morning") : a.part === "afternoon" ? t("nachmittags", "in the afternoon") : a.half ? t("ein halber Tag", "half a day") : a.days ? days(a.days) : "";
 
 export const contracts: Record<string, T> = {
   open: { de: "Unbefristet", en: "Open ended" },

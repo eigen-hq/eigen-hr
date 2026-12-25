@@ -23,7 +23,7 @@ func apprenticeship(s Settings, p Person, t Terms) string {
 	fmt.Fprintf(w, "# Ausbildungsvertrag\n\nzwischen **%s**, %s, %s (Ausbildungsbetrieb) und **%s**, %s, %s (im Folgenden „du“)\n",
 		blank(s.Company), blank(s.Street), blank(s.Town), p.Name, blank(p.Street), blank(p.Town))
 	w.sec("Ausbildung",
-		fmt.Sprintf("(1) Du lernst den Beruf %s.", blank(p.Title)),
+		fmt.Sprintf("(1) Du lernst den Beruf %s.", blank(trade(p.Title))),
 		"(2) Ziel ist, dass du am Ende alles kannst, was der Beruf verlangt, und die Abschlussprüfung bestehst.",
 		"(3) Was du wann lernst, steht im Ausbildungsplan. Er liegt diesem Vertrag bei und gehört dazu.")
 	end := "________________"
@@ -68,6 +68,14 @@ func apprenticeship(s Settings, p Person, t Terms) string {
 		"(1) Auf die Ausbildung sind keine Tarifverträge und keine Betriebs- oder Dienstvereinbarungen anzuwenden.",
 		"(2) Mündliche Absprachen daneben gibt es nicht.")
 	return w.String()
+}
+
+// trade is what an apprentice learns, out of what they are called here.
+func trade(title string) string {
+	for _, s := range []string{"Auszubildender ", "Auszubildende ", "Azubi ", "zum ", "zur ", "als "} {
+		title = strings.TrimPrefix(title, s)
+	}
+	return title
 }
 
 // writing is a contract in the making: its sections number themselves.

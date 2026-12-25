@@ -1,3 +1,11 @@
+<script module lang="ts">
+  /** The working days of a leave that are still to come. */
+  export function ahead(a: Absence, holidays: FreeDay[]): string[] {
+    const today = iso(new Date()), free = new Set(holidays.filter((h) => h.share === 1).map((h) => h.day));
+    return Array.from({ length: 366 }, (_, i) => add(a.first, i)).filter((d) => d <= a.last! && d >= today && weekday(d) % 6 && !free.has(d));
+  }
+</script>
+
 <script lang="ts">
   // Giving a leave back, all of it or some days: every day is one to press.
   import { Doing, t, tell } from "@cell/app";
@@ -6,11 +14,8 @@
   import { api, type Absence, type FreeDay } from "../api.ts";
   import { add, dayName, days, iso, longDay, span, weekday } from "../words.ts";
   let { a, holidays, onclose, ondone }: { a: Absence; holidays: FreeDay[]; onclose: () => void; ondone: () => void } = $props();
-  const today = iso(new Date());
   // svelte-ignore state_referenced_locally
-  const free = new Set(holidays.filter((h) => h.share === 1).map((h) => h.day));
-  // svelte-ignore state_referenced_locally
-  const all = Array.from({ length: 366 }, (_, i) => add(a.first, i)).filter((d) => d <= a.last! && d >= today && weekday(d) % 6 && !free.has(d));
+  const all = ahead(a, holidays);
   let on = $state.raw(new Set(all));
   const flip = (d: string) => (on = new Set(on.has(d) ? [...on].filter((x) => x !== d) : [...on, d]));
   /** The picked days as stretches: what lies between two of them goes along. */
@@ -31,7 +36,7 @@
   <div class="stack">
     <p class="says">{t(`Dein Urlaub ist ${span(a.first, a.last)}. Tipp an, was du behalten möchtest.`, `Your leave is ${span(a.first, a.last)}. Press what you would like to keep.`)}</p>
     <div class="g" role="group" aria-label={t("Tage", "Days")}>
-      {#each all as d (d)}<button type="button" class:on={on.has(d)} aria-pressed={on.has(d)} aria-label={t(`${longDay(d)} zurückgeben`, `Give back ${longDay(d)}`)} onclick={() => flip(d)}><small>{dayName(d, "short")}</small><span>{+d.slice(8)}.{+d.slice(5, 7)}.</span></button>{/each}
+      {#each all as d (d)}<button type="button" style:grid-column={weekday(d)} class:on={on.has(d)} aria-pressed={on.has(d)} aria-label={t(`${longDay(d)} zurückgeben`, `Give back ${longDay(d)}`)} onclick={() => flip(d)}><small>{dayName(d, "short")}</small><span>{+d.slice(8)}.{+d.slice(5, 7)}.</span></button>{/each}
     </div>
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </div>
@@ -44,7 +49,7 @@
 <style>
   .g {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 6px;
   }
   .g button {
