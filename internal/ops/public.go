@@ -68,6 +68,7 @@ type view struct {
 	Month                                      string
 	Wrong                                      *fault.Said
 	LD                                         template.JS
+	Meet                                       meetView
 }
 
 func (v view) T(de, en string) string { return words1(v.Lang, de, en) }
@@ -155,6 +156,7 @@ func (h *HR) Public(k *app.Kit, mux *http.ServeMux) {
 	mux.HandleFunc("POST /join/{file}", k.Limit(6, h.apply))
 	mux.HandleFunc("GET /hello/{key}", k.Limit(60, h.hello))
 	mux.HandleFunc("POST /hello/{key}", k.Limit(20, h.hello))
+	h.meetPages(k, mux)
 	h.payslipPages(k, mux)
 	h.paperPages(k, mux)
 	mux.HandleFunc("GET /api/archive/{file}", k.Limit(12, h.signed(h.archive)))

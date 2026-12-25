@@ -73,7 +73,11 @@ func (h *HR) letter(d *hr.Do, key, lang string, l hr.Letter) error {
 	if l.Page != "" {
 		text += "\n\n" + l.Button.In(lang) + ":\n" + h.url(l.Page)
 	}
-	return h.post(d, key, mailOut{To: to, Name: l.To.Name, Subject: l.Subject.In(lang), Text: text})
+	m := mailOut{To: to, Name: l.To.Name, Subject: l.Subject.In(lang), Text: text}
+	if l.Calendar != nil {
+		m.enclose(l.Calendar)
+	}
+	return h.post(d, key, m)
 }
 
 func (h *HR) url(page string) string {

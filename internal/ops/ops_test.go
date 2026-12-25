@@ -146,6 +146,7 @@ func TestWhoSeesWhat(t *testing.T) {
 	tom, mia := s.id("Tom Brandt"), s.id("Mia Novak")
 	var burn hr.Accident
 	s.as("mia.novak", "noteAccident", m{"what": "Am Blech verbrannt", "injury": "Unterarm"}, &burn)
+	_, baker := s.applicants("Bäcker")
 	for _, c := range []struct {
 		user, op string
 		in       m
@@ -217,6 +218,9 @@ func TestWhoSeesWhat(t *testing.T) {
 		{"lena.vogt", "linkAccident", m{"id": burn.ID, "yes": true}, 403},
 		{"lena.vogt", "accidentReported", m{"id": burn.ID}, 403},
 		{"sofia.marino", "learnFromAccident", m{"id": burn.ID}, 403},
+		{"lena.vogt", "findInterviewTimes", m{"id": baker[0].ID}, 200},
+		{"sofia.marino", "findInterviewTimes", m{"id": baker[0].ID}, 403}, // it would tell when Lena is away
+		{"tom.brandt", "cancelInterview", m{"id": baker[0].ID}, 403},
 	} {
 		if got, body := s.as(c.user, c.op, c.in, nil); got != c.want {
 			t.Errorf("%s %s: %d instead of %d: %.300s", c.user, c.op, got, c.want, body)

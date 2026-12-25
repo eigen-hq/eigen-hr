@@ -168,6 +168,7 @@ func (x *example) fill() error {
 	x.hours(today)
 	x.calendar(today)
 	x.hiring()
+	x.meets()
 	x.post()
 	if x.err == nil {
 		_, x.err = x.as("", 0).Round()
@@ -305,8 +306,8 @@ func (x *example) hiring() {
 			did[hr.Applicant](x)(x.as("rita", a.ago).KeepReading(v.ID, a.read))
 		}
 		if a.to != "" {
-			did[hr.Applicant](x)(x.as("lena", a.ago-2).MoveApplicant(hr.Move{ID: v.ID, Stage: a.to, TalkAt: x.now.AddDate(0, 0, 5).Truncate(24 * time.Hour).Add(9 * time.Hour).Format(time.RFC3339)}))
-			did[hr.Remark](x)(x.as("lena", a.ago-2).Remark(v.ID, "Am Telefon sehr nett und fachlich klar. Kommt am Vormittag zum Probebacken.", false))
+			did[hr.Applicant](x)(x.as("lena", a.ago-2).MoveApplicant(hr.Move{ID: v.ID, Stage: a.to}))
+			did[hr.Remark](x)(x.as("lena", a.ago-2).Remark(v.ID, "Am Telefon sehr nett und fachlich klar. Kommt an einem Vormittag zum Probebacken.", false))
 		}
 	}
 	did[hr.Job](x)(x.as("rita", 2).KeepJob(hr.Job{Title: "Verkäufer (m/w/d)", Team: "Laden Kreuzberg", Lead: x.id["sofia"], Place: "Berlin Kreuzberg", Hours: "30 Stunden", Words: "Paul zieht im Frühjahr weiter, und wir suchen jemanden, der morgens schon gute Laune hat.", Needs: []string{"Freude am Umgang mit Gästen", "Zwei Samstage im Monat"}}))

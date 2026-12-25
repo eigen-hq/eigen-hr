@@ -11,7 +11,7 @@ import (
 
 // onlyAsked are the notes that only asked their reader for something. What it was
 // waits on their start page itself, so it is not told a second time as done.
-const onlyAsked = `('leave-waits', 'wish-waits', 'days', 'hold', 'proof', 'step', 'read')`
+const onlyAsked = `('leave-waits', 'wish-waits', 'days', 'hold', 'proof', 'step', 'read', 'meet-day')`
 
 // Notes are what was done for the asker without them, newest first.
 func (d *Do) Notes(since civil.Date, most int) ([]Note, error) {

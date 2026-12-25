@@ -29,6 +29,9 @@ test("a text goes out, a question comes first, and only then the yes", async ({ 
   const lena = await as("lena.vogt");
   await lena.goto("/");
   const card = lena.locator("article", { hasText: "Tom hat eine Frage zu: Der neue Ofen" });
+  const more = lena.getByRole("button", { name: /weitere zeigen/ }); // a full day folds after six
+  await more.or(card).first().waitFor();
+  if (await more.isVisible()) await more.click();
   await card.getByRole("button").first().click();
   await expect(card.getByText("Und am Sonntag?")).toBeVisible();
   await card.getByRole("button", { name: "Haben wir geklärt" }).click();

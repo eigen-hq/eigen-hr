@@ -1,0 +1,44 @@
+{{define "leaf"}}<span class="leaf" aria-hidden="true"><i>{{slice .Weekday 0 2}}</i><b>{{.Day}}</b><i>{{.Month}}</i></span>{{end}}
+
+{{define "meet"}}{{template "head" .}}{{$m := .Meet}}
+{{if .Meet.Over}}<h1>{{.T "Schön, dass du da warst" "It was good to meet you"}}, {{$m.First}}</h1>
+<p class="lead">{{.T "Wir melden uns bald bei dir, so oder so." "We will be in touch soon, either way."}}</p>
+{{else if eq $m.State "set"}}<div class="date">{{template "leaf" $m.Set}}</div>
+<h1>{{$m.Set.Weekday}}, {{$m.Set.From}}</h1>
+<p class="lead">{{.T "Dein Termin steht" "Your date is set"}}, {{$m.First}}. {{.T "Wir freuen uns auf dich." "We look forward to meeting you."}}</p>
+{{else if eq $m.State "off"}}<h1>{{.T "Schade, danke für dein Wort" "A pity, thank you for telling us"}}</h1>
+<p class="lead">{{.T "Das Gespräch ist abgesagt." "The interview is called off."}}{{if $m.Times}} {{.T "Überlegst du es dir anders, such dir unten einfach eine Zeit aus." "If you change your mind, just pick a time below."}}{{end}}</p>
+{{else if eq $m.State "none"}}<h1>{{.T "Danke, wir suchen neue Zeiten" "Thank you, we look for new times"}}</h1>
+<p class="lead">{{.T "Du hörst bald von uns." "You hear from us soon."}}{{if $m.Times}} {{.T "Geht eine von diesen doch, nimm sie gern." "If one of these works after all, do take it."}}{{end}}</p>
+{{else if not $m.State}}<h1>{{.T "Hallo" "Hello"}}, {{$m.First}}</h1>
+<p class="lead">{{.T "Gerade ist keine Zeit zum Aussuchen offen. Wir melden uns bei dir." "No time is open to pick right now. We will be in touch."}}</p>
+{{else}}<h1>{{.T "Wann passt es dir" "When does it suit you"}}, {{$m.First}}?</h1>
+<p class="lead">{{$m.With}} {{.T "möchte dich kennenlernen: für die Stelle als" "would like to meet you: for the job as"}} {{$m.Job}}. {{if $m.Times}}{{.T "Such dir eine Zeit aus, sie gehört dann dir." "Pick a time, then it is yours."}}{{else}}{{.T "Die Zeiten sind leider schon weg. Sag uns unten, wann es dir passt." "The times are gone, sadly. Tell us below when it suits you."}}{{end}}</p>{{end}}
+{{template "wrong" .}}
+{{if and $m.State (not $m.Over)}}<dl class="facts short">
+<div><dt>{{.T "Wo" "Where"}}</dt><dd>{{if eq $m.Kind "phone"}}{{.T "Wir rufen dich an" "We call you"}}{{with $m.Phone}} <small>{{.}}</small>{{end}}{{else if eq $m.Kind "video"}}{{if eq $m.State "set"}}<a href="{{$m.Place}}" rel="noreferrer">{{.T "Zum Videogespräch" "Join the video call"}}</a>{{else}}{{.T "Per Video" "By video"}}{{end}}{{else}}{{$m.Place}}{{end}}</dd></div>
+<div><dt>{{.T "Wie lange" "How long"}}</dt><dd>{{$m.Lasts}}{{if eq $m.Kind "trial"}} {{.T "Probearbeiten" "at a trial day"}}{{end}}</dd></div>
+<div><dt>{{.T "Mit wem" "With whom"}}</dt><dd>{{$m.With}}</dd></div></dl>
+{{if eq $m.State "set"}}<p><a class="go still" href="?ics=1">{{.T "In den Kalender" "Add to calendar"}}</a></p>
+{{if $m.Move}}{{if $m.Times}}<details class="card"{{if .Wrong}} open{{end}}><summary>{{.T "Lieber zu einer anderen Zeit" "Rather at another time"}}</summary>{{template "times" .}}</details>{{end}}{{else}}<p class="small">{{.T "Kommt jetzt noch etwas dazwischen, ruf uns bitte an oder schreib uns." "If something comes up now, please call us or write to us."}}</p>{{end}}
+{{else if $m.Times}}{{template "times" .}}{{end}}
+{{if $m.Move}}<details class="card"{{if not (or $m.Times (eq $m.State "none"))}} open{{end}}><summary>{{if and (eq $m.State "set") (not $m.Times)}}{{.T "Der Termin geht doch nicht" "The date does not work after all"}}{{else}}{{.T "Keine passt mir" "None of them fits"}}{{end}}</summary>
+<form method="post">
+<p class="small">{{.T "Sag uns, wann es besser geht. Dann schicken wir dir neue Zeiten." "Tell us when would be better. Then we send you new times."}}</p>
+<fieldset><legend>{{.T "Am liebsten" "I would like"}}</legend><div class="picks">
+<label><input type="radio" name="part" value=""{{if not $m.Wants.Part}} checked{{end}}><span>{{.T "Egal" "Any time"}}</span></label>
+<label><input type="radio" name="part" value="morning"{{if eq $m.Wants.Part "morning"}} checked{{end}}><span>{{.T "Vormittags" "Mornings"}}</span></label>
+<label><input type="radio" name="part" value="afternoon"{{if eq $m.Wants.Part "afternoon"}} checked{{end}}><span>{{.T "Nachmittags" "Afternoons"}}</span></label>
+<label><input type="radio" name="part" value="evening"{{if eq $m.Wants.Part "evening"}} checked{{end}}><span>{{.T "Nach 17 Uhr" "After 5 pm"}}</span></label></div></fieldset>
+<div class="two"><label><span>{{.T "Frühestens am, wenn du magst" "Not before, if you like"}}</span><input type="date" name="from" min="{{$m.Today}}" value="{{$m.Wants.From}}"></label>
+<label><span>{{.T "Noch etwas? Ein Satz genügt" "Anything else? A sentence is enough"}}</span><input name="words" maxlength="600" value="{{$m.Wants.Words}}"></label></div>
+<button name="none" value="1">{{.T "Abschicken" "Send"}}</button></form></details>
+{{if ne $m.State "off"}}<details class="card"><summary>{{.T "Ich möchte die Stelle nicht mehr" "I no longer want the job"}}</summary>
+<form method="post"><label><span>{{.T "Magst du sagen, warum? Du musst nicht." "Would you tell us why? You do not have to."}}</span><input name="words" maxlength="600"></label>
+<button name="off" value="1">{{.T "Gespräch absagen" "Call the interview off"}}</button></form></details>{{end}}{{end}}
+<p class="small">{{.T "Die Seite gehört nur dir, gib den Link nicht weiter. Was du hier sagst, sieht nur, wer über diese Stelle entscheidet." "This page is yours alone, do not pass the link on. Only the people who decide on this job see what you say here."}}</p>{{end}}
+{{template "foot" .}}{{end}}
+
+{{define "times"}}{{$m := .Meet}}<form method="post" class="times">
+{{if eq $m.Kind "phone"}}<label><span>{{.T "Unter welcher Nummer erreichen wir dich?" "Which number do we call?"}}</span><input name="phone" type="tel" autocomplete="tel" placeholder="{{$m.Phone}}"{{if not $m.Phone}} required{{end}}></label>{{end}}
+<ul>{{range $m.Times}}<li><button name="at" value="{{.At}}">{{template "leaf" .}}<span><span class="vh">{{.Date}}, </span><b>{{.From}}</b><small>{{$.T "bis" "to"}} {{.To}}</small></span></button></li>{{end}}</ul></form>{{end}}

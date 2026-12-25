@@ -384,6 +384,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cancelInterview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Called an interview off
+         * @description Calls off an interview that is set, or takes back times nobody picked. The applicant gets a mail and their calendar clears itself. To meet at another time instead, use offerInterview.
+         */
+        post: operations["cancelInterview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/careForRelative": {
         parameters: {
             query?: never;
@@ -1024,6 +1044,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/findInterviewTimes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Looked for interview times
+         * @description Finds good times to meet an applicant in the next working days: inside the hours or shifts of who meets them, not on time off, holidays or over another interview, spread over days and over morning and afternoon. Answers with the recommended ones, others that work, and the mail as it is ready to go. Send them with offerInterview.
+         */
+        post: operations["findInterviewTimes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/getAccident": {
         parameters: {
             query?: never;
@@ -1218,6 +1258,26 @@ export interface paths {
          * @description Someone's hours account (overtime, flexitime) and how it came about: what they brought along (before), then month by month worked against due, overtime paid out and corrections with their reason. All of it adds up to the balance. With what to do if it went far (advice). For the days of a month call getDays.
          */
         post: operations["getHoursAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getInterviewLink": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Got the link to pick a time
+         * @description The private page an applicant picks a time on, to hand it to them another way than by mail. Not for an AI: Der Link öffnet die Seite eines Bewerbers ohne Anmeldung. The link opens an applicant's page without a sign-in.
+         */
+        post: operations["getInterviewLink"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2775,7 +2835,7 @@ export interface paths {
         put?: never;
         /**
          * Wrote to an applicant
-         * @description Mails an applicant: an invitation, a question, an offer or a no. A no is kind, thanks them and gives no reason that touches age, sex, origin, belief, disability or family.
+         * @description Mails an applicant: a question, an offer or a no; for an interview use offerInterview. A no is kind, thanks them and gives no reason that touches age, sex, origin, belief, disability or family.
          */
         post: operations["mailApplicant"];
         delete?: never;
@@ -2815,7 +2875,7 @@ export interface paths {
         put?: never;
         /**
          * Moved an application on
-         * @description Brings an application to another stage: new, talk (with talkAt when it is set), offer, or no. Only a person decides that, above all a no: call it when they said so, never on your own judgement. The applicant learns nothing by it: write them with mailApplicant.
+         * @description Brings an application to another stage: new, talk, offer, or no. To meet someone use offerInterview. Only a person decides that, above all a no: call it when they said so, never on your own judgement. The applicant learns nothing by it: write them with mailApplicant.
          */
         post: operations["moveApplicant"];
         delete?: never;
@@ -2998,6 +3058,26 @@ export interface paths {
          * @description Keeps a note on an application, for who chooses. The applicant may ask to read what is kept about them, so write what you would say to them.
          */
         post: operations["noteApplicant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/offerInterview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sent times for an interview
+         * @description Mails an applicant a few times for an interview or a trial day. They pick one over a private link; then it is in both calendars, both are reminded, and they can move or call it off by themselves. Left to itself it sends the times findInterviewTimes recommends. Called again it takes back what was offered or set before and sends new times. With agreed the one time holds at once.
+         */
+        post: operations["offerInterview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3418,6 +3498,26 @@ export interface paths {
          * @description Mails people once more about a proof, a text to confirm or hours that are missing, at most once a day. The app reminds twice by itself, so only when someone asks for it.
          */
         post: operations["remindAbout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/remindInterview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reminded of the times
+         * @description Asks an applicant once more, kindly, to pick one of the times that are still free. Once for each offer: after that a call or new times are better.
+         */
+        post: operations["remindInterview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4217,6 +4317,36 @@ export interface operations {
                         }[];
                         fair?: {
                             days: number;
+                        };
+                        /** @description the date for an interview: the times that were offered, or the one that is set */
+                        meet?: {
+                            who: string;
+                            name: string;
+                            /** @description here, phone, video, or trial: a trial day */
+                            kind: string;
+                            /** @description the address, or the link of a video call */
+                            place?: string;
+                            minutes: number;
+                            /** @description when each time that was offered begins */
+                            times: string[];
+                            /** @description the ones the applicant can still pick */
+                            still: string[];
+                            /** @description open: they have not picked yet; set: at is the date; none: no time fits, wants says what would; off: they called it off */
+                            state: string;
+                            at?: string;
+                            over?: boolean;
+                            /** @description who meets them is not there on that day: another date is needed */
+                            away?: boolean;
+                            wants?: {
+                                /** @description morning, afternoon or evening; left out: any */
+                                part?: string;
+                                /** @description not before this day */
+                                from?: string;
+                                words?: string;
+                            };
+                            sent: string;
+                            reminded?: string;
+                            zone: string;
                         };
                     };
                 };
@@ -5276,6 +5406,127 @@ export interface operations {
             };
         };
     };
+    cancelInterview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the application */
+                    id: string;
+                    subject?: string;
+                    /** @description the whole mail; left out: a short, kind word that the date is off and they hear from the company */
+                    words?: string;
+                    /** @description they know it already, on the phone for example: no mail goes out */
+                    told?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        job: string;
+                        name: string;
+                        mail: string;
+                        phone?: string;
+                        words?: string;
+                        files: {
+                            /** @description the number of the uploaded file */
+                            id?: string;
+                            name: string;
+                            /** @description the words in it */
+                            text?: string;
+                            /** @description it came later in the applicant's name, and who sent it was not checked */
+                            unsure?: boolean;
+                        }[];
+                        read: {
+                            need: string;
+                            quote?: string;
+                            from?: string;
+                        }[];
+                        /** @description why nothing was read out of it yet: no-words (a scan or a picture), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
+                        unread?: string;
+                        stage: string;
+                        came: string;
+                        moved: string;
+                        by?: string;
+                        talkAt?: string;
+                        keep?: boolean;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        goneOn?: string;
+                        source?: string;
+                        person?: string;
+                        address?: string;
+                        wrote?: string;
+                        /** @description mail: the mail server could not confirm the sender, so nobody knows whether it is really from them */
+                        unsure?: string;
+                        lost?: string;
+                        said?: {
+                            id: string;
+                            by: string;
+                            at: string;
+                            mail?: boolean;
+                            words: string;
+                            /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
+                            unsure?: string;
+                        }[];
+                        fair?: {
+                            days: number;
+                        };
+                        /** @description the date for an interview: the times that were offered, or the one that is set */
+                        meet?: {
+                            who: string;
+                            name: string;
+                            /** @description here, phone, video, or trial: a trial day */
+                            kind: string;
+                            /** @description the address, or the link of a video call */
+                            place?: string;
+                            minutes: number;
+                            /** @description when each time that was offered begins */
+                            times: string[];
+                            /** @description the ones the applicant can still pick */
+                            still: string[];
+                            /** @description open: they have not picked yet; set: at is the date; none: no time fits, wants says what would; off: they called it off */
+                            state: string;
+                            at?: string;
+                            over?: boolean;
+                            /** @description who meets them is not there on that day: another date is needed */
+                            away?: boolean;
+                            wants?: {
+                                /** @description morning, afternoon or evening; left out: any */
+                                part?: string;
+                                /** @description not before this day */
+                                from?: string;
+                                words?: string;
+                            };
+                            sent: string;
+                            reminded?: string;
+                            zone: string;
+                        };
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     careForRelative: {
         parameters: {
             query?: never;
@@ -5454,6 +5705,36 @@ export interface operations {
                         }[];
                         fair?: {
                             days: number;
+                        };
+                        /** @description the date for an interview: the times that were offered, or the one that is set */
+                        meet?: {
+                            who: string;
+                            name: string;
+                            /** @description here, phone, video, or trial: a trial day */
+                            kind: string;
+                            /** @description the address, or the link of a video call */
+                            place?: string;
+                            minutes: number;
+                            /** @description when each time that was offered begins */
+                            times: string[];
+                            /** @description the ones the applicant can still pick */
+                            still: string[];
+                            /** @description open: they have not picked yet; set: at is the date; none: no time fits, wants says what would; off: they called it off */
+                            state: string;
+                            at?: string;
+                            over?: boolean;
+                            /** @description who meets them is not there on that day: another date is needed */
+                            away?: boolean;
+                            wants?: {
+                                /** @description morning, afternoon or evening; left out: any */
+                                part?: string;
+                                /** @description not before this day */
+                                from?: string;
+                                words?: string;
+                            };
+                            sent: string;
+                            reminded?: string;
+                            zone: string;
                         };
                     };
                 };
@@ -7619,6 +7900,71 @@ export interface operations {
             };
         };
     };
+    findInterviewTimes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the application */
+                    id: string;
+                    /** @description here, phone, video, or trial: a trial day; left out: here */
+                    kind?: string;
+                    /** @description how long; left out: what is usual for the kind */
+                    minutes?: number;
+                    /** @description who meets them, by their id: who leads the job, or the person asking; left out: who leads the job */
+                    with?: string;
+                    /** @description morning, afternoon or evening; left out: what the applicant said would fit, else any */
+                    part?: string;
+                    /** @description not before this day */
+                    from?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        with: string;
+                        name: string;
+                        kind: string;
+                        place: string;
+                        minutes: number;
+                        /** @description the recommended ones */
+                        times: string[];
+                        /** @description others that would work */
+                        more: string[];
+                        /** @description the company's time zone, to show these times in */
+                        zone: string;
+                        /** @description these lie outside the working hours of who meets them, because the applicant asked for such a time */
+                        late?: boolean;
+                        /** @description what the law thinks of a trial day; tell the person */
+                        note?: null | string;
+                        subject: string;
+                        /** @description how the mail begins; the times, the link and the goodbye follow by themselves */
+                        words: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     getAccident: {
         parameters: {
             query?: never;
@@ -7852,6 +8198,36 @@ export interface operations {
                         }[];
                         fair?: {
                             days: number;
+                        };
+                        /** @description the date for an interview: the times that were offered, or the one that is set */
+                        meet?: {
+                            who: string;
+                            name: string;
+                            /** @description here, phone, video, or trial: a trial day */
+                            kind: string;
+                            /** @description the address, or the link of a video call */
+                            place?: string;
+                            minutes: number;
+                            /** @description when each time that was offered begins */
+                            times: string[];
+                            /** @description the ones the applicant can still pick */
+                            still: string[];
+                            /** @description open: they have not picked yet; set: at is the date; none: no time fits, wants says what would; off: they called it off */
+                            state: string;
+                            at?: string;
+                            over?: boolean;
+                            /** @description who meets them is not there on that day: another date is needed */
+                            away?: boolean;
+                            wants?: {
+                                /** @description morning, afternoon or evening; left out: any */
+                                part?: string;
+                                /** @description not before this day */
+                                from?: string;
+                                words?: string;
+                            };
+                            sent: string;
+                            reminded?: string;
+                            zone: string;
                         };
                     };
                 };
@@ -8446,6 +8822,43 @@ export interface operations {
                         };
                         /** @description a day, such as 2026-12-24; empty: none */
                         payMonth?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    getInterviewLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        url: string;
                     };
                 };
             };
@@ -12859,6 +13272,36 @@ export interface operations {
                             fair?: {
                                 days: number;
                             };
+                            /** @description the date for an interview: the times that were offered, or the one that is set */
+                            meet?: {
+                                who: string;
+                                name: string;
+                                /** @description here, phone, video, or trial: a trial day */
+                                kind: string;
+                                /** @description the address, or the link of a video call */
+                                place?: string;
+                                minutes: number;
+                                /** @description when each time that was offered begins */
+                                times: string[];
+                                /** @description the ones the applicant can still pick */
+                                still: string[];
+                                /** @description open: they have not picked yet; set: at is the date; none: no time fits, wants says what would; off: they called it off */
+                                state: string;
+                                at?: string;
+                                over?: boolean;
+                                /** @description who meets them is not there on that day: another date is needed */
+                                away?: boolean;
+                                wants?: {
+                                    /** @description morning, afternoon or evening; left out: any */
+                                    part?: string;
+                                    /** @description not before this day */
+                                    from?: string;
+                                    words?: string;
+                                };
+                                sent: string;
+                                reminded?: string;
+                                zone: string;
+                            };
                         }[];
                     };
                 };
@@ -14390,10 +14833,6 @@ export interface operations {
                     subject: string;
                     /** @description the whole mail, ready to send, in the language they applied in */
                     words: string;
-                    /** @description when it invites them to a talk: its start, RFC 3339. A calendar entry goes along */
-                    at?: string;
-                    /** @description how long the talk is, 60 when left out */
-                    minutes?: number;
                 };
             };
         };
@@ -14485,8 +14924,6 @@ export interface operations {
                     stage: string;
                     /** @description another job they fit better, by its id: what they sent is read again for it */
                     job?: string;
-                    /** @description when the talk is, RFC 3339 */
-                    talkAt?: string;
                     /** @description for the file, never shown to the applicant */
                     why?: string;
                 };
@@ -14548,6 +14985,36 @@ export interface operations {
                         }[];
                         fair?: {
                             days: number;
+                        };
+                        /** @description the date for an interview: the times that were offered, or the one that is set */
+                        meet?: {
+                            who: string;
+                            name: string;
+                            /** @description here, phone, video, or trial: a trial day */
+                            kind: string;
+                            /** @description the address, or the link of a video call */
+                            place?: string;
+                            minutes: number;
+                            /** @description when each time that was offered begins */
+                            times: string[];
+                            /** @description the ones the applicant can still pick */
+                            still: string[];
+                            /** @description open: they have not picked yet; set: at is the date; none: no time fits, wants says what would; off: they called it off */
+                            state: string;
+                            at?: string;
+                            over?: boolean;
+                            /** @description who meets them is not there on that day: another date is needed */
+                            away?: boolean;
+                            wants?: {
+                                /** @description morning, afternoon or evening; left out: any */
+                                part?: string;
+                                /** @description not before this day */
+                                from?: string;
+                                words?: string;
+                            };
+                            sent: string;
+                            reminded?: string;
+                            zone: string;
                         };
                     };
                 };
@@ -15181,6 +15648,144 @@ export interface operations {
                         words: string;
                         /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
                         unsure?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    offerInterview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the application */
+                    id: string;
+                    /** @description here, phone, video, or trial: a trial day; left out: here */
+                    kind?: string;
+                    /** @description how long; left out: what is usual for the kind */
+                    minutes?: number;
+                    /** @description who meets them, by their id: who leads the job, or the person asking; left out: who leads the job */
+                    with?: string;
+                    /** @description morning, afternoon or evening; left out: what the applicant said would fit, else any */
+                    part?: string;
+                    /** @description not before this day */
+                    from?: string;
+                    /** @description where: an address, or for a video call its https link; left out: at the company */
+                    place?: string;
+                    /** @description when each begins, RFC 3339, six at most; left out: those findInterviewTimes recommends */
+                    times?: string[];
+                    /** @description they said yes to this one time already, on the phone for example: the date holds at once */
+                    agreed?: boolean;
+                    /** @description left out: the one findInterviewTimes has ready */
+                    subject?: string;
+                    /** @description how the mail begins, in the language they applied in; the times, their private link and the goodbye follow by themselves. Left out: the words findInterviewTimes has ready */
+                    words?: string;
+                    /** @description no mail goes out: they know the agreed time already, or a person hands them the link to pick one, over a messenger for example */
+                    told?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        job: string;
+                        name: string;
+                        mail: string;
+                        phone?: string;
+                        words?: string;
+                        files: {
+                            /** @description the number of the uploaded file */
+                            id?: string;
+                            name: string;
+                            /** @description the words in it */
+                            text?: string;
+                            /** @description it came later in the applicant's name, and who sent it was not checked */
+                            unsure?: boolean;
+                        }[];
+                        read: {
+                            need: string;
+                            quote?: string;
+                            from?: string;
+                        }[];
+                        /** @description why nothing was read out of it yet: no-words (a scan or a picture), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
+                        unread?: string;
+                        stage: string;
+                        came: string;
+                        moved: string;
+                        by?: string;
+                        talkAt?: string;
+                        keep?: boolean;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        goneOn?: string;
+                        source?: string;
+                        person?: string;
+                        address?: string;
+                        wrote?: string;
+                        /** @description mail: the mail server could not confirm the sender, so nobody knows whether it is really from them */
+                        unsure?: string;
+                        lost?: string;
+                        said?: {
+                            id: string;
+                            by: string;
+                            at: string;
+                            mail?: boolean;
+                            words: string;
+                            /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
+                            unsure?: string;
+                        }[];
+                        fair?: {
+                            days: number;
+                        };
+                        /** @description the date for an interview: the times that were offered, or the one that is set */
+                        meet?: {
+                            who: string;
+                            name: string;
+                            /** @description here, phone, video, or trial: a trial day */
+                            kind: string;
+                            /** @description the address, or the link of a video call */
+                            place?: string;
+                            minutes: number;
+                            /** @description when each time that was offered begins */
+                            times: string[];
+                            /** @description the ones the applicant can still pick */
+                            still: string[];
+                            /** @description open: they have not picked yet; set: at is the date; none: no time fits, wants says what would; off: they called it off */
+                            state: string;
+                            at?: string;
+                            over?: boolean;
+                            /** @description who meets them is not there on that day: another date is needed */
+                            away?: boolean;
+                            wants?: {
+                                /** @description morning, afternoon or evening; left out: any */
+                                part?: string;
+                                /** @description not before this day */
+                                from?: string;
+                                words?: string;
+                            };
+                            sent: string;
+                            reminded?: string;
+                            zone: string;
+                        };
                     };
                 };
             };
@@ -16171,6 +16776,36 @@ export interface operations {
                         fair?: {
                             days: number;
                         };
+                        /** @description the date for an interview: the times that were offered, or the one that is set */
+                        meet?: {
+                            who: string;
+                            name: string;
+                            /** @description here, phone, video, or trial: a trial day */
+                            kind: string;
+                            /** @description the address, or the link of a video call */
+                            place?: string;
+                            minutes: number;
+                            /** @description when each time that was offered begins */
+                            times: string[];
+                            /** @description the ones the applicant can still pick */
+                            still: string[];
+                            /** @description open: they have not picked yet; set: at is the date; none: no time fits, wants says what would; off: they called it off */
+                            state: string;
+                            at?: string;
+                            over?: boolean;
+                            /** @description who meets them is not there on that day: another date is needed */
+                            away?: boolean;
+                            wants?: {
+                                /** @description morning, afternoon or evening; left out: any */
+                                part?: string;
+                                /** @description not before this day */
+                                from?: string;
+                                words?: string;
+                            };
+                            sent: string;
+                            reminded?: string;
+                            zone: string;
+                        };
                     };
                 };
             };
@@ -16513,6 +17148,124 @@ export interface operations {
                     "application/json": {
                         /** @description who got a mail now; nobody: they were reminded today already, or are off or ill */
                         people: string[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    remindInterview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the application */
+                    id: string;
+                    /** @description how the mail begins; left out: one friendly sentence */
+                    words?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        job: string;
+                        name: string;
+                        mail: string;
+                        phone?: string;
+                        words?: string;
+                        files: {
+                            /** @description the number of the uploaded file */
+                            id?: string;
+                            name: string;
+                            /** @description the words in it */
+                            text?: string;
+                            /** @description it came later in the applicant's name, and who sent it was not checked */
+                            unsure?: boolean;
+                        }[];
+                        read: {
+                            need: string;
+                            quote?: string;
+                            from?: string;
+                        }[];
+                        /** @description why nothing was read out of it yet: no-words (a scan or a picture), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
+                        unread?: string;
+                        stage: string;
+                        came: string;
+                        moved: string;
+                        by?: string;
+                        talkAt?: string;
+                        keep?: boolean;
+                        /** @description a day, such as 2026-12-24; empty: none */
+                        goneOn?: string;
+                        source?: string;
+                        person?: string;
+                        address?: string;
+                        wrote?: string;
+                        /** @description mail: the mail server could not confirm the sender, so nobody knows whether it is really from them */
+                        unsure?: string;
+                        lost?: string;
+                        said?: {
+                            id: string;
+                            by: string;
+                            at: string;
+                            mail?: boolean;
+                            words: string;
+                            /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
+                            unsure?: string;
+                        }[];
+                        fair?: {
+                            days: number;
+                        };
+                        /** @description the date for an interview: the times that were offered, or the one that is set */
+                        meet?: {
+                            who: string;
+                            name: string;
+                            /** @description here, phone, video, or trial: a trial day */
+                            kind: string;
+                            /** @description the address, or the link of a video call */
+                            place?: string;
+                            minutes: number;
+                            /** @description when each time that was offered begins */
+                            times: string[];
+                            /** @description the ones the applicant can still pick */
+                            still: string[];
+                            /** @description open: they have not picked yet; set: at is the date; none: no time fits, wants says what would; off: they called it off */
+                            state: string;
+                            at?: string;
+                            over?: boolean;
+                            /** @description who meets them is not there on that day: another date is needed */
+                            away?: boolean;
+                            wants?: {
+                                /** @description morning, afternoon or evening; left out: any */
+                                part?: string;
+                                /** @description not before this day */
+                                from?: string;
+                                words?: string;
+                            };
+                            sent: string;
+                            reminded?: string;
+                            zone: string;
+                        };
                     };
                 };
             };
@@ -17471,6 +18224,36 @@ export interface operations {
                         }[];
                         fair?: {
                             days: number;
+                        };
+                        /** @description the date for an interview: the times that were offered, or the one that is set */
+                        meet?: {
+                            who: string;
+                            name: string;
+                            /** @description here, phone, video, or trial: a trial day */
+                            kind: string;
+                            /** @description the address, or the link of a video call */
+                            place?: string;
+                            minutes: number;
+                            /** @description when each time that was offered begins */
+                            times: string[];
+                            /** @description the ones the applicant can still pick */
+                            still: string[];
+                            /** @description open: they have not picked yet; set: at is the date; none: no time fits, wants says what would; off: they called it off */
+                            state: string;
+                            at?: string;
+                            over?: boolean;
+                            /** @description who meets them is not there on that day: another date is needed */
+                            away?: boolean;
+                            wants?: {
+                                /** @description morning, afternoon or evening; left out: any */
+                                part?: string;
+                                /** @description not before this day */
+                                from?: string;
+                                words?: string;
+                            };
+                            sent: string;
+                            reminded?: string;
+                            zone: string;
                         };
                     };
                 };

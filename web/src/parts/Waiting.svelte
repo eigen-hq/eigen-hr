@@ -19,7 +19,7 @@
   /** The step that still wants a word or a day from the person. */
   let asks = $state.raw<Act>(), word = $state(""), all = $state(false);
   let given = $state.raw<Handover & { step: string }>();
-  const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", payslip: "card", payslips: "card", confirmation: "files", question: "chat", doctor: "files", term: "calendar", letter: "mail", mail: "mail", reference: "write", setup: "set", family: "home", away: "calendar", wish: "clock", hours: "clock", changed: "write", pin: "key", shift: "user", plan: "calendar", proof: "shield", read: "bk", thing: "key", line: "info" };
+  const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", payslip: "card", payslips: "card", confirmation: "files", question: "chat", doctor: "files", term: "calendar", letter: "mail", mail: "mail", reference: "write", setup: "set", family: "home", away: "calendar", wish: "clock", hours: "clock", changed: "write", pin: "key", shift: "user", plan: "calendar", proof: "shield", read: "bk", thing: "key", line: "info", meet: "calendar" };
   const shown = $derived(all ? waits : waits.slice(0, 6));
 
   const did: Record<string, (out: any) => string> = {
@@ -49,6 +49,8 @@
     handOutPayslips: () => t("Verteilt. Jeder findet die eigene in der eigenen Akte.", "Handed out. Everyone finds their own in their own file."),
     askPayrollOffice: () => t("Die Frage ist unterwegs.", "The question is on its way."),
     handOutConfirmation: () => t("Bestätigt und ausgehändigt.", "Confirmed and handed out."),
+    remindInterview: () => t("Die Erinnerung ist unterwegs.", "The reminder is on its way."),
+    moveApplicant: () => t("Abgeschlossen. Was gespeichert ist, löscht sich nach der Frist von selbst.", "Closed. What is stored deletes itself once the time is up."),
     readAnswer: () => t("Gern.", "You are welcome."),
     remindAbout: (out) => (out.people.length ? t(`Erinnert: ${out.people.map(first).join(", ")}.`, `Reminded: ${out.people.map(first).join(", ")}.`) : t("Heute ging schon eine Mail raus. Oder sie sind gerade nicht da.", "A mail went out today already. Or they are away right now.")),
     answerBriefing: () => t("Gut. Jetzt fehlt nur noch die Bestätigung.", "Good. Now only the yes is missing."),

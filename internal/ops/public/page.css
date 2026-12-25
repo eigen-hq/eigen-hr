@@ -315,9 +315,162 @@ button {
   align-items: center;
   font-weight: 600;
 }
-.trap {
+.trap,
+.vh {
   position: absolute;
   left: -9999px;
+}
+/* A time to pick: a leaf of a calendar and the clock beside it. */
+.leaf {
+  display: inline-grid;
+  flex: none;
+  justify-items: center;
+  align-content: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 16px;
+  background: var(--page);
+  color: var(--ink);
+  box-shadow: 0 8px 24px -14px oklch(0 0 0 / 0.5);
+  line-height: 1.15;
+}
+.leaf i {
+  color: var(--t2);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 500;
+}
+.leaf b {
+  font-size: 30px;
+  letter-spacing: -0.03em;
+}
+.date {
+  margin-top: 56px;
+}
+.date + h1 {
+  margin-top: 24px;
+}
+.date .leaf {
+  width: 112px;
+  height: 112px;
+  border-radius: 24px;
+}
+.date .leaf i {
+  font-size: 14px;
+}
+.date .leaf b {
+  font-size: 44px;
+}
+.times ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.times button {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  padding: 14px;
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 400;
+  text-align: left;
+  transition: transform 0.2s cubic-bezier(0.22, 0.8, 0.26, 1);
+}
+.times button:hover {
+  transform: translateY(-2px);
+}
+.times button > span:last-child {
+  display: grid;
+}
+.times button > span:last-child b {
+  font-size: 22px;
+  letter-spacing: -0.015em;
+}
+.times small {
+  color: var(--t2);
+  font-size: 14px;
+}
+.card .times button {
+  background: var(--field);
+}
+.go.still {
+  position: static;
+  margin: 0;
+  box-shadow: none;
+}
+details.card {
+  margin-top: 12px;
+  padding: 0 28px;
+}
+.times + details.card {
+  margin-top: 28px;
+}
+summary {
+  padding: 20px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+details[open] {
+  padding-bottom: 28px;
+}
+details .two {
+  align-items: start;
+}
+details .small {
+  margin: 0;
+}
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  padding: 0 0 8px;
+  color: var(--t2);
+  font-size: 14px;
+  font-weight: 500;
+}
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.picks label {
+  position: relative;
+  display: block;
+}
+.picks input {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.picks span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 15px;
+}
+.picks input:checked + span {
+  background: var(--ink);
+  color: var(--page);
+}
+.picks input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 :focus-visible {
   outline: 2px solid var(--ink);
@@ -332,6 +485,15 @@ button {
   }
   .card {
     padding: 20px;
+  }
+  details.card {
+    padding-inline: 20px;
+  }
+  .facts.short {
+    grid-template-columns: 1fr 1fr;
+  }
+  .short div:first-child {
+    grid-column: 1 / -1;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -41,7 +41,7 @@ type Mate struct {
 // why, and the call that does it.
 type Wait struct {
 	ID     string `json:"id"`
-	Kind   string `json:"kind"` // leave, wish, family, paper, step, applicants, days, return, month, doctor, term, mail, hours, changed, pin, accident
+	Kind   string `json:"kind"` // leave, wish, family, paper, step, applicants, days, return, month, doctor, term, mail, hours, changed, pin, accident, meet
 	Person string `json:"person,omitempty"`
 	Name   string `json:"name,omitempty"`
 	Title  Text   `json:"title"`
@@ -486,8 +486,10 @@ func (d *Do) waitApplicants() ([]Wait, error) {
 			if a.Stage != "no" && a.Stage != "hired" {
 				waiting, gone = waiting+1, a.GoneOn
 			}
+			meet, dated := d.waitMeet(j, a)
+			out = append(out, meet...)
 			if a.Wrote != "" {
-				said, _, err := one(d, text, `SELECT words FROM remarks WHERE applicant = ? AND by = 'applicant' ORDER BY rid DESC LIMIT 1`, a.ID)
+				said, _, err := one(d, text, `SELECT words FROM remarks WHERE applicant = ? AND by = 'applicant' AND mail = 1 ORDER BY rid DESC LIMIT 1`, a.ID)
 				if err != nil {
 					return nil, err
 				}
@@ -503,7 +505,7 @@ func (d *Do) waitApplicants() ([]Wait, error) {
 			}
 			if a.Stage == "new" {
 				fresh++
-			} else if a.Fair != nil {
+			} else if a.Fair != nil && !dated {
 				long++
 			}
 		}

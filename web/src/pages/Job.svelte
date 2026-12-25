@@ -12,11 +12,12 @@
   import { api, type Applicant } from "../api.ts";
   import AdSheet from "../parts/AdSheet.svelte";
   import JobSheet from "../parts/JobSheet.svelte";
+  import { moment, type Meet } from "../parts/meet.ts";
   import { done } from "../said.ts";
   import { adNote, quoted } from "../words.ts";
   let { me, id }: { me: Me; id: string } = $props();
   const jobs = data(() => api.listJobs({}), ["jobs", "applicants"]);
-  const people = data(() => api.listApplicants({ job: id }), ["applicants", "remarks"]);
+  const people = data(() => api.listApplicants({ job: id }), ["applicants", "remarks", "meets"]);
   const j = $derived(jobs.value?.jobs.find((x) => x.id === id));
   const all = $derived(people.value?.applicants ?? []);
   const stages: [string, string][] = [["new", t("Neu", "New")], ["talk", t("Gespräch", "Interview")], ["offer", t("Angebot", "Offer")], ["hired", t("Eingestellt", "Hired")], ["no", t("Absage", "Turned down")]];
@@ -36,7 +37,8 @@
       people.again();
     }, true);
   const copy = () => navigator.clipboard.writeText(url).then(() => tell(t("Der Link ist kopiert.", "The link is copied.")));
-  const waits = (a: Applicant) => (a.wrote ? t(`Hat ${ago(a.wrote)} geantwortet`, `Answered ${ago(a.wrote)}`) : a.stage === "talk" && a.talkAt ? t(`Gespräch ${when(a.talkAt)}`, `Interview ${when(a.talkAt)}`) : a.stage === "new" ? t(`Kam ${ago(a.came)}`, `Came ${ago(a.came)}`) : ago(a.moved));
+  const dated = (m: Meet) => (m.state === "set" ? moment(m.at!, m.zone) : m.state === "none" ? t("Keine der Zeiten passt", "None of the times fits") : m.state === "off" ? t("Hat das Gespräch abgesagt", "Called the interview off") : m.still.length ? t(`Zeiten ${ago(m.sent)} angeboten`, `Times offered ${ago(m.sent)}`) : t("Keine Zeit mehr frei", "No time left"));
+  const waits = (a: Applicant) => (a.wrote ? t(`Hat ${ago(a.wrote)} geantwortet`, `Answered ${ago(a.wrote)}`) : a.stage === "talk" && a.meet ? dated(a.meet) : a.stage === "talk" && a.talkAt ? t(`Gespräch ${when(a.talkAt)}`, `Interview ${when(a.talkAt)}`) : a.stage === "new" ? t(`Kam ${ago(a.came)}`, `Came ${ago(a.came)}`) : ago(a.moved));
 </script>
 
 <div class="page">
