@@ -285,7 +285,34 @@ func (d *Do) LookAtChild(due civil.Date, role string) (out ChildLook, err error)
 			say("Einen festen Tag dafür gibt es nicht. Ich würde es bald sagen, dann gilt der Schutz, und es bleibt Zeit, eine Vertretung zu finden.", "There is no fixed day for it. I would say it soon, then the protection holds and there is time to find somebody to stand in.")
 		}
 	}
+	money, err := d.allowance(k.Child, k.ParentalAt)
+	if err != nil {
+		return out, err
+	}
+	out.Says = append(out.Says, money...)
 	say("Das bleibt unter uns: Ich habe nichts davon gespeichert, und niemand erfährt, dass du gefragt hast.", "This stays between us: I kept nothing of it, and nobody learns that you asked.")
+	return out, nil
+}
+
+// allowance says to a parent what they live on in a parental leave from a day on,
+// as the company pays nothing then (sections 1, 4 and 7 BEEG).
+func (d *Do) allowance(c Child, from civil.Date) ([]Text, error) {
+	out := []Text{{"In der Elternzeit zahlt die Firma kein Gehalt. Stattdessen gibt es Elterngeld vom Staat, wenn du es für mindestens zwei Monate nimmst. Beantrag es bald nach der Geburt bei der Elterngeldstelle, rückwirkend gibt es nur drei Monate.",
+		"The company pays nothing during parental leave. Instead there is parental allowance from the state, if you take it for two months at least. Apply for it soon after the birth at the parental allowance office, as it is paid back for three months only."},
+		{"Beide Eltern zugleich bekommen das volle Elterngeld nur in einem der ersten zwölf Monate. Ausnahmen gibt es zum Beispiel bei Zwillingen oder einer sehr frühen Geburt.",
+			"Both parents at the same time get the full allowance in one of the first twelve months only. There are exceptions, for twins or a very early birth for example."}}
+	if !from.Before(c.day().AddMonths(14)) { // only as Elterngeld Plus, if one of the parents drew it all along
+		return []Text{{"In der Elternzeit zahlt die Firma kein Gehalt. Elterngeld gibt es so lange nach der Geburt meist nicht mehr. Frag vorher bei der Elterngeldstelle.",
+			"The company pays nothing during parental leave. So long after the birth there is mostly no parental allowance any more. Ask the parental allowance office first."}}, nil
+	}
+	s, err := d.Settings()
+	if err != nil {
+		return nil, err
+	}
+	if i := slices.IndexFunc(s.Special, func(o Occasion) bool { return o.ID == "birth" }); i >= 0 && s.Special[i].Days > 0 && c.Role == "parent" && c.Born.IsZero() {
+		n := daysText(s.Special[i].Days)
+		out = append(out, Text{"Für die Geburt gibt dir die Firma " + n.DE + " bezahlt frei, wenn deine Elternzeit nicht schon an dem Tag beginnt.", "For the birth the company gives you " + n.EN + " off with pay, unless your parental leave begins that very day."})
+	}
 	return out, nil
 }
 

@@ -73,7 +73,7 @@
           {#if late}{t(`Sicher ist die Zeit ab dem ${longDay(late.holds)}, denn eigentlich braucht es ${late.from >= addMonths(birth, 36) ? "dreizehn" : "sieben"} Wochen Vorlauf. Für die Tage davor frage ich.`, `The time is certain from ${longDay(late.holds)} on, as it takes ${late.from >= addMonths(birth, 36) ? "thirteen" : "seven"} weeks of notice. I ask for the days before.`)}
           {:else if fourth}{t("Drei Abschnitte sind dein Recht. Für den vierten frage ich.", "Three parts are your right. I ask for the fourth.")}
           {:else}{t("Das ist ein Recht, niemand muss zustimmen.", "This is a right, nobody has to agree.")}{/if}
-          {t("In der Zeit gibt es kein Gehalt. Das Elterngeld beantragst du bei der Elterngeldstelle, die Bescheinigung dafür kommt von hier.", "There is no pay in that time. You apply for the parental allowance yourself, the certificate for it comes from here.")}
+          {t("Die Bescheinigung für das Elterngeld kommt von hier.", "The certificate for the parental allowance comes from here.")}
         </p>
         {#each seen.says as s (s)}<p class="says">{s}</p>{/each}
         {#if seen.binds}<p class="says small">{t(`Bis zum ${longDay(seen.binds)} legst du dich damit fest. Was danach kommt, kannst du später sagen.`, `Until ${longDay(seen.binds)} this binds you. What comes after you can say later.`)}</p>{/if}

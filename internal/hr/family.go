@@ -881,8 +881,17 @@ func (d *Do) lookAtParental(p Person, c Child, k ParentalAsk) (out ParentalLook,
 	if out.Back, err = d.workday(p, out.Back.Add(1)); err != nil {
 		return out, err
 	}
-	out.Says, err = d.whenToAsk(p, c, out.Sections[0])
-	return out, err
+	if out.Says, err = d.whenToAsk(p, c, out.Sections[0]); err != nil {
+		return out, err
+	}
+	money := []Text{{"In der Elternzeit zahlt die Firma kein Gehalt. Elterngeld beantragt " + first(p.Name) + " selbst, bald nach der Geburt.", "The company pays nothing during parental leave. " + first(p.Name) + " applies for the parental allowance, soon after the birth."}}
+	if p.ID == d.By.ID {
+		if money, err = d.allowance(c, out.Sections[0].From); err != nil {
+			return out, err
+		}
+	}
+	out.Says = append(out.Says, money...)
+	return out, nil
 }
 
 // whenToAsk says when parental leave is best asked for. It is never refused for

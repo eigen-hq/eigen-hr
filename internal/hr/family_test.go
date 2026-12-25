@@ -42,6 +42,13 @@ func todo(t *testing.T, d *Do) (out []string) {
 	return out
 }
 
+func inDE(l []Text) (out string) {
+	for _, x := range l {
+		out += x.DE + "\n"
+	}
+	return out
+}
+
 func same(t *testing.T, what string, got []string, want ...string) {
 	t.Helper()
 	if !slices.Equal(got, want) {
@@ -64,10 +71,7 @@ func TestAChildComes(t *testing.T) {
 	}
 	was := changed()
 	see := must(mia.LookAtChild(day("2027-07-01"), "mother"))(t)
-	says := ""
-	for _, x := range see.Says {
-		says += x.DE + "\n"
-	}
+	says := inDE(see.Says)
 	if *see.Rests != span("2027-05-20", "2027-08-26") || see.SafeTo != day("2027-11-01") || see.ParentalBy != day("2027-07-08") || see.TellBy != day("2027-01-13") ||
 		!strings.Contains(says, "Vom 20. Mai 2027 bis zum 26. August 2027 bist du im Mutterschutz") || !strings.Contains(says, "innerhalb von zwei Wochen") || !strings.Contains(says, "niemand erfährt") {
 		t.Errorf("only for her: %+v\n%s", see, says)
@@ -250,6 +254,13 @@ func TestParentalAskedTooEarly(t *testing.T) {
 	due, ask := day("2027-05-12"), ParentalAsk{Sections: []Section{{To: day("2027-07-11")}}}
 	if x := must(ali.LookAtChild(due, "parent"))(t); !strings.Contains(x.Says[0].DE, "melde sie am besten vom 17.3. bis 23.3. an.") || !strings.Contains(x.Says[1].DE, "erst ab dem 17. März 2027") {
 		t.Errorf("a child ahead: %q", x.Says)
+	}
+	// No pay from here then, but from the state, and both at once only for a month (sections 4 and 7 BEEG).
+	if x := inDE(must(ali.LookAtChild(due, "parent"))(t).Says); !strings.Contains(x, "zahlt die Firma kein Gehalt") || !strings.Contains(x, "rückwirkend gibt es nur drei Monate") || !strings.Contains(x, "nur in einem der ersten zwölf Monate") || !strings.Contains(x, "gibt dir die Firma einen Tag bezahlt frei") {
+		t.Errorf("what he lives on: %s", x)
+	}
+	if x := inDE(must(ali.LookAtParental(ParentalAsk{Born: day("2024-02-01"), Sections: []Section{{From: day("2027-06-01"), To: day("2027-07-31")}}}))(t).Says); !strings.Contains(x, "so lange nach der Geburt meist nicht mehr") {
+		t.Errorf("a child of three: %s", x)
 	}
 	ali.TellChild(TellChild{Role: "parent", Due: due})
 	l := must(ali.LookAtParental(ask))(t)
