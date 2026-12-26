@@ -86,7 +86,7 @@
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </div>
   {#snippet foot()}
-    {#if step === "look" || seen}<button class="b p l" disabled={doing.now || (!who && !mine) || (free && !title.trim())} onclick={keep}>{file && !unread ? t("Stimmt so", "That is right") : seen ? t("Gesehen, ist gültig", "Seen, it is valid") : t("Eintragen", "Enter it")}</button>{/if}
+    {#if step === "look" || seen}<button class="b p l" disabled={doing.now || (!who && !mine) || (free && !title.trim())} onclick={keep}>{file && !unread ? t("Stimmt, eintragen", "That is right") : seen ? t("Gesehen, ist gültig", "Seen, it is valid") : t("Eintragen", "Enter it")}</button>{/if}
     <button class="b q l" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>
   {/snippet}
 </Sheet>

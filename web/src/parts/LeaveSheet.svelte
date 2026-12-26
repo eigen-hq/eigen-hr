@@ -104,7 +104,7 @@
   <div class="stack">
     <div>
       <input class="in" bind:value={line} oninput={typed} onkeydown={(e) => e.key === "Enter" && !e.isComposing && (e.preventDefault(), void enter())} placeholder={t("Sag es in einem Satz: eine Woche im März", "Say it in a sentence: a week in March")} aria-label={t("Wann, in einem Satz", "When, in a sentence")} autocomplete="off" enterkeyhint="go" data-first={coarse ? undefined : ""} />
-      {#if lost}<p class="says small" role="status">{lost}</p>{/if}
+      <p class="says small lost" role="status">{lost}</p>
     </div>
     <div class="top">
       <div class="seg" role="radiogroup" aria-label={t("Art", "Kind")}>
@@ -156,6 +156,9 @@
 </Sheet>
 
 <style>
+  .lost {
+    min-height: 1.5em;
+  }
   .cap::first-letter {
     text-transform: uppercase;
   }

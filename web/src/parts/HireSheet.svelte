@@ -84,7 +84,7 @@
     {#if wish}<p class="t2">{t("Du füllst aus, was du weißt. Das Personal sagt Ja, und du bekommst eine Mail.", "You fill in what you know. HR says yes, and you get a mail.")}</p>{/if}
     {#if more > 0 || said}<p class="t2" role="status">{said} {more < 1 ? "" : more === 1 ? t("Danach kommt noch eine Person.", "One more person comes after this.") : t(`Danach kommen noch ${more}.`, `${more} more come after this.`)}</p>{/if}
     {#if quick}
-      <div class="say">
+      <div class="tosay">
         <label class="field"><span>{t("Sag es in einem Satz, den Rest mache ich", "Say it in one sentence, I do the rest")}</span><textarea rows="3" bind:value={line} placeholder={like} data-first onkeydown={(e) => e.key === "Enter" && !e.shiftKey && !e.isComposing && (e.preventDefault(), say())}></textarea></label>
         <button type="button" class="b" class:p={!!line.trim()} disabled={!line.trim()} onclick={say}><Icon name="ai" size={14} />{t("Los", "Go")}</button>
       </div>
@@ -101,7 +101,7 @@
     </div>
     <datalist id="teams">{#each teams as x (x)}<option value={x}></option>{/each}</datalist>
     <div class="field"><span>{t("Arbeitstage", "Working days")}</span>
-      <div class="days">{#each week as d, i (d)}<button type="button" class="d" aria-pressed={days.includes(d)} onclick={() => (days = days.includes(d) ? days.filter((x) => x !== d) : [...days, d])}>{weekLetters[i]}</button>{/each}</div>
+      <div class="wdays">{#each week as d, i (d)}<button type="button" class="d" aria-pressed={days.includes(d)} onclick={() => (days = days.includes(d) ? days.filter((x) => x !== d) : [...days, d])}>{weekLetters[i]}</button>{/each}</div>
     </div>
     <div class="pair">
       <label class="field"><span>{t("Stunden in der Woche", "Hours a week")}</span><input inputmode="decimal" bind:value={hours} placeholder={String((rules.value?.settings.weekly ?? 2400) / 60)} /></label>
@@ -131,46 +131,5 @@
 <style>
   .sent {
     white-space: pre-line;
-  }
-  .say {
-    display: grid;
-    justify-items: end;
-    gap: 8px;
-  }
-  .say .field {
-    width: 100%;
-  }
-  .or {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: var(--t2);
-    font-size: var(--t-sm);
-  }
-  .or::before,
-  .or::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: var(--field);
-  }
-  .days {
-    display: flex;
-    gap: 6px;
-  }
-  .d {
-    flex: 1;
-    max-width: 52px;
-    height: 36px;
-    padding: 0;
-    border: 0;
-    border-radius: 99px;
-    background: var(--field);
-    font-size: var(--t-sm);
-    font-weight: 500;
-  }
-  .d[aria-pressed="true"] {
-    background: var(--ink);
-    color: var(--bg-page);
   }
 </style>

@@ -101,7 +101,7 @@
     {/if}
     {#if v.says}<p class="says">{v.says}</p>{/if}
     {#if no}
-      <section class="card need"><Fault fault={no.fault} small><div class="acts">{#if no.anyway}<button class="b p" disabled={doing.now} onclick={() => doing.do(no!.anyway!)}>{t("Trotzdem", "Do it anyway")}</button>{/if}<button class="b" onclick={() => (no = undefined)}>{t("So lassen", "Leave it as it is")}</button></div></Fault></section>
+      <section class="card need"><Fault fault={no.fault} small><div class="acts">{#if no.anyway}<button class="b p" disabled={doing.now} onclick={() => doing.do(no!.anyway!)}>{t("Trotzdem eintragen", "Enter it anyway")}</button>{/if}<button class="b" onclick={() => (no = undefined)}>{t("Nichts ändern", "Leave it as it is")}</button></div></Fault></section>
     {/if}
     {@render ahead(v)}
     <section class="card">
@@ -115,7 +115,7 @@
         <button class="b q round end" aria-label={t("Dazu etwas fragen", "Ask about this")} title={t("Dazu etwas fragen", "Ask about this")} onclick={() => talk.begin({ ref: "plan", label: t(`Plan ${v.team}, ${weekOf(v.monday)}`, `Plan ${v.team}, ${weekOf(v.monday)}`) })}><Icon name="ai" size={15} /></button>
       </div>
     </section>
-    <p class="small t2 sum">{t(`${hours(v.people.reduce((a, p) => a + (p.planned ?? 0), 0))} geplant, ${hours(v.people.reduce((a, p) => a + (p.due ?? 0), 0))} vereinbart.`, `${hours(v.people.reduce((a, p) => a + (p.planned ?? 0), 0))} planned, ${hours(v.people.reduce((a, p) => a + (p.due ?? 0), 0))} agreed.`)} <span class="wide">{t("Schichten lassen sich ziehen, oder mit Alt und den Pfeiltasten verschieben.", "Drag a shift, or move it with Alt and the arrow keys.")}</span></p>
+    <p class="small t2 sum">{t(`In dieser Woche ${hours(v.people.reduce((a, p) => a + (p.planned ?? 0), 0))} geplant, ${hours(v.people.reduce((a, p) => a + (p.due ?? 0), 0))} vereinbart.`, `In this week ${hours(v.people.reduce((a, p) => a + (p.planned ?? 0), 0))} planned, ${hours(v.people.reduce((a, p) => a + (p.due ?? 0), 0))} agreed.`)} <span class="wide">{t("Schichten lassen sich ziehen, oder mit Alt und den Pfeiltasten verschieben.", "Drag a shift, or move it with Alt and the arrow keys.")}</span></p>
   {:else}
     {#if mine.fault}<Fault fault={mine.fault} again={mine.again} />{:else if mine.value}<OwnShifts v={mine.value} again={mine.again} />{:else}<div class="wait tall"></div>{/if}
     {#if v.state === "out" || week}

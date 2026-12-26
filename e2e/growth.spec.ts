@@ -49,7 +49,7 @@ test("once a year two people talk, and only what both say yes to counts", async 
 
   await carla.goto("/");
   await (await step(carla, "Jonas hat aufgeschrieben")).getByRole("button", { name: "Lesen" }).click();
-  await carla.getByRole("button", { name: "Passt so" }).click();
+  await carla.getByRole("button", { name: "Ja, so halten wir es fest" }).click();
   await expect(carla.getByRole("heading", { name: "Das habt ihr vereinbart" })).toBeVisible();
   await carla.getByRole("button", { name: "Carla zeigt Hana die Zuckerblumen: erledigt" }).click();
   await expect(carla.getByText(/erledigt am/)).toBeVisible();

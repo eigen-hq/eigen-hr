@@ -3,13 +3,15 @@
   // month as light, up or down, each opening to its days. What stands here
   // adds up to the balance, always.
   import Icon from "@cell/ui/Icon.svelte";
-  import { data, Doing, first, t, tell, type Me } from "@cell/app";
+  import { data, Doing, first, Said, t, tell, type Me } from "@cell/app";
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
+  import Say from "@cell/app/Say.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
-  import { api, type Day, type HoursAccount } from "../api.ts";
+  import { api, reads, type Day, type HoursAccount } from "../api.ts";
   import { account, add, dayName, hours, iso, kind, longDay, monday, monthName } from "../words.ts";
   import DaySheet from "./DaySheet.svelte";
+  import { inHours, minutesOf } from "./number.ts";
   import Waiting from "./Waiting.svelte";
   let { me, person, onclose, ondone }: { me: Me; person?: string; onclose: () => void; ondone: () => void } = $props();
   const tables = ["days", "absences", "extras", "corrections", "months", "people", "terms"];
@@ -34,13 +36,19 @@
   const newest = (el: HTMLElement) => void (el.scrollLeft = el.scrollWidth);
 
   // Who looks after people puts it right, or pays hours out.
-  let doingIt = $state<"fix" | "pay">(), more = $state(true), much = $state(""), when = $state(today), why = $state("");
+  let doingIt = $state<"fix" | "pay">(), said = $state.raw<Said<typeof f>>();
+  const f = $state({ minutes: "", more: true, day: today, why: "" });
   const doing = new Doing();
-  const minutes = $derived(/^\d+:\d\d$/.test(much.trim()) ? +much.split(":")[0]! * 60 + +much.split(":")[1]! : Math.round((parseFloat(much.replace(",", ".")) || 0) * 60));
-  const begin = (what: "fix" | "pay", x: HoursAccount) => ((doingIt = what), (much = what === "pay" ? hours(x.advice?.kind === "pay" ? x.advice.minutes : Math.max(60, Math.floor(x.balance / 120) * 60)).replace(" h", "") : ""), (why = ""), (when = today), (more = true));
-  const save = () =>
+  const minutes = $derived(minutesOf(f.minutes));
+  const begin = (what: "fix" | "pay", x: HoursAccount) => {
+    doingIt = what;
+    Object.assign(f, { minutes: what === "pay" ? hours(x.advice?.kind === "pay" ? x.advice.minutes : Math.max(60, Math.floor(x.balance / 120) * 60)).replace(" h", "") : "", more: true, day: today, why: "" });
+    said = what === "fix" ? new Said(f, reads("fix"), { fresh: false, show: { minutes: inHours } }) : undefined;
+  };
+  const save = (form: HTMLFormElement) =>
     doing.do(async () => {
-      if (doingIt === "fix") await api.correctHours({ person: person!, day: when, minutes: more ? minutes : -minutes, why: why.trim() });
+      if (!(await (said?.ready(form) ?? form.reportValidity())) || !minutes) return;
+      if (doingIt === "fix") await api.correctHours({ person: person!, day: f.day, minutes: f.more ? minutes : -minutes, why: f.why.trim() });
       else await api.keepExtra({ person: person!, month: a!.payMonth!.slice(0, 7), title: t("Überstunden", "Overtime"), minutes });
       tell(doingIt === "fix" ? t(`Steht auf dem Konto. ${name} liest den Grund.`, `It is on the account. ${name} reads the reason.`) : t(`Geht mit dem Lohn für ${monthName(a!.payMonth!)} raus.`, `Goes out with the pay for ${monthName(a!.payMonth!)}.`), { undo: true });
       at = undefined;
@@ -50,24 +58,25 @@
 </script>
 
 {#snippet form(a: HoursAccount)}
-  <form class="stack" id="fix" onsubmit={(e) => (e.preventDefault(), save())}>
-    <h3>{doingIt === "fix" ? t("Was stimmt nicht?", "What is not right?") : t("Wie viel soll ausgezahlt werden?", "How much is paid out?")}</h3>
+  <form class="stack" id="fix" novalidate onsubmit={(e) => (e.preventDefault(), save(e.currentTarget))}>
+    {#if said}<Say {said} label={t("Was stimmt nicht?", "What is not right?")} hint={t("3,5 Stunden dazu am Sonntag, die Inventur hat gefehlt", "3.5 hours more on Sunday, the stocktaking was missing")} />
+    {:else}<h3>{t("Wie viel soll ausgezahlt werden?", "How much is paid out?")}</h3>{/if}
     <div class="pair">
       <!-- svelte-ignore a11y_autofocus -->
-      <label class="field"><span>{t("Stunden", "Hours")}</span><input bind:value={much} autofocus required inputmode="decimal" placeholder="3,5" /></label>
+      <label class="field"><span>{t("Stunden", "Hours")}</span><input bind:value={f.minutes} autofocus={!said} required inputmode="decimal" /></label>
       {#if doingIt === "fix"}
-        <div class="field"><span>{t("Dazu oder weg?", "Add or take off?")}</span><div class="seg" role="radiogroup" aria-label={t("Dazu oder weg?", "Add or take off?")}><button type="button" role="radio" aria-checked={more} onclick={() => (more = true)}>{t("Dazu", "Add")}</button><button type="button" role="radio" aria-checked={!more} onclick={() => (more = false)}>{t("Weg", "Take off")}</button></div></div>
-        <label class="field"><span>{t("Welcher Tag?", "Which day?")}</span><input type="date" max={today} bind:value={when} required /></label>
+        <div class="field"><span>{t("Dazu oder weg?", "Add or take off?")}</span><div class="seg" role="radiogroup" aria-label={t("Dazu oder weg?", "Add or take off?")}><button type="button" role="radio" aria-checked={f.more} onclick={() => (f.more = true)}>{t("Dazu", "Add")}</button><button type="button" role="radio" aria-checked={!f.more} onclick={() => (f.more = false)}>{t("Weg", "Take off")}</button></div></div>
+        <label class="field"><span>{t("Welcher Tag?", "Which day?")}</span><input type="date" max={today} bind:value={f.day} required /></label>
       {/if}
     </div>
-    {#if doingIt === "fix"}<label class="field"><span>{t(`Warum? ${name} liest das.`, `Why? ${name} reads this.`)}</span><input bind:value={why} required placeholder={t("Die Inventur am Sonntag hat gefehlt.", "The stocktaking on Sunday was missing.")} /></label>{/if}
-    <p class="says small">{doingIt === "fix" ? "" : t(`Es geht mit dem Lohn für ${monthName(a.payMonth!)} raus und ist sofort vom Konto weg. `, `It goes out with the pay for ${monthName(a.payMonth!)} and leaves the account at once. `)}{minutes ? t(`Danach steht das Konto bei ${account(a.balance + (doingIt === "fix" && more ? minutes : -minutes))}.`, `The account then stands at ${account(a.balance + (doingIt === "fix" && more ? minutes : -minutes))}.`) : ""}</p>
+    {#if doingIt === "fix"}<label class="field"><span>{t(`Warum? ${name} liest das.`, `Why? ${name} reads this.`)}</span><input bind:value={f.why} required /></label>{/if}
+    <p class="says small then">{doingIt === "fix" ? "" : t(`Es geht mit dem Lohn für ${monthName(a.payMonth!)} raus und ist sofort vom Konto weg. `, `It goes out with the pay for ${monthName(a.payMonth!)} and leaves the account at once. `)}{minutes ? t(`Danach steht das Konto bei ${account(a.balance + (doingIt === "fix" && f.more ? minutes : -minutes))}.`, `The account then stands at ${account(a.balance + (doingIt === "fix" && f.more ? minutes : -minutes))}.`) : ""}</p>
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </form>
 {/snippet}
 {#snippet acts()}
   {#if doingIt}
-    <button class="b p l" form="fix" disabled={doing.now || !minutes}>{doingIt === "fix" ? t("Richtigstellen", "Put it right") : t("Auszahlen", "Pay out")}</button><button class="b q l" onclick={() => (doingIt = undefined)}>{t("Zurück", "Back")}</button>
+    <button class="b p l" form="fix" disabled={doing.now}>{doingIt === "fix" ? t("Aufs Konto eintragen", "Enter it on the account") : t("Mit dem Lohn auszahlen", "Pay out with the wages")}</button><button class="b q l" onclick={() => (doingIt = undefined)}>{t("Zurück", "Back")}</button>
   {:else if a}
     <button class="b l" onclick={() => begin("fix", a!)}><Icon name="write" size={14} />{t("Richtigstellen", "Put it right")}</button>
     {#if !a.hourly && a.balance > 0}<button class="b l" onclick={() => begin("pay", a!)}><Icon name="card" size={14} />{t("Stunden auszahlen", "Pay hours out")}</button>{/if}
@@ -308,5 +317,8 @@
     .pic i {
       animation: none;
     }
+  }
+  .then {
+    min-height: 3em;
   }
 </style>

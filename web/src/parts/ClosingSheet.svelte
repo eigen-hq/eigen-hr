@@ -2,24 +2,27 @@
   // The company shuts: pick the days, see what it takes from each person, and
   // settle the few whose leave does not cover it before anyone says yes.
   import Icon from "@cell/ui/Icon.svelte";
-  import { data, Doing, first as firstName, num, t, tell } from "@cell/app";
+  import { data, Doing, first as firstName, num, Said, t, tell } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
+  import Say from "@cell/app/Say.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
-  import { api, type ClosingLook } from "../api.ts";
+  import { api, reads, type ClosingLook } from "../api.ts";
   import { count, days, holiday, iso, add } from "../words.ts";
   import Pick from "./Pick.svelte";
   let { teams, onclose, ondone }: { teams: string[]; onclose: () => void; ondone: () => void } = $props();
-  let first = $state(""), last = $state(""), name = $state(""), only = $state.raw<string[]>([]), fill = $state.raw<Record<string, string>>({});
+  const f = $state({ first: "", last: "", name: "" });
+  const said = new Said(f, reads("closing"));
+  let only = $state.raw<string[]>([]), fill = $state.raw<Record<string, string>>({});
   let range = $state.raw<[string, string]>(), all = $state(false);
   const off = data(async () => (range ? api.listAway({ from: range[0], to: range[1] }) : undefined), ["absences", "freedays"]);
   const marks = $derived(Object.fromEntries((off.value?.holidays ?? []).map((h) => [h.day, { free: holiday(h.name) }])));
-  const ask = $derived({ first, last: last || first, name: name.trim() || undefined, teams: only.length ? only : undefined, fill });
+  const ask = $derived({ first: f.first, last: f.last || f.first, name: f.name.trim() || undefined, teams: only.length ? only : undefined, fill });
   let seen = $state.raw<ClosingLook>(), n = 0;
   const looking = new Doing(), doing = new Doing();
   $effect(() => {
     const q = ask;
-    if (!first) return void (seen = undefined);
+    if (!q.first) return void (seen = undefined);
     const mine = ++n;
     const wait = setTimeout(async () => {
       try {
@@ -38,8 +41,9 @@
   const most = $derived(Math.max(...off_.map((p) => p.days + p.left), 1));
   const least = $derived(Math.min(...fine.map((p) => p.days))), top = $derived(Math.max(...fine.map((p) => p.days)));
   const flip = (x: string) => (only = only.includes(x) ? only.filter((y) => y !== x) : [...only, x]);
-  const save = () =>
+  const save = (form: HTMLFormElement) =>
     doing.do(async () => {
+      if (!(await said.ready(form)) || !f.first) return;
       await api.keepClosing(ask);
       tell(t("Eingetragen. Alle bekommen eine Mail.", "Entered. Everyone gets a mail."));
       ondone();
@@ -57,17 +61,19 @@
 {/snippet}
 
 <Sheet title={t("Wann habt ihr zu?", "When are you closed?")} {onclose}>
-  <div class="stack">
-    <Pick bind:first bind:last min={add(iso(new Date()), 1)} {marks} onmonth={(a, b) => (range = [a, b])} />
+  <form class="stack" id="shut" novalidate onsubmit={(e) => (e.preventDefault(), save(e.currentTarget))}>
+    <Say {said} hint={t("Zwischen Weihnachten und Neujahr", "Between Christmas and New Year")} />
+    <Pick bind:first={f.first} bind:last={f.last} min={add(iso(new Date()), 1)} whole={false} {marks} onmonth={(a, b) => (range = [a, b])} />
     {#if teams.length > 1}
       <div class="acts" role="group" aria-label={t("Für wen?", "For whom?")}>
         <button type="button" class="chip" class:on={!only.length} aria-pressed={!only.length} onclick={() => (only = [])}>{t("Alle", "Everyone")}</button>
         {#each teams as x (x)}<button type="button" class="chip" class:on={only.includes(x)} aria-pressed={only.includes(x)} onclick={() => flip(x)}>{x}</button>{/each}
       </div>
     {/if}
+    <label class="field"><span>{t("Wie nennt ihr es?", "What do you call it?")}</span><input bind:value={f.name} placeholder={t("Zum Beispiel Weihnachten", "Such as Christmas")} /></label>
     <div class="out" aria-live="polite">
       {#if looking.fault}<Fault fault={looking.fault} small />
-      {:else if !first}<p class="mute">{t("Tipp den ersten und den letzten Tag an. Feiertage und freie Tage kosten niemanden Urlaub.", "Press the first and the last day. Public holidays and free days cost nobody any leave.")}</p>
+      {:else if !f.first}<p class="mute">{t("Sag, wann ihr zu habt, oder tipp den ersten und den letzten Tag an. Feiertage und freie Tage kosten niemanden Urlaub.", "Say when you are closed, or press the first and the last day. Public holidays and free days cost nobody any leave.")}</p>
       {:else if seen}
         {#if !off_.length}<p class="t-title">{t("Da arbeitet ohnehin niemand.", "Nobody works then anyway.")}</p>
         {:else}
@@ -92,14 +98,13 @@
           {#if fine.length}
             <details bind:open={all}><summary>{t("Was es alle kostet", "What it costs everyone")}</summary><ul>{#each fine as p (p.person)}{@render row(p)}{/each}</ul></details>
           {/if}
-          <input class="in" bind:value={name} placeholder={t("Wie nennt ihr es? Zum Beispiel Weihnachten", "What do you call it? Such as Christmas")} aria-label={t("Name", "Name")} />
         {/if}
       {/if}
       {#if doing.fault}<Fault fault={doing.fault} small />{/if}
     </div>
-  </div>
+  </form>
   {#snippet foot()}
-    <button class="b p l" disabled={!off_.length || doing.now} onclick={save}>{t("Eintragen und allen schreiben", "Enter it and write to everyone")}</button>
+    <button class="b p l" form="shut" disabled={doing.now || (!!seen && !off_.length)}>{t("Eintragen und allen schreiben", "Enter it and write to everyone")}</button>
     <button class="b q l" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>
   {/snippet}
 </Sheet>

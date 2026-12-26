@@ -76,7 +76,7 @@
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </div>
   {#snippet foot()}
-    <button class="b p l" disabled={doing.now} onclick={save}>{t("So passt es", "That is right")}</button>
+    <button class="b p l" disabled={doing.now} onclick={save}>{t("Ab jetzt so planen", "Plan like this from now on")}</button>
     <button class="b q l" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>
   {/snippet}
 </Sheet>

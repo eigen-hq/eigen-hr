@@ -9,6 +9,7 @@
   import { api, type Month } from "../api.ts";
   import { contracts, days, hours, longDay, missing, monthName, part } from "../words.ts";
   import { cents } from "../parts/number.ts";
+  import ExtraSheet from "../parts/ExtraSheet.svelte";
   import Slips from "../parts/Slips.svelte";
   let { me }: { me: Me } = $props();
   const month = part(1) || undefined;
@@ -47,19 +48,12 @@
   const gap = (g: Month["open"][number]) => (g.kind === "days" ? (g.count === 1 ? t("Ein Tag ist noch nicht bestätigt", "One day is not confirmed yet") : t(`${g.count} Tage sind noch nicht bestätigt`, `${g.count} days are not confirmed yet`)) : g.kind === "asked" ? t("Ein Urlaubswunsch ist noch offen", "A wish for leave is still open") : t(`Es fehlt: ${missing[g.what ?? ""]?.de ?? g.what}`, `Missing: ${missing[g.what ?? ""]?.en ?? g.what}`));
   const gaps = $derived([...Map.groupBy(m?.open ?? [], (g) => g.person)]);
   const doing = new Doing();
-  let handing = $state(false), note = $state(""), adds = $state(false), extra = $state(false), who = $state(""), title = $state(""), amount = $state(""), what = $state("money");
+  let handing = $state(false), note = $state(""), adds = $state(false), extra = $state(false);
   // Where the payroll goes is asked right here, the first time it goes anywhere.
   let mail = $state("");
   const hand = (send = true) => doing.do(async () => (send && !to && (await api.namePayroll({ mail: mail.trim() })), one.set(await api.handOverMonth({ month: key, note: note.trim() || undefined })), (handing = false), tell(to || send ? t("Ist unterwegs. Der Monat ist jetzt zu.", "On its way. The month is closed now.") : t("Der Monat ist zu.", "The month is closed."))), true);
   const resend = () => doing.do(async () => (await api.sendMailAgain({ id: m!.lost! }), tell(t("Ist noch einmal unterwegs.", "On its way once more.")), one.again()));
   const back = () => doing.do(async () => (one.set(await api.takeMonthBack({ month: key })), tell(t("Der Monat ist wieder offen. Sag dem Lohnbüro Bescheid.", "The month is open again. Tell who runs the payroll."), { undo: true })));
-  const put = () =>
-    doing.do(async () => {
-      await api.keepExtra({ person: who, month: key, title: title.trim(), ...(what === "money" ? { cents: cents(amount) } : { minutes: Math.round((Number(amount.replace(",", ".")) || 0) * 60) }) });
-      extra = false;
-      title = amount = "";
-      one.again();
-    }, true);
   const drop = (x: Month["extras"][number]) => doing.do(async () => (await api.keepExtra({ id: x.id }), tell(t("Weg.", "Gone."), { undo: true }), one.again()));
   const to = $derived(rules.value?.settings.adviser ?? "");
   function load(f: { name: string; type: string; data: unknown }) {
@@ -125,9 +119,9 @@
 
     {#if totals}
       <div class="tot">
-        <section class="card"><small>{t("Gearbeitet", "Worked")}</small><p class="t-num">{hours(totals.hours)}</p></section>
-        <section class="card"><small>{t("Urlaub", "Leave")}</small><p class="t-num">{days(totals.leave)}</p></section>
-        <section class="card"><small>{t("Krank", "Sick")}</small><p class="t-num">{days(totals.sick)}</p></section>
+        <section class="card"><small>{t(`Gearbeitet im ${monthName(m.first)}`, `Worked in ${monthName(m.first)}`)}</small><p class="t-num">{hours(totals.hours)}</p></section>
+        <section class="card"><small>{t(`Urlaub im ${monthName(m.first)}`, `Leave in ${monthName(m.first)}`)}</small><p class="t-num">{days(totals.leave)}</p></section>
+        <section class="card"><small>{t(`Krank im ${monthName(m.first)}`, `Sick in ${monthName(m.first)}`)}</small><p class="t-num">{days(totals.sick)}</p></section>
       </div>
     {/if}
 
@@ -144,7 +138,7 @@
 
     <div class="grid2">
       <section class="card">
-        <h2 class="ct"><Icon name="plus" />{t("Einmal dazu", "One-offs")}{#if !m.sent}<button class="lk end" onclick={() => ((who = m!.rows[0]?.person ?? ""), (extra = true))}>{t("Eintragen", "Enter one")}</button>{/if}</h2>
+        <h2 class="ct"><Icon name="plus" />{t("Einmal dazu", "One-offs")}{#if !m.sent}<button class="lk end" onclick={() => (extra = true)}>{t("Eintragen", "Enter one")}</button>{/if}</h2>
         {#each m.extras as x (x.id)}<div class="ex"><span>{m.rows.find((r) => r.person === x.person)?.name ?? ""}</span><span class="t2">{x.title}</span><b>{x.cents ? money(x.cents) : hours(x.minutes)}</b>{#if !m.sent}<button class="b q round" aria-label={t("Weg damit", "Remove")} onclick={() => drop(x)}><Icon name="x" size={12} /></button>{/if}</div>
         {:else}<p class="mute">{t("Keine Prämien und keine ausgezahlten Überstunden.", "No bonuses and no overtime paid out.")}</p>{/each}
       </section>
@@ -178,20 +172,7 @@
     {#snippet foot()}<button class="b p l" disabled={doing.now || (!to && !/^\S+@\S+\.\S+$/.test(mail.trim()))} onclick={() => hand()}>{t("Schicken und schließen", "Send and close")}</button>{#if !to}<button class="b l" disabled={doing.now} onclick={() => hand(false)}>{t("Nur schließen", "Only close")}</button>{/if}<button class="b q l" onclick={() => (handing = false)}>{t("Abbrechen", "Cancel")}</button>{/snippet}
   </Sheet>
 {/if}
-{#if extra && m}
-  <Sheet title={t("Einmal dazu", "A one-off")} onclose={() => (extra = false)}>
-    <div class="stack">
-      <label class="field"><span>{t("Für wen?", "For whom?")}</span><select bind:value={who}>{#each m.rows as r (r.person)}<option value={r.person}>{r.name}</option>{/each}</select></label>
-      <div class="seg" role="radiogroup" aria-label={t("Was?", "What?")}><button role="radio" aria-checked={what === "money"} onclick={() => (what = "money")}>{t("Prämie", "Bonus")}</button><button role="radio" aria-checked={what === "time"} onclick={() => (what = "time")}>{t("Überstunden auszahlen", "Pay out overtime")}</button></div>
-      <div class="pair">
-        <label class="field"><span>{what === "money" ? t("Betrag, brutto", "Amount, gross") : t("Stunden", "Hours")}</span><input inputmode="decimal" bind:value={amount} /></label>
-        <label class="field"><span>{t("Wofür?", "What for?")}</span><input bind:value={title} /></label>
-      </div>
-      {#if doing.fault}<Fault fault={doing.fault} small />{/if}
-    </div>
-    {#snippet foot()}<button class="b p l" disabled={doing.now || !title.trim() || !amount} onclick={put}>{t("Eintragen", "Enter it")}</button><button class="b q l" onclick={() => (extra = false)}>{t("Abbrechen", "Cancel")}</button>{/snippet}
-  </Sheet>
-{/if}
+{#if extra && m}<ExtraSheet {m} onclose={() => (extra = false)} ondone={one.again} />{/if}
 
 <style>
   .also {

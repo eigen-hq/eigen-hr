@@ -21,17 +21,16 @@
   const picked = $derived([...(l?.times ?? []).filter((x) => !off.includes(x)), ...on].sort());
   const shown = $derived([...new Set([...(l?.times ?? []), ...on])].sort());
   const more = $derived((l?.more ?? []).filter((x) => !shown.includes(x)));
-  /** With one agreed time the others make room. */
-  const chosen = $derived(agreed ? on.slice(-1) : picked);
+  const chosen = $derived(agreed ? on : picked);
+  const settled = (yes: boolean) => ((agreed = yes), (on = []), (own = ""), (mailed = !!a.mail));
   function turn(x: string) {
-    if (agreed) on = on.at(-1) === x ? [] : [x];
-    else if (picked.includes(x)) (off = [...off, x]), (on = on.filter((y) => y !== x));
+    if (picked.includes(x)) (off = [...off, x]), (on = on.filter((y) => y !== x));
     else (off = off.filter((y) => y !== x)), l?.times.includes(x) || (on = [...on, x]);
   }
   function add() {
     if (!own) return;
     const x = utc(own, zone);
-    on = agreed ? [x] : [...on.filter((y) => y !== x), x];
+    on = [...on.filter((y) => y !== x), x];
     own = "";
     adding = false;
   }
@@ -54,14 +53,20 @@
 <Sheet wide title={agreed ? t(`Termin mit ${first(a.name)}`, `A date with ${first(a.name)}`) : before ? t(`Neue Zeiten für ${first(a.name)}`, `New times for ${first(a.name)}`) : t(`${first(a.name)} kennenlernen`, `Meet ${first(a.name)}`)} {onclose}>
   <div class="stack">
     <div class="chips" role="group" aria-label={t("Was für ein Gespräch?", "What kind of interview?")}>{#each kinds() as [k, w] (k)}<button class="chip" class:sel={kind === k} aria-pressed={kind === k} onclick={() => change(k)}>{w}</button>{/each}</div>
+    <div class="seg" role="radiogroup" aria-label={t("Steht der Termin schon?", "Is the date settled already?")}>
+      <button type="button" role="radio" aria-checked={!agreed} onclick={() => settled(false)}>{t("Zeiten vorschlagen", "Suggest times")}</button>
+      <button type="button" role="radio" aria-checked={agreed} onclick={() => settled(true)}>{t("Termin steht schon", "Date is settled")}</button>
+    </div>
     {#if l?.note}<p class="says">{l.note}</p>{/if}
     {#if before?.state === "set"}<p class="says">{t(`Der Termin, der jetzt gilt, fällt damit aus. ${first(a.name)} erfährt es in der Mail.`, `The date that holds now is off with this. ${first(a.name)} hears it in the mail.`)}</p>{/if}
     {#if wants}<p class="says">{t(`${first(a.name)} wünscht sich: ${wants}`, `${first(a.name)} would like: ${wants}`)}</p>{/if}
     {#if look.fault}<Fault fault={look.fault} small again={look.again} />
     {:else if !l}<div class="wait tall"></div>
     {:else}
+      {#if agreed}<label class="field"><span>{t("Wann trefft ihr euch?", "When do you meet?")}</span><input type="datetime-local" value={own} oninput={(e) => ((own = e.currentTarget.value), (on = own ? [utc(own, zone)] : []))} /></label>
+      {:else}
       <div class="field">
-        <span id="meet-times">{agreed ? t("Welche Zeit habt ihr ausgemacht?", "Which time did you agree on?") : shown.length && l.late ? t("Diese Zeiten schlage ich vor", "I suggest these times") : shown.length ? t(`Diese Zeiten schlage ich vor, ${l.with === me.more.id ? "du bist" : `${first(l.name)} ist`} dann da`, `I suggest these times, ${l.with === me.more.id ? "you are" : `${first(l.name)} is`} there then`) : t("In den nächsten Wochen fand ich keine freie Zeit. Nimm eine eigene.", "I found no free time in the next weeks. Take one of your own.")}</span>
+        <span id="meet-times">{shown.length && l.late ? t("Diese Zeiten schlage ich vor", "I suggest these times") : shown.length ? t(`Diese Zeiten schlage ich vor, ${l.with === me.more.id ? "du bist" : `${first(l.name)} ist`} dann da`, `I suggest these times, ${l.with === me.more.id ? "you are" : `${first(l.name)} is`} there then`) : t("In den nächsten Wochen fand ich keine freie Zeit. Nimm eine eigene.", "I found no free time in the next weeks. Take one of your own.")}</span>
         <div class="times" role="group" aria-labelledby="meet-times" aria-busy={doing.now}>{#each shown as x (x)}<Leaf at={x} minutes={l.minutes} {zone} on={chosen.includes(x)} press={() => turn(x)} />{/each}</div>
         {#if l.late}<p class="mute small">{t("Das liegt außerhalb der Arbeitszeit, weil es so gewünscht ist.", "This is outside working hours, because it was asked for.")}</p>{/if}
       </div>
@@ -71,6 +76,7 @@
       {#if adding}
         {#if more.length}<div class="times" role="group" aria-label={t("Weitere freie Zeiten", "More free times")}>{#each more as x (x)}<Leaf at={x} minutes={l.minutes} {zone} press={() => turn(x)} />{/each}</div>{/if}
         <form class="own" onsubmit={(e) => (e.preventDefault(), add())}><label class="field"><span>{t("Oder eine eigene", "Or one of your own")}</span><input type="datetime-local" bind:value={own} /></label><button class="b l" disabled={!own}>{t("Dazunehmen", "Add it")}</button></form>
+      {/if}
       {/if}
       <div class="pair">
         <label class="field"><span>{t("Wie lange?", "How long?")}</span><select value={l.minutes} onchange={(e) => ((minutes = +e.currentTarget.value), (off = on = []))}>{#each lengths as n (n)}<option value={n}>{lasts(n)}</option>{/each}</select></label>
@@ -91,13 +97,12 @@
         </details>
       {/if}
       {#if !a.mail && !agreed}<p class="says">{t(`Von ${first(a.name)} habt ihr keine Mailadresse. Ich mache einen persönlichen Link daraus, den ihr weitergebt, zum Beispiel als Nachricht aufs Handy.`, `You have no mail address for ${first(a.name)}. I make a private link of it for you to pass on, as a message to their phone for example.`)}</p>{/if}
-      <label class="check"><input type="checkbox" bind:checked={agreed} onchange={() => ((on = []), (mailed = !!a.mail))} /><span>{t("Wir haben den Termin schon ausgemacht", "We have agreed on the date already")}</span></label>
       {#if agreed && a.mail}<label class="check"><input type="checkbox" bind:checked={mailed} /><span>{t("Bestätigung mit Kalendereintrag schicken", "Send a confirmation with a calendar entry")}</span></label>{/if}
       {#if !agreed && mailed}<p class="mute small">{t("Ist eine Zeit gewählt, verschicke ich Bestätigung und Kalendereintrag und erinnere euch beide.", "Once a time is picked, I send the confirmation and the calendar entry and remind you both.")}</p>{/if}
     {/if}
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </div>
-  {#snippet foot()}<button class="b p l" disabled={doing.now || !chosen.length || !l} onclick={send}>{agreed ? t("Termin eintragen", "Enter the date") : !mailed ? t("Link dazu machen", "Make the link") : chosen.length === 1 ? t("Diese Zeit schicken", "Send this time") : t(`${chosen.length || ""} Zeiten schicken`.trim(), `Send ${chosen.length || ""} times`.replace("  ", " "))}</button><button class="b q l" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>{/snippet}
+  {#snippet foot()}<button class="b p l" disabled={doing.now || !chosen.length || !l} onclick={send}>{agreed ? (mailed ? t("Eintragen und Bestätigung schicken", "Enter it and send the confirmation") : t("Termin eintragen", "Enter the date")) : !mailed ? t("Link dazu machen", "Make the link") : chosen.length === 1 ? t("Diese Zeit schicken", "Send this time") : t(`${chosen.length || ""} Zeiten schicken`.trim(), `Send ${chosen.length || ""} times`.replace("  ", " "))}</button><button class="b q l" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>{/snippet}
 </Sheet>
 
 <style>

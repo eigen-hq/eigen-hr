@@ -172,7 +172,7 @@
       <DayBar work={shown} idea={!told.length} {running} {now} range={axis([...shown, { from: Math.min(now, 1200), to: Math.min(now, 1380) }])} ticks height={18} />
       {#if !told.length && over}{#each d.proposed?.lines ?? [] as l (l.project)}<p class="says small">{t(`${hours(l.minutes)} davon auf ${l.name}, wie an den meisten Tagen.`, `${hours(l.minutes)} of it on ${l.name}, as on most days.`)}</p>{/each}{/if}
       <div class="acts">
-        {#if !told.length && over}<button class="b l" class:p={!n} disabled={doing.now} onclick={right}><Icon name="check" size={14} />{t("Stimmt so", "That is right")}</button>{/if}
+        {#if !told.length && over}<button class="b l" class:p={!n} disabled={doing.now} onclick={right}><Icon name="check" size={14} />{t("Den Tag bestätigen", "Confirm the day")}</button>{/if}
         <button class="b l" onclick={() => (sheet = "day")}>{told.length ? t("Ändern", "Change") : t("War anders", "It was different")}</button>
         <a class="b q l" href="/time?day={add(d.day, -1)}">{t("Gestern ändern", "Change yesterday")}</a>
       </div>
@@ -187,7 +187,7 @@
     <dl class="nums">
       <div><dt>{t(`Urlaub ${v.leave.year}`, `Leave in ${v.leave.year}`)}</dt><dd><a href="/leave">{v.leave.unsure ? t("Rest noch offen", "Rest not known yet") : `${days(Math.max(0, v.leave.free))} ${t("übrig", "left")}`}</a></dd></div>
       <div><dt>{t("Als Nächstes frei", "Off next")}</dt><dd class:none={!v.next}>{v.next ? span(v.next.first, v.next.last) : t("Noch nichts", "Nothing yet")}{#if v.next?.state === "asked"}{" "}<small class="askd">{t("angefragt", "asked for")}</small>{/if}</dd></div>
-      <div><dt>{t("Zeitkonto", "Time account")}</dt><dd><a href="/time?account=1">{account(v.balance)}</a></dd></div>
+      <div><dt>{t("Zeitkonto heute", "Time account today")}</dt><dd><a href="/time?account=1">{account(v.balance)}</a></dd></div>
     </dl>
     <Beads y={v.leave} words={!!(v.leave.planned || v.leave.asked)} />
   </section>

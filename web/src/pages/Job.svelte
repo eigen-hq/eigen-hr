@@ -58,9 +58,9 @@
         <p class="lead">{j.state === "standing" ? t("Wer sich bewirbt, ohne eine Stelle zu nennen, steht hier. Passt jemand zu einer offenen Stelle, geht es in der Bewerbung mit einem Klick dorthin.", "Who applies without naming a job stands here. If someone fits an open job, one click in their application moves it there.") : adFacts(j).join(", ")}</p>
       </div>
       <div class="acts">
+        {#if j.state === "open" || (j.state !== "standing" && !waiting && !j.notes?.length)}<button class="b l" onclick={() => (edit = true)}><Icon name="write" size={14} />{t("Ändern", "Change")}</button>{/if}
         {#if j.state === "open"}<button class="b l" onclick={copy}><Icon name="copy" size={14} />{t("Link kopieren", "Copy the link")}</button>{/if}
         <Menu label={t("Mehr", "More")} class="b l round" items={[
-          ...(j.state === "standing" ? [] : [{ label: t("Stelle ändern", "Change the job"), press: () => (edit = true) }]),
           ...(j.state === "open" ? [{ label: t("Text für andere Börsen", "Text for other boards"), press: () => (copying = true), hint: t("Zum Beispiel für die Arbeitsagentur", "Such as the employment agency") }] : []),
           { label: t("Bewerbung aufnehmen, die anders kam", "Take in an application that came another way"), press: () => (add = true) },
           ...(j.state === "open" ? [{ label: t("Nicht mehr suchen", "Stop looking"), press: () => void shut() }] : []),

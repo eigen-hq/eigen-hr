@@ -110,7 +110,7 @@
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </div>
   {#snippet foot()}
-    {#if step === "write"}<button class="b p l" disabled={doing.now || !title.trim() || (!words.trim() && !file) || (to !== "all" && !some.length)} onclick={give}>{id ? t("Speichern", "Save") : held ? t("So machen wir es", "Let us do it") : t("Zum Lesen geben", "Give it to read")}</button>{/if}
+    {#if step === "write"}<button class="b p l" disabled={doing.now || !title.trim() || (!words.trim() && !file) || (to !== "all" && !some.length)} onclick={give}>{id ? t("Speichern", "Save") : held ? t("Den Leitungen geben", "Give it to the leads") : t("Zum Lesen geben", "Give it to read")}</button>{/if}
     <button class="b q l" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>
   {/snippet}
 </Sheet>

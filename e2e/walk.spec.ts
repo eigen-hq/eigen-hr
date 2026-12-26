@@ -67,16 +67,16 @@ test("a wish in the way comes with other days, for the lead to suggest", async (
 test("a day is right with one press, or changed and booked on a project", async ({ as }) => {
   const p = await as("mia.novak");
   await p.goto("/time");
-  await p.getByRole("button", { name: "Stimmt so" }).or(p.getByRole("link", { name: "Ansehen" })).first().waitFor();
-  if (!(await p.getByRole("button", { name: "Stimmt so" }).isVisible())) await p.getByRole("link", { name: "Ansehen" }).click();
-  await p.getByRole("button", { name: "Stimmt so" }).click();
+  await p.getByRole("button", { name: /bestätigen$/ }).or(p.getByRole("link", { name: "Ansehen" })).first().waitFor();
+  if (!(await p.getByRole("button", { name: /bestätigen$/ }).isVisible())) await p.getByRole("link", { name: "Ansehen" }).click();
+  await p.getByRole("button", { name: /bestätigen$/ }).click();
   await expect(p.getByText("Danke, die Tage zählen.")).toBeVisible();
   await p.getByRole("link", { name: "Woche davor" }).click();
   await p.locator("ol.week button.day").first().click();
   const sheet = p.getByRole("dialog");
   await sheet.getByRole("button", { name: "Zeit auf ein Projekt buchen" }).click();
   await sheet.getByRole("combobox").first().selectOption({ label: "Neue Rezepte" });
-  await sheet.getByRole("button", { name: "So war es" }).click();
+  await sheet.getByRole("button", { name: "Tag so eintragen" }).click();
   await expect(sheet).toHaveCount(0);
   await expect(p.getByText("Neue Rezepte").first()).toBeVisible();
 });

@@ -1,8 +1,10 @@
 // The app's operations with their types, straight from its own description.
-import { ops } from "@cell/app";
+import { ops, type Asked as Said } from "@cell/app";
 import type { components, paths } from "./openapi.d.ts";
 
 export const api = ops<paths>();
+/** Reads a sentence into one of our forms (internal/forms); about is what it is about. */
+export const reads = (form: string, about = "") => (x: Said) => api.readForm({ form, about, ...x });
 type S = components["schemas"];
 type Out<P extends keyof paths> = paths[P] extends { post: { responses: { 200: { content: { "application/json": infer O } } } } } ? O : never;
 type In<P extends keyof paths> = paths[P] extends { post: { requestBody: { content: { "application/json": infer B } } } } ? B : never;

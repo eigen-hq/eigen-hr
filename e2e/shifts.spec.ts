@@ -28,7 +28,7 @@ test("the plan wrote itself: the lead changes a shift, sends it, and tells who h
   await expect(send).toHaveCount(0);
   // It is out: a change is kept to the lead until they tell.
   await p.getByRole("button", { name: /^Mia Novak, / }).first().click();
-  await p.getByRole("dialog").getByRole("button", { name: "Streichen" }).click();
+  await p.getByRole("dialog").getByRole("button", { name: "Schicht streichen" }).click();
   await expect(p.getByText("Mia weiß noch nichts davon")).toBeVisible();
   await p.getByRole("button", { name: "Jetzt sagen" }).click();
   await expect(p.getByText("Mia weiß noch nichts davon")).toHaveCount(0);
@@ -57,6 +57,6 @@ test("on a phone: a shift that does not work is offered, and times that never wo
   await expect(p.getByText("Du behältst die Schicht.")).toBeVisible();
   await p.getByRole("button", { name: "Ändern" }).click();
   await p.getByRole("dialog").getByLabel("Dienstag", { exact: true }).selectOption({ label: "geht nicht ab" });
-  await p.getByRole("dialog").getByRole("button", { name: "Merken" }).click();
+  await p.getByRole("dialog").getByRole("button", { name: "Für die Pläne merken" }).click();
   await expect(p.getByText("Dienstag nicht ab 14:00")).toBeVisible();
 });

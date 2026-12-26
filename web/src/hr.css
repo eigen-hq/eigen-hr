@@ -196,3 +196,58 @@ button.chip.on {
     flex-basis: 55%;
   }
 }
+/* The days of a week, to press on and off. */
+.wdays {
+  display: flex;
+  gap: 6px;
+}
+.wdays .d {
+  flex: 1;
+  max-width: 52px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: var(--field);
+  font-size: var(--t-sm);
+  font-weight: 500;
+}
+.wdays .d[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg-page);
+}
+/* What somebody types may bring words with it. They stand below all fields, with room kept for two lines, so no field moves. */
+.tells {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-height: 3em;
+  font-size: var(--t-sm);
+}
+/* A sentence instead of a form, for whoever writes the rest from it. */
+.tosay {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+.tosay .field {
+  width: 100%;
+}
+/* As tall with the example in it as with a sentence. */
+.tosay textarea {
+  field-sizing: fixed;
+}
+.or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--t2);
+  font-size: var(--t-sm);
+}
+.or::before,
+.or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--field);
+}

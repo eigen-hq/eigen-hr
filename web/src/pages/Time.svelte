@@ -93,14 +93,14 @@
       {#if left.length}
         <div class="yes">
           <div><p class="t-title">{left.length === 1 ? t("Ein Tag braucht noch dein Ja", "One day still needs your yes") : t(`${left.length} Tage brauchen noch dein Ja`, `${left.length} days still need your yes`)}</p><p class="says">{left.length === 1 ? t("Ich habe ihn so ausgefüllt, wie der Tag sonst ist.", "I filled it in the way that day usually is.") : t("Ich habe sie so ausgefüllt, wie die Tage sonst sind.", "I filled them in the way the days usually are.")}</p></div>
-          <button class="b p l" disabled={doing.now} onclick={() => confirm(left[0]!.day, left.at(-1)!.day)}><Icon name="check" size={14} />{t("Stimmt so", "That is right")}</button>
+          <button class="b p l" disabled={doing.now} onclick={() => confirm(left[0]!.day, left.at(-1)!.day)}><Icon name="check" size={14} />{left.length === 1 ? t("Den Tag bestätigen", "Confirm the day") : t(`Alle ${left.length} bestätigen`, `Confirm all ${left.length}`)}</button>
         </div>
       {/if}
       {#if looks.length > 1}
         {@const by = [...new Set(looks.map((d) => first(d.byName ?? "")))]}
         <div class="yes">
           <div><p class="t-title">{t(`${list(by)} ${by.length > 1 ? "haben" : "hat"} ${looks.length} Tage für dich eingetragen`, `${list(by)} entered ${looks.length} days for you`)}</p><p class="says">{t("Sie zählen schon so. Stimmt etwas nicht, tippe auf den Tag.", "They count like that already. If something is not right, tap the day.")}</p></div>
-          <button class="b l" class:p={!left.length} disabled={doing.now} onclick={() => agree(looks)}><Icon name="check" size={14} />{t("Passt alles so", "All of it is right")}</button>
+          <button class="b l" class:p={!left.length} disabled={doing.now} onclick={() => agree(looks)}><Icon name="check" size={14} />{t(`Alle ${looks.length} bestätigen`, `Confirm all ${looks.length}`)}</button>
         </div>
       {/if}
       {#if v.says}<p class="says small since">{v.says}</p>{/if}
@@ -134,7 +134,7 @@
     {#if mine && others.length > 1}<TeamHours {me} />{/if}
     <div class="grid2">
       <section class="card">
-        <h2 class="ct"><Icon name="sliders" />{t("Wofür", "What for")}<span class="end">{t(`${hours(spent.reduce((a, x) => a + x.min, 0))} auf Projekten`, `${hours(spent.reduce((a, x) => a + x.min, 0))} on projects`)}</span></h2>
+        <h2 class="ct"><Icon name="sliders" />{t(`Wofür ${label}`, `What for ${label}`)}<span class="end">{t(`${hours(spent.reduce((a, x) => a + x.min, 0))} auf Projekten`, `${hours(spent.reduce((a, x) => a + x.min, 0))} on projects`)}</span></h2>
         {#each spent as x, i (x.id)}
           <div class="p"><span class="cut">{x.p?.name ?? t("Projekt", "Project")}{#if x.p?.customer}<small>{x.p.customer}</small>{/if}</span><b>{hours(x.min)}</b><i><i style:width="{(x.min / spent[0]!.min) * 100}%" style:--i={i}></i></i></div>
         {:else}<p class="mute">{t("Diese Woche steht nichts auf einem Projekt. Öffne einen Tag, um Zeit zu buchen, oder sag es mir unten.", "Nothing is on a project this week. Open a day to book time, or tell me below.")}</p>{/each}

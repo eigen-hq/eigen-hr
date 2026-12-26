@@ -14,7 +14,7 @@
 
 {#if people.length}
   <section class="card">
-    <h2 class="ct"><Icon name="team" />{me.more.hr ? t("Zeitkonten", "Time accounts") : t("Zeitkonten im Team", "Time accounts in the team")}</h2>
+    <h2 class="ct"><Icon name="team" />{me.more.hr ? t("Zeitkonten", "Time accounts") : t("Zeitkonten im Team", "Time accounts in the team")}<span class="end">{t("Stand heute", "as of today")}</span></h2>
     {#if all.value?.says?.length}<p class="says small">{all.value.says.join(" ")}</p>{/if}
     <div class="all">
       {#each people as p (p.person)}

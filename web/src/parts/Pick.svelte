@@ -4,10 +4,11 @@
   import { list, t } from "@cell/app";
   import { add, dayName, iso, longDay, monday, monthName, span, week, weekday, weekLetters } from "../words.ts";
   type Mark = { free?: string; own?: boolean; who?: string[] };
-  let { first = $bindable(""), last = $bindable(""), min = "", marks = {}, onmonth }: { first?: string; last?: string; min?: string; marks?: Record<string, Mark>; onmonth?: (from: string, to: string) => void } = $props();
+  let { first = $bindable(""), last = $bindable(""), min = "", marks = {}, whole = true, onmonth }: { first?: string; last?: string; min?: string; marks?: Record<string, Mark>; /** Offers whole weeks to press. */ whole?: boolean; onmonth?: (from: string, to: string) => void } = $props();
   // svelte-ignore state_referenced_locally
   let month = $state((first || iso(new Date())).slice(0, 7) + "-01"), over = $state("");
-  const grid = $derived(Array.from({ length: 42 }, (_, i) => add(monday(month), i)).filter((_, i, a) => i < 35 || a[35]!.slice(0, 7) === month.slice(0, 7)));
+  // Always six weeks: what lies below stays where it is from month to month.
+  const grid = $derived(Array.from({ length: 42 }, (_, i) => add(monday(month), i)));
   $effect(() => onmonth?.(grid[0]!, grid.at(-1)!));
   // Every month one press away: a wish is mostly some months ahead.
   const next = (m: string, n: number) => {
@@ -58,7 +59,7 @@
 
 <div class="p" bind:this={box}>
   <div class="m" role="group" aria-label={t("Monat", "Month")} bind:this={strip}>
-    {#each months as m (m)}{@const full = `${monthName(m)} ${m.slice(0, 4)}`}<button type="button" data-m={m} class:on={m === month} aria-pressed={m === month} aria-label={full} onclick={() => (month = m)}>{m === month ? full : monthName(m, "short") + (m.slice(5, 7) === "01" ? ` ${m.slice(0, 4)}` : "")}</button>{/each}
+    {#each months as m (m)}<button type="button" data-m={m} class:on={m === month} aria-pressed={m === month} onclick={() => (month = m)}>{m === month ? `${monthName(m)} ${m.slice(0, 4)}` : monthName(m, "short") + (m.slice(5, 7) === "01" ? ` ${m.slice(0, 4)}` : "")}</button>{/each}
   </div>
   <div class="g" role="group" aria-label={t("Tage, weiter mit den Pfeiltasten", "Days, on with the arrow keys")}>
     {#each weekLetters as l, i (week[i])}<small aria-hidden="true">{l}</small>{/each}
@@ -87,12 +88,11 @@
       </button>
     {/each}
   </div>
-  {#if !first && weeks.length}
-    <div class="w" role="group" aria-label={t("Eine ganze Woche", "A whole week")}>
-      <span aria-hidden="true">{t("Ganze Woche", "Whole week")}</span>
-      {#each weeks as [a, z] (a)}<button type="button" class="chip" aria-label={span(a, z)} onclick={() => ((first = a), (last = z))}>{t(`${+a.slice(8)}. bis ${+z.slice(8)}.`, `${+a.slice(8)} to ${+z.slice(8)}`)}</button>{/each}
-    </div>
-  {/if}
+  <!-- It stays once something is picked, and is as tall in every month: nothing below jumps. -->
+  {#if whole}<div class="w" role="group" aria-label={t("Eine ganze Woche", "A whole week")}>
+    <span aria-hidden="true">{t("Ganze Woche", "Whole week")}</span>
+    {#each weeks as [a, z] (a)}<button type="button" class="chip" class:on={first === a && last === z} aria-pressed={first === a && last === z} aria-label={span(a, z)} onclick={() => ((first = a), (last = z))}>{t(`${+a.slice(8)}.–${+z.slice(8)}.`, `${+a.slice(8)}–${+z.slice(8)}`)}</button>{/each}
+  </div>{/if}
 </div>
 
 <style>
@@ -124,14 +124,18 @@
     font-weight: 600;
   }
   .w {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    display: grid;
+    grid-template: auto var(--h-m) / repeat(5, minmax(0, 1fr));
     gap: 6px;
     margin-top: 12px;
   }
+  .w .chip {
+    justify-content: center;
+    padding: 4px 0;
+    white-space: nowrap;
+  }
   .w span {
-    margin-right: 4px;
+    grid-column: 1 / -1;
     color: var(--t2);
     font-size: var(--t-sm);
   }

@@ -22,7 +22,7 @@ test("closing days: what they cost before the yes, on everyone's page after it, 
   await sheet.getByRole("button", { name: "Büro" }).click();
   await expect(sheet.getByText(/^3 Menschen haben frei/)).toBeVisible();
   await sheet.getByRole("button", { name: "Alle", exact: true }).click();
-  await sheet.getByLabel("Name").fill("Inventur");
+  await sheet.getByLabel("Wie nennt ihr es?").fill("Inventur");
   await sheet.getByRole("button", { name: "Eintragen und allen schreiben" }).click();
   await expect(rita.getByText("Eingetragen. Alle bekommen eine Mail.")).toBeVisible();
   const ali = await as("ali.demir", 390);
@@ -79,7 +79,7 @@ test("a lead names who answers while they are away", async ({ as }) => {
   await rita.getByRole("button", { name: "Festlegen", exact: true }).click();
   await expect(rita.getByLabel("Neue Leitung").locator("option:checked")).toHaveText("Jonas Reuter");
   await rita.getByLabel("Neue Leitung").selectOption({ label: "Sofia Marino" });
-  await rita.getByRole("button", { name: "So machen wir es" }).click();
+  await rita.getByRole("button", { name: "So eintragen" }).click();
   await expect(rita.getByText(/leitet Sofia Marino das Team\./)).toBeVisible();
   await expect(rita.getByRole("button", { name: "Festlegen, wer das Team danach leitet: doch nicht erledigt" })).toBeVisible();
 });
@@ -89,6 +89,7 @@ test("a fixed term that would not hold is mended with one press before it is ent
   const { people } = await (await p.request.post("/api/listStaff", { data: {} })).json();
   await p.goto(`/people/${people.find((x: { name: string }) => x.name === "Nele Friedrich").id}/terms`);
   const sheet = p.getByRole("dialog");
+  await sheet.getByText(/^Unbefristet, /).click();
   await sheet.getByLabel("Vertrag").selectOption("fixed");
   await sheet.getByLabel("Endet am").fill(`${new Date().getFullYear() + 4}-01-31`);
   await expect(sheet.getByText("Das sind mehr als zwei Jahre")).toBeVisible();

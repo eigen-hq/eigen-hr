@@ -1,4 +1,4 @@
-import { lang } from "@cell/app";
+import { lang, t } from "@cell/app";
 
 /** Money as someone types it (3.000, 3000,50, 14.60) in cents; nothing typed is undefined. */
 export function cents(v: string): number | undefined {
@@ -17,3 +17,10 @@ export function decimal(v = ""): number | undefined {
 }
 /** And back into a field. */
 export const typed = (c?: number) => (c ? (c / 100).toLocaleString(lang === "de" ? "de-DE" : "en-GB", { minimumFractionDigits: c % 100 ? 2 : 0 }) : "");
+/** Minutes as hours in a field: 37,5. */
+export const inHours = (m: number) => (m ? String(Math.round((m / 60) * 100) / 100).replace(".", t(",", ".")) : "");
+/** And as somebody types them: 3,5 or 3:30. */
+export function minutesOf(v: string): number {
+  const clock = v.trim().match(/^(\d+):(\d\d)$/);
+  return clock ? +clock[1]! * 60 + +clock[2]! : Math.round((decimal(v) ?? 0) * 60);
+}

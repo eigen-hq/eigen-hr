@@ -36,7 +36,7 @@ const open: ((ask: Ask) => Promise<string>)[] = [
   async (a) => new URL((await a("newClockLink", { id: (await a("openClock", { name: "Wall" })).id })).url).pathname,
 ];
 const over: [string, string, string][] = [
-  ["Mia Novak", "Angaben ändern", "Angaben"],
+  ["Mia Novak", "Freie Tage", "leave"],
   ["Mia Novak", "Verlässt uns", "end"],
   ["Uwe Lorenz", "Auf Wunsch löschen", "forget"],
 ];
@@ -80,7 +80,7 @@ for (const phone of [false, true])
     test("what opens over a page holds together", async ({ page, baseURL }) => {
       const ask = await rita(page, baseURL), all = [];
       for (const [who, item, name] of over)
-        all.push(...(await audit(page, { name, path: `/people/${await whoIs(ask, who)}` }, { phone, scope: "[role=dialog]", lang: "de", open: async (p) => (await p.getByRole("button", { name: "Mehr", exact: true }).click(), await p.getByRole("menuitem", { name: item }).click(), await expect(p.getByRole("dialog").getByRole("button").nth(2)).toBeVisible()) })));
+        all.push(...(await audit(page, { name, path: `/people/${await whoIs(ask, who)}` }, { phone, scope: "[role=dialog]", lang: "de", open: async (p) => (item === "Auf Wunsch löschen" && (await p.getByRole("button", { name: "Mehr", exact: true }).click()), await p.getByRole(item === "Auf Wunsch löschen" ? "menuitem" : "button", { name: item }).click(), await expect(p.getByRole("dialog").getByRole("button").nth(2)).toBeVisible()) })));
       expect(all).toEqual([]);
     });
   });

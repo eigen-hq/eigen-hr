@@ -31,7 +31,7 @@
     {#if usual.fault || doing.fault}<Fault fault={(doing.fault ?? usual.fault)!} small />{/if}
   </form>
   {#snippet foot()}
-    <button class="b p l" form="hand" disabled={doing.now || !picked.length}>{picked.length > 1 ? t(`${picked.length} Dinge ausgegeben`, `Handed out ${picked.length} things`) : t("Ausgegeben", "Handed out")}</button>
+    <button class="b p l" form="hand" disabled={doing.now || !picked.length}>{picked.length > 1 ? t(`${picked.length} Dinge als ausgegeben eintragen`, `Enter ${picked.length} things as handed out`) : t("Als ausgegeben eintragen", "Enter it as handed out")}</button>
     <button class="b q l" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>
   {/snippet}
 </Sheet>

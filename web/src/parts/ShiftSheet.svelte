@@ -2,11 +2,12 @@
   // One shift: who has it and why, who else could, and for an open one whom
   // to ask. Without a shift it is a new one.
   import Icon from "@cell/ui/Icon.svelte";
-  import { data, Doing, first, t, tell } from "@cell/app";
+  import { data, Doing, first, Said, t, tell } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
+  import Say from "@cell/app/Say.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
-  import { api, type Plan, type Shift } from "../api.ts";
+  import { api, reads, type Plan, type Shift } from "../api.ts";
   import { change, list, times, type Ask } from "../plan.ts";
   import { count, dayName, field, hours, iso, longDay, minutes } from "../words.ts";
   import DayBar, { axis } from "./DayBar.svelte";
@@ -19,9 +20,11 @@
   // svelte-ignore state_referenced_locally
   const start = shift ?? usual[0] ?? { from: 480, to: 990, break: 30 };
   // svelte-ignore state_referenced_locally
-  let day = $state(shift?.day ?? on), from = $state(field(start.from)), to = $state(field(start.to % 1440)), brk = $state(start.break), person = $state(whom);
-  const a = $derived(minutes(from)), b = $derived(minutes(to) <= a ? minutes(to) + 1440 : minutes(to));
-  const changed = $derived(!!shift && (day !== shift.day || a !== shift.from || b !== shift.to || brk !== shift.break));
+  const f = $state({ day: shift?.day ?? on, from: field(start.from), to: field(start.to % 1440), break: start.break, person: whom });
+  // svelte-ignore state_referenced_locally
+  const said = shift ? undefined : new Said(f, reads("shift", `week/${plan.days[0]?.day}`), { show: { from: field, to: (n: number) => field(n % 1440) } });
+  const a = $derived(minutes(f.from)), b = $derived(minutes(f.to) <= a ? minutes(f.to) + 1440 : minutes(f.to));
+  const changed = $derived(!!shift && (f.day !== shift.day || a !== shift.from || b !== shift.to || f.break !== shift.break));
   const cover = data(async () => (shift && !past ? api.findCover({ shift: shift.id }) : undefined), ["x_asks", "shifts"]);
   const can = $derived(cover.value?.people.filter((p) => p.can) ?? []), rest = $derived(cover.value?.people.filter((p) => !p.can) ?? []);
   const asking = $derived(!!shift && !shift.person && out);
@@ -34,6 +37,10 @@
       const set = (p: Plan) => (onplan(p), tell(says, { undo: true }), onclose());
       no = await change(f, set);
     }, true);
+  const add = async (form: HTMLFormElement) => {
+    if (!said || !(await said.ready(form)) || !(b > a)) return;
+    await run((anyway) => api.addShift({ team: plan.team, day: f.day, from: a, to: b, person: f.person || undefined, anyway }), t("Steht im Plan.", "It is in the plan."));
+  };
   const give = (id: string, name: string, more: { from?: number; to?: number; fill?: string } = {}) => run((anyway) => api.moveShift({ shift: shift!.id, person: id, ...more, anyway }), t(`${first(name)} hat die Schicht.`, `${first(name)} has the shift.`));
   const send = () =>
     doing.do(async () => {
@@ -46,19 +53,19 @@
 </script>
 
 {#snippet when()}
-  <label class="field"><span>{t("Tag", "Day")}</span><select bind:value={day}>{#each plan.days.filter((d) => d.day >= today) as d (d.day)}<option value={d.day}>{dayName(d.day)}, {longDay(d.day)}</option>{/each}</select></label>
+  <label class="field"><span>{t("Tag", "Day")}</span><select bind:value={f.day} required>{#each plan.days.filter((d) => d.day >= today) as d (d.day)}<option value={d.day}>{dayName(d.day)}, {longDay(d.day)}</option>{/each}</select></label>
   <div class="pair two">
-    <label class="field"><span>{t("Von", "From")}</span><input type="time" step="300" bind:value={from} required /></label>
-    <label class="field"><span>{t("Bis", "To")}</span><input type="time" step="300" bind:value={to} required /></label>
+    <label class="field"><span>{t("Von", "From")}</span><input type="time" step="300" bind:value={f.from} required /></label>
+    <label class="field"><span>{t("Bis", "To")}</span><input type="time" step="300" bind:value={f.to} required /></label>
   </div>
 {/snippet}
 
 <Sheet title={shift ? `${dayName(shift.day)}, ${longDay(shift.day)}` : t("Eine Schicht dazu", "One more shift")} {onclose}>
-  <div class="stack">
+  <form class="stack" id="shift" novalidate onsubmit={(e) => (e.preventDefault(), add(e.currentTarget))}>
     {#if shift}
       <div class="top">
         <p class="t-num">{times(shift)}</p>
-        <p class="t2">{[hours(b - a - brk), shift.skill].filter(Boolean).join(", ")}</p>
+        <p class="t2">{[hours(b - a - f.break), shift.skill].filter(Boolean).join(", ")}</p>
       </div>
       <DayBar work={[shift]} range={axis([shift], [360, 1080])} idea={!shift.person} height={12} ticks />
       <div class="now">
@@ -66,13 +73,14 @@
         <p><b>{shift.name ?? t("Noch offen", "Still open")}</b>{#if shift.why}<span>{shift.why}</span>{/if}</p>
       </div>
     {:else}
-      {#if usual.length > 1}<div class="acts">{#each usual as u (times(u))}<button type="button" class="chip" class:sel={a === u.from && b === u.to} aria-pressed={a === u.from && b === u.to} onclick={() => ((from = field(u.from)), (to = field(u.to % 1440)), (brk = u.break))}>{times(u)}</button>{/each}</div>{/if}
+      <Say said={said!} hint={t("Dienstag 8 bis 12 Uhr, Tom", "Tuesday 8 to 12, Tom")} />
+      {#if usual.length > 1}<div class="acts">{#each usual as u (times(u))}<button type="button" class="chip" class:sel={a === u.from && b === u.to} aria-pressed={a === u.from && b === u.to} onclick={() => ((f.from = field(u.from)), (f.to = field(u.to % 1440)), (f.break = u.break))}>{times(u)}</button>{/each}</div>{/if}
       {@render when()}
-      <label class="field"><span>{t("Wer", "Who")}</span><select bind:value={person}><option value="">{out ? t("Noch offen, ich frage später", "Still open, I will ask later") : t("Such jemanden aus", "Find somebody")}</option>{#each plan.people as p (p.id)}<option value={p.id}>{p.name}</option>{/each}</select></label>
+      <label class="field"><span>{t("Wer", "Who")}</span><select bind:value={f.person}><option value="">{out ? t("Noch offen, ich frage später", "Still open, I will ask later") : t("Such jemanden aus", "Find somebody")}</option>{#each plan.people as p (p.id)}<option value={p.id}>{p.name}</option>{/each}</select></label>
     {/if}
 
     {#if no}
-      <Fault fault={no.fault} small>{#if no.anyway}<button class="b" disabled={doing.now} onclick={() => doing.do(no!.anyway!, true)}>{t("Trotzdem", "Do it anyway")}</button>{/if}</Fault>
+      <Fault fault={no.fault} small>{#if no.anyway}<button type="button" class="b" disabled={doing.now} onclick={() => doing.do(no!.anyway!, true)}>{t("Trotzdem eintragen", "Enter it anyway")}</button>{/if}</Fault>
     {:else if doing.fault}<Fault fault={doing.fault} small />{/if}
 
     {#if shift && !past}
@@ -87,7 +95,7 @@
                 {#if asking}
                   <label class="row"><Avatar name={p.name} size={32} /><span class="mid"><b>{p.name}</b><small>{p.says}</small></span><input type="checkbox" checked={p.asked || ask.includes(p.id)} disabled={p.asked} onchange={(e) => (marked = e.currentTarget.checked ? [...ask, p.id] : ask.filter((x) => x !== p.id))} /></label>
                 {:else}
-                  <button class="row" disabled={doing.now} onclick={() => give(p.id, p.name)}><Avatar name={p.name} size={32} /><span class="mid"><b>{p.name}</b><small>{p.says}</small></span><Icon name="arrow" size={13} /></button>
+                  <button type="button" class="row" disabled={doing.now} onclick={() => give(p.id, p.name)}><Avatar name={p.name} size={32} /><span class="mid"><b>{p.name}</b><small>{p.says}</small></span><Icon name="arrow" size={13} /></button>
                 {/if}
               {/each}
             </div>
@@ -97,7 +105,7 @@
           {@const s = cover.value.swap}
           <section>
             <h3>{t("Über Eck geht es", "It works in two steps")}</h3>
-            <div class="rows"><button class="row" disabled={doing.now} onclick={() => give(s.person, s.name, { fill: s.fill })}><Avatar name={s.name} size={32} /><span class="mid"><b>{s.name}{s.fillName ? t(` und ${s.fillName}`, ` and ${s.fillName}`) : ""}</b><small>{s.says}</small></span><Icon name="arrow" size={13} /></button></div>
+            <div class="rows"><button type="button" class="row" disabled={doing.now} onclick={() => give(s.person, s.name, { fill: s.fill })}><Avatar name={s.name} size={32} /><span class="mid"><b>{s.name}{s.fillName ? t(` und ${s.fillName}`, ` and ${s.fillName}`) : ""}</b><small>{s.says}</small></span><Icon name="arrow" size={13} /></button></div>
           </section>
         {/if}
         {#if rest.length}
@@ -106,7 +114,7 @@
             <div class="rows">
               {#each rest as p (p.id)}
                 {@const swap = !!shift.person && has(p.id)}
-                <button class="row" disabled={doing.now} onclick={() => give(p.id, p.name, p.to ? { from: p.from ?? 0, to: p.to } : {})}><Avatar name={p.name} size={32} /><span class="mid"><b>{p.name}</b><small>{p.says}</small></span>{#if swap}<span class="tag">{t("Tauschen", "Swap")}</span>{:else if p.to}<span class="tag">{times({ from: p.from ?? 0, to: p.to })}</span>{/if}</button>
+                <button type="button" class="row" disabled={doing.now} onclick={() => give(p.id, p.name, p.to ? { from: p.from ?? 0, to: p.to } : {})}><Avatar name={p.name} size={32} /><span class="mid"><b>{p.name}</b><small>{p.says}</small></span>{#if swap}<span class="tag">{t("Tauschen", "Swap")}</span>{:else if p.to}<span class="tag">{times({ from: p.from ?? 0, to: p.to })}</span>{/if}</button>
               {/each}
             </div>
           </details>
@@ -116,19 +124,20 @@
         <summary>{t("Andere Zeit oder anderer Tag", "Another time or day")}</summary>
         <div class="stack time">
           {@render when()}
-          <button class="b l" disabled={!changed || doing.now || !(b > a)} onclick={() => run((anyway) => api.moveShift({ shift: shift!.id, day, from: a, to: b, anyway }), t("Geändert.", "Changed."))}>{t("Ändern", "Change")}</button>
+          <button type="button" class="b l" disabled={!changed || doing.now || !(b > a)} onclick={() => run((anyway) => api.moveShift({ shift: shift!.id, day: f.day, from: a, to: b, anyway }), t("Geändert.", "Changed."))}>{t("Schicht so ändern", "Change the shift")}</button>
         </div>
       </details>
     {:else if past}<p class="says">{t("Dieser Tag ist vorbei. Gezählt wird, was als Arbeitszeit bestätigt ist.", "This day is over. What counts is the working time confirmed.")}</p>{/if}
-  </div>
+  </form>
   {#snippet foot()}
     {#if !shift}
-      <button class="b p l" disabled={doing.now || !day || !(b > a)} onclick={() => run((anyway) => api.addShift({ team: plan.team, day, from: a, to: b, person: person || undefined, anyway }), t("Steht im Plan.", "It is in the plan."))}>{t("In den Plan", "Into the plan")}</button>
+      <button class="b p l" form="shift" disabled={doing.now}>{t("In den Plan", "Into the plan")}</button>
+      <button class="b q l" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>
     {:else if !past}
       {#if asking && ask.length}<button class="b p l" disabled={doing.now} onclick={send}>{ask.length > 3 ? t(`${count(ask.length, { de: "Mensch", en: "person" }, { de: "Menschen", en: "people" })} fragen`, `Ask ${ask.length} people`) : t(`${names} fragen`, `Ask ${names}`)}</button>{/if}
       {#if asking && ask.length === 1}<button class="b l" disabled={doing.now} onclick={() => give(ask[0]!, can.find((p) => p.id === ask[0])?.name ?? "")}>{t(`${names} eintragen`, `Enter ${names}`)}</button>{/if}
-      {#if shift.person}<button class="b l" disabled={doing.now} onclick={() => run(() => api.moveShift({ shift: shift!.id, open: true }), t("Die Schicht ist offen.", "The shift is open."))}>{t("Offen lassen", "Leave it open")}</button>{/if}
-      <button class="b l" class:q={!!shift.person || ask.length > 0} disabled={doing.now} onclick={() => run(() => api.dropShift({ shift: shift!.id }), t("Gestrichen.", "Taken out."))}>{t("Streichen", "Take it out")}</button>
+      {#if shift.person}<button class="b l" disabled={doing.now} onclick={() => run(() => api.moveShift({ shift: shift!.id, open: true }), t("Die Schicht ist offen.", "The shift is open."))}>{t(`${first(shift.name ?? "")} herausnehmen`, `Take ${first(shift.name ?? "")} out`)}</button>{/if}
+      <button class="b l" class:q={!!shift.person || ask.length > 0} disabled={doing.now} onclick={() => run(() => api.dropShift({ shift: shift!.id }), t("Gestrichen.", "Taken out."))}>{t("Schicht streichen", "Drop the shift")}</button>
     {/if}
   {/snippet}
 </Sheet>

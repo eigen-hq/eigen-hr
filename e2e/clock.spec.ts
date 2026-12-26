@@ -72,7 +72,7 @@ test("an hours account adds up to what one sees, and is put right with a reason"
   await sheet.getByLabel("Stunden", { exact: true }).fill("1,5");
   await sheet.getByRole("radio", { name: "Weg" }).click();
   await sheet.getByLabel(/^Warum/).fill("Am Montag war früher Schluss.");
-  await sheet.getByRole("button", { name: "Richtigstellen" }).click();
+  await sheet.getByRole("button", { name: "Aufs Konto eintragen" }).click();
   await expect(sheet.getByText("Am Montag war früher Schluss.")).toBeVisible();
   expect([await total(), await parts()]).toEqual([before - 90, before - 90]);
   const lena = await as("lena.vogt", 390);

@@ -1,6 +1,7 @@
 <script lang="ts">
   // A job to fill, as its ad will read.
-  import { data, Doing, money, t, tell, type Me } from "@cell/app";
+  import Icon from "@cell/ui/Icon.svelte";
+  import { data, Doing, money, t, talk, tell, type Me } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type Job } from "../api.ts";
@@ -21,6 +22,15 @@
   const offer = $derived(hint.value?.payFrom && (cents(from) !== hint.value.payFrom || cents(to) !== hint.value.payTo) ? hint.value : undefined);
   const take = (o: { payFrom?: number; payTo?: number; payPer?: string }) => ((from = typed(o.payFrom)), (to = typed(o.payTo)), (per = o.payPer ?? "month"));
   const staff = data(() => api.listStaff({}), ["people"]);
+  // One sentence is enough: the assistant writes the ad from it, and it waits as a draft to be read.
+  // svelte-ignore state_referenced_locally
+  const quick = !job && !!me.model;
+  let line = $state("");
+  const say = () => {
+    if (!line.trim()) return;
+    onclose();
+    void talk.say(t(`Schreib eine Stelle aus: ${line.trim()}`, `Write a job ad: ${line.trim()}`));
+  };
   const doing = new Doing();
   const save = () =>
     doing.do(async () => {
@@ -33,7 +43,14 @@
 
 <Sheet wide title={job ? t("Stelle ändern", "Change the job") : t("Neue Stelle", "New job")} {onclose}>
   <form class="stack" id="job" onchange={() => (work = known())} onsubmit={(e) => (e.preventDefault(), save())}>
-    <label class="field"><span>{t("Titel, für alle gemeint: Bäcker (m/w/d)", "Title, meant for everyone: Baker (m/f/d)")}</span><input bind:value={v.title} required data-first={job ? undefined : ""} /></label>
+    {#if quick}
+      <div class="tosay">
+        <label class="field"><span>{t("Wen sucht ihr? Ein Satz reicht, ich schreibe die Anzeige", "Who are you looking for? One sentence is enough, I write the ad")}</span><textarea rows="2" bind:value={line} placeholder={t("Aushilfe am Wochenende für den Verkauf, 10 Stunden, 15 Euro", "Weekend help for the shop, 10 hours, 15 euros")} data-first onkeydown={(e) => e.key === "Enter" && !e.shiftKey && !e.isComposing && (e.preventDefault(), say())}></textarea></label>
+        <button type="button" class="b" class:p={!!line.trim()} disabled={!line.trim()} onclick={say}><Icon name="ai" size={14} />{t("Anzeige schreiben", "Write the ad")}</button>
+      </div>
+      <p class="or"><span>{t("oder selbst ausfüllen", "or fill it in yourself")}</span></p>
+    {/if}
+    <label class="field"><span>{t("Titel, für alle gemeint: Bäcker (m/w/d)", "Title, meant for everyone: Baker (m/f/d)")}</span><input bind:value={v.title} required data-first={job || quick ? undefined : ""} /></label>
     <label class="field"><span>{t("Stunden, mit Vollzeit oder Teilzeit", "Hours, with full time or part time")}</span><input bind:value={v.hours} placeholder={t("30 bis 40 Stunden, Frühschicht", "30 to 40 hours, early shift")} /></label>
     <fieldset class="pay">
       <legend>{t("Gehalt vor Steuern, von und bis", "Pay before tax, from and to")}</legend>
@@ -68,7 +85,7 @@
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </form>
   {#snippet foot()}
-    <button class="b p l" form="job" disabled={doing.now || !v.title.trim()}>{job || me.more.hr ? t("Speichern", "Save") : t("Ans Personal geben", "Hand it to HR")}</button>
+    <button class="b p l" form="job" disabled={doing.now || !v.title.trim()}>{job || me.more.hr ? (job ? t("Speichern", "Save") : t("Als Entwurf anlegen", "Keep it as a draft")) : t("Ans Personal geben", "Hand it to HR")}</button>
     <button class="b q l" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>
   {/snippet}
 </Sheet>

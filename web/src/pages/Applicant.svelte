@@ -153,7 +153,6 @@
           ...(a.stage === "talk" && next?.[0] !== "offer" ? [{ label: t("Stelle anbieten", "Offer the job"), press: () => begin("offer") }] : []),
           ...(a.stage !== "new" && a.stage !== "hired" && !set ? [{ label: t("Zurück zu neu", "Back to new"), press: () => void doing.do(async () => (await api.moveApplicant({ id, stage: "new" }), one.again())) }] : []),
           { label: t("Einstellen", "Hire"), press: () => begin("hire") },
-          { label: t("Kontakt ändern", "Change contact details"), press: contact },
           ...(a.stage === "hired" ? [] : other.map((j) => ({ label: t(`Passt besser zu ${j.title.split("(")[0]!.trim()}`, `Fits ${j.title.split("(")[0]!.trim()} better`), press: () => void to(j) }))),
           "-" as const,
           { label: t("Kopie von allem mitgeben", "Hand over a copy of everything"), press: () => (what = "take") },
@@ -221,10 +220,10 @@
           <div class="acts">{#if a.unread === "later" || a.unread === "refused"}<button class="b p" disabled={doing.now} onclick={() => doing.do(() => api.readApplicant({ id }))}>{t("Noch einmal lesen", "Read it again")}</button>{/if}<button class="b" onclick={() => talk.begin({ ref: `applicant/${id}`, label: a!.name }, t("Welche Fragen passen ins Gespräch?", "What should we ask in the interview?"))}><Icon name="ai" size={13} />{t("Fragen fürs Gespräch", "Questions for the interview")}</button></div>
         </section>
         <section class="card">
-          <h2 class="ct"><Icon name="user" />{t("Erreichbar", "How to reach them")}</h2>
+          <h2 class="ct"><Icon name="user" />{t("Erreichbar", "How to reach them")}<button class="lk end" onclick={contact}>{t("Ändern", "Change")}</button></h2>
           {#if a.mail}<p class="way"><a class="lk" href="mailto:{a.mail}">{a.mail}</a></p>{/if}
           {#if a.phone}<p class="way"><a class="lk" href="tel:{a.phone}">{a.phone}</a></p>{/if}
-          <form class="note" onsubmit={(e) => (e.preventDefault(), keep())}><input class="in" bind:value={note} placeholder={t("Notiz dazu", "A note on it")} aria-label={t("Notiz dazu", "A note on it")} /><button class="b" disabled={!note.trim() || doing.now}>{t("Merken", "Keep")}</button></form>
+          <form class="note" onsubmit={(e) => (e.preventDefault(), keep())}><input class="in" bind:value={note} placeholder={t("Notiz dazu", "A note on it")} aria-label={t("Notiz dazu", "A note on it")} /><button class="b" disabled={!note.trim() || doing.now}>{t("Notieren", "Note it")}</button></form>
           <p class="mute small">{t("Wer sich bewirbt, darf lesen, was hier steht.", "Whoever applies may read what stands here.")}</p>
         </section>
       </div>

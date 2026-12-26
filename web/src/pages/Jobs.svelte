@@ -57,7 +57,6 @@
     </div>
     {#if me.more.hr || me.more.lead}
       <div class="acts">
-        <button class="b l" onclick={() => talk.begin(undefined, t("Schreib eine Stelle aus für ", "Write a job ad for "))}><Icon name="ai" size={14} />{t("Schreiben lassen", "Have it written")}</button>
         <button class="b p l" onclick={() => (making = true)}><Icon name="plus" size={14} />{t("Neue Stelle", "New job")}</button>
       </div>
     {/if}
@@ -65,7 +64,7 @@
   {#if jobs.fault}<Fault fault={jobs.fault} again={jobs.again} />
   {:else if !jobs.value}<div class="grid2"><div class="wait tall"></div><div class="wait tall"></div></div>
   {:else if !all.length}
-    <section class="card"><Empty mood="think" title={t("Wen braucht ihr?", "Who do you need?")} text={t("Sag in einem Satz, wen ihr sucht. Ich schreibe die Anzeige, du liest sie und veröffentlichst sie. Bewerbungen kommen dann hierher.", "Say in one sentence who you are looking for. I write the ad, you read and publish it. Applications come here.")}><button class="b p l" onclick={() => talk.begin(undefined, t("Wir suchen ", "We are looking for "))}>{t("Erzählen", "Tell me")}</button></Empty></section>
+    <section class="card"><Empty mood="think" title={t("Wen braucht ihr?", "Who do you need?")} text={t("Sag in einem Satz, wen ihr sucht. Ich schreibe die Anzeige, du liest sie und veröffentlichst sie. Bewerbungen kommen dann hierher.", "Say in one sentence who you are looking for. I write the ad, you read and publish it. Applications come here.")}><button class="b p l" onclick={() => (making = true)}>{t("Neue Stelle", "New job")}</button></Empty></section>
   {:else}
     <div class="grid2">{#each [...open, ...standing, ...drafts] as j (j.id)}{@render tile(j)}{/each}</div>
     {#if closed.length}<details class="card"><summary>{t(`${closed.length} geschlossen`, `${closed.length} closed`)}</summary><div class="rows gap">{#each closed as j (j.id)}<a class="row" href="/jobs/{j.id}"><span class="mid">{j.title}</span></a>{/each}</div></details>{/if}

@@ -99,15 +99,13 @@
   const account = $derived(f?.steps.find((s) => s.plan === "in" && s.key === "account"));
   const gone = $derived(f?.stage === "left");
   const items = $derived<Item[]>([
-    ...(hr || mine ? [{ label: t("Angaben ändern", "Change details"), press: () => (sheet = "edit") }] : []),
     ...((hr || mine) && !gone ? [{ label: t("Familie und Stunden", "Family and hours"), press: () => (big = "pick"), hint: t("Kind, Elternzeit, Pflege, andere Stunden", "Child, parental leave, care, other hours") }] : []),
     ...(hr || mine ? [{ label: mine ? t("Meine Daten mitnehmen", "Take my data along") : t("Alle Daten mitgeben", "Hand over all data"), press: () => (sheet = "take") }] : []),
     ...(mine ? [{ label: t("Wer meine Akte geöffnet hat", "Who opened my file"), press: () => (sheet = "looks") }] : []),
-    ...(!mine && !gone ? [{ label: t("Freie Tage eintragen", "Enter time off"), press: () => (sheet = "leave") }, { label: t("Krank melden", "Report ill"), press: () => (sheet = "sick") }, { label: t("Unfall aufschreiben", "Write down an accident"), press: () => (sheet = "hurt") }] : []),
-    ...(!mine ? [{ label: t("Arbeitszeit ansehen", "See working time"), press: () => go("/time?person=" + id) }] : []),
+    ...(!mine && !gone ? [{ label: t("Unfall aufschreiben", "Write down an accident"), press: () => (sheet = "hurt") }] : []),
+    ...(!mine && gone ? [{ label: t("Arbeitszeit ansehen", "See working time"), press: () => go("/time?person=" + id) }] : []),
     ...(hr && !mine && !gone ? [{ label: t("Schwerbehinderung eintragen", "Enter a severe disability"), press: () => (sheet = "severe"), hint: t("Nur wenn es dir gesagt wurde", "Only when you were told") }] : []),
     ...(hr && !leaves && account?.done && daysTo(p?.start ?? "") > -60 ? [{ label: t("Noch einmal einladen", "Invite again"), press: () => doing.do(async () => (given = await openAccount(id, p!.name))), hint: t("Wenn die Einladung nicht ankam", "If the invitation did not arrive") }] : []),
-    ...(hr && !leaves ? (["-", { label: t("Verlässt uns", "Is leaving"), press: () => (sheet = "end"), hint: t("Letzten Tag ausrechnen und alles planen", "Work out the last day and plan everything") }] as Item[]) : []),
     ...(hr && !mine && (gone || (f?.stage === "coming" && !p?.username && !f.papers.some((x) => x.kind === "contract" && x.state === "agreed"))) ? (["-", { label: gone ? t("Auf Wunsch löschen", "Delete on request") : t("Eintrag löschen", "Delete the entry"), bad: true, press: () => (sheet = "forget"), hint: gone ? t("Was weg darf und was noch bleiben muss", "What may go and what has to stay") : t("Wenn doch nichts daraus wird", "If nothing comes of it") }] as Item[]) : []),
   ]);
   let away = $state<Paper>();
@@ -144,6 +142,11 @@
         <p class="lead">{since}{#if p.end}{t(`, letzter Tag ${longDay(p.end)}`, `, last day ${longDay(p.end)}`)}{:else if lead}{t(`, geführt von ${lead.name}`, `, led by ${lead.name}`)}{/if}.</p>
       </div>
       <div class="acts">
+        {#if !mine && !gone}
+          <button class="b l" onclick={() => (sheet = "leave")}><Icon name="sun" size={14} />{t("Freie Tage", "Time off")}</button>
+          <button class="b l" onclick={() => (sheet = "sick")}><Icon name="moon" size={14} />{t("Krank melden", "Report ill")}</button>
+          <a class="b l" href="/time?person={id}"><Icon name="clock" size={14} />{t("Arbeitszeit", "Working time")}</a>
+        {/if}
         {#if !mine && (p.mail || p.ownMail)}<a class="b l" href="mailto:{p.mail || p.ownMail}"><Icon name="mail" size={14} />{t("Schreiben", "Write")}</a>{/if}
         {#if items.length}<Menu {items} label={t("Mehr", "More")} class="b l round"><Icon name="dots" size={16} /></Menu>{/if}
       </div>
@@ -182,7 +185,7 @@
     <div class="two">
       <div>
         <section class="card">
-          <h2 class="ct"><Icon name="files" />{t("Das ist vereinbart", "What is agreed")}{#if hr}<button class="lk end" onclick={() => (sheet = "terms")}>{t("Ändern", "Change")}</button>{/if}</h2>
+          <h2 class="ct"><Icon name="files" />{t("Das ist vereinbart", "What is agreed")}{#if hr}<span class="end pa">{#if !leaves}<button class="lk" onclick={() => (sheet = "end")}>{t("Verlässt uns", "Is leaving")}</button>{/if}<button class="lk" onclick={() => (sheet = "terms")}>{t("Ändern", "Change")}</button></span>{:else if mine && !gone}<button class="lk end" onclick={() => (big = "hours")}>{t("Andere Stunden wünschen", "Ask for other hours")}</button>{/if}</h2>
           {#if now}
             <p class="t-title">{contracts[now.kind] ? t(contracts[now.kind]!.de, contracts[now.kind]!.en) : ""}{now.until ? t(` bis ${longDay(now.until)}`, ` until ${longDay(now.until)}`) : ""}, {hours(now.week.reduce((a, x) => a + x, 0)).replace(":00", "")} {t("in der Woche", "a week")}</p>
             <div class="wk" aria-hidden="true">{#each week as d, i (d)}<span><i class:none={!now.week[d]} style:height="{(now.week[d]! / Math.max(...now.week, 1)) * 100}%" style:--i={i}></i><small>{weekLetters[i]}</small></span>{/each}</div>
@@ -213,6 +216,7 @@
         <section class="card">
           <h2 class="ct"><Icon name="sun" />{t(`Urlaub ${f.leave.year}`, `Leave in ${f.leave.year}`)}<span class="end">{gone ? "" : f.leave.unsure ? t("Rest noch offen", "rest not known yet") : `${days(Math.max(0, f.leave.free))} ${t("übrig", "left")}`}</span></h2>
           {#if !gone}<Beads y={f.leave} />{/if}
+          {#if !gone}<p class="small open"><a class="lk" href="/time?{new URLSearchParams({ ...(mine ? {} : { person: id }), account: "1" })}">{t("Zeitkonto ansehen", "See the time account")}</a></p>{/if}
           {#if f.leave.extra}<p class="says small open">{t(`${days(f.leave.extra)} davon gibt es wegen einer Schwerbehinderung.`, `${days(f.leave.extra)} of these are for a severe disability.`)}</p>{/if}
           {#if f.leave.says && !gone}<p class="says small open">{f.leave.says}</p>{/if}
           {#if f.leave.unsure && !gone}<p class="says small open">{t("Was vor dieser App schon genommen war, hat noch niemand eingetragen.", "Nobody has entered yet what was taken before this app.")}</p>{#if hr}<div class="acts"><button class="b l" onclick={() => (sheet = "left")}>{t("Resturlaub eintragen", "Enter leave left")}</button></div>{/if}{/if}
@@ -235,7 +239,7 @@
               {#if p.born}<dt>{t("Geboren", "Born")}</dt><dd>{longDay(p.born)}</dd>{/if}
               {#if p.number}<dt>{t("Personalnummer", "Staff number")}</dt><dd>{p.number}</dd>{/if}
             </dl>
-            {#if f.coming?.length}<ul class="soon">{#each f.coming as c (c.day)}<li><span>{c.says}</span><button class="lk" disabled={doing.now} aria-label={t(`Doch nicht: ${c.says}`, `Call it off: ${c.says}`)} onclick={() => stay(c)}>{t("Doch nicht", "Call it off")}</button></li>{/each}</ul>{/if}
+            {#if f.coming?.length}<ul class="soon">{#each f.coming as c (c.day)}<li><span>{c.says}</span><button class="lk" disabled={doing.now} aria-label={t(`Doch nicht: ${c.says}`, `Call it off: ${c.says}`)} onclick={() => stay(c)}>{t("Doch nicht ändern", "Do not change it")}</button></li>{/each}</ul>{/if}
             {#if f.payFacts}
               <h3>{t("Für den Lohn", "For the payroll")}<button class="lk" onclick={() => (sheet = "facts")}>{t("Ändern", "Change")}</button></h3>
               <dl class="kv">

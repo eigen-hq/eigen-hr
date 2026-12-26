@@ -67,7 +67,7 @@ test("a paper is read, looked at and kept, and nobody is asked any more", async 
   await sheet.locator("input[type=file]").setInputFiles({ name: "blatt.txt", mimeType: "text/plain", buffer: Buffer.from(words) });
   await expect(sheet.getByText("Das steht darauf. Stimmt es?")).toBeVisible();
   await expect(sheet.getByLabel("Ausgestellt am")).toHaveValue(`${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`);
-  await sheet.getByRole("button", { name: "Stimmt so" }).click();
+  await sheet.getByRole("button", { name: "Stimmt, eintragen" }).click();
   await expect(ben.locator("#proofs").getByText("Bescheinigung vom Gesundheitsamt")).toBeVisible();
   await expect(ben.getByRole("link", { name: "Bescheinigung vom Gesundheitsamt öffnen" })).toBeVisible();
   const rita = await as("rita.sommer");
@@ -87,7 +87,7 @@ test("what others with the job have is handed out with one press, and comes back
   await lena.goto("/people");
   await lena.getByRole("button", { name: /Nele Friedrich/ }).first().click();
   await lena.getByRole("button", { name: "Etwas ausgeben" }).click();
-  await lena.getByRole("dialog").getByRole("button", { name: "3 Dinge ausgegeben" }).click();
+  await lena.getByRole("dialog").getByRole("button", { name: "3 Dinge als ausgegeben eintragen" }).click();
   await lena.getByRole("button", { name: "Arbeitskleidung ist zurück" }).click();
   await expect(lena.getByRole("button", { name: "Arbeitskleidung ist zurück" })).toHaveCount(0);
   await expect(lena.getByRole("button", { name: "Schlüssel Backstube ist zurück" })).toBeVisible();

@@ -28,7 +28,7 @@
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </form>
   {#snippet foot()}
-    <button class="b p l" form="next" disabled={doing.now || !lead}>{t("So machen wir es", "Let us do it")}</button>
+    <button class="b p l" form="next" disabled={doing.now || !lead}>{t("So eintragen", "Enter it like this")}</button>
     <button class="b q l" onclick={onclose}>{t("Später", "Later")}</button>
   {/snippet}
 </Sheet>

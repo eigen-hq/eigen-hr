@@ -89,8 +89,8 @@
       </div>
       {#if x.state === "set" || (x.state === "asked" && !x.turn)}
         <div class="acts">
+          {#if x.state === "set"}<button class="b l" onclick={() => ((moving = true), (day = x!.day! > iso(new Date()) ? x!.day! : ""), (time = x!.at ? field(x!.at) : ""))}><Icon name="calendar" size={14} />{t("Anderer Tag", "Another day")}</button>{/if}
           <Menu label={t("Mehr", "More")} class="b l round" items={[
-            ...(x.state === "set" ? [{ label: t("Anderer Tag", "Another day"), press: () => ((moving = true), (day = x!.day! > iso(new Date()) ? x!.day! : ""), (time = x!.at ? field(x!.at) : "")) }] : []),
             ...(x.state === "set" && left > 0 && !over ? [{ label: t("Wir haben schon gesprochen", "We have talked already"), press: () => (over = true) }] : []),
             { label: x.state === "set" ? t("Absagen", "Call it off") : t("Doch nicht nötig", "Not needed after all"), hint: t(`${other} bekommt Bescheid`, `${other} is told`), press: () => void drop() },
           ]}><Icon name="dots" size={16} /></Menu>
@@ -125,7 +125,7 @@
         {:else}<p class="says">{t("Nichts Festes. Das ist auch gut, geredet habt ihr trotzdem.", "Nothing firm. That is fine too, you have talked all the same.")}</p>{/if}
         {#if x.state === "said"}
           <div class="acts gap">
-            {#if x.turn}<button class="b p l" disabled={doing.now} onclick={yes}>{t("Passt so", "Fine like this")}</button>{/if}
+            {#if x.turn}<button class="b p l" disabled={doing.now} onclick={yes}>{t("Ja, so halten wir es fest", "Yes, we keep it like this")}</button>{/if}
             <button class="b l" onclick={() => (points = x!.points.map((p) => ({ ...p })))}>{x.turn ? t("Etwas ändern oder ergänzen", "Change or add something") : t("Noch einmal ändern", "Change it once more")}</button>
           </div>
         {:else if !x.points.length}<div class="acts gap"><button class="b l" onclick={() => (over = true)}>{t("Doch etwas aufschreiben", "Write something down after all")}</button></div>{/if}
