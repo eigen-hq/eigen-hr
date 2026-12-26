@@ -135,7 +135,9 @@ func (h *HR) sort(ctx context.Context, x *mail.Conn, p hr.Post, r mail.Raw) erro
 			return k, err
 		}
 		if k.applicant, k.writes, err = d.Writes("", append(slices.Clone(m.InReplyTo), m.References...)); err != nil || k.writes || k.staff != "" {
-			k.knew = k.writes
+			if k.knew = k.writes; k.writes && k.staff != "" && (k.applicant.Person == k.staff || strings.EqualFold(k.applicant.Mail, m.From.Address)) {
+				k.staff = "" // an answer in the talk about their own application stays there, also once they work here
+			}
 			return k, err
 		}
 		k.applicant, k.writes, err = d.Writes(m.From.Address, nil)

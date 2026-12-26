@@ -324,12 +324,16 @@ func (d *Do) Needs(job string) ([]string, error) {
 	return j.Needs, err
 }
 
+// works picks who works here: with an account, or entered with a first day and
+// not gone yet. Many have no account of their own.
+const works = `(active = 1 OR start <> '' AND (end = '' OR end >= ?))`
+
 // IsLead says whether someone works for the asker.
 func (d *Do) IsLead() (bool, error) {
 	if d.By.ID == "" {
 		return false, nil
 	}
-	n, _, err := one(d, count, `SELECT count(*) FROM people WHERE lead = ? AND active = 1`, d.By.ID)
+	n, _, err := one(d, count, `SELECT count(*) FROM people WHERE lead = ? AND `+works, d.By.ID, d.today())
 	return n > 0, err
 }
 

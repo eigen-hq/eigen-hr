@@ -27,10 +27,10 @@ type Absent struct {
 	Open   bool   `json:"open,omitempty" jsonschema:"sick, and nobody knows until when"`
 }
 
-// Strength counts the days of a span. It knows no more than the bars the asker
-// may see.
+// Strength counts the days of a span: everyone who works here, with an account
+// or without. It knows no more than the bars the asker may see.
 func (d *Do) Strength(span civil.Span, bars []Bar) ([]There, error) {
-	l, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE active = 1 AND start <> '' AND start <= ? AND (end = '' OR end >= ?) ORDER BY name`, span.To, span.From)
+	l, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE start <> '' AND start <= ? AND (end = '' OR end >= ?) ORDER BY name`, span.To, span.From)
 	if err != nil {
 		return nil, err
 	}

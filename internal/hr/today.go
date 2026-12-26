@@ -56,8 +56,27 @@ type Wait struct {
 	// Urgent is what cannot wait until the next morning; Due is the day it has to be done, where there is one.
 	Urgent bool       `json:"urgent,omitempty"`
 	Due    civil.Date `json:"due,omitzero"`
-	law    bool       // a law wants it done by the day in Due, or at once where there is none
-	later  bool       // it has days to spare, so everything else comes first
+	// Later is what the start page keeps folded and does not count: whoever has
+	// done what is due today is done for today.
+	Later bool `json:"later,omitempty" jsonschema:"it has time: nobody waits for it and no day is near. Say so, and never push it"`
+	law   bool // a law wants it done by the day in Due, or at once where there is none
+}
+
+// spare says that something has time: it said so itself, or its day is further
+// off than doing it takes. What somebody waits for an answer to never has.
+func (w Wait) spare(today civil.Date) bool {
+	switch w.Kind {
+	case "leave", "wish", "question", "paper", "shift", "meet":
+		return w.Later && !w.Urgent
+	}
+	need := 7
+	switch {
+	case w.Kind == "term": // a new contract has to be agreed on and signed before the old one ends
+		need = 30
+	case w.law:
+		need = 14
+	}
+	return !w.Urgent && (w.Later || !w.Due.IsZero() && w.Due.Sub(today) > need)
 }
 
 // Act is a call that is ready to go.
@@ -165,7 +184,7 @@ func (d *Do) Today() (Today, error) {
 	if out.Home, err = d.homeToday(cards, out.Day.Holiday != "" && out.Day.Due == 0); err != nil {
 		return out, err
 	}
-	years, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE active = 1 AND start <> '' AND substr(start, 6) = ? AND start < ?`, today.String()[5:], today)
+	years, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE start <> '' AND substr(start, 6) = ? AND start < ?`, today.String()[5:], today)
 	if err != nil {
 		return out, err
 	}
@@ -192,7 +211,10 @@ func (d *Do) Waits() ([]Wait, error) {
 		if err != nil {
 			return out, err
 		}
-		out = append(out, w...)
+		for _, w := range w {
+			w.Later = w.spare(d.today())
+			out = append(out, w)
+		}
 	}
 	slices.SortStableFunc(out, pressing(d.today()))
 	return out, nil
@@ -638,14 +660,14 @@ func (d *Do) waitJob(j Job) (Wait, error) {
 	w := Wait{ID: "wanted-" + j.ID, Kind: "applicants", Title: Text{cmp.Or(j.Asks, "Eine Leitung") + " sucht jemanden: " + j.name(), cmp.Or(j.Asks, "A lead") + " needs somebody: " + j.name()}, Page: "/jobs/" + j.ID, Due: j.Start,
 		Do: &Act{Op: "openJob", Label: Text{"Veröffentlichen", "Publish it"}, In: map[string]any{"id": j.ID}}, Other: []Act{{Label: Text{"Anzeige lesen", "Read the ad"}, Page: "/jobs/" + j.ID}, {Op: "closeJob", Label: Text{"Gerade nicht", "Not now"}, In: map[string]any{"id": j.ID}}}}
 	if j.Asked == "" {
-		w.ID, w.Title, w.later = "ad-"+j.ID, Text{"Die Anzeige für " + j.name() + " ist noch nicht draußen", "The ad for " + j.name() + " is not out yet"}, true
+		w.ID, w.Title, w.Later = "ad-"+j.ID, Text{"Die Anzeige für " + j.name() + " ist noch nicht draußen", "The ad for " + j.name() + " is not out yet"}, true
 		p, ok, err := one(d, scanPerson, `SELECT `+personCols+` FROM people WHERE lead = ? AND team = ? AND end >= ? AND aside = 0 ORDER BY end LIMIT 1`, d.By.ID, j.Team, d.today())
 		if err != nil {
 			return w, err
 		}
 		if ok { // it is their place that has to be filled
 			goes := d.goes(p)
-			w.later, w.Why = false, Text{goes.DE + " ", goes.EN + " "}
+			w.Later, w.Why = false, Text{goes.DE + " ", goes.EN + " "}
 		}
 	}
 	facts := j.Facts(d.today())
@@ -877,7 +899,7 @@ func (d *Do) waitSetup() ([]Wait, error) {
 		return out, err
 	}
 	if len(left) > 0 {
-		w := Wait{ID: "setup-left", Kind: "setup", Title: Text{fmt.Sprintf("Wie viel Urlaub haben diese %d noch?", len(left)), fmt.Sprintf("How much leave do these %d still have?", len(left))},
+		w := Wait{ID: "setup-left", Kind: "setup", Later: true, Title: Text{fmt.Sprintf("Wie viel Urlaub haben diese %d noch?", len(left)), fmt.Sprintf("How much leave do these %d still have?", len(left))},
 			Why: Text{"Zum Beispiel " + some(left) + ". Sie waren schon vor dieser App da, und was sie dieses Jahr schon genommen haben, weiß ich nicht. Bis dahin entscheidet über jeden Wunsch ein Mensch.", some(left) + ", for example. They were here before this app, and I do not know what they have taken this year. Until then a person decides on every wish."},
 			Do:  &Act{Label: Text{"Resturlaub eintragen", "Enter what is left"}, Page: "/people?left=1"}}
 		if len(left) == 1 {
@@ -889,7 +911,11 @@ func (d *Do) waitSetup() ([]Wait, error) {
 	if len(l) == 0 {
 		return out, nil
 	}
-	w := Wait{ID: "setup-people", Kind: "setup", Title: Text{fmt.Sprintf("Seit wann arbeiten diese %d hier?", len(l)), fmt.Sprintf("Since when do these %d work here?", len(l))},
+	begun, _, err := one(d, count, `SELECT count(*) FROM people WHERE start <> ''`)
+	if err != nil {
+		return out, err
+	}
+	w := Wait{ID: "setup-people", Kind: "setup", Later: begun > 0, Title: Text{fmt.Sprintf("Seit wann arbeiten diese %d hier?", len(l)), fmt.Sprintf("Since when do these %d work here?", len(l))},
 		Why: Text{some(l) + ". Sie haben ein Konto, aber noch keine Akte. Gib mir eine Liste, etwa die vom Lohnbüro, dann lege ich alle auf einmal an.", some(l) + ". They have an account but no file yet. Give me a list, such as the one from your payroll office, and I open all the files at once."},
 		Do:  &Act{Label: Text{"Liste hochladen", "Upload a list"}, Page: "/people?list=1"}, Other: []Act{{Label: Text{"Der Reihe nach eintragen", "Enter one by one"}, Page: "/people?new=1"}}}
 	if len(l) == 1 {

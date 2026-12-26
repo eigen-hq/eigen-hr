@@ -189,12 +189,13 @@ func (h *HR) family() {
 	type letter struct {
 		Person string `json:"person"`
 		Which  string `json:"which" jsonschema:"authority: the notice to the state's authority that a pregnant woman works here; talk: the letter to her with what holds now and the offer of a talk; certificate: of a parental leave"`
+		Office string `json:"office,omitempty" jsonschema:"for authority, the name of the one that looks after the company's town, when getPaper names several"`
 	}
 	add(h, op.Op{Name: "draftFamilyLetter", Kind: op.Write, Rare: true, Title: t("Brief entworfen", "Drafted a letter"), Does: t("Brief entwerfen", "Draft a letter"),
-		About: "Drafts a letter the company owes around a child. It stays a draft; the one to the authority is printed and sent by hand."},
+		About: "Drafts a letter the company owes around a child. It stays a draft; the one to the authority is entered in the state's form or printed, by hand. getPaper says where (safety)."},
 		func(d *hr.Do, in letter) (hr.Paper, error) {
 			quietly(d, in.Person)
-			p, err := d.FamilyLetter(in.Person, in.Which)
+			p, err := d.FamilyLetter(in.Person, in.Which, in.Office)
 			return h.placed(p), err
 		})
 	add(h, op.Op{Name: "tellPayrollOfChild", Kind: op.Reach, Rare: true, Title: t("Dem Lohnbüro Bescheid gesagt", "Told the payroll office"), Does: t("Dem Lohnbüro Bescheid sagen", "Tell the payroll office"), Lasting: t("Das Lohnbüro hat die Mail schon.", "The payroll office has the mail already.").Both(),

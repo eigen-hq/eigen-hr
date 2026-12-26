@@ -30,6 +30,7 @@ type Month struct {
 	// Unknown names whose month lies before this app: they have no row, because nobody told their hours and days here.
 	Unknown []string `json:"unknown,omitempty" jsonschema:"whose month was before this app was in use: nothing is known of it, which is not the same as nothing worked and nobody ill"`
 	Says    Text     `json:"says,omitzero" jsonschema:"what a person has to know before it goes out: the month is still on, what is open, what nobody knows"`
+	marks   []string // of its own news, see newsOf
 }
 
 // News is something about a person the payroll has to know: they came, left,
@@ -139,10 +140,14 @@ func (d *Do) KeepExtra(e Extra) (Extra, error) {
 	return e, d.exec(`INSERT INTO extras (`+extraCols+`) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET person = excluded.person, month = excluded.month, title = excluded.title, cents = excluded.cents, minutes = excluded.minutes, by = excluded.by`, e.ID, e.Person, e.Month, e.Title, e.Cents, e.Minutes, e.By)
 }
 
-// Handed says whether an act changed days in a month the payroll has.
+// Handed says whether an act changed days the payroll has.
 func (d *Do) Handed(act int64) (bool, error) {
-	n, _, err := one(d, count, `SELECT count(*) FROM kit_change c JOIN days x ON x.rid = c.rid JOIN months m ON m.month = substr(x.day, 1, 7) || '-01' WHERE c.act = ? AND c.tbl = 'days'`, act)
-	return n > 0, err
+	l, err := list(d, func(r scanner) (x civil.Date, err error) { return x, r.Scan(&x) }, `SELECT x.day FROM kit_change c JOIN days x ON x.rid = c.rid WHERE c.act = ? AND c.tbl = 'days'`, act)
+	if err != nil || len(l) == 0 {
+		return false, err
+	}
+	sent, err := d.handedOver(civil.Date{})
+	return slices.ContainsFunc(l, sent.has), err
 }
 
 // Act is which operation an act of the log was, and what about.
@@ -201,7 +206,7 @@ func (d *Do) Month(first civil.Date) (Month, error) {
 	first = first.MonthStart()
 	m := Month{First: first, Rows: []payroll.Row{}, News: []News{}, Open: []Gap{}}
 	in := civil.Span{From: first, To: first.MonthEnd()}
-	people, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE start <> '' AND start <= ? AND (end = '' OR end >= ?) ORDER BY name COLLATE NOCASE`, in.To, in.From)
+	people, err := d.paidIn(in)
 	if err != nil {
 		return m, err
 	}
@@ -214,6 +219,15 @@ func (d *Do) Month(first civil.Date) (Month, error) {
 		if err != nil {
 			return m, err
 		}
+		t, err := d.terms(p.ID)
+		if err != nil {
+			return m, err
+		}
+		news, marks, err := d.newsOf(p, t, in)
+		if err != nil {
+			return m, err
+		}
+		m.marks = append(m.marks, marks...)
 		if known := p.TimeFrom; known.After(civil.Max(in.From, p.Start)) {
 			if known.After(in.To) && row.Worked == 0 && len(row.Away) == 0 {
 				m.Unknown = append(m.Unknown, p.Name)
@@ -234,10 +248,6 @@ func (d *Do) Month(first civil.Date) (Month, error) {
 		if asked > 0 {
 			m.Open = append(m.Open, Gap{Person: p.ID, Name: p.Name, Kind: "asked", Count: asked})
 		}
-		t, err := d.terms(p.ID)
-		if err != nil {
-			return m, err
-		}
 		facts, err := d.payFacts(p.ID)
 		if err != nil {
 			return m, err
@@ -247,25 +257,7 @@ func (d *Do) Month(first civil.Date) (Month, error) {
 				m.Open = append(m.Open, Gap{Person: p.ID, Name: p.Name, Kind: "facts", What: w})
 			}
 		}
-		if in.Has(p.Start) {
-			m.News = append(m.News, News{Person: p.ID, Name: p.Name, Kind: "came", Day: p.Start})
-		}
-		if !p.End.IsZero() && in.Has(p.End) {
-			m.News = append(m.News, News{Person: p.ID, Name: p.Name, Kind: "left", Day: p.End})
-		}
-		for _, x := range t {
-			if in.Has(x.Since) {
-				m.News = append(m.News, News{Person: p.ID, Name: p.Name, Kind: "terms", Day: x.Since, Pay: x.Pay, PayPer: x.PayPer, Weekly: x.Week.Weekly(), Term: x.Kind})
-			}
-		}
-		at, ok, err := one(d, text, `SELECT changed FROM payfacts WHERE person = ? AND changed >= ? AND changed < ?`, p.ID, in.From, in.To.Add(1))
-		if err != nil {
-			return m, err
-		}
-		if ok && !in.Has(p.Start) {
-			day, _ := civil.Parse(at[:10])
-			m.News = append(m.News, News{Person: p.ID, Name: p.Name, Kind: "facts", Day: day})
-		}
+		m.News = append(m.News, known(news)...)
 	}
 	m.Says = d.stillOpen(m, partly)
 	var was []payroll.Row
@@ -291,6 +283,11 @@ func (d *Do) Month(first civil.Date) (Month, error) {
 	late, err := d.late(first, false)
 	m.News = append(m.News, late...)
 	return m, err
+}
+
+// paidIn are the people who work here some day of a span.
+func (d *Do) paidIn(in civil.Span) ([]Person, error) {
+	return list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE start <> '' AND start <= ? AND (end = '' OR end >= ?) ORDER BY name COLLATE NOCASE`, in.To, in.From)
 }
 
 // monthOf works out one person's month, with the days nobody has told and the
@@ -482,7 +479,7 @@ func (d *Do) HandOver(first civil.Date, to string) (Month, error) {
 		return m, err
 	}
 	says := m.Says
-	if err := d.exec(`INSERT INTO months (month, sent, sent_by, sent_to, rows) VALUES (?, ?, ?, ?, ?)`, m.First, d.stamp(), d.By.ID, to, asJSON(m.Rows)); err != nil {
+	if err := d.exec(`INSERT INTO months (month, sent, sent_by, sent_to, rows, told) VALUES (?, ?, ?, ?, ?, ?)`, m.First, d.stamp(), d.By.ID, to, asJSON(m.Rows), strings.Join(append(m.marks, "-"), " ")); err != nil {
 		return m, err
 	}
 	late, err := d.late(m.First, true)
@@ -502,7 +499,7 @@ func (d *Do) stillOpen(m Month, partly map[civil.Date][]string) (out Text) {
 	}
 	name := monthName(m.First)
 	if end := m.First.MonthEnd(); !end.Before(d.today()) {
-		add(name.DE+" läuft noch bis zum "+long(end).DE+".", name.EN+" runs until "+long(end).EN+".")
+		add(name.DE+" läuft noch bis zum "+long(end).DE+". Was bis dahin noch kommt, steht im nächsten Monat dabei.", name.EN+" runs until "+long(end).EN+". What comes until then is in the next month.")
 	}
 	var days, asked, who []string
 	n, lacks := 0, map[string][]string{}
@@ -545,12 +542,29 @@ func (d *Do) stillOpen(m Month, partly map[civil.Date][]string) (out Text) {
 	return out
 }
 
+// MaybePayroll is the address of an account from outside that looks like the payroll office. It is only put forward: who
+// hands over reads it before anything goes there.
+func (d *Do) MaybePayroll() (string, error) {
+	l, err := list(d, scanPerson, `SELECT `+personCols+` FROM people WHERE aside = 1 AND active = 1 AND mail <> ''`)
+	l = slices.DeleteFunc(l, func(p Person) bool {
+		of := strings.ToLower(p.Name + " " + p.Title + " " + p.Mail)
+		return !slices.ContainsFunc([]string{"lohn", "steuer", "kanzlei", "datev", "payroll"}, func(w string) bool { return strings.Contains(of, w) })
+	})
+	if err != nil || len(l) != 1 {
+		return "", err
+	}
+	return l[0].Mail, nil
+}
+
 // TakeBack opens a month again that was handed over by mistake.
 func (d *Do) TakeBack(first civil.Date) (Month, error) {
 	if !d.By.HR {
 		return Month{}, errNotYours
 	}
 	if err := d.exec(`DELETE FROM months WHERE month = ?`, first.MonthStart()); err != nil {
+		return Month{}, err
+	}
+	if err := d.untell(first.MonthStart()); err != nil {
 		return Month{}, err
 	}
 	return d.Month(first)

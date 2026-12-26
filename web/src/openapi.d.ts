@@ -935,7 +935,7 @@ export interface paths {
         put?: never;
         /**
          * Draft a letter
-         * @description Drafts a letter the company owes around a child. It stays a draft; the one to the authority is printed and sent by hand.
+         * @description Drafts a letter the company owes around a child. It stays a draft; the one to the authority is entered in the state's form or printed, by hand. getPaper says where (safety).
          */
         post: operations["draftFamilyLetter"];
         delete?: never;
@@ -1675,7 +1675,7 @@ export interface paths {
         put?: never;
         /**
          * Files for the payroll
-         * @description The files of a month as they go to who runs the payroll. Not for an AI: Die Dateien lädt ein Mensch herunter. A person downloads the files.
+         * @description The files of a month as they go to who runs the payroll, and the mail with them. Not for an AI: Die Dateien lädt ein Mensch herunter. A person downloads the files.
          */
         post: operations["getMonthFiles"];
         delete?: never;
@@ -2175,7 +2175,7 @@ export interface paths {
         put?: never;
         /**
          * Hand a month to the payroll
-         * @description Mails a month to who runs the payroll (the address in getRules), with the files and what is new, and closes it for changes by the staff. Best once the month is over; says names what is still open. Without an address it only closes the month and the files are downloaded.
+         * @description Mails a month to who runs the payroll (the address in getRules), with the files and what is new, and closes it for changes by the staff. It goes out from ten days before the month ends, when the payroll office waits for it: what comes after goes along with the next month by itself. says names what is still open. Without an address it only closes the month and the files are downloaded.
          */
         post: operations["handOverMonth"];
         delete?: never;
@@ -2195,7 +2195,7 @@ export interface paths {
         put?: never;
         /**
          * Hire an applicant
-         * @description Turns an applicant into a colleague: their file, their terms, the plan for the first day. Name, contact, job and team come from the application.
+         * @description Turns an applicant into a colleague: their file, their terms, the plan for the first day. Name, contact, job and team come from the application. The contract is written along with it, as with hirePerson.
          */
         post: operations["hireApplicant"];
         delete?: never;
@@ -2215,7 +2215,7 @@ export interface paths {
         put?: never;
         /**
          * Hire
-         * @description Takes someone new in: their file, their terms, the plan for the first day (contract, account, computer, payroll). A name and the first day are enough to begin; ask for hours and pay if they are not said. says is what is missing for the contract and what to look out for: tell them. They need a contract next: where hours and pay are known, write it at once with draftContract, and where it lacks nothing lay it before them with sendPaper, all in the same answer. For an applicant use hireApplicant, for a whole list readStaffList. A lead asks for it with askToHire.
+         * @description Takes someone new in: their file, their terms, the plan for the first day (contract, account, computer, payroll). A name and the first day are enough: call it at once with what is said, and ask nothing first. The contract is written along with it (contract) and says what it lacks: name the gaps in one line afterwards, they fill them in where it stands. Where it lacks nothing lay it before them with sendPaper in the same answer. says is what to look out for: tell them. For an applicant use hireApplicant, for a whole list readStaffList. A lead asks for it with askToHire.
          */
         post: operations["hirePerson"];
         delete?: never;
@@ -8170,6 +8170,8 @@ export interface operations {
                             urgent?: boolean;
                             /** @description a day, such as 2026-12-24; empty: none */
                             due?: string;
+                            /** @description it has time: nobody waits for it and no day is near. Say so, and never push it */
+                            later?: boolean;
                         };
                         /** @description a day, such as 2026-12-24; empty: none */
                         payMonth?: string;
@@ -8672,6 +8674,8 @@ export interface operations {
                     person: string;
                     /** @description authority: the notice to the state's authority that a pregnant woman works here; talk: the letter to her with what holds now and the offer of a talk; certificate: of a parental leave */
                     which: string;
+                    /** @description for authority, the name of the one that looks after the company's town, when getPaper names several */
+                    office?: string;
                 };
             };
         };
@@ -11174,6 +11178,8 @@ export interface operations {
                             urgent?: boolean;
                             /** @description a day, such as 2026-12-24; empty: none */
                             due?: string;
+                            /** @description it has time: nobody waits for it and no day is near. Say so, and never push it */
+                            later?: boolean;
                         };
                         /** @description a day, such as 2026-12-24; empty: none */
                         payMonth?: string;
@@ -11585,6 +11591,10 @@ export interface operations {
                         }[];
                         /** @description what the DATEV file still needs: adviser, client, hours */
                         lacks: string[];
+                        /** @description the mail as it goes to who runs the payroll */
+                        words: string;
+                        /** @description nobody is named yet, and this account from outside looks like who runs the payroll */
+                        maybe?: string;
                     };
                 };
             };
@@ -12076,6 +12086,22 @@ export interface operations {
                             what: string;
                             is: string;
                         }[];
+                        /** @description what a draft of a contract leaves room for: company, companyAddress, address, title, pay, until */
+                        lacks?: string[];
+                        /** @description of a letter to the authority: the state's own form online, the office it goes to, or all of them where the company's town does not settle which */
+                        safety?: {
+                            online?: string;
+                            office?: {
+                                name: string;
+                                address: string;
+                                for?: string;
+                            };
+                            offices?: {
+                                name: string;
+                                address: string;
+                                for?: string;
+                            }[];
+                        };
                     };
                 };
             };
@@ -13776,6 +13802,8 @@ export interface operations {
                             urgent?: boolean;
                             /** @description a day, such as 2026-12-24; empty: none */
                             due?: string;
+                            /** @description it has time: nobody waits for it and no day is near. Say so, and never push it */
+                            later?: boolean;
                         }[];
                         /** @description what they wait for from others, nothing to do about it: say it when they ask whether something arrived or where it stands */
                         asked: {
@@ -14634,6 +14662,45 @@ export interface operations {
                         says?: string;
                         /** @description who leads them is not there on their first day, and what helps */
                         leadAway?: null | string;
+                        /** @description the draft of their contract: page is where it stands, lacks is what is still left open in it */
+                        contract?: {
+                            id: string;
+                            person: string;
+                            kind: string;
+                            title: string;
+                            words?: string;
+                            file?: string;
+                            state: string;
+                            terms?: string;
+                            onPaper?: boolean;
+                            made: string;
+                            sent?: string;
+                            agreed?: string;
+                            seen: boolean;
+                            proof?: {
+                                sent?: {
+                                    to: string;
+                                    at: string;
+                                    sum: string;
+                                }[];
+                                /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
+                                way?: string;
+                                /** @description the account, or the address the link had gone to */
+                                by?: string;
+                                /** @description SHA-256 of the words that were agreed to */
+                                sum?: string;
+                                /** @description when the company took it back */
+                                back?: string;
+                            };
+                            /** @description what else has to happen, such as that it counts only signed by hand */
+                            says?: string;
+                            /** @description where one reads and changes it: give them this address */
+                            page?: string;
+                            /** @description where one opens it to print */
+                            pdf?: string;
+                            /** @description what is missing before it can go out: company, companyAddress, address, title, pay, until */
+                            lacks: string[];
+                        };
                     };
                 };
             };
@@ -14929,6 +14996,45 @@ export interface operations {
                         says?: string;
                         /** @description who leads them is not there on their first day, and what helps */
                         leadAway?: null | string;
+                        /** @description the draft of their contract: page is where it stands, lacks is what is still left open in it */
+                        contract?: {
+                            id: string;
+                            person: string;
+                            kind: string;
+                            title: string;
+                            words?: string;
+                            file?: string;
+                            state: string;
+                            terms?: string;
+                            onPaper?: boolean;
+                            made: string;
+                            sent?: string;
+                            agreed?: string;
+                            seen: boolean;
+                            proof?: {
+                                sent?: {
+                                    to: string;
+                                    at: string;
+                                    sum: string;
+                                }[];
+                                /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
+                                way?: string;
+                                /** @description the account, or the address the link had gone to */
+                                by?: string;
+                                /** @description SHA-256 of the words that were agreed to */
+                                sum?: string;
+                                /** @description when the company took it back */
+                                back?: string;
+                            };
+                            /** @description what else has to happen, such as that it counts only signed by hand */
+                            says?: string;
+                            /** @description where one reads and changes it: give them this address */
+                            page?: string;
+                            /** @description where one opens it to print */
+                            pdf?: string;
+                            /** @description what is missing before it can go out: company, companyAddress, address, title, pay, until */
+                            lacks: string[];
+                        };
                     };
                 };
             };
@@ -18539,8 +18645,6 @@ export interface operations {
                 "application/json": {
                     /** @description whose time off; left out: the person asking */
                     person?: string;
-                    /** @description the first day off */
-                    first: string;
                     /** @description the last day off, left out for a single day */
                     last?: string;
                     /** @description only half of that one day */
@@ -18557,8 +18661,12 @@ export interface operations {
                     course?: string;
                     /** @description with education: the uploaded paper that says the state recognizes the course, a photo is enough; it comes from who runs the course */
                     file?: number;
+                    /** @description the first day off; left out with words */
+                    first?: string;
                     /** @description left out: leave; else a kind of askLeave */
                     kind?: string;
+                    /** @description instead of first and last: the days as they said them, such as a week in March. A rule reads them (took), and where only the month is named it finds the first days in it that nothing speaks against */
+                    words?: string;
                 };
             };
         };
@@ -18609,6 +18717,18 @@ export interface operations {
                             answerBy?: string;
                             silence?: boolean;
                             says: string;
+                        };
+                        /** @description with words: the days read out of them. Name them */
+                        took?: {
+                            kind: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            first: string;
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            last: string;
+                            half?: boolean;
+                            part?: string;
+                            /** @description they named only the month: these are the first days in it that nothing speaks against, so say which */
+                            best?: boolean;
                         };
                     };
                 };

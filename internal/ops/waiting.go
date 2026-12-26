@@ -18,7 +18,7 @@ import (
 // waiting is what the start page says waits for somebody, for the one place
 // where they see it from all their apps. A button is there only where the
 // title and the reason are enough and nothing leaves the house by it; for the
-// rest they open the matter here.
+// rest they open the matter here. What has time stays on the page of this app.
 func (h *HR) waiting(ctx context.Context, _ *app.Kit) ([]app.Waiting, error) {
 	t, err := Look(ctx, h, func(d *hr.Do) (hr.Today, error) { return d.Today() })
 	if err != nil {
@@ -28,6 +28,9 @@ func (h *HR) waiting(ctx context.Context, _ *app.Kit) ([]app.Waiting, error) {
 	since := store.Time(civil.On(h.Clock()).Time())
 	out := make([]app.Waiting, 0, len(t.Waits))
 	for _, w := range t.Waits {
+		if w.Later {
+			continue
+		}
 		x := app.Waiting{Ref: "wait/" + w.ID, Title: w.Title.In(lang), Why: w.Why.In(lang), Urgent: w.Urgent, At: since}
 		if !w.Due.IsZero() {
 			x.Due = w.Due.Time().Format(time.DateOnly)

@@ -423,7 +423,7 @@ func (d *Do) waitAccidents() ([]Wait, error) {
 			if a.Place != "" {
 				at = Text{": " + a.Place, ": " + a.Place}
 			}
-			out = append(out, Wait{ID: "lesson-" + a.ID, Kind: "accident", Person: a.Person, Name: a.Name, later: true,
+			out = append(out, Wait{ID: "lesson-" + a.ID, Kind: "accident", Person: a.Person, Name: a.Name, Later: true,
 				Title: Text{"Was hilft, damit das nicht wieder passiert?", "What helps so that it does not happen again?"},
 				Why:   Text{name + " hat sich " + on.DE + " verletzt" + at.DE + ". Um Schuld geht es nicht. Dein Satz kommt ohne Namen in die nächste Unterweisung.", name + " got hurt " + on.EN + at.EN + ". It is not about blame. Your sentence goes into the next safety briefing, without a name."},
 				Do:    &Act{Op: "learnFromAccident", Label: Text{"In die Unterweisung aufnehmen", "Add it to the briefing"}, In: map[string]any{"id": a.ID}, Asks: "words"},

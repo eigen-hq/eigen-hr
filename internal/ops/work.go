@@ -570,7 +570,7 @@ func (h *HR) payrollText(d *hr.Do, s hr.Settings, m hr.Month, note, back string)
 	var b strings.Builder
 	w := func(de, en string) { b.WriteString(words1(s.Lang, de, en)) }
 	w("Guten Tag,\n\nanbei die Angaben für die Lohnabrechnung ", "Hello,\n\nattached is what the payroll needs for ")
-	b.WriteString(m.First.String()[:7])
+	b.WriteString(hr.MonthOf(m.First.String()[:7]).In(s.Lang))
 	fmt.Fprintf(&b, words1(s.Lang, ", %d Beschäftigte.", ", %d people."), len(m.Rows))
 	if note != "" {
 		b.WriteString("\n\n" + note)
@@ -580,7 +580,7 @@ func (h *HR) payrollText(d *hr.Do, s hr.Settings, m hr.Month, note, back string)
 		b.WriteString(m.Says.In(s.Lang))
 	}
 	if len(m.News) > 0 {
-		w("\n\nNeu in diesem Monat:", "\n\nNew this month:")
+		w("\n\nNeu:", "\n\nNew:")
 		for _, n := range m.News {
 			b.WriteString("\n- " + n.Line().In(s.Lang))
 		}

@@ -715,6 +715,27 @@ func (d *Do) SendPaper(id string) (Paper, error) {
 	return p, d.paperOut(p)
 }
 
+// Lacks names what a draft of a contract leaves room for, and says whether there are gaps in it at all: somebody may
+// have written them in by hand.
+func (d *Do) Lacks(p Paper) (lacks []string, open bool, err error) {
+	body, _, _ := strings.Cut(p.Words, "\n---\n") // below it they sign
+	if p.State != "draft" || !strings.Contains(p.Words, blank("")+", ") && (p.Kind != "contract" && p.Kind != "change" || !strings.Contains(body, blank(""))) {
+		return nil, false, nil
+	}
+	t, err := d.terms(p.Person)
+	if err != nil {
+		return nil, true, err
+	}
+	who, err := d.person(p.Person)
+	if err != nil {
+		return nil, true, err
+	}
+	if i := slices.IndexFunc(t, func(t Terms) bool { return t.ID == p.Terms }); i >= 0 && p.Terms != "" {
+		_, lacks, err = d.written(who, t, i, p.Kind == "contract", p.on())
+	}
+	return lacks, true, err
+}
+
 // gaps refuses to send what is not written to its end, and names what it lacks and where that is entered.
 func (d *Do) gaps(p Paper) error {
 	if p.Kind == "reference" {
@@ -725,28 +746,14 @@ func (d *Do) gaps(p Paper) error {
 		m := Missing(l)
 		return fault(409, "gaps", Text{"Im Zeugnis fehlt noch etwas: " + m.DE + ".", "The reference still lacks something: " + m.EN + "."}, Text{"Das weiß, wer mit " + first(d.Name(p.Person)) + " gearbeitet hat. Erfinden will ich es nicht.", "Whoever worked with " + first(d.Name(p.Person)) + " knows. I do not want to make it up."}, Text{"Schreib es in den Entwurf, oder lass die Leitung fragen.", "Write it into the draft, or have who leads them asked."}, "draftReference")
 	}
-	body, _, _ := strings.Cut(p.Words, "\n---\n") // below it they sign
-	if !strings.Contains(p.Words, blank("")+", ") && (p.Kind != "contract" && p.Kind != "change" || !strings.Contains(body, blank(""))) {
-		return nil
-	}
-	t, err := d.terms(p.Person)
-	if err != nil {
+	lacks, open, err := d.Lacks(p)
+	if err != nil || !open {
 		return err
 	}
-	who, err := d.person(p.Person)
-	if err != nil {
-		return err
-	}
-	if i := slices.IndexFunc(t, func(t Terms) bool { return t.ID == p.Terms }); i >= 0 && p.Terms != "" {
-		_, lacks, err := d.written(who, t, i, p.Kind == "contract", p.on())
-		if err != nil {
-			return err
-		}
-		if len(lacks) > 0 {
-			to := map[string]string{"pay": "setTerms", "until": "setTerms", "company": "keepRules", "companyAddress": "keepRules"}[lacks[0]]
-			m := Missing(lacks)
-			return fault(409, "gaps", Text{"Im Vertrag fehlt noch etwas: " + m.DE + ".", "The contract still lacks something: " + m.EN + "."}, Text{"Dafür ist im Entwurf Platz gelassen.", "The draft leaves room for it."}, Text{"Trag es ein. Der Entwurf füllt sich dann von selbst.", "Enter it. The draft then fills in by itself."}, cmp.Or(to, "changePerson"))
-		}
+	if len(lacks) > 0 {
+		to := map[string]string{"pay": "setTerms", "until": "setTerms", "company": "keepRules", "companyAddress": "keepRules"}[lacks[0]]
+		m := Missing(lacks)
+		return fault(409, "gaps", Text{"Im Vertrag fehlt noch etwas: " + m.DE + ".", "The contract still lacks something: " + m.EN + "."}, Text{"Dafür ist im Entwurf Platz gelassen.", "The draft leaves room for it."}, Text{"Trag es ein. Der Entwurf füllt sich dann von selbst.", "Enter it. The draft then fills in by itself."}, cmp.Or(to, "changePerson"))
 	}
 	return fault(409, "gaps", Text{"In „" + p.Title + "“ sind noch Lücken.", "“" + p.Title + "” still has gaps."}, Text{"Wo Striche stehen, fehlt eine Angabe.", "Where there are lines, something is missing."}, Text{"Schreib sie in den Entwurf, dann kann er hinaus.", "Write it into the draft, then it can go."}, "keepPaper")
 }

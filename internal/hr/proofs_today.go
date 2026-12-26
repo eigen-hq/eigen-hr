@@ -45,7 +45,7 @@ func (d *Do) waitProofs() ([]Wait, error) {
 		return out, nil
 	}
 	if s.watch.Since.IsZero() && len(s.people) > 0 {
-		out = append(out, Wait{ID: "trade", Kind: "proof", Title: Text{"Was macht ihr eigentlich?", "What is it you do?"},
+		out = append(out, Wait{ID: "trade", Kind: "proof", Later: true, Title: Text{"Was macht ihr eigentlich?", "What is it you do?"},
 			Why:   Text{"Je nach Arbeit verlangt das Gesetz Nachweise und Unterweisungen. Sag mir, was ihr macht, dann kümmere ich mich darum, dass nichts fehlt, wenn jemand prüft.", "Depending on the work the law asks for proofs and briefings. Tell me what you do, and I see to it that nothing is missing when someone checks."},
 			Do:    &Act{Label: Text{"In einer Minute sagen", "Say it in a minute"}, Page: "/proofs"},
 			Other: []Act{{Op: "keepTrade", Label: Text{"Brauchen wir nicht", "We do not need it"}, In: map[string]any{"notToday": true}}}})
@@ -57,7 +57,7 @@ func (d *Do) waitProofs() ([]Wait, error) {
 	}
 	for _, x := range wrong {
 		if n := s.names[x.Person]; n != "" && !slices.ContainsFunc(out, func(w Wait) bool { return w.ID == "wrong-"+x.Person }) {
-			out = append(out, Wait{ID: "wrong-" + x.Person, Kind: "thing", Person: x.Person, Name: n, Title: Text{"Bei " + n + " stimmt etwas nicht mit dem, was ausgegeben ist", "Something is not right with what " + n + " was handed"},
+			out = append(out, Wait{ID: "wrong-" + x.Person, Kind: "thing", Later: true, Person: x.Person, Name: n, Title: Text{"Bei " + n + " stimmt etwas nicht mit dem, was ausgegeben ist", "Something is not right with what " + n + " was handed"},
 				Why: Text{"„" + x.Wrong + "“", "“" + x.Wrong + "”"}, Do: &Act{Label: Text{"Ansehen", "Have a look"}, Page: "/people/" + x.Person}, Page: "/people/" + x.Person})
 		}
 	}
@@ -89,6 +89,7 @@ func (d *Do) waitMine(s *shelf, p Person) ([]Wait, error) {
 			w.Do.Label = Text{"Lesen", "Read them"}
 			w.Why = Text{"Einer nach dem anderen, jeder dauert etwa zwei Minuten. Danach bestätigst du ihn mit einem Klick.", "One after the other, about two minutes each. Then you confirm it with one press."}
 		}
+		w.Later = !slices.ContainsFunc(read, func(n Duty) bool { return n.State == "said" || n.Due.Sub(s.day) <= 7 })
 		for _, n := range read {
 			if by := s.please(n.Due); n.named && by.DE != "" {
 				if len(read) > 1 {
@@ -123,7 +124,7 @@ func (d *Do) waitMine(s *shelf, p Person) ([]Wait, error) {
 		if len(fresh) > 3 {
 			n = Text{and(fresh, "und"), and(fresh, "and")}
 		}
-		out = append(out, Wait{ID: "things", Kind: "thing", Title: Text{"Hast du das bekommen? " + n.DE, "Did you get this? " + n.EN},
+		out = append(out, Wait{ID: "things", Kind: "thing", Later: true, Title: Text{"Hast du das bekommen? " + n.DE, "Did you get this? " + n.EN},
 			Why: Text{"Dann weiß jeder, wer was hat. Zurück gibst du es erst, wenn du es nicht mehr brauchst.", "Then everyone knows who has what. You give it back only when you no longer need it."},
 			Do:  &Act{Op: "confirmThings", Label: Text{"Ja, habe ich", "Yes, I have it"}},
 			Other: []Act{{Op: "confirmThings", Label: Text{"Stimmt nicht ganz", "Not quite right"}, Asks: "wrong",
@@ -180,7 +181,7 @@ func (s *shelf) please(due civil.Date) Text {
 // those nobody leads: hold a briefing, look at a licence, answer a question.
 func (d *Do) waitTeam(s *shelf) []Wait {
 	out := []Wait{}
-	hold := map[string][]string{}
+	hold, fresh := map[string][]string{}, map[string]bool{}
 	for _, p := range s.people {
 		if p.ID == d.By.ID && !d.By.HR || p.Lead != d.By.ID && (p.Lead != "" || !d.By.HR) || d.By.ID == "" {
 			continue
@@ -194,6 +195,7 @@ func (d *Do) waitTeam(s *shelf) []Wait {
 			// Before the first day it is early enough three days ahead.
 			if n.Sort == "held" && n.due() && n.State != "said" && !s.away[p.ID] && p.Start.Sub(s.day) <= 3 {
 				hold[n.Topic] = append(hold[n.Topic], first(p.Name))
+				fresh[n.Topic] = fresh[n.Topic] || s.day.Sub(p.Start) <= 14 // whoever starts hears it first (section 12 ArbSchG)
 			}
 		}
 		for _, n := range s.shown(p) {
@@ -207,7 +209,7 @@ func (d *Do) waitTeam(s *shelf) []Wait {
 	for _, b := range s.briefs {
 		if l := hold[b.ID]; len(l) > 0 {
 			who := names(l)
-			out = append(out, Wait{ID: "hold-" + b.ID, Kind: "read", Page: "/proofs?hold=" + b.ID, Title: Text{b.Title + ": zehn Minuten mit " + who.DE, b.Title + ": ten minutes with " + who.EN},
+			out = append(out, Wait{ID: "hold-" + b.ID, Kind: "read", Due: b.Due, Later: b.Due.IsZero() && !fresh[b.ID], Page: "/proofs?hold=" + b.ID, Title: Text{b.Title + ": zehn Minuten mit " + who.DE, b.Title + ": ten minutes with " + who.EN},
 				Why: also(s.please(b.Due), Text{"Die Stichpunkte liegen bereit. Geht sie dort durch, wo ihr arbeitet, und trag danach ein, wer dabei war. Passiert ein Unfall ohne Unterweisung, haftet die Firma.", "The points are ready. Go through them where you work, and enter afterwards who was there. If there is an accident without a briefing, the company is liable."}),
 				Do:  &Act{Label: Text{"Stichpunkte ansehen", "See the points"}, Page: "/proofs?hold=" + b.ID}})
 		}
@@ -239,7 +241,7 @@ func (d *Do) waitStuck(s *shelf) []Wait {
 				continue
 			}
 			if n.Lost {
-				out = append(out, Wait{ID: "lost-" + n.ID, Kind: "proof", Person: p.ID, Name: p.Name, Title: Text{p.Name + " hat keinen Nachweis: " + n.Title.DE, p.Name + " has no proof: " + n.Title.EN}, Why: Text{lostText(n.Topic, first(p.Name)).DE, lostText(n.Topic, first(p.Name)).EN},
+				out = append(out, Wait{ID: "lost-" + n.ID, Kind: "proof", Later: true, Person: p.ID, Name: p.Name, Title: Text{p.Name + " hat keinen Nachweis: " + n.Title.DE, p.Name + " has no proof: " + n.Title.EN}, Why: Text{lostText(n.Topic, first(p.Name)).DE, lostText(n.Topic, first(p.Name)).EN},
 					Do:    &Act{Op: "remindAbout", Label: Text{"Noch einmal bitten", "Ask once more"}, In: map[string]any{"topic": n.Topic, "person": p.ID}},
 					Other: []Act{{Op: "keepProof", Label: Text{"Braucht es nicht", "Is not needed"}, In: map[string]any{"person": p.ID, "kind": n.Topic, "state": "none"}}}, Page: "/people/" + p.ID})
 				continue
@@ -267,7 +269,7 @@ func (d *Do) waitStuck(s *shelf) []Wait {
 		if x := number(need - aiders); need-aiders > 1 {
 			n = Text{"noch " + strings.ToLower(x.DE) + " Leute, die einen Kurs gemacht haben", strings.ToLower(x.EN) + " more people who took a course"}
 		}
-		out = append(out, Wait{ID: "aiders", Kind: "proof", Title: Text{"Wer kann bei euch Erste Hilfe?", "Who knows first aid here?"}, Page: "/proofs",
+		out = append(out, Wait{ID: "aiders", Kind: "proof", Later: true, Title: Text{"Wer kann bei euch Erste Hilfe?", "Who knows first aid here?"}, Page: "/proofs",
 			Why: Text{fmt.Sprintf("Für %d Leute braucht ihr %s. Ein Tag reicht, die Berufsgenossenschaft zahlt ihn.", len(s.people), n.DE), fmt.Sprintf("For %d people you need %s. One day is enough, the accident insurer pays it.", len(s.people), n.EN)},
 			Do:  &Act{Label: Text{"Jemanden eintragen", "Enter someone"}, Page: "/proofs?add=firstaid"}})
 	}
@@ -292,7 +294,7 @@ func (d *Do) waitUnread(s *shelf) []Wait {
 		}
 		if len(l) > 0 {
 			who := names(l)
-			out = append(out, Wait{ID: "unread-" + b.ID, Kind: "read", Page: "/proofs", Title: Text{b.Title + ": noch nicht bestätigt von " + who.DE, b.Title + ": not confirmed yet by " + who.EN},
+			out = append(out, Wait{ID: "unread-" + b.ID, Kind: "read", Later: true, Page: "/proofs", Title: Text{b.Title + ": noch nicht bestätigt von " + who.DE, b.Title + ": not confirmed yet by " + who.EN},
 				Why: Text{"Erinnert habe ich schon. Oft hilft es, kurz hinzugehen und es zusammen zu lesen. Wer kein Konto hat, unterschreibt auf Papier.", "I have reminded them. Often it helps to go there and read it together. Whoever has no account signs on paper."},
 				Do:  &Act{Op: "remindAbout", Label: Text{"Noch einmal erinnern", "Remind once more"}, In: map[string]any{"topic": b.ID}}})
 		}

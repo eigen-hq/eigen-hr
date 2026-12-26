@@ -17,6 +17,7 @@ import (
 	"github.com/emersion/go-imap/v2/imapserver/imapmemserver"
 	"github.com/emersion/go-smtp"
 
+	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/hr"
 	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/mail"
@@ -231,6 +232,19 @@ func TestApplicationsByMail(t *testing.T) {
 	s.as("lena.vogt", "moveApplicant", m{"id": kim.ID, "stage": "talk"}, &read)
 	if read.Wrote != "" || waits() != 0 {
 		t.Fatalf("still waits: %+v", read)
+	}
+
+	// Hired and here from today on, Kim still answers in the same talk, and it stays with the application.
+	var f hired
+	s.as("rita.sommer", "hireApplicant", m{"id": kim.ID, "start": civil.On(s.h.Clock().In(s.k.Config.Zone)), "hours": 38.5, "days": 5}, &f)
+	if f.Contract == nil || f.Contract.State != "draft" {
+		t.Fatalf("no contract along with it: %+v", f.Contract)
+	}
+	put("From: Kim Klein <kim@post.test>\nTo: jobs@krume.example\nSubject: Re: Lernen wir uns kennen?\nMessage-ID: <kim-4@post.test>\nIn-Reply-To: <" + ask.ID + ">\n\nIch freue mich auf euch!\n")
+	s.collect()
+	s.as("lena.vogt", "getApplicant", m{"id": kim.ID}, &one)
+	if last := one.Said[len(one.Said)-1]; last.Words != "Ich freue mich auf euch!" {
+		t.Fatalf("Kim's word after the hiring: %+v", last)
 	}
 
 	// Ina fits the bakehouse after all, and Kim wants to be forgotten.

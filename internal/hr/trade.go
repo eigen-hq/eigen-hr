@@ -291,7 +291,7 @@ func (d *Do) waitLines(s *shelf) ([]Wait, error) {
 	for _, l := range law.Lines(staff) {
 		if l.Near() && !slices.Contains(s.watch.Seen, l.Key) && len(out) == 0 {
 			x := lineText[l.Key]
-			w := Wait{ID: "line-" + l.Key, Kind: "line", Title: x.Ahead, Why: x.Why, Do: &Act{Op: "seenLine", Label: Text{"Gut zu wissen", "Good to know"}, In: map[string]any{"line": l.Key}}}
+			w := Wait{ID: "line-" + l.Key, Kind: "line", Later: true, Title: x.Ahead, Why: x.Why, Do: &Act{Op: "seenLine", Label: Text{"Gut zu wissen", "Good to know"}, In: map[string]any{"line": l.Key}}}
 			if l.Over() {
 				w.Title = x.Over
 			}

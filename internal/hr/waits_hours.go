@@ -87,7 +87,7 @@ func (d *Do) ShowHours(person string) (HoursAccount, error) {
 
 func adviceWait(a HoursAccount, mine, pays bool) Wait {
 	v, name := a.Advice, first(a.Name)
-	w := Wait{ID: "hours-" + a.Person, Kind: "hours", Person: a.Person, Page: "/time?account=1&person=" + a.Person,
+	w := Wait{ID: "hours-" + a.Person, Kind: "hours", Later: true, Person: a.Person, Page: "/time?account=1&person=" + a.Person,
 		Other: []Act{{Op: "putOff", Label: Text{"Jetzt nicht", "Not now"}, In: map[string]any{"wait": "hours-" + a.Person}}}}
 	if !mine {
 		w.Name = a.Name

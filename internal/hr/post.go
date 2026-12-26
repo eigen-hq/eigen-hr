@@ -150,12 +150,13 @@ func (d *Do) Writes(from string, answers []string) (Applicant, bool, error) {
 	return one(d, scanApplicant, `SELECT `+applicantCols+` FROM applicants WHERE mail = ? COLLATE NOCASE ORDER BY stage = 'no', came DESC LIMIT 1`, from)
 }
 
-// ByMail is whoever works here and writes from this address.
+// ByMail is whoever works here and writes from this address. Who only starts on a day to come and has no account yet
+// still writes as the applicant they were.
 func (d *Do) ByMail(address string) (string, error) {
 	if address == "" {
 		return "", nil
 	}
-	id, _, err := one(d, text, `SELECT id FROM people WHERE (mail = ? COLLATE NOCASE OR own_mail = ? COLLATE NOCASE) AND active = 1 LIMIT 1`, address, address)
+	id, _, err := one(d, text, `SELECT id FROM people WHERE (mail = ? COLLATE NOCASE OR own_mail = ? COLLATE NOCASE) AND `+works+` AND (active = 1 OR start <= ?) ORDER BY active DESC LIMIT 1`, address, address, d.today(), d.today())
 	return id, err
 }
 

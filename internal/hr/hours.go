@@ -162,7 +162,7 @@ func (d *Do) HoursAccount(person string) (HoursAccount, error) {
 		for _, e := range m.Entries {
 			m.Moves += e.Minutes
 		}
-		m.Sent = slices.Contains(sent, m.Month)
+		_, m.Sent = sent[m.Month]
 		out.Months = append(out.Months, *m)
 	}
 	slices.SortFunc(out.Months, func(a, b HoursMonth) int { return a.Month.Sub(b.Month) })

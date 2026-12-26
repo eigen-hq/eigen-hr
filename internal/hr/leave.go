@@ -512,6 +512,8 @@ type Look struct {
 	Answers string `json:"answers,omitempty"`
 	// Study is what the law of the state gives, for education leave.
 	Study *StudyLook `json:"study,omitempty"`
+	// Took is there when the days came as words.
+	Took *Took `json:"took,omitempty" jsonschema:"with words: the days read out of them. Name them"`
 }
 
 func (d *Do) check(k Ask) (p Person, c calendar, err error) {

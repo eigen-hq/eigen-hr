@@ -38,7 +38,7 @@ type Day struct {
 	State string `json:"state"`
 	// Moves is what the day does to the hours account.
 	Moves int `json:"moves"`
-	// Sent: the payroll has the month already.
+	// Sent: the payroll has this day already.
 	Sent bool `json:"sent,omitempty"`
 }
 
@@ -273,7 +273,7 @@ func (d *Do) sheet(p Person, span civil.Span, events map[civil.Date][]dayplan.Ev
 		if !span.Has(day) {
 			continue
 		}
-		x.Sent = slices.Contains(sent, day.MonthStart())
+		x.Sent = sent.has(day)
 		for i := range x.Findings {
 			switch x.Findings[i].Code {
 			case onLeave:
@@ -451,8 +451,8 @@ func (d *Do) checkDay(p Person, day civil.Date) error {
 	if !(civil.Span{From: p.Start, To: p.End}).Has(day) || p.Start.IsZero() {
 		return bad("not-here", Text{"An dem Tag gab es keinen Vertrag.", "There was no contract on that day."}, Text{"Zeit zählt nur während der Beschäftigung.", "Time counts only during the job."}, Text{"Prüf das Datum.", "Check the date."})
 	}
-	_, sent, err := one(d, text, `SELECT month FROM months WHERE month = ?`, day.MonthStart())
-	if err == nil && sent && !d.By.HR {
+	sent, err := d.handedOver(day)
+	if err == nil && sent.has(day) && !d.By.HR {
 		return fault(409, "handed-over", Text{"Der Monat ist schon abgerechnet.", "The month has been paid already."}, Text{"Die Stunden sind bei der Lohnabrechnung.", "Its hours are with the payroll."}, Text{"Sag der Personalstelle, was fehlt. Sie trägt es nach.", "Tell who looks after people what is missing. They add it."}, "")
 	}
 	return err

@@ -407,7 +407,7 @@ func TestMonth(t *testing.T) {
 	if m.Sent == "" || len(m.Late) != 0 || m.Says.DE == "" {
 		t.Errorf("sent %q late %v says %q", m.Sent, m.Late, m.Says.DE)
 	}
-	_, err = tom.TellDay(Tell{Day: day("2027-02-26"), Work: []law.Stretch{{From: 480, To: 960}}})
+	_, err = tom.TellDay(Tell{Day: day("2027-02-25"), Work: []law.Stretch{{From: 480, To: 960}}})
 	refused(t, err, "handed-over")
 	must(hr.TellDay(Tell{Person: o.id["tom"], Day: day("2027-02-26"), Work: []law.Stretch{{From: 480, To: 960}}}))(t)
 	if m = must(hr.Month(day("2027-02-01")))(t); len(m.Late) != 1 || m.Late[0] != "tom" {

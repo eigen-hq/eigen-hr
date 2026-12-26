@@ -20,7 +20,7 @@ func long(d civil.Date) Text {
 
 func init() {
 	for k, v := range map[string]struct{ Title, Why Text }{
-		"family/authority": {Text{"Der Behörde Bescheid sagen", "Tell the authority"}, Text{"Die Behörde für Arbeitsschutz deines Landes muss gleich davon wissen. Den Brief habe ich geschrieben, nur die Anschrift fehlt noch.", "The authority for occupational safety of your state has to know at once. I wrote the letter, only the address is missing."}},
+		"family/authority": {Text{"Der Behörde Bescheid sagen", "Tell the authority"}, Text{"Die Behörde für Arbeitsschutz muss gleich davon wissen. Den Brief habe ich geschrieben, und dort steht, wohin er geht.", "The authority for occupational safety has to know at once. I wrote the letter, and it says where it goes."}},
 		"family/place":     {Text{"Arbeitsplatz prüfen, Gespräch anbieten", "Check the workplace, offer a talk"}, Text{"Was gilt, steht schon im Brief.", "What holds is in the letter already."}},
 		"family/payroll":   {Text{"Dem Lohnbüro den Mutterschutz melden", "Tell the payroll office of the protection"}, Text{"Es rechnet den Zuschuss aus und holt ihn von der Krankenkasse zurück. Euch kostet er nichts.", "It works out the top-up and gets it back from the health insurer. It costs you nothing."}},
 		"family/birthday":  {Text{"Der Geburtstag des Kindes fehlt noch", "The child's birthday is still missing"}, Text{"Danach richtet sich, bis wann der Mutterschutz geht. Frag behutsam nach, nicht immer geht alles gut.", "The end of the protection depends on it. Ask gently, not everything always goes well."}},
@@ -343,8 +343,9 @@ func (d *Do) cover(p Person) (Text, error) {
 // person with what holds now, and the certificate of a parental leave.
 const familyPaper = "family/"
 
-// FamilyLetter drafts one of them, or draws it up anew.
-func (d *Do) FamilyLetter(person, which string) (Paper, error) {
+// FamilyLetter drafts one of them, or draws it up anew. office is the authority somebody picked, where the town does not
+// settle it.
+func (d *Do) FamilyLetter(person, which, office string) (Paper, error) {
 	if !d.By.HR {
 		return Paper{}, errNotYours
 	}
@@ -374,13 +375,35 @@ func (d *Do) FamilyLetter(person, which string) (Paper, error) {
 	gap := func(v string) string { return cmp.Or(v, "________________") }
 	rests, week := c.rests(), decimal(float64(now.Pattern.Weekly())/60)
 	if which == "authority" {
-		words := fmt.Sprintf("# Mitteilung über die Beschäftigung einer schwangeren Frau\n\nAn die Behörde für Arbeitsschutz\n\n________________\n\n________________\n\nGuten Tag,\n\nwir teilen Ihnen mit, dass wir eine schwangere Frau beschäftigen (§ 27 Mutterschutzgesetz).\n\n- **Betrieb:** %s, %s, %s\n- **Name:** %s\n- **Voraussichtlicher Tag der Geburt:** %s\n- **Tätigkeit:** %s\n- **Arbeitszeit:** %s Stunden in der Woche an %d Tagen, höchstens achteinhalb Stunden am Tag, zwischen 6 und 20 Uhr, nicht an Sonn- und Feiertagen\n- **Mutterschutz:** vom %s bis voraussichtlich %s\n\nDen Arbeitsplatz prüfen wir und legen fest, was zum Schutz nötig ist. Ein Gespräch über weitere Anpassungen bieten wir an.\n\nFür Fragen erreichen Sie %s.\n\nMit freundlichen Grüßen\n\n________________\n\n%s, %s\n",
+		to := "An die Behörde für Arbeitsschutz\n\n________________\n\n________________"
+		if at := law.SafetyFor(s.State(), s.Town); at.Office != nil {
+			to = at.Office.Name + "\n" + at.Office.Address
+		} else if o, ok := at.Named(office); ok {
+			to = o.Name + "\n" + o.Address
+		}
+		words := "# Mitteilung über die Beschäftigung einer schwangeren Frau\n\n" + to + fmt.Sprintf("\n\nGuten Tag,\n\nwir teilen Ihnen mit, dass wir eine schwangere Frau beschäftigen (§ 27 Mutterschutzgesetz).\n\n- **Betrieb:** %s, %s, %s\n- **Name:** %s\n- **Voraussichtlicher Tag der Geburt:** %s\n- **Tätigkeit:** %s\n- **Arbeitszeit:** %s Stunden in der Woche an %d Tagen, höchstens achteinhalb Stunden am Tag, zwischen 6 und 20 Uhr, nicht an Sonn- und Feiertagen\n- **Mutterschutz:** vom %s bis voraussichtlich %s\n\nDen Arbeitsplatz prüfen wir und legen fest, was zum Schutz nötig ist. Ein Gespräch über weitere Anpassungen bieten wir an.\n\nFür Fragen erreichen Sie %s.\n\nMit freundlichen Grüßen\n\n________________\n\n%s, %s\n",
 			gap(s.Company), gap(s.Street), gap(s.Town), p.Name, german(c.Due), gap(p.Title), week, now.Pattern.Days(), german(rests.From), german(rests.To), d.By.Name, d.By.Name, german(d.today()))
 		return d.familyPaper(p, "office", which, "Mitteilung an die Behörde für Arbeitsschutz", words)
 	}
 	words := fmt.Sprintf("# Alles Gute für dich und dein Kind\n\nHallo %s,\n\nwir freuen uns mit dir. Damit es dir bei der Arbeit gut geht, gilt ab jetzt:\n\n- Du arbeitest höchstens achteinhalb Stunden am Tag, nicht vor 6 und nicht nach 20 Uhr.\n- Sonntage und Feiertage hast du frei.\n- Nichts Schweres heben, nichts mit gefährlichen Stoffen, kein Arbeiten unter Zeitdruck. Brauchst du eine Pause oder willst du dich kurz hinlegen, dann tu es.\n- Zu den Vorsorgeterminen gehst du in der Arbeitszeit, bezahlt.\n- Ab dem **%s** bist du im Mutterschutz, bis voraussichtlich **%s**. Möchtest du vorher länger arbeiten, geht das nur auf deinen eigenen Wunsch, und du kannst es dir jederzeit anders überlegen.\n- Dein Urlaub wächst weiter. Was du vorher nicht schaffst, nimmst du danach.\n- Bis mindestens vier Monate nach der Geburt kann dir niemand kündigen.\n\nWir möchten gern mit dir darüber reden, was dir sonst noch hilft: andere Zeiten, andere Aufgaben, ein Stuhl an der richtigen Stelle. Sag einfach, wann es dir passt. Du musst nicht, wenn alles gut ist.\n\nVon deinem Kind weiß hier nur, wem du es erzählst.\n\nHerzliche Grüße\n\n%s\n\n%s\n",
 		first(p.Name), german(rests.From), german(rests.To), d.By.Name, german(d.today()))
 	return d.familyPaper(p, "letter", which, "Was jetzt für dich gilt", words)
+}
+
+// Safety says whom a letter to the authority goes to, and where the state takes it online.
+func (d *Do) Safety(p Paper) (*law.Safety, error) {
+	if p.Terms != familyPaper+"authority" || p.State != "draft" || !d.By.HR {
+		return nil, nil
+	}
+	s, err := d.Settings()
+	if err != nil {
+		return nil, err
+	}
+	at := law.SafetyFor(s.State(), s.Town)
+	if !strings.Contains(p.Words, "________________\n\n________________") {
+		at.Offices = nil // it has its address
+	}
+	return &at, nil
 }
 
 // familyPaper keeps one draft of a kind, so that a second press does not make

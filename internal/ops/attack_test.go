@@ -811,6 +811,11 @@ func TestHandedOverHoursStay(t *testing.T) {
 	if s.Days[0].Minutes != 60 {
 		t.Errorf("the month went to the payroll with one hour for that day; Ben's undo answered %d and now it is %d minutes", n, s.Days[0].Minutes)
 	}
+	// The last days are open still, and what is open can be taken back.
+	z.ben.Must("tellDay", m{"day": "2026-03-30", "work": []m{{"from": 480, "to": 960}}}, nil)
+	if n, b := z.ben.Call("undo", m{"act": z.last("tellDay")}); n != 200 {
+		t.Error("the day after the handing over cannot be taken back:", n, string(b))
+	}
 }
 
 // Agreed leave holds: who leads cannot take it back, whatever the button is called.
@@ -1192,6 +1197,32 @@ func TestALeadAsksForSomebody(t *testing.T) {
 	}
 }
 
+// Whoever is hired in one sentence has a contract with the same answer, and what nobody said is a gap in it.
+func TestAHiringBringsTheContract(t *testing.T) {
+	z := newHouse(t)
+	var f hired
+	z.hanna.Must("hirePerson", m{"name": "Nora New", "start": "2026-04-01", "hours": 40, "days": 5}, &f)
+	c := f.Contract
+	if c == nil || c.State != "draft" || c.Page == "" || !slices.Equal(c.Lacks, []string{"company", "companyAddress", "address", "title", "pay"}) {
+		t.Fatal(inJSON(f.Contract))
+	}
+	var p struct{ Lacks []string }
+	z.hanna.Must("getPaper", m{"id": c.ID}, &p)
+	if !slices.Equal(p.Lacks, c.Lacks) {
+		t.Error(p.Lacks)
+	}
+	z.hanna.Must("changePerson", m{"id": f.Person.ID, "title": "Baker"}, nil)
+	z.hanna.Must("getPaper", m{"id": c.ID}, &p)
+	if slices.Contains(p.Lacks, "title") || !slices.Contains(p.Lacks, "pay") {
+		t.Error("the draft fills in by itself", p.Lacks)
+	}
+	f = hired{} // somebody who has been here for years has signed theirs
+	z.hanna.Must("hirePerson", m{"name": "Otto Old", "start": "2019-04-01", "hours": 40, "days": 5}, &f)
+	if f.Contract != nil {
+		t.Error(inJSON(f.Contract))
+	}
+}
+
 // A card that sends an invitation names the address it goes to.
 func TestAccountCardNamesTheAddress(t *testing.T) {
 	z := newHouse(t)
@@ -1341,8 +1372,17 @@ func TestForgottenPersonLeavesNothing(t *testing.T) {
 // What someone hired brought along stays in their file when the application goes.
 func TestHiredKeepTheirPapers(t *testing.T) {
 	z := newHouse(t).withJob()
-	var f hr.File
-	z.hanna.Must("hireApplicant", m{"id": z.applicant, "start": "2026-04-01", "hours": 40, "days": 5, "pay": 300000}, &f)
+	var f hired
+	hire := m{"id": z.applicant, "start": "2026-04-01", "hours": 40, "days": 5, "pay": 300000}
+	z.hanna.Must("hireApplicant", hire, &f)
+	// Said twice, it hires once, and what somebody wrote into the contract stays.
+	z.hanna.Must("keepPaper", m{"id": f.Contract.ID, "title": f.Contract.Title, "words": f.Contract.Words + "\n\nBY-HAND"}, nil)
+	var again hired
+	z.hanna.Must("hireApplicant", hire, &again)
+	var con hr.Paper
+	if z.hanna.Must("getPaper", m{"id": f.Contract.ID}, &con); again.Person.ID != f.Person.ID || !strings.Contains(con.Words, "BY-HAND") {
+		t.Errorf("hired twice: %s and %s, the contract reads %q", f.Person.ID, again.Person.ID, con.Words)
+	}
 	at1 := "/api/files/" + f.Papers[0].File
 	if n, _ := z.hanna.Get(at1); n != 200 {
 		t.Fatal("control:", n)

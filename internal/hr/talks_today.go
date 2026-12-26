@@ -85,7 +85,7 @@ func (d *Do) waitTalks() ([]Wait, error) {
 
 func dueWait(p Person, was, day, today civil.Date) Wait {
 	name, at := first(p.Name), OnDay(day)
-	w := Wait{ID: "talk-" + p.ID, Kind: "talk", Person: p.ID, Name: p.Name, later: true, Title: Text{"Zeit für ein Gespräch mit " + name, "Time for a talk with " + name},
+	w := Wait{ID: "talk-" + p.ID, Kind: "talk", Person: p.ID, Name: p.Name, Later: true, Title: Text{"Zeit für ein Gespräch mit " + name, "Time for a talk with " + name},
 		Why: Text{"Einmal im Jahr in Ruhe reden hilft euch beiden. " + strings.ToUpper(at.DE[:1]) + at.DE[1:] + " seid ihr beide da. " + name + " bekommt eine freundliche Mail mit drei Fragen zum Nachdenken, ohne Noten und ohne Bogen. Von selbst findet es meist nicht statt.",
 			"Talking in peace once a year helps you both. You are both here " + at.EN + ". " + name + " gets a kind mail with three questions to think about, no grades and no form. By itself it mostly does not happen."},
 		Do: &Act{Op: "proposeOneOnOne", Label: Text{"Tag vorschlagen", "Propose the day"}, In: map[string]any{"person": p.ID, "yearly": true, "day": day}},
@@ -141,7 +141,7 @@ func (d *Do) talkWait(t Talk, wrote bool) (w Wait, ok bool, err error) {
 		at := OnDay(t.Day)
 		w.Title = Text{strings.ToUpper(at.DE[:1]) + at.DE[1:] + " sprichst du mit " + name, "You talk with " + name + " " + at.EN}
 		w.Why = Text{"Drei kurze Fragen helfen beim Nachdenken. Du musst nichts schreiben, und wenn doch, entscheidest du, ob " + name + " es vorher liest.", "Three short questions help to think about it. You need not write anything, and if you do, you decide whether " + name + " reads it before."}
-		w.Do, w.Other, w.later = open("Ansehen", "Have a look"), []Act{move}, true
+		w.Do, w.Other, w.Later = open("Ansehen", "Have a look"), []Act{move}, true
 	default:
 		return w, false, nil
 	}

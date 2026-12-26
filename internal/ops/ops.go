@@ -328,24 +328,24 @@ func (h *HR) people() {
 		Left *float64  `json:"left,omitempty" jsonschema:"for someone who has been here for a while: days of leave they still have this year as of today"`
 	}
 	add(h, op.Op{Name: "hirePerson", Kind: op.Write, Title: t("Eingestellt", "Hired"), Does: t("Einstellen", "Hire"),
-		About: "Takes someone new in: their file, their terms, the plan for the first day (contract, account, computer, payroll). A name and the first day are enough to begin; ask for hours and pay if they are not said. says is what is missing for the contract and what to look out for: tell them. They need a contract next: where hours and pay are known, write it at once with draftContract, and where it lacks nothing lay it before them with sendPaper, all in the same answer. For an applicant use hireApplicant, for a whole list readStaffList. A lead asks for it with askToHire."},
-		func(d *hr.Do, in hire) (hr.File, error) {
+		About: "Takes someone new in: their file, their terms, the plan for the first day (contract, account, computer, payroll). A name and the first day are enough: call it at once with what is said, and ask nothing first. The contract is written along with it (contract) and says what it lacks: name the gaps in one line afterwards, they fill them in where it stands. Where it lacks nothing lay it before them with sendPaper in the same answer. says is what to look out for: tell them. For an applicant use hireApplicant, for a whole list readStaffList. A lead asks for it with askToHire."},
+		func(d *hr.Do, in hire) (hired, error) {
 			in.Hire.Pay = (*int64)(in.Pay)
 			f, err := d.Hire(in.Hire)
 			if err != nil {
-				return f, err
+				return hired{File: f}, err
 			}
 			store.Note(d.Ctx, ref("person", f.Person.ID), f.Person.Name)
 			if in.Left == nil {
-				return f, nil
+				return h.contracted(d, f)
 			}
 			if err := d.KeepBalance(hr.Balance{Person: f.Person.ID, Left: in.Left}); err != nil {
-				return f, err
+				return hired{File: f}, err
 			}
 			says := f.Says
 			f, err = d.File(f.Person.ID)
 			f.Says = says
-			return f, err
+			return hired{File: f}, err
 		}, shows(h, func(d *hr.Do, in hire) (hr.Text, error) {
 			in.Hire.Pay = (*int64)(in.Pay)
 			x, err := d.HireLook(in.Hire)
@@ -683,12 +683,17 @@ func (h *HR) aboutPaper(d *hr.Do, p hr.Paper) {
 func (h *HR) away() {
 	type look struct {
 		hr.Ask
-		Kind string `json:"kind,omitempty" jsonschema:"left out: leave; else a kind of askLeave"`
+		First civil.Date `json:"first,omitzero" jsonschema:"the first day off; left out with words"`
+		Kind  string     `json:"kind,omitempty" jsonschema:"left out: leave; else a kind of askLeave"`
+		Words string     `json:"words,omitempty" jsonschema:"instead of first and last: the days as they said them, such as a week in March. A rule reads them (took), and where only the month is named it finds the first days in it that nothing speaks against"`
 	}
 	add(h, op.Op{Name: "lookAtLeave", Kind: op.Read, Title: t("Freie Tage prüfen", "Check days off"),
 		About: "Answers whether someone could take these days off, without asking for them: what they cost, what is left then, what stands in the way (snags, each with its sentence in says), who decides then (answers; without a name whoever looks after people), days close by that would be clear, for a special leave how many days the company gives for it, for a course (education) what the law of the state gives and what keeps it from being a right (study), and who decides where a person has to."},
 		func(d *hr.Do, in look) (hr.Look, error) {
-			in.Ask.Kind = cmp.Or(in.Kind, "leave")
+			in.Ask.Kind, in.Ask.First = cmp.Or(in.Kind, "leave"), in.First
+			if in.Words != "" {
+				return d.LookAtWords(in.Ask, in.Words)
+			}
 			return d.LookAtLeave(in.Ask)
 		})
 	add(h, op.Op{Name: "askLeave", Kind: op.Write, Title: t("Freie Tage genommen", "Asked for time off"), Does: t("Frei nehmen", "Ask for time off"), Counter: "cancelAbsence",
@@ -1026,10 +1031,40 @@ func (h *HR) placed(p hr.Paper) hr.Paper {
 	return p
 }
 
+type draft struct {
+	hr.Paper
+	Lacks []string `json:"lacks" jsonschema:"what is missing before it can go out: company, companyAddress, address, title, pay, until"`
+}
+
+// hired is a file with the contract that was written along with it.
+type hired struct {
+	hr.File
+	Contract *draft `json:"contract,omitempty" jsonschema:"the draft of their contract: page is where it stands, lacks is what is still left open in it"`
+}
+
+// contracted writes the contract for whoever is to start, in the same step: what is not said yet is a gap in it, and no
+// reason to wait.
+func (h *HR) contracted(d *hr.Do, f hr.File) (hired, error) {
+	if f.Person.Start.Before(d.Day()) {
+		return hired{File: f}, nil
+	}
+	p, lacks, err := d.Contract(f.Person.ID, "contract")
+	if err != nil {
+		return hired{File: f}, err
+	}
+	says := f.Says
+	f, err = d.File(f.Person.ID)
+	f.Says = says
+	return hired{f, &draft{h.placed(p), lacks}}, err
+}
+
 func (h *HR) papers() {
 	type read struct {
 		hr.Paper
 		Facts []hr.Settled `json:"facts,omitempty" jsonschema:"what a contract or a change to it settles, in short: say these when you lay it before somebody"`
+		Lacks []string     `json:"lacks,omitempty" jsonschema:"what a draft of a contract leaves room for: company, companyAddress, address, title, pay, until"`
+		// Safety: whom a letter about a child goes to.
+		Safety *law.Safety `json:"safety,omitempty" jsonschema:"of a letter to the authority: the state's own form online, the office it goes to, or all of them where the company's town does not settle which"`
 	}
 	add(h, op.Op{Name: "getPaper", Kind: op.Read, Title: t("Dokument lesen", "Read a paper"), About: "One paper of someone's file with its words: a contract, a change, a letter, a reference."},
 		func(d *hr.Do, in byID) (out read, err error) {
@@ -1041,13 +1076,17 @@ func (h *HR) papers() {
 			if out.Facts, err = d.Facts(p); err != nil {
 				return out, err
 			}
+			if out.Safety, err = d.Safety(p); err != nil {
+				return out, err
+			}
+			if d.By.HR {
+				if out.Lacks, _, err = d.Lacks(p); err != nil {
+					return out, err
+				}
+			}
 			out.Paper = h.placed(p)
 			return out, errors.Join(h.opened(d, p.ID), h.looked(d, p.Person, "paper"))
 		})
-	type draft struct {
-		hr.Paper
-		Lacks []string `json:"lacks" jsonschema:"what is missing before it can go out: company, companyAddress, address, title, pay, until"`
-	}
 	type toDraft struct {
 		Person string `json:"person" jsonschema:"their id from listStaff"`
 		Kind   string `json:"kind,omitempty" jsonschema:"contract: the whole one with what holds today; change: only what the latest terms change. Left out: the whole one as long as the file holds none. After setTerms take change if there is a contract on paper"`
@@ -1481,12 +1520,19 @@ func (h *HR) jobs() {
 		Pay *op.Cents `json:"pay,omitempty" jsonschema:"gross pay with its currency, 3.200 €, or in whole cents, 320000"`
 	}
 	add(h, op.Op{Name: "hireApplicant", Kind: op.Write, Rare: true, Title: t("Bewerber eingestellt", "Hired an applicant"), Does: t("Bewerber einstellen", "Hire an applicant"),
-		About: "Turns an applicant into a colleague: their file, their terms, the plan for the first day. Name, contact, job and team come from the application."},
-		func(d *hr.Do, in hire) (hr.File, error) {
+		About: "Turns an applicant into a colleague: their file, their terms, the plan for the first day. Name, contact, job and team come from the application. The contract is written along with it, as with hirePerson."},
+		func(d *hr.Do, in hire) (hired, error) {
 			in.Hire.Pay = (*int64)(in.Pay)
+			a, err := d.Applicant(in.ID)
+			if err != nil {
+				return hired{}, err
+			}
 			f, err := d.HireApplicant(in.ID, in.Hire)
 			store.Note(d.Ctx, ref("person", f.Person.ID), f.Person.Name)
-			return f, err
+			if err != nil || a.Stage == "hired" { // then the contract is there, and somebody may have written in it
+				return hired{File: f}, err
+			}
+			return h.contracted(d, f)
 		})
 }
 
@@ -1507,15 +1553,27 @@ func (h *HR) month() {
 	type monthFiles struct {
 		Files []hr.PayrollFile `json:"files" jsonschema:"data is base64"`
 		Lacks []string         `json:"lacks" jsonschema:"what the DATEV file still needs: adviser, client, hours"`
+		Words string           `json:"words" jsonschema:"the mail as it goes to who runs the payroll"`
+		Maybe string           `json:"maybe,omitempty" jsonschema:"nobody is named yet, and this account from outside looks like who runs the payroll"`
 	}
 	add(h, op.Op{Name: "getMonthFiles", Kind: op.Read, Rare: true, Title: t("Dateien für den Lohn", "Files for the payroll"), Closed: "Die Dateien lädt ein Mensch herunter. A person downloads the files.",
-		About: "The files of a month as they go to who runs the payroll."},
+		About: "The files of a month as they go to who runs the payroll, and the mail with them."},
 		func(d *hr.Do, in month) (out monthFiles, err error) {
 			m, err := d.Month(first(in.Month))
 			if err != nil {
 				return out, err
 			}
-			out.Files, out.Lacks, err = d.PayrollFiles(m)
+			if out.Files, out.Lacks, err = d.PayrollFiles(m); err != nil {
+				return out, err
+			}
+			s, err := d.Settings()
+			if err != nil {
+				return out, err
+			}
+			out.Words = h.payrollText(d, s, m, "", words1(s.Lang, "Hier steht der Link, über den die fertigen Abrechnungen zurückkommen.", "Here is the link the finished payslips come back through."))
+			if s.Adviser == "" {
+				out.Maybe, err = d.MaybePayroll()
+			}
 			return out, err
 		})
 	type extra struct {
@@ -1538,7 +1596,7 @@ func (h *HR) month() {
 		Note  string `json:"note,omitempty" jsonschema:"a word to who runs the payroll"`
 	}
 	add(h, op.Op{Name: "handOverMonth", Kind: op.Reach, Title: t("Monat an den Lohn gegeben", "Handed a month to the payroll"), Does: t("Monat an den Lohn geben", "Hand a month to the payroll"), Counter: "takeMonthBack",
-		About: "Mails a month to who runs the payroll (the address in getRules), with the files and what is new, and closes it for changes by the staff. Best once the month is over; says names what is still open. Without an address it only closes the month and the files are downloaded."},
+		About: "Mails a month to who runs the payroll (the address in getRules), with the files and what is new, and closes it for changes by the staff. It goes out from ten days before the month ends, when the payroll office waits for it: what comes after goes along with the next month by itself. says names what is still open. Without an address it only closes the month and the files are downloaded."},
 		func(d *hr.Do, in send) (hr.Month, error) {
 			s, err := d.Settings()
 			if err != nil {

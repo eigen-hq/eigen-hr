@@ -104,8 +104,18 @@ func TestAChildComes(t *testing.T) {
 		t.Errorf("Rita sees the days: %+v", l)
 	}
 	same(t, "what is up at once", todo(t, rita), "family: mia: Der Behörde Bescheid sagen (draftFamilyLetter)", "family: mia: Arbeitsplatz prüfen, Gespräch anbieten (draftFamilyLetter)")
-	if l := must(rita.FamilyLetter(id, "authority"))(t); l.Kind != "office" || !strings.Contains(l.Words, "§ 27") || !strings.Contains(l.Words, "vom 20.05.2027 bis voraussichtlich 26.08.2027") || !strings.Contains(l.Words, "________________") {
+	if l := must(rita.FamilyLetter(id, "authority", ""))(t); l.Kind != "office" || !strings.Contains(l.Words, "§ 27") || !strings.Contains(l.Words, "vom 20.05.2027 bis voraussichtlich 26.08.2027") || !strings.Contains(l.Words, "________________") {
 		t.Errorf("the notice to the authority: %s", l.Words)
+	}
+	// Where it goes: Berlin has one office, and a town no list names is asked about.
+	for _, x := range []struct{ region, town, pick, has string }{{"BE", "10999 Berlin", "", "Turmstraße 21\n10559 Berlin"}, {"NW", "50667 Köln", "", "Zeughausstraße"}, {"NI", "49377 Vechta", "", "An die Behörde"}, {"NI", "49377 Vechta", "Staatliches Gewerbeaufsichtsamt Oldenburg", "26122 Oldenburg"}} {
+		s := must(rita.Settings())(t)
+		s.Region, s.Town = civil.State(x.region), x.town
+		must(rita.KeepSettings(s))(t)
+		l := must(rita.FamilyLetter(id, "authority", x.pick))(t)
+		if at := must(rita.Safety(l))(t); !strings.Contains(l.Words, x.has) || (len(at.Offices) > 0) != strings.Contains(l.Words, "An die Behörde") || (at.Online != "") != (x.region == "NW") {
+			t.Errorf("%s %q: %+v %.200s", x.town, x.pick, at, l.Words)
+		}
 	}
 
 	// The company cannot give notice, she can.
@@ -191,14 +201,14 @@ func TestALoss(t *testing.T) {
 	must(mia.AskLeave(Ask{Kind: "leave", First: day("2027-06-01"), Last: day("2027-06-10")}))(t)
 	must(mia.TellChild(TellChild{Role: "mother", Due: day("2027-06-23")}))(t)
 	must(mia.TakeParental(ParentalAsk{Sections: []Section{{To: day("2028-06-22")}}}))(t)
-	must(rita.FamilyLetter(id, "authority"))(t)
+	must(rita.FamilyLetter(id, "authority", ""))(t)
 
 	// Misheard, and put right: she is expecting herself after all.
 	must(mia.TellChild(TellChild{Role: "parent"}))(t)
 	same(t, "nothing of the protection stays", away(t, mia, id), "leave 2027-06-01 2027-06-10 yes")
 	must(mia.TellChild(TellChild{Role: "mother"}))(t)
 	must(mia.TakeParental(ParentalAsk{Sections: []Section{{To: day("2028-06-22")}}}))(t)
-	must(rita.FamilyLetter(id, "authority"))(t)
+	must(rita.FamilyLetter(id, "authority", ""))(t)
 
 	// The 17th week: six weeks at home, and nothing is left that asks for it.
 	q := must(mia.ChildLost(Loss{}))(t)

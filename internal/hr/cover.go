@@ -1255,7 +1255,7 @@ func (r *crew) waitLead() (out []Wait) {
 		by := shiftplan.NoticeBy(mon, law.NoticeDays)
 		look := Act{Label: Text{"Ansehen", "Look at it"}, Page: page}
 		send.Label = Text{"Dem Team schicken", "Send to the team"}
-		w := Wait{ID: "plan-" + slug(r.team) + "-" + mon.String(), Kind: "plan", Due: by, later: by.Sub(today) > 1, Title: Text{"Der Plan " + at.DE + " ist fertig", "The plan " + at.EN + " is ready"}, Do: &send, Other: []Act{look},
+		w := Wait{ID: "plan-" + slug(r.team) + "-" + mon.String(), Kind: "plan", Due: by, Later: by.Sub(today) > 1, Title: Text{"Der Plan " + at.DE + " ist fertig", "The plan " + at.EN + " is ready"}, Do: &send, Other: []Act{look},
 			Why: Text{"Alles ist besetzt.", "Everything is filled."}}
 		if gaps > 0 {
 			open := Text{fmt.Sprintf("sind %d Schichten", gaps), fmt.Sprintf("%d shifts are", gaps)}
@@ -1290,7 +1290,7 @@ func pressing(today civil.Date) func(a, b Wait) int {
 		switch {
 		case w.Urgent:
 			return -1
-		case w.later:
+		case w.Later:
 			return 16
 		case w.Kind == "setup", w.Kind == "mail":
 			return 0
