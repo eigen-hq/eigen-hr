@@ -29,7 +29,7 @@
   let picked = $state<string>(), trade = $state(false), change = $state(""), enter = $state<{ person?: string; name?: string; kind?: string; title?: string }>();
   const topic = $derived(v?.topics.find((x) => key(x) === picked));
   const holding = $derived(v?.topics.find((x) => x.id === at.query.get("hold") && x.sort === "held"));
-  const giving = $derived(at.query.get("new")), adding = $derived(at.query.get("add")), listing = $derived(at.query.has("list"));
+  const giving = $derived(at.query.get("new")), adding = $derived(at.query.get("add")), listing = $derived(at.query.has("list")), asked = $derived(at.query.has("trade"));
   const back = () => go("/proofs", true);
   const doing = new Doing();
   const remind = (x: Topic) =>
@@ -100,8 +100,8 @@
     {#if all.fault}<Fault fault={all.fault} again={all.again} />
     {:else if !v}<div class="wait tall"></div>
     {:else if fresh}
-      <section class="card ready"><Empty mood="think" title={t("Sag mir, was ihr macht", "Tell me what you do")} text={t("Eine Bäckerei braucht andere Nachweise als ein Büro. Ich suche heraus, was für euch gilt, frage alle selbst danach und melde mich, bevor etwas abläuft.", "A bakery needs other proofs than an office. I find out what holds for you, ask everyone for it myself and get in touch before something runs out.")}>
-        <button class="b p l" onclick={() => (trade = true)}>{t("In einer Minute sagen", "Say it in a minute")}</button>
+      <section class="card ready"><Empty mood="think" title={t("In welcher Branche seid ihr?", "What trade are you in?")} text={t("Eine Bäckerei braucht andere Nachweise als ein Büro. Ich suche heraus, was für euch gilt, frage alle selbst danach und melde mich, bevor etwas abläuft.", "A bakery needs other proofs than an office. I find out what holds for you, ask everyone for it myself and get in touch before something runs out.")}>
+        <button class="b p l" onclick={() => (trade = true)}>{t("Branche wählen", "Pick your trade")}</button>
         <button class="b q l" onclick={() => go("/proofs?new=1", true)}>{t("Nur etwas zum Lesen geben", "Only give something to read")}</button>
       </Empty></section>
       {#if v.ends.length}<Ends ends={v.ends} />{/if}
@@ -144,12 +144,12 @@
           </section>
         {/if}
       </div>
-      {#if hr}<p class="foot">{v.watch.trades.length ? t("Was hier steht, richtet sich danach, was ihr macht.", "What stands here depends on what you do.") : t("Ich weiß noch nicht, was ihr macht.", "I do not know yet what you do.")} <button class="lk" onclick={() => (trade = true)}>{v.watch.trades.length ? t("Ändern", "Change") : t("Sagen", "Tell")}</button></p>{/if}
+      {#if hr}<p class="foot">{v.watch.trades.length ? t("Was hier steht, richtet sich nach eurer Branche.", "What stands here depends on your trade.") : t("Eure Branche kenne ich noch nicht.", "I do not know your trade yet.")} <button class="lk" onclick={() => (trade = true)}>{v.watch.trades.length ? t("Ändern", "Change") : t("Branche wählen", "Pick your trade")}</button></p>{/if}
     {/if}
   {/if}
 </div>
 
-{#if trade && hr}<TradeSheet onclose={() => (trade = false)} ondone={all.again} />
+{#if (trade || asked) && hr}<TradeSheet onclose={() => (asked ? back() : (trade = false))} ondone={all.again} />
 {:else if enter}<ProofSheet person={enter.person} name={enter.name} mine={enter.person === me.more.id} kind={enter.kind} title={enter.title} people={staff.value?.people.filter((p) => p.stage === "here" || p.stage === "coming") ?? []} onclose={() => (enter = undefined)} ondone={all.again} />
 {:else if change}<GiveSheet {me} id={change} onclose={() => (change = "")} ondone={all.again} />
 {:else if holding}<HeldSheet topic={holding} onclose={back} ondone={all.again} />

@@ -31,7 +31,7 @@ func (o *office) waits(who, id string) (Wait, bool) {
 
 func TestTrade(t *testing.T) {
 	o := newOffice(t)
-	if w, ok := o.waits("rita", "trade"); !ok || w.Do.Page != "/proofs" {
+	if w, ok := o.waits("rita", "trade"); !ok || w.Do.Page != "/proofs?trade=1" || !strings.HasPrefix(w.Title.DE, "In welcher Branche seid ihr? ") { // the list shows the title alone, so it says what is meant and why
 		t.Error("nobody is asked what the company does")
 	}
 	if _, ok := o.waits("lena", "trade"); ok {

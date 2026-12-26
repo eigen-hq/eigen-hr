@@ -170,7 +170,7 @@ func (d *Do) KeepTrade(in TradeIn) (TradeLook, error) {
 		return look, d.keepWatch(w)
 	}
 	if len(in.Trades) == 0 {
-		return look, bad("no-trade", Text{"Was macht ihr?", "What do you do?"}, Text{"Davon hängt ab, welche Nachweise ihr braucht.", "It decides which proofs you need."}, Text{"Wähle aus, was zu euch passt. Mehreres geht auch.", "Pick what fits. More than one is fine."})
+		return look, bad("no-trade", Text{"In welcher Branche seid ihr?", "What trade are you in?"}, Text{"Davon hängt ab, welche Nachweise ihr braucht.", "It decides which proofs you need."}, Text{"Wähle aus, was zu euch passt. Mehreres geht auch.", "Pick what fits. More than one is fine."})
 	}
 	w.Trades = in.Trades
 	for _, t := range look.Teams {

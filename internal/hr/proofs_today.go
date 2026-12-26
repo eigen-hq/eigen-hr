@@ -45,9 +45,9 @@ func (d *Do) waitProofs() ([]Wait, error) {
 		return out, nil
 	}
 	if s.watch.Since.IsZero() && len(s.people) > 0 {
-		out = append(out, Wait{ID: "trade", Kind: "proof", Later: true, Title: Text{"Was macht ihr eigentlich?", "What is it you do?"},
-			Why:   Text{"Je nach Arbeit verlangt das Gesetz Nachweise und Unterweisungen. Sag mir, was ihr macht, dann kümmere ich mich darum, dass nichts fehlt, wenn jemand prüft.", "Depending on the work the law asks for proofs and briefings. Tell me what you do, and I see to it that nothing is missing when someone checks."},
-			Do:    &Act{Label: Text{"In einer Minute sagen", "Say it in a minute"}, Page: "/proofs"},
+		out = append(out, Wait{ID: "trade", Kind: "proof", Later: true, Title: Text{"In welcher Branche seid ihr? Davon hängt ab, welche Nachweise Pflicht sind", "What trade are you in? It decides which proofs you have to have"},
+			Why:   Text{"Eine Bäckerei braucht zum Beispiel Bescheinigungen vom Gesundheitsamt, ein Büro nicht. Wähl aus, was ihr macht. Dann frage ich alle selbst nach dem, was fehlt, und bei einer Kontrolle liegt es bereit.", "A bakery needs certificates from the health office, for example, and an office does not. Pick what you do. Then I ask everyone for what is missing myself, and it is ready when someone checks."},
+			Do:    &Act{Label: Text{"Branche wählen", "Pick your trade"}, Page: "/proofs?trade=1"},
 			Other: []Act{{Op: "keepTrade", Label: Text{"Brauchen wir nicht", "We do not need it"}, In: map[string]any{"notToday": true}}}})
 	}
 	out = append(out, d.waitStuck(s)...)

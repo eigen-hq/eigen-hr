@@ -92,7 +92,8 @@ func (s *script) RoundTrip(r *http.Request) (*http.Response, error) {
 			delta["content"] = s.house(in.Messages, last.text(), de)
 		}
 	default:
-		if name, args := s.hear(strings.ToLower(last.text())); name != "" {
+		ask, _, _ := strings.Cut(last.text(), "\n\n[") // what the program says beside their words
+		if name, args := s.hear(strings.ToLower(ask)); name != "" {
 			call(name, args)
 		} else {
 			delta["content"] = words1(map[bool]string{true: "de", false: "en"}[de],
