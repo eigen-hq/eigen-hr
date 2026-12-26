@@ -228,6 +228,7 @@ func (h *HR) Setup(k *app.Kit) error {
 	h.family()
 	h.time()
 	h.hours()
+	h.forms()
 	h.clocks()
 	h.papers()
 	h.jobs()
