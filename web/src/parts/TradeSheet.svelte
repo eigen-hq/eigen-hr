@@ -27,11 +27,11 @@
     }, true);
 </script>
 
-<Sheet title={t("Was macht ihr?", "What do you do?")} wide {onclose}>
+<Sheet title={t("In welcher Branche seid ihr?", "What trade are you in?")} wide {onclose}>
   <div class="stack">
     <p class="says">{t("Wähle alles, was passt. Danach siehst du, was das Gesetz dafür verlangt, und ich kümmere mich darum.", "Pick everything that fits. Then you see what the law asks for it, and I look after it.")}</p>
     {#if look.fault}<Fault fault={look.fault} again={look.again} small />{/if}
-    <div class="acts kinds" role="group" aria-label={t("Was macht ihr?", "What do you do?")}>
+    <div class="acts kinds" role="group" aria-label={t("In welcher Branche seid ihr?", "What trade are you in?")}>
       {#each v?.kinds ?? [] as k (k.key)}<button class="chip" aria-pressed={!!trades?.includes(k.key)} onclick={() => ((trades = flip(trades ?? [], k.key)), (atOnce = undefined))}>{k.title}</button>{/each}
     </div>
     {#if v?.advice.length}

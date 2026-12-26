@@ -97,7 +97,7 @@ test("another trade asks for more, and says why", async ({ as }) => {
   const rita = await as("rita.sommer", 390);
   await rita.goto("/settings");
   await rita.locator("#trade").getByRole("button", { name: "Ändern" }).click();
-  const sheet = rita.getByRole("dialog", { name: "Was macht ihr?" });
+  const sheet = rita.getByRole("dialog", { name: "In welcher Branche seid ihr?" });
   await expect(sheet.getByRole("switch", { name: "Neue vor der ersten Stunde anmelden" })).not.toBeChecked();
   await sheet.getByRole("button", { name: "Café, Restaurant, Hotel" }).click();
   await expect(sheet.getByRole("switch", { name: "Neue vor der ersten Stunde anmelden" })).toBeChecked();
