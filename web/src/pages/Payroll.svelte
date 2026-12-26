@@ -40,7 +40,9 @@
   const gaps = $derived([...Map.groupBy(m?.open ?? [], (g) => g.person)]);
   const doing = new Doing();
   let handing = $state(false), note = $state(""), extra = $state(false), who = $state(""), title = $state(""), amount = $state(""), what = $state("money");
-  const hand = () => doing.do(async () => (one.set(await api.handOverMonth({ month: key, note: note.trim() || undefined })), (handing = false), tell(to ? t("Ist unterwegs. Der Monat ist jetzt zu.", "On its way. The month is closed now.") : t("Der Monat ist zu.", "The month is closed."))), true);
+  // Where the payroll goes is asked right here, the first time it goes anywhere.
+  let mail = $state("");
+  const hand = (send = true) => doing.do(async () => (send && !to && (await api.namePayroll({ mail: mail.trim() })), one.set(await api.handOverMonth({ month: key, note: note.trim() || undefined })), (handing = false), tell(to || send ? t("Ist unterwegs. Der Monat ist jetzt zu.", "On its way. The month is closed now.") : t("Der Monat ist zu.", "The month is closed."))), true);
   const resend = () => doing.do(async () => (await api.sendMailAgain({ id: m!.lost! }), tell(t("Ist noch einmal unterwegs.", "On its way once more.")), one.again()));
   const back = () => doing.do(async () => (one.set(await api.takeMonthBack({ month: key })), tell(t("Der Monat ist wieder offen. Sag dem Lohnbüro Bescheid.", "The month is open again. Tell who runs the payroll."), { undo: true })));
   const put = () =>
@@ -158,14 +160,15 @@
         <p class="says">{t(`Alle Zahlen und Änderungen gehen mit den Dateien an ${to}. Danach ist der Monat zu: Wer noch etwas ändern will, muss dich fragen.`, `All numbers and changes go to ${to} with the files. The month is closed after that: whoever wants to change something has to ask you.`)}</p>
         <label class="field"><span>{t("Ein Satz dazu?", "A sentence with it?")}</span><textarea bind:value={note} rows="3"></textarea></label>
       {:else}
-        <p class="says">{t("Es ist noch keine Adresse für das Lohnbüro eingetragen. Du kannst den Monat trotzdem schließen und die Dateien selbst weitergeben.", "There is no address for the payroll office yet. You can close the month anyway and pass on the files yourself.")}</p>
-        <p><a class="lk" href="/settings#payroll">{t("Adresse eintragen", "Enter the address")}</a></p>
+        <p class="says">{t("Wer rechnet bei euch den Lohn ab? Alle Zahlen und die Tabelle gehen dorthin, danach ist der Monat zu. Die Adresse merke ich mir.", "Who runs your payroll? All numbers and the table go there, and the month is closed after that. I remember the address.")}</p>
+        <label class="field"><span>{t("Mailadresse des Lohn- oder Steuerbüros", "Mail address of the payroll or tax office")}</span><input type="email" autocomplete="off" bind:value={mail} placeholder="lohn@…" /></label>
+        <label class="field"><span>{t("Ein Satz dazu?", "A sentence with it?")}</span><textarea bind:value={note} rows="2"></textarea></label>
       {/if}
-      {#if m.says}<p class="says">{m.says}</p>{/if}
+      {#if m.says}<div class="also"><p class="says small">{t("Das schreibe ich dazu:", "I add this:")}</p><p class="says">{m.says}</p></div>{/if}
       {#if running}<p class="says">{t("Übergib ihn am besten erst, wenn er vorbei ist.", "Best hand it over once it is over.")}</p>{/if}
       {#if doing.fault}<Fault fault={doing.fault} small />{/if}
     </div>
-    {#snippet foot()}<button class="b p l" disabled={doing.now} onclick={hand}>{to ? t("Schicken und schließen", "Send and close") : t("Monat schließen", "Close the month")}</button><button class="b q l" onclick={() => (handing = false)}>{t("Abbrechen", "Cancel")}</button>{/snippet}
+    {#snippet foot()}<button class="b p l" disabled={doing.now || (!to && !/^\S+@\S+\.\S+$/.test(mail.trim()))} onclick={() => hand()}>{t("Schicken und schließen", "Send and close")}</button>{#if !to}<button class="b l" disabled={doing.now} onclick={() => hand(false)}>{t("Nur schließen", "Only close")}</button>{/if}<button class="b q l" onclick={() => (handing = false)}>{t("Abbrechen", "Cancel")}</button>{/snippet}
   </Sheet>
 {/if}
 {#if extra && m}
@@ -184,6 +187,11 @@
 {/if}
 
 <style>
+  .also {
+    padding: 12px 14px;
+    border-radius: var(--r-in, 14px);
+    background: var(--field);
+  }
   .tall {
     height: 520px;
   }

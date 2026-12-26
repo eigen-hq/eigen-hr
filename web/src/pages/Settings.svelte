@@ -147,7 +147,8 @@
             <div class="stack">
               <label class="field"><span>{t("Mailadresse des Lohn- oder Steuerbüros", "Mail address of the payroll or tax office")}</span><input type="email" value={s.adviser ?? ""} onchange={set("adviser")} placeholder="lohn@…" /></label>
               <div class="field"><span>{t("Was bekommen sie?", "What do they get?")}</span><div class="seg" role="radiogroup" aria-label={t("Was bekommen sie?", "What do they get?")}>{#each [["table", t("Tabelle", "Table")], ["lodas", "DATEV LODAS"], ["lug", "DATEV Lohn und Gehalt"]] as [k, w] (k)}<button role="radio" aria-checked={s.payroll === k} disabled={doing.now} onclick={() => keep({ payroll: k })}>{w}</button>{/each}</div></div>
-              {#if s.payroll !== "table"}
+              {#if s.payroll === "table"}<p class="says small">{t("Die Tabelle kann jedes Lohnbüro lesen. Etwas anderes brauchst du nur, wenn es danach fragt.", "Every payroll office can read the table. You need something else only if they ask for it.")}</p>
+              {:else}
                 <p class="says small">{t("Diese Nummern kennt euer Lohnbüro. Frag einmal danach, dann passt jede Datei von selbst.", "Your payroll office knows these numbers. Ask once, then every file fits by itself.")}</p>
                 <div class="pair">
                   <label class="field"><span>{t("Beraternummer", "Adviser number")}</span><input inputmode="numeric" value={dv.adviser} onchange={datev("adviser")} /></label>
