@@ -45,11 +45,8 @@
 {/if}
 
 <style>
-  :global(dl) + .w {
-    max-height: 200px;
-  }
   .w {
-    max-height: 300px;
+    max-height: min(300px, 40vh);
     overflow: auto;
     padding: 16px 18px;
     border-radius: var(--r-md);

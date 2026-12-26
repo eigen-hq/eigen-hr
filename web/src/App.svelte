@@ -4,6 +4,7 @@
   import Pages from "@cell/app/Pages.svelte";
   import Start from "@cell/app/Start.svelte";
   import { api } from "./api.ts";
+  import { contractOpens } from "./hiring.svelte.ts";
   import { ideas } from "./ideas.ts";
   import Plain from "./parts/Plain.svelte";
   import Shown from "./parts/Shown.svelte";
@@ -109,6 +110,8 @@
     talk.ref = !b || b === "me" ? "" : a === "people" ? `person/${b}` : a === "papers" ? `paper/${b}` : a === "jobs" ? `job/${b}` : a === "applicants" ? `applicant/${b}` : a === "accidents" ? `accident/${b}` : a === "payroll" && b !== "raise" ? `month/${b}` : "";
   });
 
+  contractOpens();
+
   const areas = (me: Me, waits: number): Area[] => [
     { href: "/", label: t("Heute", "Today"), icon: "sun", count: waits || undefined },
     { href: "/time", label: t("Zeit", "Time"), icon: "clock" },
@@ -139,7 +142,7 @@
 
 <Start>
   {#snippet children(me)}
-    <Frame title="HR" {me} areas={areas(me, waits.length + (made.value?.length ?? 0))} tabs={tabs(me)} {on} {find} ideas={ideas(me, parts[0] ?? "", today.value)}>
+    <Frame title="HR" {me} areas={areas(me, waits.filter((w) => !w.later).length + (made.value?.length ?? 0))} tabs={tabs(me)} {on} {find} ideas={ideas(me, parts[0] ?? "", today.value)}>
       {#key parts.slice(0, 2).join("/")}<Pages {me} {today} {made} {waits} />{/key}
     </Frame>
   {/snippet}

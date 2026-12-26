@@ -1,6 +1,6 @@
 // What people do here most, done as they do it. The example is made anew for
 // every run and lies around today, so no test names a date.
-import { expect, test } from "./as";
+import { expect, test, unfold } from "./as";
 
 test("leave that is in nobody's way is settled at once", async ({ as }) => {
   const p = await as("sofia.marino");
@@ -17,10 +17,41 @@ test("leave that is in nobody's way is settled at once", async ({ as }) => {
   await expect(sheet).toHaveCount(0);
 });
 
+test("a week off is one sentence", async ({ as }) => {
+  const p = await as("sofia.marino", 390);
+  await p.goto("/");
+  await p.getByRole("button", { name: "Frei nehmen", exact: true }).click();
+  const sheet = p.getByRole("dialog"), then = new Date(new Date().getFullYear(), new Date().getMonth() + 5, 1).toLocaleDateString("de", { month: "long" });
+  await sheet.getByRole("textbox").first().fill(`eine Woche im ${then}`);
+  await expect(sheet.getByText("Passt für alle.")).toBeVisible();
+  await expect(sheet.getByText(new RegExp(then))).not.toHaveCount(0);
+  await sheet.getByRole("textbox").first().press("Enter");
+  await expect(sheet.getByRole("button", { name: "Urlaub nehmen" })).toBeFocused();
+  await p.keyboard.press("Enter");
+  await expect(p.getByText("Steht. Schöne freie Tage!")).toBeVisible();
+});
+
+test("whoever is hired has a contract at once, and its gaps are filled in beside it", async ({ as }) => {
+  const p = await as("rita.sommer");
+  await p.goto("/people?hire=1");
+  const sheet = p.getByRole("dialog");
+  await sheet.getByLabel("Name", { exact: true }).fill("Nele Wagner");
+  await sheet.getByRole("button", { name: "Einstellen" }).click();
+  await expect(p.getByText("Etwas fehlt noch")).toBeVisible();
+  await p.getByLabel("Als was?").fill("Bäckerin");
+  await p.getByLabel("Straße und Nummer").fill("Hauptstraße 3");
+  await p.getByLabel("Postleitzahl und Ort").fill("10115 Berlin");
+  await p.getByLabel("Gehalt im Monat, brutto").fill("2.900");
+  await p.getByRole("button", { name: "In den Vertrag" }).click();
+  await expect(p.getByText("Bereit zum Schicken")).toBeVisible();
+  await expect(p.getByRole("article").getByText("Du arbeitest als Bäckerin.")).toBeVisible();
+});
+
 test("a wish in the way comes with other days, for the lead to suggest", async ({ as }) => {
   const p = await as("lena.vogt");
   await p.goto("/");
   const card = p.locator("article", { hasText: "Tom möchte" });
+  await card.getByRole("button").first().click(); // an answer that is ready stands open above it
   await expect(card.getByText("ist schon Mia, Oskar und Ali weg").or(card.getByText("weg. Dann wäre zu wenig vom Team da"))).toBeVisible();
   await card.getByRole("button", { name: "Andere Tage vorschlagen" }).click();
   await expect(p.getByText("Gesagt. Die Antwort ist unterwegs.")).toBeVisible();
@@ -53,7 +84,7 @@ test("a day is right with one press, or changed and booked on a project", async 
 test("ill in two presses on a phone, and back again", async ({ as }) => {
   const p = await as("ali.demir", 390);
   await p.goto("/");
-  await p.getByRole("button", { name: "Ich bin krank" }).click();
+  await p.getByRole("button", { name: "Krank melden" }).click();
   await p.getByRole("dialog").getByRole("button", { name: "Krank melden" }).click();
   // He is reported already. As he has shifts to come, one more question that may wait.
   const ends = p.getByRole("dialog", { name: "Bis wann, ungefähr?" });
@@ -77,14 +108,15 @@ test("someone new: a file, a contract to send, the payroll office told", async (
   await sheet.getByLabel("Gehalt im Monat").fill("3.050");
   await sheet.getByLabel(/Private Mailadresse/).fill("emil@post.example");
   await sheet.getByRole("button", { name: "Einstellen" }).click();
-  await expect(p.getByRole("heading", { name: "Emil Sander" })).toBeVisible();
-  await p.getByRole("button", { name: "Dem Lohnbüro schicken" }).click();
-  await expect(p.getByText("Die Mail ans Lohnbüro ist unterwegs.")).toBeVisible();
-  await p.getByRole("button", { name: "Entwurf ansehen" }).click();
+  // The contract is what comes next, so it is written and open.
   // It says so itself, and once more at a glance beside it.
   await expect(p.getByRole("article").getByText("3.050,00 Euro brutto im Monat")).toBeVisible();
   await expect(p.getByText("3.050,00 Euro brutto im Monat", { exact: true })).toBeVisible();
   await expect(p.getByText("38,5 Stunden")).toBeVisible();
+  await p.getByRole("link", { name: "Emil Sander" }).click();
+  await expect(p.getByRole("heading", { name: "Emil Sander" })).toBeVisible();
+  await p.getByRole("button", { name: "Dem Lohnbüro schicken" }).click();
+  await expect(p.getByText("Die Mail ans Lohnbüro ist unterwegs.")).toBeVisible();
 });
 
 test("a lead asks for somebody, and one yes hires them", async ({ as }) => {
@@ -139,6 +171,7 @@ test("the month goes to the payroll office, and opens again", async ({ as }) => 
   const p = await as("rita.sommer");
   await p.goto("/payroll");
   await p.getByRole("button", { name: "Übergeben" }).click();
+  await expect(p.getByRole("dialog").getByText("anbei die Angaben für die Lohnabrechnung")).toBeVisible(); // read before it goes
   await p.getByRole("dialog").getByRole("button", { name: "Schicken und schließen" }).click();
   await expect(p.getByRole("heading", { name: /ist übergeben/ })).toBeVisible();
   await p.getByRole("button", { name: "Wieder öffnen" }).click();
@@ -188,6 +221,7 @@ test("accounts of nobody who works here are asked about once, one after the othe
   expect(guests.map((x: { name: string }) => x.name)).toEqual(["Pia Roth", "Sabine Kern"]);
   for (const x of guests) expect((await p.request.post("/api/keepAside", { data: { person: x.id, aside: false } })).status()).toBe(200);
   await p.goto("/");
+  await unfold(p); // the others have their files, so it can wait
   await expect(p.getByText("Seit wann arbeiten diese 2 hier?")).toBeVisible();
   await p.goto("/people?new=1");
   const sheet = p.getByRole("dialog");

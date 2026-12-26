@@ -11,7 +11,8 @@
   import Glance from "../parts/Glance.svelte";
   import Letterhead from "../parts/Letterhead.svelte";
   import PaperGone from "../parts/PaperGone.svelte";
-  import { missing, papers, part } from "../words.ts";
+  import { papers, part } from "../words.ts";
+  import { cents } from "../parts/number.ts";
   let { me }: { me: Me } = $props();
   const id = part(1);
   const paper = data(() => api.getPaper({ id }), ["papers"]);
@@ -22,12 +23,42 @@
   const mine = $derived(p?.person === me.more.id), hr = $derived(!!me.more.hr);
   const name = $derived(who?.name ?? ""), contract = $derived(p?.kind === "contract" || p?.kind === "change");
   const reference = $derived(p?.kind === "reference");
-  let lacks = $state.raw<string[]>();
-  // A draft knows what it still lacks only when it is drawn up; ask once.
-  const checks = $derived(hr && p?.state === "draft" && p.kind === "contract");
-  $effect(() => {
-    if (checks && p) void api.getPerson({ person: p.person }).then((f) => (lacks = (f.missing ?? []).filter((m) => ["address", "title", "pay", "until", "terms", "start", "born"].includes(m)))).catch(() => (lacks = []));
-  });
+  // What the draft leaves room for is entered right beside it, and it fills in by itself.
+  const lacks = $derived(p?.lacks ?? []);
+  type Field = { key: string; label: string; date?: boolean; hint?: string };
+  const asks: Record<string, Field[]> = {
+    title: [{ key: "title", label: t("Als was?", "As what?"), hint: t("Bäckerin", "Baker") }],
+    address: [{ key: "street", label: t("Straße und Nummer", "Street and number") }, { key: "town", label: t("Postleitzahl und Ort", "Postcode and town") }],
+    pay: [{ key: "pay", label: t("Gehalt im Monat, brutto", "Pay a month, gross") }],
+    until: [{ key: "until", label: t("Letzter Tag der Ausbildung", "Last day of the apprenticeship"), date: true }],
+    company: [{ key: "company", label: t("Name der Firma", "Name of the company") }],
+    companyAddress: [{ key: "ownStreet", label: t("Straße und Nummer der Firma", "The company's street and number") }, { key: "ownTown", label: t("Postleitzahl und Ort der Firma", "The company's postcode and town") }],
+  };
+  let filled = $state<Record<string, string>>({});
+  const fill = () =>
+    doing.do(async () => {
+      const v = (k: string) => filled[k]?.trim() || undefined, person = p!.person;
+      if (v("company") || v("ownStreet") || v("ownTown")) await api.keepRules({ company: v("company"), street: v("ownStreet"), town: v("ownTown") });
+      if (v("pay") || v("until")) await api.setTerms({ person, since: (await api.getPerson({ person })).person.start, pay: v("pay") ? cents(v("pay")!) : undefined, payPer: v("pay") ? "month" : undefined, until: v("until") });
+      if (v("title") || v("street") || v("town")) await api.changePerson({ id: person, title: v("title"), street: v("street"), town: v("town") });
+      filled = {};
+      await paper.again();
+    }, true);
+  // Where the lines are is shown in the words themselves.
+  const gapped = (el: HTMLElement) => {
+    void p?.words;
+    if (!("highlights" in CSS)) return;
+    const all: Range[] = [], walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n && lacks.length; n = walk.nextNode())
+      for (const m of (n.nodeValue ?? "").matchAll(/_{5,}/g)) {
+        const r = new Range();
+        r.setStart(n, m.index);
+        r.setEnd(n, m.index + m[0].length);
+        all.push(r);
+      }
+    CSS.highlights.set("gap", new Highlight(...all));
+    return () => void CSS.highlights.delete("gap");
+  };
   // Who leads them knows what a reference still lacks: whether they were asked stands in the file.
   const asking = data(async () => (hr && reference && p?.state === "draft" ? await api.getPerson({ person: p.person }) : undefined), ["steps", "papers", "people"]);
   const open = $derived((asking.value?.steps ?? []).filter((s) => s.plan === "reference" && !s.done)), lead = $derived(asking.value?.person.lead && asking.value.person.lead !== me.more.id ? first(asking.value.leadName ?? "") : "");
@@ -39,6 +70,9 @@
   const save = () => doing.do(async () => (paper.set(await api.keepPaper({ id, title, words })), (editing = false), tell(t("Gespeichert.", "Saved."), { undo: true })), true);
   const run = (f: () => Promise<Paper>, says: string) => doing.do(async () => (await f(), tell(says), paper.again()), true);
   const again = () => doing.do(async () => go("/papers/" + (await api.draftContract({ person: p!.person, kind: p!.kind })).id, true), true);
+  // To an authority: online where the state has a form, or by post.
+  let post = $state(false);
+  const to = (office: string) => doing.do(async () => (await api.draftFamilyLetter({ person: p!.person, which: "authority", office }), await paper.again()), true);
   const withdraw = () => doing.do(async () => (tell((await api.withdrawPaper({ id })).says), (back = false), paper.again()), true);
   const how = (way: string, by: string) =>
     way === "paper" ? t(`Von Hand unterschrieben, eingetragen ${when(p!.agreed!)} von ${by}.`, `Signed by hand, entered ${when(p!.agreed!)} by ${by}.`)
@@ -48,6 +82,9 @@
     !p ? "" : p.state === "draft" ? (p.words ? t("Entwurf", "Draft") : "") : p.state === "sent" ? t(`Geschickt ${day(p.sent!)}`, `Sent ${day(p.sent!)}`) : p.state === "withdrawn" ? t(`Zurückgezogen ${day(p.proof?.back || p.sent!)}`, `Taken back ${day(p.proof?.back || p.sent!)}`) : contract ? t(`Gilt seit ${day(p.agreed || p.made)}`, `Holds since ${day(p.agreed || p.made)}`) : t(`Vom ${day(p.sent || p.made)}`, `From ${day(p.sent || p.made)}`),
   );
 </script>
+
+{#snippet glance()}{#if p?.facts?.length}<section class="card"><h2 class="ct"><Icon name="check" />{t("Das steht drin", "What it says")}</h2><Glance facts={p.facts} /></section>{/if}{/snippet}
+{#snippet gone()}<button class="b l" disabled={doing.now} onclick={() => run(() => api.sendPaper({ id }), t("Abgehakt. Danke.", "Ticked off. Thank you."))}>{t("Ist abgeschickt", "It is sent")}</button>{/snippet}
 
 <div class="page">
   {#if paper.fault}<Lost fault={paper.fault} again={paper.again} to="/people" all={t("Zu den Menschen", "To the people")} />
@@ -59,7 +96,7 @@
       <p class="lead">{says}</p>
     </header>
     <div class="cols">
-      <article class="sheetp">
+      <article class="sheetp" {@attach gapped}>
         {#if editing}
           <div class="stack">
             <label class="field"><span>{t("Titel", "Title")}</span><input bind:value={title} /></label>
@@ -73,21 +110,33 @@
         {#if editing}
           <section class="card need"><div class="acts"><button class="b p l" disabled={doing.now} onclick={save}>{t("Speichern", "Save")}</button><button class="b q l" onclick={() => (editing = false)}>{t("Abbrechen", "Cancel")}</button></div></section>
         {:else if p.state === "draft" && hr}
-          {#if p.facts?.length}<section class="card"><h2 class="ct"><Icon name="check" />{t("Das steht drin", "What it says")}</h2><Glance facts={p.facts} /></section>{/if}
+          {#if !lacks.length}{@render glance()}{/if}
           <section class="card need">
             {#if p.kind === "office"}
-              <p class="t-title">{t("Nur die Anschrift fehlt noch", "Only the address is missing")}</p>
-              <p class="says">{t("Welche Behörde zuständig ist, regelt jedes Land für sich. Such nach „Mutterschutz Mitteilung“ und dem Namen eures Landes. Dort steht die Anschrift, und oft geht es gleich online.", "Each state has an authority of its own for this. Search for “Mutterschutz Mitteilung” and the name of your state. It gives the address, and often you can do it online right there.")}</p>
-              <div class="acts"><button class="b p l" onclick={() => print()}>{t("Drucken", "Print")}</button><button class="b l" disabled={doing.now} onclick={() => run(() => api.sendPaper({ id }), t("Abgehakt. Danke.", "Ticked off. Thank you."))}>{t("Ist abgeschickt", "It is sent")}</button></div>
+              {#if p.safety?.online && !post}
+                <p class="t-title">{t("Am schnellsten geht es online", "Online is the quickest way")}</p>
+                <p class="says">{t("Euer Bundesland nimmt die Mitteilung in einem Formular an. Was es wissen will, steht hier im Brief.", "Your state takes the notice in a form. What it wants to know stands in this letter.")}</p>
+                <div class="acts"><a class="b p l" href={p.safety.online} target="_blank" rel="noreferrer">{t("Formular öffnen", "Open the form")}</a>{@render gone()}<button class="b q l" onclick={() => (post = true)}>{t("Lieber per Post", "By post instead")}</button></div>
+              {:else if p.safety?.offices?.length}
+                <p class="t-title">{t("Welches Amt ist für euch zuständig?", "Which office looks after you?")}</p>
+                <p class="says">{t("Drück auf das Amt für euren Ort, dann steht die Anschrift im Brief.", "Press the office for your town, and its address goes into the letter.")}</p>
+                <div class="rows">{#each p.safety.offices as o (o.name)}<button class="row" disabled={doing.now} onclick={() => to(o.name)}><span class="mid"><b>{o.name}</b><small>{o.for}</small></span><Icon name="arrow" size={14} /></button>{/each}</div>
+              {:else}
+                <p class="t-title">{t("Drucken und abschicken", "Print it and send it")}</p>
+                <p class="says">{t("Die Anschrift der Behörde steht schon im Brief. Schick ihn heute noch los.", "The authority's address stands in the letter already. Send it off today.")}</p>
+                <div class="acts"><button class="b p l" onclick={() => print()}>{t("Drucken", "Print")}</button>{@render gone()}</div>
+              {/if}
             {:else if p.says}
               <p class="t-title">{t("Erst neu schreiben", "Write it anew first")}</p>
               <p class="says">{p.says}</p>
               <div class="acts"><button class="b p l" disabled={doing.now} onclick={again}>{t("Neu schreiben", "Write it anew")}</button></div>
-            {:else if checks && !lacks}<div class="wait looks"></div>
-            {:else if lacks?.length}
+            {:else if lacks.length}
               <p class="t-title">{t("Etwas fehlt noch", "Something is still missing")}</p>
-              <p class="says">{t(`Im Vertrag ist Platz gelassen für: ${list(lacks.map((k) => missing[k]?.de ?? k))}. Trag es in der Akte ein, dann fülle ich ihn neu aus.`, `The contract leaves room for: ${list(lacks.map((k) => missing[k]?.en ?? k))}. Enter it in the file and I fill it in again.`)}</p>
-              <div class="acts"><a class="b p l" href="/people/{p.person}">{t("Zur Akte", "To the file")}</a><button class="b l" disabled={doing.now} onclick={again}>{t("Neu ausfüllen", "Fill in again")}</button></div>
+              <p class="says">{t("Im Vertrag ist dafür Platz gelassen. Trag es hier ein, dann steht es gleich darin.", "The contract leaves room for it. Enter it here and it stands in there at once.")}</p>
+              <form class="stack" onsubmit={(e) => (e.preventDefault(), fill())}>
+                {#each lacks.flatMap((k) => asks[k] ?? []) as f (f.key)}<label class="field"><span>{f.label}</span><input type={f.date ? "date" : "text"} inputmode={f.key === "pay" ? "decimal" : undefined} autocomplete="off" placeholder={f.hint} bind:value={filled[f.key]} /></label>{/each}
+                <div class="acts"><button class="b p l" disabled={doing.now || !Object.values(filled).some((x) => x?.trim())}>{t("In den Vertrag", "Into the contract")}</button></div>
+              </form>
             {:else if reference && /^\(.*\)$/m.test(p.words ?? "")}
               <p class="t-title">{t("Das Wichtigste fehlt noch", "The main part is still missing")}</p>
               <p class="says">{t(`Was hat ${first(name)} gemacht, und wie gut? Das weiß, wer mit ${first(name)} gearbeitet hat. Es muss wahr und freundlich sein.`, `What did ${first(name)} do, and how well? Whoever worked with ${first(name)} knows. It has to be true and kind.`)}</p>
@@ -111,6 +160,7 @@
               </div>
             {/if}
           </section>
+          {#if lacks.length}{@render glance()}{/if}
           <section class="card"><div class="acts">
             <button class="b l" onclick={write}><Icon name="write" size={14} />{t("Selbst ändern", "Change it yourself")}</button>
             <button class="b l" onclick={() => talk.begin({ ref: `paper/${id}`, label: p!.title })}><Icon name="ai" size={14} />{t("Ändern lassen", "Have it changed")}</button>
@@ -174,8 +224,9 @@
 {#if away && p}<PaperGone paper={p} onclose={() => (away = false)} ondone={() => go(mine ? "/me" : `/people/${p.person}`, true)} />{/if}
 
 <style>
-  .looks {
-    height: 120px;
+  /* Lines in a draft are gaps: what still has to be said. */
+  :global(::highlight(gap)) {
+    background-color: light-dark(#ffe3c4, #5c3a12);
   }
   .tall {
     height: 620px;
@@ -206,6 +257,14 @@
   .long {
     min-height: 60vh;
     font-size: var(--t-body);
+  }
+  .side .mid {
+    display: grid;
+    gap: 2px;
+  }
+  .side .mid small {
+    color: var(--t2);
+    font-size: var(--t-sm);
   }
   .side {
     position: sticky;

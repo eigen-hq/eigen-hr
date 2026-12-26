@@ -1,5 +1,5 @@
 // Proofs, briefings and things handed out, done as people do them.
-import { expect, test } from "./as";
+import { expect, test, unfold } from "./as";
 
 test("a text goes out, a question comes first, and only then the yes", async ({ as }) => {
   const rita = await as("rita.sommer");
@@ -31,9 +31,7 @@ test("a text goes out, a question comes first, and only then the yes", async ({ 
   const lena = await as("lena.vogt");
   await lena.goto("/");
   const card = lena.locator("article", { hasText: "Tom hat eine Frage zu: Der neue Ofen" });
-  const more = lena.getByRole("button", { name: /weitere zeigen/ }); // a full day folds after six
-  await more.or(card).first().waitFor();
-  if (await more.isVisible()) await more.click();
+  await unfold(lena);
   await card.getByRole("button").first().click();
   await expect(card.getByText("Und am Sonntag?")).toBeVisible();
   await card.getByRole("button", { name: "Haben wir geklärt" }).click();
@@ -47,6 +45,7 @@ test("a lead holds the briefing, and who was there confirms it", async ({ as }) 
   const yusuf = await as("yusuf.arslan");
   await yusuf.goto("/");
   const card = yusuf.locator("article", { hasText: "Sicher arbeiten: zehn Minuten mit" });
+  await unfold(yusuf);
   await card.getByRole("button").first().click();
   await card.getByRole("button", { name: "Stichpunkte ansehen" }).click();
   const sheet = yusuf.getByRole("dialog", { name: "Sicher arbeiten" });

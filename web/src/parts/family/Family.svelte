@@ -7,7 +7,7 @@
   // care, other hours. Shows only what is there; the way in is one button.
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
-  import { data, day, Doing, first, t, tell } from "@cell/app";
+  import { data, day, Doing, first, go, t, tell } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type Family, type Step } from "../../api.ts";
@@ -72,6 +72,16 @@
   );
   const wishes = $derived((f?.wishes ?? []).filter((w) => w.state === "asked" || (w.decided && between(w.decided.slice(0, 10), today) < 45)).slice(0, 3));
   const paper = $derived(plan.filter((s) => s.plan === "family" && s.who !== "person" && ["authority", "place", "payroll", "born", "cover", "return", "first"].includes(s.key ?? "")));
+  // What is up can be done right here, as on the start page.
+  const [see, send, tick] = [t("Brief ansehen", "See the letter"), t("Dem Lohnbüro schicken", "Send to the payroll office"), t("Erledigt", "Done")];
+  const does = (s: Step) => (s.key === "authority" || s.key === "place" ? see : s.key === "payroll" || s.key === "born" ? send : tick);
+  const step = (s: Step) =>
+    doing.do(async () => {
+      if (does(s) === see) return go("/papers/" + (await api.draftFamilyLetter({ person: s.person, which: s.key === "place" ? "talk" : "authority" })).id);
+      if (does(s) === send) await api.tellPayrollOfChild({ person: s.person }), tell(t("Die Mail ans Lohnbüro ist unterwegs.", "The mail to the payroll office is on its way."));
+      else await api.tickStep({ id: s.id }), tell(t("Abgehakt.", "Ticked off."), { undo: true });
+      done();
+    });
   const choices = $derived([
     ...(c && !c.born ? [] : [["child", "spark", name ? t("Bekommt ein Kind", "Is having a child") : t("Ich bekomme ein Kind", "I am having a child"), name ? t("Schutz, Fristen und Briefe rechne ich aus", "I work out protection, dates and letters") : t("Auch als Vater. Es bleibt unter uns, bis du es erzählst", "As a father too. It stays between us until you tell")]]),
     ["sick", "home", name ? t("Das Kind ist krank", "The child is sick") : t("Mein Kind ist krank", "My child is sick"), t("Zu Hause bleiben, ab sofort", "Stay at home, right now")],
@@ -99,7 +109,8 @@
     <Road child={c} parental={f.parental} back={f.back} />
     <dl>{#each marks as [l, d] (l)}<div><dt>{l}</dt><dd>{longDay(d)}</dd></div>{/each}</dl>
     {#if paper.length}
-      <ul class="pa">{#each paper as s (s.id)}<li class:done={s.done}><Icon name={s.done ? "check" : "clock"} size={14} /><span>{s.title}</span><small>{s.done ? day(s.done) : s.due && s.due > today ? t(`ab ${longDay(s.due)}`, `from ${longDay(s.due)}`) : t("jetzt dran", "up now")}</small></li>{/each}</ul>
+      <ul class="pa">{#each paper as s (s.id)}<li class:done={s.done}><Icon name={s.done ? "check" : "clock"} size={14} /><span>{s.title}</span><small>{s.done ? day(s.done) : s.due && s.due > today ? t(`ab ${longDay(s.due)}`, `from ${longDay(s.due)}`) : t("jetzt dran", "up now")}</small>{#if !s.done && !(s.due && s.due > today)}<button class="b" disabled={doing.now} onclick={() => step(s)}>{does(s)}</button>{/if}</li>{/each}</ul>
+      {#if doing.fault && !open}<Fault fault={doing.fault} small />{/if}
     {/if}
     {#if c && may && !c.born && f.lead}
       <p class="says small knows"><Icon name="lock" size={14} /><span>{c.leadKnows ? t(`${f.lead} weiß es, sonst nur, wer sich um Personal kümmert.`, `${f.lead} knows, and who looks after people. Nobody else.`) : later.length ? (name ? t(`${f.lead} weiß, dass ${who} in der Zeit nicht da ist, aber nicht, warum.`, `${f.lead} knows that ${who} is away then, but not why.`) : t(`${f.lead} weiß, dass du in der Zeit nicht da bist, aber nicht, warum.`, `${f.lead} knows that you are away then, but not why.`)) : t(`Es weiß nur, wer sich um Personal kümmert. ${f.lead} noch nicht.`, `Only who looks after people knows. ${f.lead} does not yet.`)}</span>{#if !c.leadKnows && !name}<button class="b" disabled={doing.now} onclick={tellLead}>{t(`${f.lead} Bescheid sagen`, `Tell ${f.lead}`)}</button>{/if}</p>
@@ -196,6 +207,12 @@
     display: flex;
     align-items: center;
     gap: 10px;
+  }
+  .pa li:has(button) {
+    flex-wrap: wrap;
+  }
+  .pa button {
+    margin-left: auto;
   }
   .pa .done span {
     color: var(--t2);

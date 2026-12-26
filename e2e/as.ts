@@ -22,3 +22,12 @@ export const test = base.extend<{ as: As }>({
   },
 });
 export { expect };
+
+/** Opens what the start page folds: a long day after a few, and what has time. */
+export async function unfold(p: Page) {
+  await p.locator("article").or(p.getByRole("heading", { name: "Nichts wartet auf dich." })).first().waitFor();
+  for (const name of [/weitere zeigen/, /^Das hat Zeit/]) {
+    const more = p.getByRole("button", { name });
+    if ((await more.count()) && (await more.getAttribute("aria-expanded")) !== "true") await more.click();
+  }
+}

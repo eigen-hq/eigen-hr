@@ -10,8 +10,9 @@
   import Closings from "../parts/Closings.svelte";
   import HomeSheet from "../parts/HomeSheet.svelte";
   import LeaveSheet from "../parts/LeaveSheet.svelte";
-  import NextWeek from "../parts/NextWeek.svelte";
+  import NextWeekCard from "../parts/NextWeek.svelte";
   import SickSheet from "../parts/SickSheet.svelte";
+  import { NextWeek } from "../nextweek.svelte.ts";
   import { add, between, holiday, iso, kind, longDay, monday, monthName, span, weekday, weekLetters } from "../words.ts";
   let { me }: { me: Me } = $props();
   const LEN = 35;
@@ -43,6 +44,10 @@
     if (weekday(today) % 6 === 0) return t("Heute ist niemand krank oder im Urlaub.", "Nobody is ill or on leave today.");
     return home.length ? t("Heute arbeiten alle.", "Everyone is at work today.") : t("Heute sind alle da.", "Everyone is here today.");
   });
+  // Who looks on a day off wants to know how it goes on.
+  const next = new NextWeek(), rest = $derived(!!feast || weekday(today) % 6 === 0);
+  const ahead = $derived(from === monday(today) ? next.says : "");
+  const lead = $derived([ahead && (rest ? title : ahead), feast && n ? t(`${n} von ${all} sind auch sonst nicht da.`, `${n} of ${all} are away anyway.`) : "", home.length ? says : ""].filter(Boolean).join(" "));
   const used = $derived(here.some((p) => p.team === own && off.value?.home?.some((h) => h.person === p.id)));
   let homeSheet = $state(false);
   const months = $derived([...Map.groupBy(days, (d) => d.slice(0, 7))].map(([m, ds]) => ({ m, n: ds.length })));
@@ -58,8 +63,8 @@
   <header class="head headrow">
     <div>
       <p class="eyebrow">{t("Wer ist da", "Who is here")}</p>
-      <h1 class="headline">{now.value && staff.value ? title : " "}</h1>
-      {#if staff.value && (home.length || (feast && n))}<p class="lead">{[feast && n ? t(`${n} von ${all} sind auch sonst nicht da.`, `${n} of ${all} are away anyway.`) : "", home.length ? says : ""].filter(Boolean).join(" ")}</p>{/if}
+      <h1 class="headline">{now.value && staff.value ? (rest && ahead) || title : " "}</h1>
+      {#if staff.value && lead}<p class="lead">{lead}</p>{/if}
     </div>
     <nav class="acts" aria-label={t("Zeitraum", "Period")}>
       <a class="b round" href="/team?from={add(from, -28)}" aria-label={t("Früher", "Earlier")}><Icon name="back" size={14} /></a>
@@ -71,7 +76,7 @@
   {#if off.fault}<Fault fault={off.fault} again={off.again} />
   {:else if !off.value || !staff.value}<div class="wait tall"></div>
   {:else}
-    {#if from === monday(today)}<NextWeek />{/if}
+    {#if from === monday(today)}<NextWeekCard {next} />{/if}
     <section class="card cal">
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <div class="scroll" role="region" tabindex="0" aria-label={t("Wer wann nicht da ist", "Who is away when")}>

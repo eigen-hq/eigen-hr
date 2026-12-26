@@ -1,16 +1,14 @@
 // The talk once a year and paid days for a course, each walked by both sides.
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, test } from "./as";
+import { expect, test, unfold } from "./as";
 
 const ask = async (p: Page, op: string, data = {}) => p.request.post(`/api/${op}`, { data });
 const idOf = async (p: Page, name: string) => (await (await ask(p, "listStaff")).json()).people.find((x: { name: string }) => x.name === name).id as string;
 /** A step on the start page, opened when it waits as a line. */
 async function step(p: Page, title: RegExp | string) {
   const card = p.locator("article", { hasText: title });
-  const more = p.getByRole("button", { name: /weitere zeigen/ });
-  await card.or(more).first().waitFor();
-  if (!(await card.isVisible())) await more.click();
+  await unfold(p);
   if (!(await card.locator(".b.p").isVisible())) await card.getByRole("button").first().click();
   return card;
 }

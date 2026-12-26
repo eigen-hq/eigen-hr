@@ -1,7 +1,7 @@
 // Pay and papers, done as people do it: what the payroll office sends finds
 // its way to everyone.
 import type { Browser } from "@playwright/test";
-import { expect, test } from "./as";
+import { expect, test, unfold } from "./as";
 
 /** A PDF as a payroll office makes one. */
 async function pdf(browser: Browser, html: string): Promise<Buffer> {
@@ -15,7 +15,7 @@ async function pdf(browser: Browser, html: string): Promise<Buffer> {
 test("payslips come back, one is wrong, and everyone finds theirs", async ({ as, browser }) => {
   const p = await as("rita.sommer");
   await p.goto("/");
-  await p.getByRole("button", { name: /weitere zeigen/ }).click(); // what the law wants by a day stands before it
+  await unfold(p); // what the law wants by a day stands before it
   const card = p.locator("article", { hasText: "13 von 14 Abrechnungen" });
   await card.getByRole("button", { name: /13 von 14/ }).click();
   await card.getByRole("button", { name: "Ansehen" }).click();
@@ -60,7 +60,7 @@ test("a paper for the landlord: said in a sentence, confirmed with one press, re
 
   const p = await as("rita.sommer");
   await p.goto("/");
-  await p.getByRole("button", { name: /weitere zeigen/ }).click(); // what the law wants by a day stands before it
+  await unfold(p); // what the law wants by a day stands before it
   await p.getByRole("button", { name: "Tom Brandt braucht eine Bescheinigung für die Wohnung" }).click();
   await p.getByRole("button", { name: "Lesen" }).click();
   await expect(p.getByText("Er ist nicht gekündigt")).toBeVisible();
@@ -81,7 +81,7 @@ test("a paper for the landlord: said in a sentence, confirmed with one press, re
 test("a question is answered once and is a house rule for the next one", async ({ as }) => {
   const p = await as("rita.sommer");
   await p.goto("/");
-  await p.getByRole("button", { name: /weitere zeigen/ }).click(); // what the law wants by a day stands before it
+  await unfold(p); // what the law wants by a day stands before it
   await p.getByRole("button", { name: /Carla Weiß fragt/ }).click();
   const box = p.locator("main");
   await box.getByRole("button", { name: "Antworten" }).click();

@@ -25,6 +25,14 @@
     return d.toISOString().slice(0, 7);
   };
   const running = $derived(key >= new Date().toISOString().slice(0, 7));
+  // A month goes out from ten days before its end: the payroll office often waits before it is over.
+  const from = $derived.by(() => {
+    if (!m) return "";
+    const end = new Date(m.first + "T12:00:00Z");
+    end.setUTCMonth(end.getUTCMonth() + 1, -10);
+    return end.toISOString().slice(0, 10);
+  });
+  const early = $derived(new Date().toLocaleDateString("sv") < from);
   type Row = Month["rows"][number];
   const cols: [keyof Row, string, (v: number) => string][] = [
     ["worked", t("Gearbeitet", "Worked"), hours], ["due", t("Vereinbart", "Agreed"), hours], ["extra", t("Mehrarbeit", "Overtime"), hours], ["leave", t("Urlaub", "Leave"), num], ["sick", t("Krank", "Sick"), num], ["sickNo", t("Krank, Kasse zahlt", "Sick, insurer pays"), num], ["child", t("Kind krank", "Sick child"), num],
@@ -39,7 +47,7 @@
   const gap = (g: Month["open"][number]) => (g.kind === "days" ? (g.count === 1 ? t("Ein Tag ist noch nicht bestätigt", "One day is not confirmed yet") : t(`${g.count} Tage sind noch nicht bestätigt`, `${g.count} days are not confirmed yet`)) : g.kind === "asked" ? t("Ein Urlaubswunsch ist noch offen", "A wish for leave is still open") : t(`Es fehlt: ${missing[g.what ?? ""]?.de ?? g.what}`, `Missing: ${missing[g.what ?? ""]?.en ?? g.what}`));
   const gaps = $derived([...Map.groupBy(m?.open ?? [], (g) => g.person)]);
   const doing = new Doing();
-  let handing = $state(false), note = $state(""), extra = $state(false), who = $state(""), title = $state(""), amount = $state(""), what = $state("money");
+  let handing = $state(false), note = $state(""), adds = $state(false), extra = $state(false), who = $state(""), title = $state(""), amount = $state(""), what = $state("money");
   // Where the payroll goes is asked right here, the first time it goes anywhere.
   let mail = $state("");
   const hand = (send = true) => doing.do(async () => (send && !to && (await api.namePayroll({ mail: mail.trim() })), one.set(await api.handOverMonth({ month: key, note: note.trim() || undefined })), (handing = false), tell(to || send ? t("Ist unterwegs. Der Monat ist jetzt zu.", "On its way. The month is closed now.") : t("Der Monat ist zu.", "The month is closed."))), true);
@@ -73,13 +81,13 @@
       <div>
         <p class="eyebrow">{t("Lohn", "Payroll")}, {monthYear(m.first)}</p>
         <h1 class="headline">{m.sent ? (m.late?.length ? t(`Nach der Übergabe hat sich etwas geändert.`, `Something changed after the hand-over.`) : t(`${monthName(m.first)} ist übergeben.`, `${monthName(m.first)} is handed over.`)) : running ? t(`${monthName(m.first)} läuft noch.`, `${monthName(m.first)} is still running.`) : m.open.length ? (gaps.length === 1 ? t(`Bei ${gaps[0]![1][0]!.name} fehlt noch etwas.`, `Something is missing for ${gaps[0]![1][0]!.name}.`) : t(`Bei ${gaps.length} Menschen fehlt noch etwas.`, `Something is missing for ${gaps.length} people.`)) : t(`${monthName(m.first)} ist fertig.`, `${monthName(m.first)} is ready.`)}</h1>
-        <p class="lead">{m.sent ? t(`Übergeben ${day(m.sent)}${m.sentTo ? ` an ${m.sentTo}` : ""}.`, `Handed over ${day(m.sent)}${m.sentTo ? ` to ${m.sentTo}` : ""}.`) : t("Stunden, Urlaub, Krankheit und Zuschläge sind zusammengerechnet. Die Abrechnung selbst macht euer Lohnbüro.", "Hours, leave, sickness and extra pay are added up. Your payroll office does the payroll itself.")}</p>
+        <p class="lead">{m.sent ? t(`Übergeben ${day(m.sent)}${m.sentTo ? ` an ${m.sentTo}` : ""}.`, `Handed over ${day(m.sent)}${m.sentTo ? ` to ${m.sentTo}` : ""}.`) : early ? t(`Bis hierhin ist alles zusammengerechnet. Übergeben kannst du ihn ab dem ${longDay(from)}.`, `Everything is added up so far. You can hand it over from ${longDay(from)}.`) : running ? t("Wartet das Lohnbüro schon? Dann übergib ihn jetzt. Was danach noch kommt, geht mit dem nächsten Monat von selbst mit.", "Is the payroll office waiting? Then hand it over now. What comes after goes along with the next month by itself.") : t("Stunden, Urlaub, Krankheit und Zuschläge sind zusammengerechnet. Die Abrechnung selbst macht euer Lohnbüro.", "Hours, leave, sickness and extra pay are added up. Your payroll office does the payroll itself.")}</p>
       </div>
       <div class="acts">
         <a class="b round" href="/payroll/{step(-1)}" aria-label={t("Monat davor", "Month before")}><Icon name="back" size={14} /></a>
         <a class="b round" href="/payroll/{step(1)}" aria-label={t("Monat danach", "Month after")}><Icon name="arrow" size={14} /></a>
         {#if m.sent}<button class="b l" disabled={doing.now} onclick={back}>{t("Wieder öffnen", "Open again")}</button>
-        {:else}<button class="b l" class:p={!running} disabled={running && !m.rows.length} onclick={() => (handing = true)}><Icon name="mail" size={14} />{t("Übergeben", "Hand over")}</button>{/if}
+        {:else if !early}<button class="b p l" onclick={() => ((mail ||= files.value?.maybe ?? ""), (handing = true))}><Icon name="mail" size={14} />{t("Übergeben", "Hand over")}</button>{/if}
       </div>
     </header>
 
@@ -107,7 +115,7 @@
         {/if}
         {#if m.news.length}
           <section class="card">
-            <h2 class="ct"><Icon name="info" />{t("Neu in diesem Monat", "New this month")}</h2>
+            <h2 class="ct"><Icon name="info" />{t("Neu für das Lohnbüro", "New for the payroll office")}</h2>
             <ul class="gaps">{#each single as n, i (i)}<li><Avatar name={n.name} size={32} /><div><b>{n.name}</b><small>{news(n)}</small></div></li>{/each}
               {#if told.length > 2}<li><span class="ic"><Icon name="team" size={15} /></span><div><b>{t(`${told.length} Menschen haben neue Angaben`, `${told.length} people have new details`)}</b><small>{told.map((n) => n.name).join(", ")}</small></div></li>{/if}</ul>
           </section>
@@ -157,15 +165,14 @@
   <Sheet title={t(`${monthName(m.first)} übergeben`, `Hand over ${monthName(m.first)}`)} onclose={() => (handing = false)}>
     <div class="stack">
       {#if to}
-        <p class="says">{t(`Alle Zahlen und Änderungen gehen mit den Dateien an ${to}. Danach ist der Monat zu: Wer noch etwas ändern will, muss dich fragen.`, `All numbers and changes go to ${to} with the files. The month is closed after that: whoever wants to change something has to ask you.`)}</p>
-        <label class="field"><span>{t("Ein Satz dazu?", "A sentence with it?")}</span><textarea bind:value={note} rows="3"></textarea></label>
+        <p class="says">{t(`Alle Zahlen gehen mit den Dateien an ${to}. Danach ist der Monat zu: Wer noch etwas ändern will, muss dich fragen.`, `All numbers go to ${to} with the files. The month is closed after that: whoever wants to change something has to ask you.`)}</p>
       {:else}
         <p class="says">{t("Wer rechnet bei euch den Lohn ab? Alle Zahlen und die Tabelle gehen dorthin, danach ist der Monat zu. Die Adresse merke ich mir.", "Who runs your payroll? All numbers and the table go there, and the month is closed after that. I remember the address.")}</p>
         <label class="field"><span>{t("Mailadresse des Lohn- oder Steuerbüros", "Mail address of the payroll or tax office")}</span><input type="email" autocomplete="off" bind:value={mail} placeholder="lohn@…" /></label>
-        <label class="field"><span>{t("Ein Satz dazu?", "A sentence with it?")}</span><textarea bind:value={note} rows="2"></textarea></label>
       {/if}
-      {#if m.says}<div class="also"><p class="says small">{t("Das schreibe ich dazu:", "I add this:")}</p><p class="says">{m.says}</p></div>{/if}
-      {#if running}<p class="says">{t("Übergib ihn am besten erst, wenn er vorbei ist.", "Best hand it over once it is over.")}</p>{/if}
+      {#if files.value?.words}<div class="also"><p class="says small">{t("Das schreibe ich dem Lohnbüro:", "I write this to the payroll office:")}</p><p class="says mail">{files.value.words}</p></div>{/if}
+      {#if adds}<label class="field"><span>{t("Das kommt an den Anfang", "This goes at the start")}</span><!-- svelte-ignore a11y_autofocus --><textarea bind:value={note} rows="2" autofocus></textarea></label>
+      {:else}<button class="b q" onclick={() => (adds = true)}><Icon name="plus" size={14} />{t("Etwas dazuschreiben", "Add something")}</button>{/if}
       {#if doing.fault}<Fault fault={doing.fault} small />{/if}
     </div>
     {#snippet foot()}<button class="b p l" disabled={doing.now || (!to && !/^\S+@\S+\.\S+$/.test(mail.trim()))} onclick={() => hand()}>{t("Schicken und schließen", "Send and close")}</button>{#if !to}<button class="b l" disabled={doing.now} onclick={() => hand(false)}>{t("Nur schließen", "Only close")}</button>{/if}<button class="b q l" onclick={() => (handing = false)}>{t("Abbrechen", "Cancel")}</button>{/snippet}
@@ -191,6 +198,16 @@
     padding: 12px 14px;
     border-radius: var(--r-in, 14px);
     background: var(--field);
+  }
+  .mail {
+    overflow-y: auto;
+    max-height: 13rem;
+    margin-top: 6px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .also + button {
+    justify-self: start;
   }
   .tall {
     height: 520px;

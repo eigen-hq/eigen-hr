@@ -24,13 +24,13 @@
   const view = $derived(at.query.get("view") === "tree" ? "tree" : "teams");
   const ids = $derived(new Set(here.map((p) => p.id)));
   const under = (id: string) => here.filter((p) => (ids.has(p.lead) && p.lead !== p.id ? p.lead : "") === id);
-  let hiring = $state(false), whom = $state<Mate>();
+  let hiring = $state(at.query.get("hire") === "1"), whom = $state<Mate>();
   /** One after the other, as the start page asks for it: everyone with an account and no file. */
   const row = $derived(at.query.has("new"));
   let done = $state<string[]>([]), said = $state("");
   const left = $derived(row ? bare.filter((p) => !done.includes(p.id)) : []);
   const turn = $derived(whom ?? left[0]);
-  const shut = () => ((hiring = false), (whom = undefined), (done = []), (said = ""), row && go("/people", true));
+  const shut = () => ((hiring = false), (whom = undefined), (done = []), (said = ""), (row || at.query.has("hire")) && go("/people", true));
   /** The next one stands where a word about the last one would pop up, so that word goes into the sheet. */
   const next = (id: string, words: string) => (left.some((p) => p.id !== id) ? ((done = [...done, id]), (said = words)) : (tell(words, { undo: true }), shut()));
   const listing = $derived(at.query.has("list")), balances = $derived(at.query.has("left"));

@@ -77,7 +77,7 @@ test("who works from home says it once, and it stands in the calendar, not as aw
 test("where nobody works from home nothing of it shows, until one says so", async ({ as }) => {
   const oskar = await as("oskar.lind", 390);
   await oskar.goto("/");
-  await expect(oskar.getByRole("heading", { name: "Dein Tag" })).toBeVisible();
+  await expect(oskar.getByRole("heading", { name: "Dein Urlaub und deine Zeit" })).toBeVisible();
   await expect(oskar.getByText("zu Hause")).toHaveCount(0);
   await oskar.getByRole("button", { name: "Frag, erzähl oder such etwas" }).click();
   const ask = oskar.getByRole("textbox").last();
@@ -88,7 +88,7 @@ test("where nobody works from home nothing of it shows, until one says so", asyn
   await expect(oskar.getByRole("button", { name: "Deine Tage" })).toBeVisible();
   // On a day to work it is one press; a holiday has no such line.
   await oskar.goto("/");
-  await expect(oskar.getByRole("heading", { name: "Dein Tag" })).toBeVisible();
+  await expect(oskar.getByRole("heading", { name: "Dein Urlaub und deine Zeit" })).toBeVisible();
   const home = oskar.getByRole("radio", { name: "zu Hause" });
   if (await home.isVisible()) {
     const to = (await home.isChecked()) ? "vor Ort" : "zu Hause";

@@ -1,5 +1,5 @@
 // Somebody gets hurt at work: from one sentence to the report that is out.
-import { expect, test } from "./as";
+import { expect, test, unfold } from "./as";
 
 const iso = (n: number) => {
   const d = new Date(Date.now() + n * 864e5);
@@ -9,7 +9,7 @@ const iso = (n: number) => {
 test("one sentence is written down, and the report is ready before it is due", async ({ as }) => {
   const tom = await as("tom.brandt", 390);
   await tom.goto("/");
-  await tom.getByRole("button", { name: "Ich habe mich verletzt" }).click();
+  await tom.getByRole("button", { name: "Unfall melden" }).click();
   const sheet = tom.getByRole("dialog");
   await sheet.getByLabel(/Was ist passiert/).fill("Heute um 0:10 am Ofen den linken Unterarm verbrannt, Oskar hat gekühlt");
   await sheet.getByRole("button", { name: "Aufschreiben" }).click();
@@ -62,7 +62,7 @@ test("one sentence is written down, and the report is ready before it is due", a
 test("a lead writes it down for someone, and what helps goes into the briefing", async ({ as }) => {
   const lena = await as("lena.vogt");
   await lena.goto("/");
-  await lena.getByRole("button", { name: "Jemand hat sich verletzt" }).click();
+  await lena.getByRole("button", { name: "Unfall melden" }).click();
   const sheet = lena.getByRole("dialog");
   await sheet.getByLabel(/Was ist passiert/).fill("Mia hat sich heute an der Teigmaschine in den Finger geschnitten");
   await expect(sheet.getByLabel("Wer hat sich verletzt?")).toHaveValue(/./); // the name was in the sentence
@@ -75,7 +75,7 @@ test("a lead writes it down for someone, and what helps goes into the briefing",
   await sheet.getByRole("button", { name: "Fertig" }).click();
 
   const card = lena.locator("article", { hasText: "Was hilft, damit das nicht wieder passiert?" });
-  await lena.getByRole("button", { name: /weitere zeigen/ }).click();
+  await unfold(lena);
   await expect(async () => { // one lesson at a time: Tom's stands there until the list is fresh
     await card.getByRole("button").first().click();
     await expect(card).toContainText("Mia hat sich heute verletzt", { timeout: 500 });
@@ -93,7 +93,7 @@ test("ill after an accident: one question, and the pay office learns the reason"
   const oskar = await as("oskar.lind", 390);
   await oskar.request.post("/api/noteAccident", { data: { what: "In der Backstube ausgerutscht", day: iso(-1) } });
   await oskar.goto("/");
-  await oskar.getByRole("button", { name: "Ich bin krank" }).click();
+  await oskar.getByRole("button", { name: "Krank melden" }).click();
   await oskar.getByRole("dialog").getByRole("button", { name: "Krank melden" }).click();
   const ask = oskar.getByRole("dialog", { name: "Kommt das von dem Unfall gestern?" });
   await ask.getByRole("button", { name: "Ja, davon" }).click();
@@ -106,7 +106,7 @@ test("ill after an accident: one question, and the pay office learns the reason"
 test("a customer slips: no accident of ours, and the liability insurance has to know", async ({ as }) => {
   const sofia = await as("sofia.marino", 390);
   await sofia.goto("/");
-  await sofia.getByRole("button", { name: "Jemand hat sich verletzt" }).click();
+  await sofia.getByRole("button", { name: "Unfall melden" }).click();
   const sheet = sofia.getByRole("dialog");
   await sheet.getByLabel(/Was ist passiert/).fill("Heute um 0:10 vor der Theke ausgerutscht, Paul hat geholfen");
   await sheet.getByLabel("Wer hat sich verletzt?").selectOption("outside");

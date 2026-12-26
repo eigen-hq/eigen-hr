@@ -32,6 +32,10 @@
     over = "";
   }
   let box = $state<HTMLElement>();
+  // Days that came from elsewhere, said in a sentence or suggested, are to be seen.
+  $effect(() => {
+    if (first && !box?.contains(document.activeElement)) month = first.slice(0, 7) + "-01";
+  });
   function key(e: KeyboardEvent, d: string) {
     const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
     if (!step) return;

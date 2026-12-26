@@ -1,7 +1,8 @@
 <script lang="ts">
-  // Asking for time off: pick the days and see at once what comes of it, who
-  // is away then, and which days close by would be easier.
-  import { data, Doing, first as firstName, here, t } from "@cell/app";
+  // Asking for time off: say the days in a sentence or pick them, and see at
+  // once what comes of it, who is away then, and which days close by would be
+  // easier.
+  import { data, Doing, first as firstName, here, t, talk } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type LeaveLook } from "../api.ts";
@@ -52,6 +53,41 @@
     return () => clearTimeout(wait);
   });
   const clear = $derived(!!seen && !seen.snags.length);
+  // In a sentence: a rule reads the days while one types, and the calendar
+  // follows. What it does not understand goes to the assistant.
+  let line = $state(""), took = $state.raw<LeaveLook["took"]>(), lost = $state(""), told1 = 0, yes = $state<HTMLButtonElement>();
+  const coarse = matchMedia("(pointer: coarse)").matches; // there the keyboard would hide the calendar
+  const read = async () => {
+    const words = line.trim(), mine = ++told1;
+    lost = "";
+    if (!words) return false;
+    try {
+      const v = await api.lookAtLeave({ person, kind, words });
+      if (mine !== told1 || !v.took) return false;
+      took = v.took;
+      ({ kind, first, last } = v.took);
+      half = !!v.took.half;
+      part = v.took.part || part;
+      return true;
+    } catch (e) {
+      if (mine === told1) lost = [(e as Error).message, (e as { next?: string }).next].filter(Boolean).join(" ");
+      return false;
+    }
+  };
+  let typing: ReturnType<typeof setTimeout>;
+  const typed = () => (clearTimeout(typing), (lost = ""), (typing = setTimeout(async () => (await read()) || (lost = ""), 300)));
+  async function enter() {
+    clearTimeout(typing);
+    if (!line.trim()) return;
+    if (await read()) return void setTimeout(() => yes?.focus(), 60);
+    if (!here.me?.model) return;
+    onclose();
+    void talk.say(person ? t(`${firstName(name)} möchte frei haben: ${line.trim()}`, `${firstName(name)} would like time off: ${line.trim()}`) : t(`Ich möchte frei haben: ${line.trim()}`, `I would like time off: ${line.trim()}`), person ? { ref: `person/${person}` } : {});
+  }
+  // Whoever goes on by hand does not mean the sentence any more.
+  $effect(() => {
+    if (took && (took.first !== first || took.last !== last)) (took = undefined), (line = "");
+  });
   const save = () =>
     doing.do(async () => {
       const a = await api.askLeave({ ...wish, note: note.trim() || undefined, course: kind === "education" ? course.trim() || undefined : undefined });
@@ -66,6 +102,10 @@
 
 <Sheet title={person ? t(`Freie Tage für ${firstName(name)}`, `Time off for ${firstName(name)}`) : t("Wann möchtest du frei haben?", "When would you like time off?")} {onclose}>
   <div class="stack">
+    <div>
+      <input class="in" bind:value={line} oninput={typed} onkeydown={(e) => e.key === "Enter" && !e.isComposing && (e.preventDefault(), void enter())} placeholder={t("Sag es in einem Satz: eine Woche im März", "Say it in a sentence: a week in March")} aria-label={t("Wann, in einem Satz", "When, in a sentence")} autocomplete="off" enterkeyhint="go" data-first={coarse ? undefined : ""} />
+      {#if lost}<p class="says small" role="status">{lost}</p>{/if}
+    </div>
     <div class="top">
       <div class="seg" role="radiogroup" aria-label={t("Art", "Kind")}>
         <button type="button" role="radio" aria-checked={kind === "leave"} onclick={() => (kind = "leave")}>{t("Urlaub", "Leave")}</button>
@@ -84,7 +124,8 @@
       {#if looking.fault}<Fault fault={looking.fault} small />
       {:else if !first}<p class="mute">{t("Tipp den ersten und den letzten Tag an. Punkte zeigen, wer aus dem Team weg ist.", "Press the first and the last day. Dots show who of the team is away.")}</p>
       {:else if seen}
-        <p class="t-title cap">{seen.days ? days(seen.days) : t("Kostet nichts", "Costs nothing")}{#if seen.left != null && seen.days}<span class="t2">, {seen.left >= 0 ? seen.year ? t(`danach bleiben für ${seen.year} noch ${days(seen.left)}`, `${days(seen.left)} left for ${seen.year} after`) : t(`danach bleiben ${days(seen.left)}`, `${days(seen.left)} left after`) : t("mehr, als übrig ist", "more than is left")}</span>{:else if seen.study}<span class="t2">, {t("kein Tag Urlaub weg", "no leave spent")}</span>{/if}</p>
+        {#if took?.best}<p class="says small">{seen.snags.length ? t("Ganz frei geht es in dem Monat nicht. So steht am wenigsten im Weg:", "No days in that month are quite clear. These have the least in the way:") : t("Die ersten Tage in dem Monat, gegen die nichts spricht:", "The first days in that month that nothing speaks against:")}</p>{/if}
+        <p class="t-title cap">{span(first, end)}: {seen.days ? days(seen.days) : t("Kostet nichts", "Costs nothing")}{#if seen.left != null && seen.days}<span class="t2">, {seen.left >= 0 ? seen.year ? t(`danach bleiben für ${seen.year} noch ${days(seen.left)}`, `${days(seen.left)} left for ${seen.year} after`) : t(`danach bleiben ${days(seen.left)}`, `${days(seen.left)} left after`) : t("mehr, als übrig ist", "more than is left")}</span>{:else if seen.study}<span class="t2">, {t("kein Tag Urlaub weg", "no leave spent")}</span>{/if}</p>
         {#if seen.from && seen.days}<p class="says small">{seen.from}</p>{/if}
         {#if seen.study}
           <p class="says">{seen.study.says} {seen.snags.filter((s) => s.code === "team").map((s) => s.says).join(" ")}</p>
@@ -109,7 +150,7 @@
     </div>
   </div>
   {#snippet foot()}
-    <button class="b p l" disabled={!seen || doing.now || (kind === "cure" && !approved)} onclick={save}>{clear || !seen ? (kind === "leave" ? t("Urlaub nehmen", "Take the leave") : t("Eintragen", "Enter it")) : seen.study?.right ? t("Fragen", "Ask") : t("Trotzdem fragen", "Ask anyway")}</button>
+    <button class="b p l" bind:this={yes} disabled={!seen || doing.now || (kind === "cure" && !approved)} onclick={save}>{clear || !seen ? (kind === "leave" ? t("Urlaub nehmen", "Take the leave") : t("Eintragen", "Enter it")) : seen.study?.right ? t("Fragen", "Ask") : t("Trotzdem fragen", "Ask anyway")}</button>
     <button class="b q l" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>
   {/snippet}
 </Sheet>

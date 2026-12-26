@@ -7,6 +7,7 @@
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type Applicant, type Mate, type TermsLook } from "../api.ts";
+  import { hired } from "../hiring.svelte.ts";
   import { add, contracts, iso, week, weekLetters } from "../words.ts";
   import { cents, decimal } from "./number.ts";
   let { whom, applicant, title: role = "", team: of = "", lead: by = "", wish = false, people, more = 0, said = "", onnext, onclose }: { /** Has an account but no file yet. */ whom?: Mate; applicant?: Applicant; title?: string; team?: string; lead?: string; /** A lead asks for them: who looks after people says yes. */ wish?: boolean; people: Mate[]; /** How many come after this one, when it goes one after the other. */ more?: number; /** What happened with the one before. */ said?: string; onnext?: (id: string, said: string) => void; onclose: () => void } = $props();
@@ -45,14 +46,11 @@
       const body = { ...terms, name: name.trim(), start, title: title.trim(), team: team.trim(), lead, ownMail: mail.trim() || undefined, street: street.trim() || undefined, town: town.trim() || undefined, born: born || undefined };
       const f = who ? await api.hirePerson({ ...body, person: who.id, left: before ? decimal(left) : undefined }) : applicant ? await api.hireApplicant({ ...body, id: applicant.id }) : await api.hirePerson({ ...body, left: before ? decimal(left) : undefined });
       if (onnext) return onnext(f.person.id, t(`Die Akte von ${first(f.person.name)} steht.`, `${first(f.person.name)}'s file is set.`));
-      // Who hires needs a contract next. Where all is said it is written, and only wants a look.
-      if (!who && f.stage === "coming" && terms.pay) {
-        const c = await api.draftContract({ person: f.person.id });
-        if (!c.lacks.length) {
-          tell(t(`${first(f.person.name)} ist dabei. Den Vertrag habe ich geschrieben, schau ihn dir an.`, `${first(f.person.name)} is in. I wrote the contract, have a look.`));
-          onclose();
-          return void go("/papers/" + c.id);
-        }
+      // Who hires needs a contract next: it is written already, and what is not said yet is a gap in it.
+      if (f.contract) {
+        tell(t(`${first(f.person.name)} ist dabei. Den Vertrag habe ich geschrieben, schau ihn dir an.`, `${first(f.person.name)} is in. I wrote the contract, have a look.`));
+        onclose();
+        return void go("/papers/" + f.contract.id);
       }
       tell(who ? t(`Die Akte von ${first(f.person.name)} steht.`, `${first(f.person.name)}'s file is set.`) : t(`${first(f.person.name)} ist dabei. Was bis zum ersten Tag zu tun ist, steht in der Akte.`, `${first(f.person.name)} is in. What to do until the first day stands in the file.`), { undo: true });
       onclose();
@@ -74,6 +72,7 @@
     const words = line.trim();
     if (!words) return;
     onclose();
+    if (!whom && !wish) hired();
     void talk.say(whom ? words : wish ? t(`Ich möchte jemanden im Team haben: ${words}`, `I want someone in the team: ${words}`) : t(`Stell ein: ${words}`, `Hire: ${words}`), whom ? { ref: `person/${whom.id}` } : {});
   };
   const like = $derived(whom ? t(`${first(whom.name)} arbeitet seit März 2022 hier, 40 Stunden, 3.100 Euro im Monat`, `${first(whom.name)} has worked here since March 2022, 40 hours, 3,100 euros a month`) : t("Nina Roth fängt am 1. Februar als Bürokauffrau an, 30 Stunden an fünf Tagen, 2.600 Euro im Monat …", "Nina Roth starts on 1 February as an office clerk, 30 hours on five days, 2,600 euros a month …"));

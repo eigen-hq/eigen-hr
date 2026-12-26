@@ -1,6 +1,7 @@
 <script lang="ts">
   // What needs this person, one after the other: the first stands open with
-  // its reason and the one step that is best, the others wait as a line.
+  // its reason and the one step that is best, the others wait as a line. What
+  // has time is folded below and says so: whoever is done for today sees it.
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import { at, call, Doing, first, go, t, talk, tell } from "@cell/app";
@@ -12,17 +13,18 @@
   import { iso, longDay, welcome } from "../words.ts";
   import AccountSheet from "./AccountSheet.svelte";
   import Answer from "./Answer.svelte";
-  let { waits, again }: { waits: Wait[]; again: () => void } = $props();
+  let { waits, quiet = false, again }: { waits: Wait[]; /** Something else on the page is to be decided first. */ quiet?: boolean; again: () => void } = $props();
+  const now = $derived(waits.filter((w) => !w.later)), later = $derived(waits.filter((w) => w.later));
   // One that a link from outside names stands open, wherever it is in the list.
   let picked = $state(at.query.get("wait") ?? undefined);
-  const open = $derived(waits.some((w) => w.id === picked) ? picked : waits[0]?.id);
+  const open = $derived(waits.some((w) => w.id === picked) ? picked : quiet ? undefined : now[0]?.id);
   const doing = new Doing();
   /** The step that still wants a word or a day from the person. */
   // svelte-ignore state_referenced_locally
-  let asks = $state.raw<Act>(), word = $state(""), all = $state(waits.findIndex((w) => w.id === picked) > 5);
+  let asks = $state.raw<Act>(), word = $state(""), all = $state(now.findIndex((w) => w.id === picked) > 5), aside = $state(later.some((w) => w.id === picked));
   let given = $state.raw<Handover & { step: string }>();
   const icons: Record<string, IconName> = { leave: "sun", paper: "files", step: "todo", applicants: "user", days: "clock", return: "chat", month: "card", payslip: "card", payslips: "card", confirmation: "files", question: "chat", doctor: "files", term: "calendar", letter: "mail", mail: "mail", reference: "write", setup: "set", family: "home", away: "calendar", wish: "clock", hours: "clock", changed: "write", pin: "key", shift: "user", plan: "calendar", proof: "shield", read: "bk", thing: "key", line: "info", meet: "calendar", course: "bk", talk: "chat" };
-  const shown = $derived(all ? waits : waits.slice(0, 6));
+  const shown = $derived(all ? now : now.slice(0, 6));
 
   const did: Record<string, (out: any, of: Record<string, unknown>) => string> = {
     decideLeave: () => t("Gesagt. Die Antwort ist unterwegs.", "Said. The answer is on its way."),
@@ -108,14 +110,14 @@
   const pick = (id: string) => ((picked = id), (asks = undefined), (doing.fault = undefined));
 </script>
 
-<div class="w">
-  {#each shown as w (w.id)}
+{#snippet one(w: Wait)}
     {@const on = w.id === open}
     <article class="card" class:need={on}>
       <div class="top">
         <button class="h" aria-expanded={on} onclick={(e) => (on ? step(e.currentTarget) : pick(w.id))}>
           {#if w.name}<Avatar name={w.name} size={on ? 40 : 32} />{:else}<span class="ic" class:on><Icon name={icons[w.kind] ?? "todo"} size={on ? 18 : 15} /></span>{/if}
           <span class="t" class:t-title={on}>{w.title}</span>
+          {#if !on && w.later && w.due}<small>{t(`bis ${longDay(w.due)}`, `by ${longDay(w.due)}`)}</small>{/if}
           {#if !on}<Icon name="caret" size={14} />{/if}
         </button>
         {#if on}<button class="b q round" aria-label={t("Dazu etwas fragen", "Ask about this")} title={t("Dazu etwas fragen", "Ask about this")} onclick={() => talk.begin({ ref: w.person ? `person/${w.person}` : w.kind, label: w.title })}><Icon name="ai" size={16} /></button>{/if}
@@ -155,8 +157,15 @@
         {/if}
       {/if}
     </article>
-  {/each}
-  {#if waits.length > shown.length}<button class="b" onclick={() => (all = true)}>{t(`${waits.length - shown.length} weitere zeigen`, `Show ${waits.length - shown.length} more`)}</button>{/if}
+{/snippet}
+
+<div class="w">
+  {#each shown as w (w.id)}{@render one(w)}{/each}
+  {#if now.length > shown.length}<button class="b" onclick={() => (all = true)}>{t(`${now.length - shown.length} weitere zeigen`, `Show ${now.length - shown.length} more`)}</button>{/if}
+  {#if later.length}
+    <button class="aside" aria-expanded={aside} onclick={() => (aside = !aside)}><Icon name="clock" size={16} /><span>{t("Das hat Zeit", "This has time")}</span><span class="n">{later.length}</span><Icon name="caret" size={14} /></button>
+    {#if aside}{#each later as w (w.id)}{@render one(w)}{/each}{/if}
+  {/if}
 </div>
 {#if given}<AccountSheet a={given} step={given.step} onclose={() => (given = undefined)} ondone={again} />{/if}
 
@@ -232,6 +241,38 @@
   }
   .w > .b {
     justify-self: start;
+  }
+  .h small {
+    flex: none;
+    color: var(--mute);
+    font-size: var(--t-cap);
+  }
+  /* No card: nothing here wants to be done. */
+  .aside {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    justify-self: start;
+    min-height: var(--h-l);
+    padding: 0 var(--s4);
+    border: 0;
+    border-radius: var(--r-pill);
+    background: none;
+    color: var(--t2);
+    font-weight: 500;
+  }
+  .aside:hover {
+    background: var(--field);
+  }
+  .aside > :global(svg:last-child) {
+    transition: rotate var(--d1) var(--ease);
+  }
+  .aside[aria-expanded="true"] > :global(svg:last-child) {
+    rotate: 180deg;
+  }
+  .n {
+    font-variant-numeric: tabular-nums;
+    color: var(--mute);
   }
   @media (max-width: 45em) {
     .card.need {

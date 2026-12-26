@@ -1,6 +1,6 @@
 // The big moments, each walked as the person it happens to and as the one who
 // has something to do for them.
-import { expect, test } from "./as";
+import { expect, test, unfold } from "./as";
 import type { Page } from "@playwright/test";
 
 async function file(p: Page, name: string) {
@@ -29,10 +29,13 @@ test("a child is coming, only who has to know knows, and one press takes it all 
   const rita = await as("rita.sommer");
   await rita.goto("/");
   const card = rita.locator("article", { hasText: "Klara Busch: Der Behörde Bescheid sagen" });
-  if (!(await card.isVisible())) await rita.getByRole("button", { name: /weitere zeigen/ }).click();
+  await unfold(rita);
   await card.getByRole("button").first().click();
   await card.getByRole("button", { name: "Brief ansehen" }).click();
-  await expect(rita.getByText("Nur die Anschrift fehlt noch")).toBeVisible();
+  await expect(rita.getByText("Drucken und abschicken")).toBeVisible();
+  await expect(rita.getByRole("article").getByText("10559 Berlin")).toBeVisible(); // where it goes stands in it
+  await file(rita, "Klara Busch"); // the same from her page
+  await rita.getByRole("listitem").filter({ hasText: "Der Behörde Bescheid sagen" }).getByRole("button", { name: "Brief ansehen" }).click();
   await rita.getByRole("button", { name: "Ist abgeschickt" }).click();
   await expect(rita.getByText("Abgehakt. Danke.")).toBeVisible();
 
@@ -60,7 +63,7 @@ test("the child came early: every day moves along, the parental leave too", asyn
   const rita = await as("rita.sommer");
   await rita.goto("/");
   const card = rita.locator("article", { hasText: "Ali Demir: Elternzeit bescheinigen" });
-  if (!(await card.isVisible())) await rita.getByRole("button", { name: /weitere zeigen/ }).click();
+  await unfold(rita);
   await expect(card).toBeVisible();
 });
 
@@ -91,7 +94,7 @@ test("other hours: asked with one press on a day, answered with a better one", a
 test("a sick child in two presses, and the lead reads only that someone is away", async ({ as }) => {
   const sofia = await as("sofia.marino", 390);
   await sofia.goto("/");
-  await sofia.getByRole("button", { name: "Ich bin krank" }).click();
+  await sofia.getByRole("button", { name: "Krank melden" }).click();
   await sofia.getByRole("dialog").getByRole("radio", { name: "Mein Kind" }).click();
   await sofia.getByRole("dialog").getByRole("button", { name: "Ich bleibe zu Hause" }).click();
   // On a day that is free anyway there is nothing to tell, and it says so.

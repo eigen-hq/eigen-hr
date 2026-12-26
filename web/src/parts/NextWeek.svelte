@@ -1,32 +1,19 @@
 <script lang="ts">
   // "Are there enough of us next week?" Five days, how many are there on each,
   // and who is not. Nobody has to count light on a calendar.
-  import { data, first, list, t } from "@cell/app";
-  import { api } from "../api.ts";
-  import { add, dayName, holiday, iso, monday } from "../words.ts";
-  const from = add(monday(iso(new Date())), 7), to = add(from, 6);
-  const off = data(() => api.listAway({ from, to }), ["absences", "freedays", "people", "terms", "shifts", "plans"]);
-  /** Monday to Friday, and a weekend day only where somebody works it. */
-  const week = $derived((off.value?.there ?? []).map((d) => ({ ...d, feast: off.value!.holidays.find((h) => h.day === d.day)?.name })).filter((d, i) => i < 5 || d.of));
-  const why = (x: (typeof week)[number]["away"][number]) => [x.asked && t("angefragt", "asked for"), x.open && t("Ende offen", "end open"), x.part === "morning" ? t("vormittags", "morning") : x.part === "afternoon" && t("nachmittags", "afternoon")].filter(Boolean).join(", ");
-  const work = $derived(week.filter((d) => d.of));
-  // The names, as long as one can read them at a glance; else the day most are missing on.
-  const most = $derived(work.reduce((a, d) => (d.of - d.least > a.of - a.least ? d : a), work[0]!));
-  const gone = $derived([...Map.groupBy(work.flatMap((d) => d.away), (x) => x.person).values()].map((l) => ({ name: first(l[0]!.name), sure: l.some((x) => !x.asked && !x.open) })).sort((a, b) => +b.sure - +a.sure));
-  const title = $derived.by(() => {
-    if (!gone.length) return t("Nächste Woche sind alle da", "Everyone is here next week");
-    if (gone.length > 3) return t(`Nächste Woche fehlen am ${dayName(most.day)} die meisten: ${most.of - most.least} von ${most.of}`, `Next week most are away on ${dayName(most.day)}: ${most.of - most.least} of ${most.of}`);
-    const i = gone.findIndex((x) => !x.sure);
-    const names = gone.map((x, n) => (n === i ? t(`vielleicht ${x.name}`, `maybe ${x.name}`) : x.name));
-    return t(`Nächste Woche ${gone.length > 1 ? "fehlen" : "fehlt"} ${list(names)}`, `Away next week: ${list(names)}`);
-  });
+  import Icon from "@cell/ui/Icon.svelte";
+  import { first, t } from "@cell/app";
+  import type { NextWeek } from "../nextweek.svelte.ts";
+  import { dayName, holiday } from "../words.ts";
+  let { next }: { next: NextWeek } = $props();
+  const why = (x: NextWeek["days"][number]["away"][number]) => [x.asked && t("angefragt", "asked for"), x.open && t("Ende offen", "end open"), x.part === "morning" ? t("vormittags", "morning") : x.part === "afternoon" && t("nachmittags", "afternoon")].filter(Boolean).join(", ");
 </script>
 
-{#if work.some((d) => d.of > 1)}
+{#if next.on}
   <section class="card">
-    <h2 class="t-title">{title}</h2>
-    <ol style:--n={week.length}>
-      {#each week as d (d.day)}
+    <h2 class="ct"><Icon name="team" />{t("Nächste Woche", "Next week")}</h2>
+    <ol style:--n={next.days.length}>
+      {#each next.days as d (d.day)}
         <li>
           <p><b>{dayName(d.day)}</b> <small>{+d.day.slice(8)}.{+d.day.slice(5, 7)}.</small></p>
           {#if !d.of}<p class="n t2">{holiday(d.feast) || t("Niemand arbeitet", "Nobody works")}</p>
