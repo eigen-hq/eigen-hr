@@ -1,7 +1,8 @@
 # The law in here
 
 What the app takes from German employment law, where it stands in the code, and what is about to
-change. Checked on 25 December 2026. This is not legal advice; a company with a works council or a
+change. Checked on 25 December 2026, the authorities
+below on 26 December. This is not legal advice; a company with a works council or a
 collective agreement has rules of its own on top, which the app does not know.
 
 | What | The rule | In the code |
@@ -111,6 +112,23 @@ court (ArbGG 61b), so six were enough. The Bundestag passed a reform in the week
 that makes the two months four. Certain: the vote and the four months. Not certain: the Bundesrat has
 not spoken, the day it comes into force is expected early in 2027, and we found no rule for a no that
 was said before. So eight months hold for every no from now on.
+
+## Whom a pregnancy is told to
+
+The company tells its state's authority at once (MuSchG 27 (1)). `law/safety.go` knows the address of
+every one, from the [list of the federal ministry for families](https://www.bmbfsfj.bund.de/bmbfsfj/themen/familie/familienleistungen/aufsichtsbehoerden-fuer-mutterschutz-und-kuendigungsschutz-informationen-der-laender-73648)
+as it stood on 23 January 2026. Where a state has several and the town does not settle it, a person
+picks one; the app does not guess. Four states have a form of their own online, which the app offers
+first:
+
+| State | The form | Who leads to it |
+|---|---|---|
+| Baden-Württemberg | [service-bw.de](https://www.service-bw.de/zufi/leistungen/1086) | The Regierungspräsidien, on their page about maternity protection |
+| Bavaria | [bayernportal.de](https://www.bayernportal.de/dokumente/leistung/7622824562138) | gewerbeaufsicht.bayern.de |
+| Hesse | [portal-civ-hel.ekom21.de](https://portal-civ-hel.ekom21.de/civ-hel.public/start.html?oe=00.00.HE.HMSI.III.MUS&mode=cc&cc_key=Mutterschutzanzeige) | The federal list of public services, L100001/9838695 |
+| North Rhine-Westphalia | [arbeitsschutz.nrw.de](https://www.arbeitsschutz.nrw.de/antraege-formulare-hinweise/mitteilung-ueber-die-beschaeftigung-einer-schwangeren-oder-stillenden) | komnet.nrw.de, dialog 1007 |
+
+We know of no such form in the other states. There it is the letter, with the address on it.
 
 ## Plans that are not law yet
 

@@ -12,8 +12,9 @@ The name is a working title. In the code it is only `hr`.
 
 - **The first day without typing.** Give it the list of your payroll office, an Excel table or a
   photo, and every file is there. It asks only for what is missing.
-- **Leave settles itself.** A wish in nobody's way is agreed on at once and the lead is told. One in
-  the way comes with who is away then, and with days close by that work for everyone.
+- **Leave settles itself.** Say "a week in March". A wish in nobody's way is agreed on at once and the
+  lead is told. One in the way comes with who is away then, and with days close by that work for
+  everyone.
 - **Closing days in one go.** Say when you shut: it shows what it costs each person and who has too
   little leave, then enters the days for everyone and writes to them.
 - **Sick in two presses.** Leave days come back, the doctor's note is asked for on the right day, the
@@ -29,8 +30,9 @@ The name is a working title. In the code it is only `hr`.
 - **The shift plan writes itself.** From how the team worked, leave, rest and agreed hours. When
   someone falls ill it knows who can step in, asks them on a yes, and the first to agree has it.
   Everyone gets their own shifts in the calendar of their phone, and two people can swap theirs.
-- **Contracts and letters.** Drafted from the terms, agreed on with one press where the law allows
-  that, on paper where it does not.
+- **Contracts and letters.** Whoever is hired in a sentence has a contract with the same answer. What
+  nobody said is marked in it and filled in beside it. It is agreed on with one press where the law
+  allows that, on paper where it does not.
 - **Applicants.** A page with your open jobs, and a mailbox such as jobs@ that it reads. It shows what
   an application says to each thing the job needs, word for word. It gives no grades and no ranking
   and turns nobody down: that is yours. A lead who needs somebody says so in a sentence, and the
@@ -47,7 +49,8 @@ The name is a working title. In the code it is only `hr`.
 - **The law in time.** Who falls below the next minimum wage, whose leave is about to lapse, which
   contract ends: it says so weeks before, and does it on a yes.
 - **The month for the payroll office.** Hours, leave and sick days, checked, as a table or as a file
-  for DATEV. It never works out pay itself. The payslips come back through a private link, are checked
+  for DATEV, also before the month is over when the office waits for it: what comes after goes along
+  with the next one. It never works out pay itself. The payslips come back through a private link, are checked
   against what was handed over, and one yes gives everyone theirs. Each says what is different from the
   one before.
 - **Nobody has to wonder.** What someone asked for stands on their page until there is an answer: with
