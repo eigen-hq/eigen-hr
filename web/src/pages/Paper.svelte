@@ -22,10 +22,11 @@
   const mine = $derived(p?.person === me.more.id), hr = $derived(!!me.more.hr);
   const name = $derived(who?.name ?? ""), contract = $derived(p?.kind === "contract" || p?.kind === "change");
   const reference = $derived(p?.kind === "reference");
-  let lacks = $state.raw<string[]>([]);
+  let lacks = $state.raw<string[]>();
   // A draft knows what it still lacks only when it is drawn up; ask once.
+  const checks = $derived(hr && p?.state === "draft" && p.kind === "contract");
   $effect(() => {
-    if (hr && p?.state === "draft" && p.kind === "contract") void api.getPerson({ person: p.person }).then((f) => (lacks = (f.missing ?? []).filter((m) => ["address", "title", "pay", "until", "terms", "start", "born"].includes(m)))).catch(() => {});
+    if (checks && p) void api.getPerson({ person: p.person }).then((f) => (lacks = (f.missing ?? []).filter((m) => ["address", "title", "pay", "until", "terms", "start", "born"].includes(m)))).catch(() => (lacks = []));
   });
   // Who leads them knows what a reference still lacks: whether they were asked stands in the file.
   const asking = data(async () => (hr && reference && p?.state === "draft" ? await api.getPerson({ person: p.person }) : undefined), ["steps", "papers", "people"]);
@@ -72,6 +73,7 @@
         {#if editing}
           <section class="card need"><div class="acts"><button class="b p l" disabled={doing.now} onclick={save}>{t("Speichern", "Save")}</button><button class="b q l" onclick={() => (editing = false)}>{t("Abbrechen", "Cancel")}</button></div></section>
         {:else if p.state === "draft" && hr}
+          {#if p.facts?.length}<section class="card"><h2 class="ct"><Icon name="check" />{t("Das steht drin", "What it says")}</h2><Glance facts={p.facts} /></section>{/if}
           <section class="card need">
             {#if p.kind === "office"}
               <p class="t-title">{t("Nur die Anschrift fehlt noch", "Only the address is missing")}</p>
@@ -81,7 +83,8 @@
               <p class="t-title">{t("Erst neu schreiben", "Write it anew first")}</p>
               <p class="says">{p.says}</p>
               <div class="acts"><button class="b p l" disabled={doing.now} onclick={again}>{t("Neu schreiben", "Write it anew")}</button></div>
-            {:else if lacks.length}
+            {:else if checks && !lacks}<div class="wait looks"></div>
+            {:else if lacks?.length}
               <p class="t-title">{t("Etwas fehlt noch", "Something is still missing")}</p>
               <p class="says">{t(`Im Vertrag ist Platz gelassen für: ${list(lacks.map((k) => missing[k]?.de ?? k))}. Trag es in der Akte ein, dann fülle ich ihn neu aus.`, `The contract leaves room for: ${list(lacks.map((k) => missing[k]?.en ?? k))}. Enter it in the file and I fill it in again.`)}</p>
               <div class="acts"><a class="b p l" href="/people/{p.person}">{t("Zur Akte", "To the file")}</a><button class="b l" disabled={doing.now} onclick={again}>{t("Neu ausfüllen", "Fill in again")}</button></div>
@@ -95,7 +98,6 @@
               </div>
             {:else}
               <p class="t-title">{reference ? t("Drucken und unterschreiben", "Print and sign") : p.onPaper ? t("Diesen Vertrag unterschreibt ihr von Hand", "You sign this contract by hand") : contract ? t("Bereit zum Schicken", "Ready to send") : t("Soll es raus?", "Shall it go out?")}</p>
-              {#if p.facts?.length}<div class="glance"><Glance facts={p.facts} /></div>{/if}
               <p class="says">
                 {#if reference}{t("Lies es in Ruhe durch. Ein Zeugnis zählt nur auf Papier, von Hand unterschrieben, am besten auf eurem Briefpapier.", "Read it through calmly. A reference only counts on paper, signed by hand, best on your letterhead.")}
                 {:else if p.onPaper}{t("Ein Klick genügt hier nicht. Unterschreibt ihn vor dem ersten Tag auf Papier, wer und warum, steht ganz am Ende. Druck ihn für jeden einmal aus.", "A press is not enough here. Sign it on paper before the first day; who signs and why stands at the very end. Print one for each of you.")}
@@ -172,8 +174,8 @@
 {#if away && p}<PaperGone paper={p} onclose={() => (away = false)} ondone={() => go(mine ? "/me" : `/people/${p.person}`, true)} />{/if}
 
 <style>
-  .glance {
-    margin: 10px 0 14px;
+  .looks {
+    height: 120px;
   }
   .tall {
     height: 620px;
