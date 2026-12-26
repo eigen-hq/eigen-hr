@@ -111,5 +111,8 @@ func (h *HR) offer(ctx context.Context, a hr.Applicant, p hr.Person, subject, la
 	}
 	_, err = h.k.Desk.Propose(who.With(ctx, who.App(who.Auto, lang)), desk.Proposal{Op: "mailApplicant", Kind: answerCard, Input: in, Title: t("Antwort an "+a.Name, "Answer to "+a.Name).In(lang), Why: why,
 		Without: t(a.Name+" wartet weiter auf ein Wort von euch.", a.Name+" goes on waiting to hear from you.").In(lang), Ref: ref("applicant", a.ID), For: p.Sub, Rank: 50})
+	if fault.Of(err).Code == "gone" { // the application was deleted while the answer was being written
+		return nil
+	}
 	return err
 }
