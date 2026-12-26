@@ -8,7 +8,7 @@ test("leave that is in nobody's way is settled at once", async ({ as }) => {
   await p.getByRole("button", { name: "Frei nehmen", exact: true }).click();
   const sheet = p.getByRole("dialog");
   // Two months on, nobody has plans yet.
-  for (let i = 0; i < 4; i++) await sheet.getByRole("button", { name: "Nächster Monat" }).click();
+  await sheet.getByRole("group", { name: "Monat" }).getByRole("button").nth(4).click();
   await sheet.getByRole("group", { name: "Tage" }).getByText("12", { exact: true }).click();
   await sheet.getByRole("group", { name: "Tage" }).getByText("18", { exact: true }).click();
   await expect(sheet.getByText("Passt für alle.")).toBeVisible();

@@ -8,9 +8,7 @@ function tuesday(months: number): string {
   const n = new Date(), first = new Date(n.getFullYear(), n.getMonth() + months, 1);
   return String(15 + ((9 - first.getDay()) % 7));
 }
-const months = async (p: Page, n: number) => {
-  for (let i = 0; i < n; i++) await p.getByRole("dialog").getByRole("button", { name: "Nächster Monat" }).click();
-};
+const months = (p: Page, n: number) => p.getByRole("dialog").getByRole("group", { name: "Monat" }).getByRole("button").nth(n).click();
 const pick = (p: Page, day: string) => p.getByRole("dialog").getByRole("group", { name: "Tage" }).getByText(day, { exact: true }).click();
 
 test("closing days: what they cost before the yes, on everyone's page after it, and gone again", async ({ as }) => {

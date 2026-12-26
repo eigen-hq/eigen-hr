@@ -1,20 +1,30 @@
 <script lang="ts">
   // Days to pick from, first and last, with what matters beside them: public
   // holidays, one's own time off, and who of the team is away.
-  import Icon from "@cell/ui/Icon.svelte";
   import { list, t } from "@cell/app";
-  import { add, dayName, iso, longDay, monday, monthName, week, weekday, weekLetters } from "../words.ts";
+  import { add, dayName, iso, longDay, monday, monthName, span, week, weekday, weekLetters } from "../words.ts";
   type Mark = { free?: string; own?: boolean; who?: string[] };
   let { first = $bindable(""), last = $bindable(""), min = "", marks = {}, onmonth }: { first?: string; last?: string; min?: string; marks?: Record<string, Mark>; onmonth?: (from: string, to: string) => void } = $props();
   // svelte-ignore state_referenced_locally
   let month = $state((first || iso(new Date())).slice(0, 7) + "-01"), over = $state("");
   const grid = $derived(Array.from({ length: 42 }, (_, i) => add(monday(month), i)).filter((_, i, a) => i < 35 || a[35]!.slice(0, 7) === month.slice(0, 7)));
   $effect(() => onmonth?.(grid[0]!, grid.at(-1)!));
-  const turn = (n: number) => {
-    const d = new Date(month + "T12:00:00Z");
+  // Every month one press away: a wish is mostly some months ahead.
+  const next = (m: string, n: number) => {
+    const d = new Date(m + "T12:00:00Z");
     d.setUTCMonth(d.getUTCMonth() + n);
-    month = d.toISOString().slice(0, 7) + "-01";
+    return d.toISOString().slice(0, 7) + "-01";
   };
+  // svelte-ignore state_referenced_locally
+  const start = min ? min.slice(0, 7) + "-01" : next(month < iso(new Date()) ? month : iso(new Date()).slice(0, 7) + "-01", -3);
+  const months = Array.from({ length: 20 }, (_, i) => next(start, i));
+  let strip = $state<HTMLElement>();
+  $effect(() => {
+    const on = strip?.querySelector<HTMLElement>(`[data-m="${month}"]`);
+    if (on) strip!.scrollLeft = on.offsetLeft - strip!.offsetLeft - (on.dataset.m === months[0] ? 0 : 44);
+  });
+  /** Monday to Friday, the weeks that begin in this month. */
+  const weeks = $derived(grid.filter((d, i) => i % 7 === 0 && d.slice(0, 7) === month.slice(0, 7) && !(min && d < min)).map((d) => [d, add(d, 4)] as const));
   const end = $derived(last || over || first);
   function press(d: string) {
     if (!first || last || d < first) (first = d), (last = "");
@@ -43,11 +53,9 @@
 </script>
 
 <div class="p" bind:this={box}>
-  <header>
-    <button type="button" class="b round" aria-label={t("Voriger Monat", "Month before")} onclick={() => turn(-1)}><Icon name="back" size={14} /></button>
-    <b aria-live="polite">{monthName(month)} {month.slice(0, 4)}</b>
-    <button type="button" class="b round" aria-label={t("Nächster Monat", "Next month")} onclick={() => turn(1)}><Icon name="arrow" size={14} /></button>
-  </header>
+  <div class="m" role="group" aria-label={t("Monat", "Month")} bind:this={strip}>
+    {#each months as m (m)}{@const full = `${monthName(m)} ${m.slice(0, 4)}`}<button type="button" data-m={m} class:on={m === month} aria-pressed={m === month} aria-label={full} onclick={() => (month = m)}>{m === month ? full : monthName(m, "short") + (m.slice(5, 7) === "01" ? ` ${m.slice(0, 4)}` : "")}</button>{/each}
+  </div>
   <div class="g" role="group" aria-label={t("Tage, weiter mit den Pfeiltasten", "Days, on with the arrow keys")}>
     {#each weekLetters as l, i (week[i])}<small aria-hidden="true">{l}</small>{/each}
     {#each grid as d (d)}
@@ -75,14 +83,53 @@
       </button>
     {/each}
   </div>
+  {#if !first && weeks.length}
+    <div class="w" role="group" aria-label={t("Eine ganze Woche", "A whole week")}>
+      <span aria-hidden="true">{t("Ganze Woche", "Whole week")}</span>
+      {#each weeks as [a, z] (a)}<button type="button" class="chip" aria-label={span(a, z)} onclick={() => ((first = a), (last = z))}>{t(`${+a.slice(8)}. bis ${+z.slice(8)}.`, `${+a.slice(8)} to ${+z.slice(8)}`)}</button>{/each}
+    </div>
+  {/if}
 </div>
 
 <style>
-  header {
+  .m {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
+    gap: 2px;
+    overflow-x: auto;
     margin-bottom: 10px;
+    scrollbar-width: none;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
+  }
+  .m button {
+    flex: none;
+    min-height: 36px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: none;
+    color: var(--t2);
+    font-size: var(--t-sm);
+  }
+  .m button:hover {
+    background: var(--tint2);
+  }
+  .m .on {
+    background: var(--field);
+    color: var(--ink);
+    font-size: var(--t-body);
+    font-weight: 600;
+  }
+  .w {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .w span {
+    margin-right: 4px;
+    color: var(--t2);
+    font-size: var(--t-sm);
   }
   .g {
     display: grid;

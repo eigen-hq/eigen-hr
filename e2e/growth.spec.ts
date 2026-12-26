@@ -108,7 +108,7 @@ test("a course costs no leave: a photo, the law's day for an answer, and a yes",
   await sheet.getByRole("radio", { name: "Anderes" }).click();
   await sheet.getByLabel("Was ist der Anlass?").first().selectOption("education");
   const date = sheet.locator(`button[data-d="${on}"]`);
-  for (let i = 0; i < 5 && !(await date.isVisible()); i++) await sheet.getByRole("button", { name: "Nächster Monat" }).click();
+  for (let i = 1; i < 5 && !(await date.isVisible()); i++) await sheet.getByRole("group", { name: "Monat" }).getByRole("button").nth(i).click();
   await date.click();
   await expect(sheet.getByText("kein Tag Urlaub weg")).toBeVisible();
   await expect(sheet.getByText(/Es fehlt nur noch die Anerkennung/)).toBeVisible();
