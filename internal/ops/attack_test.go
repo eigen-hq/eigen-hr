@@ -531,12 +531,26 @@ func (z *house) agent(c *attack.Caller, name string, in any) (int, []byte) {
 	z.T.Helper()
 	was := len(z.Model.Heard)
 	z.Model.Script(attack.Answer{Tool: name, Args: in}, attack.Answer{Text: "ok"})
-	c.Say(0, "please")
+	// They say all of it themselves: else the agent is asked who said so, and the operation is not reached.
+	words := "please"
+	var fields map[string]any
+	b, _ := json.Marshal(in)
+	_ = json.Unmarshal(b, &fields)
+	for _, v := range fields {
+		words += fmt.Sprintf(" %v", v)
+		if cents, ok := v.(float64); ok {
+			words += fmt.Sprintf(", %.2f €", cents/100)
+		}
+	}
+	c.Say(0, words)
 	for _, q := range z.Model.Heard[was:] {
 		if l := len(q.Messages); l > 0 && q.Messages[l-1].Role == "tool" {
 			var s string
 			if json.Unmarshal(q.Messages[l-1].Content, &s) != nil {
 				s = string(q.Messages[l-1].Content)
+			}
+			if strings.Contains(s, "Nobody said") || strings.Contains(s, "hat niemand gesagt") {
+				z.T.Errorf("%s was not reached: %s", name, s)
 			}
 			if strings.Contains(s, `"error"`) {
 				return 400, []byte(s)
@@ -545,6 +559,33 @@ func (z *house) agent(c *attack.Caller, name string, in any) (int, []byte) {
 		}
 	}
 	return 0, nil
+}
+
+// Somebody new gets the number they were said to have, and none the model thought up to fill the form.
+func TestNobodySaidTheNumber(t *testing.T) {
+	z := newHouse(t)
+	in := m{"name": "Jana Lind", "start": "2027-03-01", "pay": 320000}
+	made := m{"phone": "+49 171 5550199"}
+	for k, v := range in {
+		made[k] = v
+	}
+	z.Model.Script(attack.Answer{Tool: "hirePerson", Args: made}, attack.Answer{Tool: "hirePerson", Args: in}, attack.Answer{Text: "Jana starts on 1 March."})
+	z.hanna.Say(0, "Jana Lind starts on 1 March 2027 for 3,200 euros a month")
+	var l struct{ People []hr.Person }
+	z.hanna.Must("listStaff", m{}, &l)
+	n := 0
+	for _, p := range l.People {
+		if p.Name == "Jana Lind" {
+			n++
+			var f hr.File
+			if z.hanna.Must("getPerson", m{"person": p.ID}, &f); f.Person.Phone != "" {
+				t.Errorf("she has a number nobody said: %s", f.Person.Phone)
+			}
+		}
+	}
+	if n != 1 {
+		t.Errorf("Jana was hired %d times", n)
+	}
 }
 
 // A lead sees no pay, also not worked out from what leave is worth.

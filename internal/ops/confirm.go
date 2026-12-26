@@ -156,7 +156,7 @@ func (h *HR) confirmations() {
 		Question string `json:"question" jsonschema:"what it answers, in general words"`
 		Answer   string `json:"answer"`
 	}
-	add(h, op.Op{Name: "keepHouseRule", Kind: op.Write, Rare: true, Title: t("Hausregel geschrieben", "Wrote a house rule"), Does: t("Hausregel schreiben", "Write a house rule"), About: "Writes a house rule for everyone, or changes one. It tells nobody: when everyone should hear of it, giveBriefing comes next (next is that call). Only for who looks after people."},
+	add(h, op.Op{Name: "keepHouseRule", Kind: op.Write, Retold: []string{"answer"}, Rare: true, Title: t("Hausregel geschrieben", "Wrote a house rule"), Does: t("Hausregel schreiben", "Write a house rule"), About: "Writes a house rule for everyone, or changes one. It tells nobody: when everyone should hear of it, giveBriefing comes next (next is that call). Only for who looks after people."},
 		func(d *hr.Do, in rule) (hr.HouseRule, error) {
 			if err := h.byPerson(d); err != nil {
 				return hr.HouseRule{}, err

@@ -43,7 +43,7 @@ func (h *HR) accidents() {
 		hr.AccidentIn
 		Minute *civil.Clock `json:"minute,omitempty" jsonschema:"at what time, such as 10:20, only if they said it"`
 	}
-	add(h, op.Op{Name: "noteAccident", Kind: op.Write, Rare: true, Title: t("Unfall aufgeschrieben", "Wrote down an accident"), Does: t("Unfall aufschreiben", "Write down an accident"),
+	add(h, op.Op{Name: "noteAccident", Kind: op.Write, Said: []string{"outsider", "firm", "witness", "doctor"}, Retold: []string{"what", "place", "injury", "aid"}, Rare: true, Title: t("Unfall aufgeschrieben", "Wrote down an accident"), Does: t("Unfall aufschreiben", "Write down an accident"),
 		About: "Writes down that somebody got hurt at work or on the way there, a burn or a small cut too. One sentence is enough: call it at once with what they said, and fill in only what is in their words, never a guess. People do it for themselves, a lead for their team, who looks after people for everyone. Somebody who does not work here, such as a supplier's driver or a customer, goes into outsider, never down as the asker's own. " +
 			"Then ask what is still open (asks), one question at a time, and call it again with the id and the answer; stop when they do not know or do not want to. Pass on what it says: whose record it is, which doctor to see, who has to be told. Never ask whose fault it was. " +
 			"If it is bad, say first: call 112. If somebody died, is badly hurt, or several people are hurt, tell them to call the accident insurer and the state's safety authority now, by phone: that does not wait for a report, and this app does not do it."},

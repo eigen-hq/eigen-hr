@@ -178,7 +178,7 @@ func (h *HR) oneOnOnes() {
 		Person string `json:"person,omitempty" jsonschema:"without an id: whose yearly talk; left out: the asker's own"`
 		hr.Thoughts
 	}
-	quiet(h, op.Op{Name: "keepThoughts", Kind: op.Write, Rare: true, Title: t("Gedanken aufgeschrieben", "Wrote thoughts down"), Does: t("Gedanken aufschreiben", "Write thoughts down"), Counter: "keepThoughts",
+	quiet(h, op.Op{Name: "keepThoughts", Kind: op.Write, Retold: []string{"well", "change", "next"}, Rare: true, Title: t("Gedanken aufgeschrieben", "Wrote thoughts down"), Does: t("Gedanken aufschreiben", "Write thoughts down"), Counter: "keepThoughts",
 		About: "Keeps what the asker thinks about before a talk, as answers to three questions, all free. Nothing has to be set for it: without an id it waits for the next yearly talk (getOneOnOnes: ahead, due). It replaces what they wrote before. shared is their decision alone: ask them before you set it, and leave it false if they did not say." + private},
 		func(d *hr.Do, in think) (hr.Talk, error) {
 			if in.ID == "" {

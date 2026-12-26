@@ -38,7 +38,7 @@ func (h *HR) raises() {
 		raiseFor
 		Note string `json:"note,omitempty" jsonschema:"a sentence of the one who decides that goes into every letter, such as thanks for the year"`
 	}
-	add(h, op.Op{Name: "raisePay", Kind: op.Write, Rare: true, Title: t("Gehälter angehoben", "Raised the pay"), Does: t("Gehälter anheben", "Raise the pay"),
+	add(h, op.Op{Name: "raisePay", Kind: op.Write, Said: []string{"cents"}, Rare: true, Title: t("Gehälter angehoben", "Raised the pay"), Does: t("Gehälter anheben", "Raise the pay"),
 		About: "Writes a pay round: the new pay in everyone's terms from the day on, and a letter for each as a draft. Nobody hears of it before handOutRaises. Done again with other numbers it replaces what was not handed out yet. Look at getPayRound first and only do it when they agreed to the sum. For one person alone use setTerms."},
 		func(d *hr.Do, in raise) (hr.PayRound, error) {
 			if err := h.byPerson(d); err != nil {

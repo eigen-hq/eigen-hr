@@ -294,7 +294,7 @@ func (h *HR) people() {
 		hr.Person
 		Says hr.Text `json:"says,omitzero" jsonschema:"what came with it, and what it leaves to do"`
 	}
-	add(h, op.Op{Name: "changePerson", Kind: op.Write, Title: t("Akte geändert", "Changed a file"), Does: t("Akte ändern", "Change a file"),
+	add(h, op.Op{Name: "changePerson", Kind: op.Write, Said: []string{"name", "ownMail", "phone", "street", "town", "number", "iban", "taxId", "socialNo"}, Title: t("Akte geändert", "Changed a file"), Does: t("Akte ändern", "Change a file"),
 		About: "Corrects someone's file; only what is given changes. Everyone changes their own address, phone, tax and social security number and health insurance; a bank account goes over payTo; name, title, team, lead, region, first day, and personnel number only who looks after people. A new first day takes the trial period, the plan and the draft of the contract along; says names what is left to do. What starts on a day to come, a move or another lead, takes from: until then the old one holds, and coming in the file says what comes. For hours, pay and leave days use setTerms."},
 		func(d *hr.Do, in change) (changed, error) {
 			if v := who.From(d.Ctx).Via; in.IBAN != nil && (v == who.Chat || v == who.Assistant || v == who.Auto) {
@@ -328,7 +328,7 @@ func (h *HR) people() {
 		Pay  *op.Cents `json:"pay,omitempty" jsonschema:"gross pay with its currency, 3.200 €, or in whole cents, 320000"`
 		Left *float64  `json:"left,omitempty" jsonschema:"for someone who has been here for a while: days of leave they still have this year as of today"`
 	}
-	add(h, op.Op{Name: "hirePerson", Kind: op.Write, Title: t("Eingestellt", "Hired"), Does: t("Einstellen", "Hire"),
+	add(h, op.Op{Name: "hirePerson", Kind: op.Write, Said: []string{"name", "ownMail", "phone", "street", "town", "pay"}, Title: t("Eingestellt", "Hired"), Does: t("Einstellen", "Hire"),
 		About: "Takes someone new in: their file, their terms, the plan for the first day (contract, account, computer, payroll). A name and the first day are enough: call it at once with what is said, and ask nothing first. The contract is written along with it (contract) and says what it lacks: name the gaps in one line afterwards, they fill them in where it stands. Where it lacks nothing lay it before them with sendPaper in the same answer. says is what to look out for: tell them. For an applicant use hireApplicant, for a whole list readStaffList. A lead asks for it with askToHire."},
 		func(d *hr.Do, in hire) (hired, error) {
 			in.Hire.Pay = (*int64)(in.Pay)
@@ -367,7 +367,7 @@ func (h *HR) people() {
 		hr.Terms
 		Says hr.Text `json:"says,omitzero" jsonschema:"what came with it, and what it leaves to do"`
 	}
-	add(h, op.Op{Name: "setTerms", Kind: op.Write, Rare: true, Title: t("Arbeitsbedingungen geändert", "Changed terms of work"), Does: t("Arbeitsbedingungen ändern", "Change terms of work"),
+	add(h, op.Op{Name: "setTerms", Kind: op.Write, Said: []string{"pay"}, Retold: []string{"why"}, Rare: true, Title: t("Arbeitsbedingungen geändert", "Changed terms of work"), Does: t("Arbeitsbedingungen ändern", "Change terms of work"),
 		About: "Says on what terms someone works from a day on: hours, days, pay, leave, trial, end. What is left out stays as it was. The past keeps its own terms. says is the difference; less pay, less leave and other hours only hold with their yes, so lookAtTerms first. Afterwards draftContract writes the paper for it, with kind change."},
 		func(d *hr.Do, in newTerms) (terms, error) {
 			var x hr.Terms
@@ -697,7 +697,7 @@ func (h *HR) away() {
 			}
 			return d.LookAtLeave(in.Ask)
 		})
-	add(h, op.Op{Name: "askLeave", Kind: op.Write, Title: t("Freie Tage genommen", "Asked for time off"), Does: t("Frei nehmen", "Ask for time off"), Counter: "cancelAbsence",
+	add(h, op.Op{Name: "askLeave", Kind: op.Write, Retold: []string{"note"}, Title: t("Freie Tage genommen", "Asked for time off"), Does: t("Frei nehmen", "Ask for time off"), Counter: "cancelAbsence",
 		About: "Asks for time off. A clear wish is agreed on at once (state yes); the rest waits for who leads the person (state asked), with the reasons in waits, a sentence each (says), and who decides in answers (without a name: whoever looks after people). Say which of the two it was, why it waits and for whom. A cure or rehab (kind cure) is a right once it is approved: enter it at once; told again with other days it moves. cancelAbsence takes it back."},
 		func(d *hr.Do, in hr.Ask) (hr.Absence, error) {
 			h.aboutDays(d, in.Person, in.First, in.Last)
@@ -873,7 +873,7 @@ func (h *HR) time() {
 		hr.Tell
 		Work []stint `json:"work" jsonschema:"the stretches worked, such as 8:00 to 12:00 and 12:30 to 16:30. The gaps between them are breaks"`
 	}
-	add(h, op.Op{Name: "tellDay", Kind: op.Write, Later: true, Brief: op.Short(briefTold), Title: t("Arbeitszeit eingetragen", "Entered working time"), Does: t("Arbeitszeit eintragen", "Enter working time"),
+	add(h, op.Op{Name: "tellDay", Kind: op.Write, Retold: []string{"note"}, Later: true, Brief: op.Short(briefTold), Title: t("Arbeitszeit eingetragen", "Entered working time"), Does: t("Arbeitszeit eintragen", "Enter working time"),
 		About: "Records a day as the person says it was, and so confirms it. Turn what they say into stretches; ask only if beginning or end is missing and getDays has no proposal. Tell them the day back as the answer has it, with its times. Say what findings say, also whether somebody hears of it who had entered the day differently. Work on a day of leave gives that day back, or asks whoever decides (finding on-leave)."},
 		func(d *hr.Do, in tell) (hr.Day, error) {
 			h.aboutDays(d, in.Person, in.Day, in.Day)
@@ -1269,7 +1269,7 @@ func (h *HR) jobs() {
 		Team   string     `json:"team,omitempty"`
 		Lead   string     `json:"lead,omitempty" jsonschema:"the id of who chooses and will lead"`
 	}
-	add(h, op.Op{Name: "keepJob", Kind: op.Write, Rare: true, Title: t("Stelle geschrieben", "Wrote a job"), Does: t("Stelle schreiben", "Write a job"),
+	add(h, op.Op{Name: "keepJob", Kind: op.Write, Said: []string{"payFrom", "payTo"}, Rare: true, Title: t("Stelle geschrieben", "Wrote a job"), Does: t("Stelle schreiben", "Write a job"),
 		About: "Writes a job to fill, or changes it; everything it holds is replaced, so read it with listJobs first. It shows to nobody outside until openJob. From a sentence such as \"we need a baker for the early shift\" write the whole ad yourself. A lead who needs somebody calls it too: the draft then waits for the yes of who looks after people, who hear of it."},
 		func(d *hr.Do, in job) (hr.Job, error) {
 			if v := who.From(d.Ctx).Via; in.ID != "" && (v == who.Chat || v == who.Assistant || v == who.Auto) {
@@ -1394,7 +1394,7 @@ func (h *HR) jobs() {
 			store.Note(d.Ctx, ref("applicant", a.ID), a.Name)
 			return a, errors.Join(err, h.lineUp(d.Ctx, []string{a.ID}))
 		})
-	add(h, op.Op{Name: "addApplicant", Kind: op.Write, Title: t("Bewerbung aufgenommen", "Took an application in"), Does: t("Bewerbung aufnehmen", "Take an application in"),
+	add(h, op.Op{Name: "addApplicant", Kind: op.Write, Said: []string{"name", "mail", "phone"}, Title: t("Bewerbung aufgenommen", "Took an application in"), Does: t("Bewerbung aufnehmen", "Take an application in"),
 		About: "Takes in an application that came another way: by mail, on paper, through someone here."},
 		func(d *hr.Do, in hr.Application) (hr.Applicant, error) {
 			for _, f := range in.Files {
@@ -1445,12 +1445,12 @@ func (h *HR) jobs() {
 		ID    string `json:"id"`
 		Words string `json:"words"`
 	}
-	add(h, op.Op{Name: "noteApplicant", Kind: op.Write, Title: t("Notiz zur Bewerbung", "Note on an application"), Does: t("Notiz zur Bewerbung schreiben", "Write a note on an application"), About: "Keeps a note on an application, for who chooses. The applicant may ask to read what is kept about them, so write what you would say to them."},
+	add(h, op.Op{Name: "noteApplicant", Kind: op.Write, Retold: []string{"words"}, Title: t("Notiz zur Bewerbung", "Note on an application"), Does: t("Notiz zur Bewerbung schreiben", "Write a note on an application"), About: "Keeps a note on an application, for who chooses. The applicant may ask to read what is kept about them, so write what you would say to them."},
 		func(d *hr.Do, in remark) (hr.Remark, error) {
 			store.Note(d.Ctx, ref("applicant", in.ID), "")
 			return d.Remark(in.ID, in.Words, false)
 		})
-	add(h, op.Op{Name: "changeApplicant", Kind: op.Write, Rare: true, Title: t("Angaben zur Bewerbung geändert", "Changed an applicant's details"), Does: t("Angaben zur Bewerbung ändern", "Change an applicant's details"), About: "Corrects an applicant's name, mail address or phone number; only what is given changes. Use it when a mail to them did not arrive and the right address is known."},
+	add(h, op.Op{Name: "changeApplicant", Kind: op.Write, Said: []string{"name", "mail", "phone"}, Rare: true, Title: t("Angaben zur Bewerbung geändert", "Changed an applicant's details"), Does: t("Angaben zur Bewerbung ändern", "Change an applicant's details"), About: "Corrects an applicant's name, mail address or phone number; only what is given changes. Use it when a mail to them did not arrive and the right address is known."},
 		func(d *hr.Do, in hr.Contact) (hr.Applicant, error) {
 			a, err := d.KeepContact(in)
 			store.Note(d.Ctx, ref("applicant", a.ID), a.Name)
@@ -1585,7 +1585,7 @@ func (h *HR) month() {
 		Cents   op.Cents `json:"cents,omitempty" jsonschema:"gross, with its currency, 500 €, or in whole cents, 50000"`
 		Minutes int      `json:"minutes,omitempty" jsonschema:"overtime to pay out instead of taking it as time off"`
 	}
-	add(h, op.Op{Name: "keepExtra", Kind: op.Write, Rare: true, Title: t("Einmalzahlung eingetragen", "Entered a one-off"), Does: t("Einmalzahlung eintragen", "Enter a one-off"),
+	add(h, op.Op{Name: "keepExtra", Kind: op.Write, Said: []string{"cents"}, Rare: true, Title: t("Einmalzahlung eingetragen", "Entered a one-off"), Does: t("Einmalzahlung eintragen", "Enter a one-off"),
 		About: "Adds a bonus or overtime paid out to a month (person, month, title and how much). With the id from getMonth it changes one, and takes it back if nothing new is said."},
 		func(d *hr.Do, in extra) (hr.Extra, error) {
 			x, err := d.KeepExtra(hr.Extra{ID: in.ID, Person: in.Person, Month: first(in.Month), Title: in.Title, Cents: int64(in.Cents), Minutes: in.Minutes})
