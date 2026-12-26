@@ -1,5 +1,6 @@
 <script lang="ts">
   // Everyone who works here: by team, or as the picture of who leads whom.
+  import { holds } from "@cell/ui/holds";
   import Icon from "@cell/ui/Icon.svelte";
   import { at, data, daysTo, go, t, tell, type Me } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
@@ -62,7 +63,7 @@
 
 <div class="page">
   <header class="head headrow">
-    <div>
+    <div {@attach holds("people/head", !!staff.value)}>
       <p class="eyebrow">{t("Menschen", "People")}</p>
       <h1 class="headline">{!staff.value ? " " : !here.length ? t("Wer arbeitet hier?", "Who works here?") : `${words[here.length] ?? t(`${here.length} Menschen`, `${here.length} people`)}${!named ? "" : named === 1 ? t(", ein Team", ", one team") : t(`, ${named} Teams`, `, ${named} teams`)}.`}</h1>
       {#if coming.length}<p class="lead">{coming.length === 1 ? t(`${coming[0]!.name} fängt am ${longDay(coming[0]!.start!)} an.`, `${coming[0]!.name} starts on ${longDay(coming[0]!.start!)}.`) : t(`${coming.length} fangen bald an.`, `${coming.length} start soon.`)}</p>{/if}
