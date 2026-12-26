@@ -81,7 +81,9 @@ test("someone new: a file, a contract to send, the payroll office told", async (
   await p.getByRole("button", { name: "Dem Lohnbüro schicken" }).click();
   await expect(p.getByText("Die Mail ans Lohnbüro ist unterwegs.")).toBeVisible();
   await p.getByRole("button", { name: "Entwurf ansehen" }).click();
-  await expect(p.getByText("3.050,00 Euro brutto im Monat")).toBeVisible();
+  // It says so itself, and once more at a glance beside it.
+  await expect(p.getByText("(1) Du bekommst 3.050,00 Euro brutto im Monat")).toBeVisible();
+  await expect(p.getByText("3.050,00 Euro brutto im Monat", { exact: true })).toBeVisible();
   await expect(p.getByText("38,5 Stunden")).toBeVisible();
 });
 

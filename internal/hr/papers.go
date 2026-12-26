@@ -36,6 +36,68 @@ type Paper struct {
 	basis   string     // the sum of what the app had written, see holds
 }
 
+// Settled is one thing a contract settles.
+type Settled struct {
+	What Text `json:"what"`
+	Is   Text `json:"is"`
+}
+
+// Facts is a contract at a glance, so that nobody has to read three pages to
+// see whether the numbers are right. Only as long as the words are the app's
+// own: what somebody changed by hand may say something else.
+func (d *Do) Facts(x Paper) ([]Settled, error) {
+	if x.Terms == "" || x.basis == "" || x.sum() != x.basis {
+		return nil, nil
+	}
+	t, ok, err := one(d, scanTerms, `SELECT `+termsCols+` FROM terms WHERE id = ?`, x.Terms)
+	if err != nil || !ok {
+		return nil, err
+	}
+	p, err := d.person(x.Person)
+	if err != nil {
+		return nil, err
+	}
+	out := []Settled{}
+	add := func(what, is Text) {
+		if is.DE != "" {
+			out = append(out, Settled{what, is})
+		}
+	}
+	if x.Kind == "contract" {
+		add(Text{"Name", "Name"}, Text{p.Name, p.Name})
+		add(Text{"Aufgabe", "Job"}, Text{p.Title, p.Title})
+		add(Text{"Erster Tag", "First day"}, long(p.Start))
+	} else {
+		add(Text{"Ab", "From"}, long(t.Since))
+	}
+	kind := jobKinds[t.Kind]
+	if !t.Until.IsZero() {
+		kind = Text{kind.DE + " bis " + long(t.Until).DE, kind.EN + " until " + long(t.Until).EN}
+	}
+	add(Text{"Vertrag", "Contract"}, kind)
+	if n, w := t.Week.Days(), t.Week.Weekly(); w > 0 {
+		on := Text{fmt.Sprintf(" an %d Tagen in der Woche", n), fmt.Sprintf(" on %d days a week", n)}
+		if n == 1 {
+			on = Text{" an einem Tag in der Woche", " on one day a week"}
+		}
+		add(Text{"Arbeitszeit", "Hours"}, Text{inHours(w).DE + on.DE, inHours(w).EN + on.EN})
+	}
+	if pay := Money(t.Pay); t.Pay > 0 {
+		per := Text{" brutto im Monat", " gross a month"}
+		if t.PayPer == "hour" {
+			per = Text{" brutto je Stunde", " gross an hour"}
+		}
+		add(Text{"Gehalt", "Pay"}, Text{pay.DE + per.DE, pay.EN + per.EN})
+	}
+	if t.Leave > 0 {
+		add(Text{"Urlaub", "Leave"}, Text{daysText(t.Leave).DE + " im Jahr", daysText(t.Leave).EN + " a year"})
+	}
+	if x.Kind == "contract" && p.Street != "" && p.Town != "" {
+		add(Text{"Anschrift", "Address"}, Text{p.Street + ", " + p.Town, p.Street + ", " + p.Town})
+	}
+	return out, nil
+}
+
 // Agreement is what the company can show later: which words went where, and how
 // the yes came.
 type Agreement struct {

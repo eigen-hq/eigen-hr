@@ -48,7 +48,7 @@
     askLeave: () => t("Steht. Das Zeitkonto geht damit von selbst herunter.", "Settled. The time account goes down with it by itself."),
     keepExtra: () => t("Geht mit dem Lohn raus und ist vom Konto weg.", "Goes out with the pay and is off the account."),
     tellDay: () => t("Danke, der Tag zählt.", "Thank you, the day counts."),
-    agreeDays: () => t("Gut, der Tag bleibt so.", "Good, the day stays like that."),
+    agreeDays: () => t("Gut, es bleibt so.", "Good, it stays like that."),
     cancelAbsence: () => t("Gut, das ist zurückgegeben.", "Good, that is given back."),
     putOff: (_, of) => /^(worked|back)-/.test(String(of.wait)) ? t("Gut, dabei bleibt es.", "Good, it stays that way.") : t("Ich frage in vier Wochen wieder.", "I ask again in four weeks."),
     handOutPayslips: () => t("Verteilt. Jeder findet die eigene in der eigenen Akte.", "Handed out. Everyone finds their own in their own file."),

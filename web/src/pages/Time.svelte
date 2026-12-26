@@ -2,7 +2,7 @@
   // A week of work: every day as light on one axis, what is only a guess as
   // an outline, one yes for all of it, and where the time went.
   import Icon from "@cell/ui/Icon.svelte";
-  import { at, data, Doing, first, go, t, tell, type Me } from "@cell/app";
+  import { at, data, Doing, first, go, list, t, tell, type Me } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import { api, type Day, type Project } from "../api.ts";
@@ -36,7 +36,8 @@
   // A card can lead right into a day, or to how the account came about.
   const picked = $derived(tapped ?? v?.days.find((d) => d.day === at.query.get("day")));
   const story = $derived(link(from) + (link(from).includes("?") ? "&" : "?") + "account=1");
-  const agree = (d: Day) => doing.do(async () => ((await api.agreeDays({ days: [d.day] })) && tell(t("Gut, der Tag bleibt so.", "Good, the day stays like that."), { undo: true }), sheet.again()));
+  const agree = (l: Day[]) => doing.do(async () => ((await api.agreeDays({ days: l.map((d) => d.day) })) && tell(l.length > 1 ? t("Gut, die Tage bleiben so.", "Good, the days stay like that.") : t("Gut, der Tag bleibt so.", "Good, the day stays like that."), { undo: true }), sheet.again()));
+  const looks = $derived(mine ? (v?.days ?? []).filter((d) => d.look) : []);
   const doing = new Doing();
   const confirm = (a: string, b: string) =>
     doing.do(async () => {
@@ -94,6 +95,13 @@
           <button class="b p l" disabled={doing.now} onclick={() => confirm(left[0]!.day, left.at(-1)!.day)}><Icon name="check" size={14} />{t("Stimmt so", "That is right")}</button>
         </div>
       {/if}
+      {#if looks.length > 1}
+        {@const by = [...new Set(looks.map((d) => first(d.byName ?? "")))]}
+        <div class="yes">
+          <div><p class="t-title">{t(`${list(by)} ${by.length > 1 ? "haben" : "hat"} ${looks.length} Tage für dich eingetragen`, `${list(by)} entered ${looks.length} days for you`)}</p><p class="says">{t("Sie zählen schon so. Stimmt etwas nicht, tippe auf den Tag.", "They count like that already. If something is not right, tap the day.")}</p></div>
+          <button class="b l" class:p={!left.length} disabled={doing.now} onclick={() => agree(looks)}><Icon name="check" size={14} />{t("Passt alles so", "All of it is right")}</button>
+        </div>
+      {/if}
       {#if v.says}<p class="says small since">{v.says}</p>{/if}
       <ol class="week">
         {#each v.days as d (d.day)}
@@ -114,7 +122,7 @@
             </button>
             {#if d.lines.length}<p class="lines">{#each d.lines as l (l.id)}<span>{all.value?.projects.find((p) => p.id === l.project)?.name ?? ""} {hours(l.minutes)}{l.note ? `, ${l.note}` : ""}</span>{/each}</p>{/if}
             {#each (d.proposed?.lines ?? []).filter((l) => l.from) as l (l.project)}<p class="lines">{t(`${hours(l.minutes)} auf ${l.name}, wie an den meisten Tagen`, `${hours(l.minutes)} on ${l.name}, as on most days`)}</p>{/each}
-            {#if d.look && mine}<div class="lines look"><Avatar name={d.byName ?? "?"} size={24} /><span>{d.was ? t(`${first(d.byName ?? "")} hat den Tag geändert. Du hattest ${hours(d.was.minutes)}.`, `${first(d.byName ?? "")} changed the day. You had ${hours(d.was.minutes)}.`) : t(`${first(d.byName ?? "")} hat den Tag für dich eingetragen.`, `${first(d.byName ?? "")} entered the day for you.`)}</span><button class="b" disabled={doing.now} onclick={() => agree(d)}>{t("Passt so", "That is right")}</button></div>{/if}
+            {#if d.look && mine}<div class="lines look"><Avatar name={d.byName ?? "?"} size={24} /><span>{d.was ? t(`${first(d.byName ?? "")} hat den Tag geändert. Du hattest ${hours(d.was.minutes)}.`, `${first(d.byName ?? "")} changed the day. You had ${hours(d.was.minutes)}.`) : w.length ? t(`${first(d.byName ?? "")} hat ${clock(w[0]!.from)} bis ${clock(w.at(-1)!.to)} Uhr eingetragen.`, `${first(d.byName ?? "")} entered ${clock(w[0]!.from)} to ${clock(w.at(-1)!.to)}.`) : t(`${first(d.byName ?? "")} hat eingetragen, dass du nicht gearbeitet hast.`, `${first(d.byName ?? "")} entered that you did not work.`)}</span>{#if looks.length < 2}<button class="b" disabled={doing.now} onclick={() => agree([d])}>{t("Passt so", "That is right")}</button>{/if}</div>{/if}
             {#each bad as f (f.code)}<p class="lines warn"><Icon name="info" size={14} /><span>{f.says}</span></p>{/each}
           </li>
         {/each}

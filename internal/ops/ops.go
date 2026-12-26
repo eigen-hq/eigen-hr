@@ -256,7 +256,13 @@ func ref(kind, id string) string { return kind + "/" + id }
 func (h *HR) people() {
 	add(h, op.Op{Name: "getToday", Kind: op.Read, Brief: op.Short(h.briefToday), Title: t("Was heute ansteht", "What is up today"),
 		About: "The person's start page: their working day, their leave, what waits for them (waits: each with the one recommended step, ready to call, and the day it is due; proposals: cards for their yes, see getProposal), what they wait for from others (asked: with whom it lies and, where there is one, the last day for an answer), what the app did by itself, who is away and who starts soon. Use it for: what is up, what do I have to do, who is away today, did anybody answer me yet."},
-		func(d *hr.Do, _ none) (hr.Today, error) { return d.Today() })
+		func(d *hr.Do, _ none) (hr.Today, error) {
+			v, err := d.Today()
+			if err == nil && v.Sick != nil {
+				v.Sick.Told, err = h.whoKnows(d, *v.Sick)
+			}
+			return v, err
+		})
 	type staff struct {
 		People []hr.Card `json:"people"`
 	}
@@ -322,7 +328,7 @@ func (h *HR) people() {
 		Left *float64  `json:"left,omitempty" jsonschema:"for someone who has been here for a while: days of leave they still have this year as of today"`
 	}
 	add(h, op.Op{Name: "hirePerson", Kind: op.Write, Title: t("Eingestellt", "Hired"), Does: t("Einstellen", "Hire"),
-		About: "Takes someone new in: their file, their terms, the plan for the first day (contract, account, computer, payroll). A name and the first day are enough to begin; ask for hours and pay if they are not said. says is what is missing for the contract and what to look out for: tell them. For an applicant use hireApplicant, for a whole list readStaffList. A lead asks for it with askToHire."},
+		About: "Takes someone new in: their file, their terms, the plan for the first day (contract, account, computer, payroll). A name and the first day are enough to begin; ask for hours and pay if they are not said. says is what is missing for the contract and what to look out for: tell them. They need a contract next: where hours and pay are known, write it at once with draftContract, and where it lacks nothing lay it before them with sendPaper, all in the same answer. For an applicant use hireApplicant, for a whole list readStaffList. A lead asks for it with askToHire."},
 		func(d *hr.Do, in hire) (hr.File, error) {
 			in.Hire.Pay = (*int64)(in.Pay)
 			f, err := d.Hire(in.Hire)
@@ -746,14 +752,18 @@ func (h *HR) away() {
 			return a, h.letter(d, "back-"+a.ID+"-"+a.Wanted.First.String(), d.Lang(), l)
 		})
 	add(h, op.Op{Name: "saySick", Kind: op.Write, Later: true, Title: t("Krankgemeldet", "Called in sick"), Does: t("Krankmelden", "Call in sick"),
-		About: "Says that someone is sick, or moves the end of it. Answers when a doctor's note is due, which days of leave come back, and in says until when pay goes on and what is still open, such as shifts to come: say it. Days confirmed as worked are refused (worked): ask whether those hours are wrong, then clear. Never ask or write down what they have. Wish them well."},
+		About: "Says that someone is sick, or moves the end of it. Answers in told who knows of it by now (say it first), when a doctor's note is due, which days of leave come back, and in says until when pay goes on and what is still open, such as shifts to come: say it. Days confirmed as worked are refused (worked): ask whether those hours are wrong, then clear. Never ask or write down what they have. Wish them well."},
 		func(d *hr.Do, in hr.Sick) (hr.SickState, error) {
 			s, err := d.SaySick(in)
 			h.aboutDays(d, in.Person, s.First, cmp.Or(s.Last, s.First))
 			if err != nil {
 				return s, err
 			}
-			return s, h.tellSick(d, s)
+			if err := h.tellSick(d, s); err != nil {
+				return s, err
+			}
+			s.Told, err = h.whoKnows(d, s)
+			return s, err
 		})
 	type back struct {
 		Person string     `json:"person,omitempty"`
@@ -776,9 +786,10 @@ func (h *HR) away() {
 		// HolidaysTo stands there when the range goes on beyond it.
 		HolidaysTo civil.Date    `json:"holidaysTo,omitzero" jsonschema:"holidays are listed to this day only, away to the end of the range"`
 		Home       []hr.HomeWork `json:"home,omitempty"`
+		There      []hr.There    `json:"there,omitempty" jsonschema:"for a week or less: how many are at work on each day, and who is missing. Answers whether there are enough people"`
 	}
 	add(h, op.Op{Name: "listAway", Kind: op.Read, Title: t("Kalender ansehen", "See the calendar"),
-		About: "Who is away between two days, and the public holidays. Why someone is away only shows to them, who leads them and who looks after people: say \"away\" to everyone else. home is who works from home on which days, up to ten weeks ahead: they work, they are not away."},
+		About: "Who is away between two days, and the public holidays. Why someone is away only shows to them, who leads them and who looks after people: say \"away\" to everyone else. home is who works from home on which days, up to ten weeks ahead: they work, they are not away. For a week or less there counts each day: how many work, how many of them are here, who is missing. Use it for: are there enough of us next week, who is away on Tuesday."},
 		func(d *hr.Do, in span) (out bars, err error) {
 			if in.To.Before(in.From) {
 				return out, fault.New(400, "days", "Der letzte Tag liegt vor dem ersten. | So ist niemand zu finden. | Tausche die beiden Tage.", "The last day lies before the first. | Nobody is found that way. | Swap the two days.")
@@ -802,6 +813,11 @@ func (h *HR) away() {
 					if f.Day == day {
 						out.Holidays = append(out.Holidays, holiday{day, f.Name, f.Share})
 					}
+				}
+			}
+			if in.To.Sub(in.From) < 7 {
+				if out.There, err = d.Strength(civil.Span{From: in.From, To: in.To}, out.Away); err != nil {
+					return out, err
 				}
 			}
 			out.Home, err = d.Homes(civil.Span{From: in.From, To: in.To}, out.Away, r)
@@ -1011,14 +1027,22 @@ func (h *HR) placed(p hr.Paper) hr.Paper {
 }
 
 func (h *HR) papers() {
+	type read struct {
+		hr.Paper
+		Facts []hr.Settled `json:"facts,omitempty" jsonschema:"what a contract or a change to it settles, in short: say these when you lay it before somebody"`
+	}
 	add(h, op.Op{Name: "getPaper", Kind: op.Read, Title: t("Dokument lesen", "Read a paper"), About: "One paper of someone's file with its words: a contract, a change, a letter, a reference."},
-		func(d *hr.Do, in byID) (hr.Paper, error) {
+		func(d *hr.Do, in byID) (out read, err error) {
 			p, err := d.Paper(in.ID)
-			if err == nil {
-				p.Says = d.Outdated(p)
-				err = errors.Join(h.opened(d, p.ID), h.looked(d, p.Person, "paper"))
+			if err != nil {
+				return out, err
 			}
-			return h.placed(p), err
+			p.Says = d.Outdated(p)
+			if out.Facts, err = d.Facts(p); err != nil {
+				return out, err
+			}
+			out.Paper = h.placed(p)
+			return out, errors.Join(h.opened(d, p.ID), h.looked(d, p.Person, "paper"))
 		})
 	type draft struct {
 		hr.Paper

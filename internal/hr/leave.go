@@ -494,6 +494,10 @@ type Ask struct {
 type Look struct {
 	Days float64  `json:"days"`
 	Left *float64 `json:"left,omitempty" jsonschema:"days of leave left after it and all others asked for; only where it costs leave"`
+	// Year is whose account Left is of, From what it holds: next year's leave
+	// is another account than the one the page shows today.
+	Year int   `json:"year,omitempty" jsonschema:"the year left is counted in, where it is not this one: say it"`
+	From *Text `json:"from,omitempty" jsonschema:"what that year's account holds"`
 	// Costs and Holds are for overtime taken as time off, in minutes.
 	Costs  int          `json:"costs,omitempty" jsonschema:"minutes it takes off the hours account, for time in lieu"`
 	Holds  *int         `json:"holds,omitempty" jsonschema:"minutes the hours account holds after it and all other time in lieu to come, below zero: more than is there"`
@@ -662,6 +666,21 @@ func (d *Do) LookAtLeave(k Ask) (Look, error) {
 	return l, nil
 }
 
+// yearHolds says what a coming year's account is made of.
+func (d *Do) yearHolds(p Person, y LeaveYear) *Text {
+	de, en := "hast du", "you have"
+	if p.ID != d.By.ID {
+		de, en = "hat "+first(p.Name), first(p.Name)+" has"
+	}
+	own, old := daysText(y.Days), max(0, y.Carried-y.Lapsed)
+	x := Text{fmt.Sprintf("Für %d %s %s.", y.Year, de, own.DE), fmt.Sprintf("For %d %s %s.", y.Year, en, own.EN)}
+	if old > 0 {
+		x.DE = fmt.Sprintf("%s, dazu %s aus %d.", noStop(x.DE), decimal(old), y.Year-1)
+		x.EN = fmt.Sprintf("%s, and %s from %d.", noStop(x.EN), strings.Replace(decimal(old), ",", ".", 1), y.Year-1)
+	}
+	return &x
+}
+
 func (d *Do) look(p Person, c calendar, k Ask) (Look, error) {
 	span := civil.Span{From: k.First, To: k.Last}
 	out := Look{Days: c.days(Absence{Half: k.Half}, span), Snags: []Snag{}}
@@ -719,6 +738,8 @@ func (d *Do) look(p Person, c calendar, k Ask) (Look, error) {
 			}
 			if out.Left = &left; acc.Unsure {
 				out.Left = nil // what was taken before the app is missing in it
+			} else if y != d.today().Year() {
+				out.Year, out.From = y, d.yearHolds(p, acc)
 			}
 			if left < 0 {
 				out.Snags = append(out.Snags, Snag{Code: "few-days", Left: had, Day: civil.YearStart(y)})
@@ -1060,6 +1081,7 @@ type SickState struct {
 	// Accident: there was one shortly before. Ask, and enter the answer with linkAccident.
 	Accident *AccidentLink `json:"accident,omitempty"`
 	Shifts   []civil.Date  `json:"shifts,omitempty" jsonschema:"days they still stand in the plan, as nobody knows until when they are sick"`
+	Told     *Text         `json:"told,omitempty" jsonschema:"who knows of it by now: say it first, it is what somebody who is sick wants to know"`
 	Says     []Text        `json:"says,omitempty" jsonschema:"until when pay goes on, and what is open; with recovered what became of the sick note, the shifts and who was asked to step in. Say it, and ask for the last day where it asks"`
 }
 

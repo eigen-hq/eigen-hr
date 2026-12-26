@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
+	"github.com/eigen-hq/eigen-hr/internal/law"
 )
 
 // far looks once a day whose account went far.
@@ -186,11 +187,13 @@ func (d *Do) waitChanged() ([]Wait, error) {
 		Do: &Act{Op: "agreeDays", Label: Text{"Passt so", "That is right"}}, Other: []Act{{Label: Text{"Ändern", "Change it"}, Page: "/time?day=" + x.Day.String()}}}
 	if len(l) > 1 {
 		w.Title = Text{fmt.Sprintf("%s hat %d Tage für dich eingetragen", who, len(l)), fmt.Sprintf("%s entered %d days for you", en, len(l))}
-		w.Why = Text{"Sie zählen schon. Schau kurz drüber und ändere, was nicht stimmt.", "They count already. Have a quick look and change what is not right."}
+		is := daysWorked(l)
+		w.Why = Text{is.DE + ". So zählen sie auch. Stimmt etwas nicht, ändere den Tag.", is.EN + ". That is how they count. If something is not right, change the day."}
+		w.Do.Label = Text{"Passt alles so", "All of it is right"}
 		return []Wait{w}, nil
 	}
 	day := Text{daysDE[x.Day.Weekday()] + ", " + short(x.Day).DE, x.Day.Weekday().String() + ", " + short(x.Day).EN}
-	now := Text{"Jetzt steht dort " + workText(x).DE + ".", "Now it says " + workText(x).EN + "."}
+	now := Text{"Jetzt steht dort " + withBreak(x).DE + ".", "Now it says " + withBreak(x).EN + "."}
 	w.Title = Text{who + " hat deinen Tag eingetragen: " + day.DE, en + " entered your day: " + day.EN}
 	if x.Was != nil {
 		w.Title = Text{who + " hat deinen Tag geändert: " + day.DE, en + " changed your day: " + day.EN}
@@ -208,6 +211,52 @@ func workText(x Day) Text {
 	}
 	a, b := hhmm(x.Work[0].From), hhmm(x.Work[n-1].To)
 	return Text{a + " bis " + b + " Uhr", a + " to " + b}
+}
+
+// withBreak is workText with what of it was no work.
+func withBreak(x Day) Text {
+	is := workText(x)
+	if len(x.Work) == 0 {
+		return is
+	}
+	worked := law.Worked{Day: x.Day, Work: x.Work, Breaks: x.Break}.Minutes()
+	switch rest := x.Work[len(x.Work)-1].To - x.Work[0].From - worked; {
+	case rest == 60:
+		return Text{is.DE + " mit einer Stunde Pause", is.EN + " with a break of an hour"}
+	case rest > 60:
+		return Text{is.DE + " mit " + clock(rest) + " Pause", is.EN + " with a break of " + clock(rest)}
+	case rest > 0:
+		return Text{is.DE + " mit " + itoa(rest) + " Minuten Pause", is.EN + " with a break of " + itoa(rest) + " minutes"}
+	}
+	return is
+}
+
+// daysWorked names days with their times: days in a row that are alike once,
+// and never more than four lots. Who is asked whether days are right has to
+// see them, not only how many there are.
+func daysWorked(l []Day) Text {
+	de, en := []string{}, []string{}
+	for i, n := 0, 0; i < len(l); i = n {
+		if len(de) == 4 && len(l)-i > 1 {
+			de, en = append(de, fmt.Sprintf("dazu %d weitere Tage", len(l)-i)), append(en, fmt.Sprintf("and %d more days", len(l)-i))
+			break
+		}
+		is, a := withBreak(l[i]), l[i]
+		for n = i + 1; n < len(l) && l[n].Day == l[n-1].Day.Add(1) && withBreak(l[n]) == is; n++ {
+		}
+		at, each := Text{daysDE[a.Day.Weekday()] + ", " + short(a.Day).DE, a.Day.Weekday().String() + ", " + short(a.Day).EN}, ""
+		if z := l[n-1].Day; n-i > 1 {
+			to := Text{" bis ", " to "}
+			if n-i == 2 {
+				to = Text{" und ", " and "}
+			}
+			at = Text{daysDE[a.Day.Weekday()] + to.DE + daysDE[z.Weekday()] + ", " + short(a.Day).DE + to.DE + short(z).DE, a.Day.Weekday().String() + to.EN + z.Weekday().String() + ", " + short(a.Day).EN + to.EN + short(z).EN}
+			each = "je "
+			is.EN += " each"
+		}
+		de, en = append(de, at.DE+": "+each+is.DE), append(en, at.EN+": "+is.EN)
+	}
+	return Text{strings.Join(de, "; "), strings.Join(en, "; ")}
 }
 
 // forgotWait asks when the person went, if a clock nobody stopped is all that

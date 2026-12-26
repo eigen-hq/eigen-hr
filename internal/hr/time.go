@@ -253,6 +253,7 @@ func (d *Do) sheet(p Person, span civil.Span, events map[civil.Date][]dayplan.Ev
 		return x
 	}
 	out := Sheet{Person: p.ID, Days: []Day{}, Projects: projects, Balance: p.TimeBefore + entered}
+	early := false
 	for day := range (civil.Span{From: start, To: civil.Max(span.To, today)}).Each {
 		x := build(day)
 		counts := !record.IsZero() && (!day.Before(record) || x.State == "done")
@@ -296,6 +297,7 @@ func (d *Do) sheet(p Person, span civil.Span, events map[civil.Date][]dayplan.Ev
 		} else if x.State == "open" && day.Before(today) {
 			x.Proposed = asPressed(x, past, c.job.MinorOn(day))
 		}
+		early = early || !record.IsZero() && day.Before(record) && len(x.Work) > 0
 		if x.State == "before" && !record.IsZero() {
 			from := long(record)
 			out.Says = Text{"Arbeitszeiten gibt es hier erst ab dem " + from.DE + ". Davor fehlt also nichts.", "Working time is kept here from " + from.EN + " on. So nothing is missing before that."}
@@ -303,6 +305,9 @@ func (d *Do) sheet(p Person, span civil.Span, events map[civil.Date][]dayplan.Ev
 		out.Due += x.Due
 		out.Worked += x.Minutes
 		out.Days = append(out.Days, x)
+	}
+	if early { // somebody entered days from before: then that sentence is wrong
+		out.Says = Text{}
 	}
 	return out, nil
 }

@@ -386,6 +386,33 @@ func (h *HR) tellSick(d *hr.Do, x hr.SickState) error {
 	})
 }
 
+// whoKnows says who heard of a sickness: whoever is sick wants to know that
+// first. Only to them, and only what really went out.
+func (h *HR) whoKnows(d *hr.Do, x hr.SickState) (*hr.Text, error) {
+	_, l, err := d.WhoAnswers(x.Person)
+	if err != nil || x.Person != d.By.ID {
+		return nil, err
+	}
+	l = slices.DeleteFunc(l, func(p hr.Person) bool { return p.ID == d.By.ID })
+	names := make([]string, 0, len(l))
+	for _, p := range l {
+		names = append(names, p.Name)
+	}
+	switch {
+	case len(l) == 0:
+		return nil, nil
+	case h.canMail(d.Ctx) != nil:
+		de, en := "sieht", "sees"
+		if len(l) > 1 {
+			de, en = "sehen", "see"
+		}
+		return &hr.Text{DE: hr.And(names, "und") + " " + de + " es hier in der App. Eine Mail kann ich gerade nicht schicken.", EN: hr.And(names, "and") + " " + en + " it here in the app. I cannot send a mail right now."}, nil
+	case len(l) > 1:
+		return &hr.Text{DE: hr.And(names, "und") + " wissen Bescheid, ich habe ihnen geschrieben.", EN: hr.And(names, "and") + " know, I wrote to them."}, nil
+	}
+	return &hr.Text{DE: names[0] + " weiß Bescheid, die Mail ist raus.", EN: names[0] + " knows, the mail is out."}, nil
+}
+
 func (h *HR) tellPaper(d *hr.Do, x hr.Paper) error {
 	p, _, err := d.Lead(x.Person)
 	if err != nil {

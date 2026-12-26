@@ -8,6 +8,7 @@
   import Prose from "@cell/app/Prose.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type Paper } from "../api.ts";
+  import Glance from "../parts/Glance.svelte";
   import Letterhead from "../parts/Letterhead.svelte";
   import PaperGone from "../parts/PaperGone.svelte";
   import { missing, papers, part } from "../words.ts";
@@ -94,6 +95,7 @@
               </div>
             {:else}
               <p class="t-title">{reference ? t("Drucken und unterschreiben", "Print and sign") : p.onPaper ? t("Diesen Vertrag unterschreibt ihr von Hand", "You sign this contract by hand") : contract ? t("Bereit zum Schicken", "Ready to send") : t("Soll es raus?", "Shall it go out?")}</p>
+              {#if p.facts?.length}<div class="glance"><Glance facts={p.facts} /></div>{/if}
               <p class="says">
                 {#if reference}{t("Lies es in Ruhe durch. Ein Zeugnis zählt nur auf Papier, von Hand unterschrieben, am besten auf eurem Briefpapier.", "Read it through calmly. A reference only counts on paper, signed by hand, best on your letterhead.")}
                 {:else if p.onPaper}{t("Ein Klick genügt hier nicht. Unterschreibt ihn vor dem ersten Tag auf Papier, wer und warum, steht ganz am Ende. Druck ihn für jeden einmal aus.", "A press is not enough here. Sign it on paper before the first day; who signs and why stands at the very end. Print one for each of you.")}
@@ -170,6 +172,9 @@
 {#if away && p}<PaperGone paper={p} onclose={() => (away = false)} ondone={() => go(mine ? "/me" : `/people/${p.person}`, true)} />{/if}
 
 <style>
+  .glance {
+    margin: 10px 0 14px;
+  }
   .tall {
     height: 620px;
   }

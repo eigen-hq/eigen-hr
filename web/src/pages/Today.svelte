@@ -99,6 +99,7 @@
             <h2 class="ct"><Icon name="clock" />{t("Dein Tag", "Your day")}<a class="lk end" href="/time">{t("Zur Woche", "To the week")}</a></h2>
             {#if v.sick}
               <p class="t-title">{t("Du bist krank gemeldet", "You are reported ill")}</p>
+              {#if v.sick.told}<p class="told"><Icon name="check" size={14} />{v.sick.told}</p>{/if}
               <p class="says">
                 {t(`Seit ${day(v.sick.first)}.`, `Since ${day(v.sick.first)}.`)}
                 {#if v.sick.doctorTo}{t(`Krankgeschrieben bis ${longDay(v.sick.doctorTo)}.`, `Signed off until ${longDay(v.sick.doctorTo)}.`)}
@@ -184,6 +185,16 @@
 {:else if sheet === "day" && d}<DaySheet day={d} onclose={() => (sheet = undefined)} ondone={today.again} />{/if}
 
 <style>
+  .told {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 4px 0 6px;
+  }
+  .told :global(svg) {
+    flex: none;
+    align-self: center;
+  }
   .settled {
     display: flex;
     align-items: center;

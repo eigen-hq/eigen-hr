@@ -4,6 +4,7 @@
   import Prose from "@cell/app/Prose.svelte";
   import { data, fileURL, t, type CardProps } from "@cell/app";
   import { api } from "../api.ts";
+  import Glance from "./Glance.svelte";
   import { adFacts } from "../words.ts";
   let { p, input }: CardProps = $props();
   const ad = $derived(p.op === "openJob");
@@ -29,13 +30,14 @@
         return { href: b ? `/read/${b.id}` : file ? fileURL(file) : "", facts: p.op === "giveBriefing" ? `${t("Für", "For")}: ${who}` : "", words: input.words ?? b?.words ?? "", file: !!file };
       }
       const x = await api.getPaper({ id: input.id });
-      return { href: `/papers/${x.id}`, facts: "", words: x.words ?? "", file: !!x.file };
+      return { href: `/papers/${x.id}`, facts: "", glance: x.facts, words: x.words ?? "", file: !!x.file };
     },
     ["papers", "jobs", "confirmations", "briefings", "briefing_texts"],
   );
 </script>
 
 {#if it.value}
+  {#if "glance" in it.value}<Glance facts={it.value.glance} />{/if}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -- it scrolls, so the keyboard has to reach it -->
   {#if it.value.words}<div class="w" tabindex="0" role="region" aria-label={ad ? t("Die Anzeige", "The ad") : t("Das Dokument", "The paper")}>{#if it.value.facts}<p class="f">{it.value.facts}</p>{/if}<Prose text={it.value.words} /></div>{/if}
   {#if "also" in it.value && it.value.also}<p class="says small">{it.value.also}</p>{/if}
@@ -43,6 +45,9 @@
 {/if}
 
 <style>
+  :global(dl) + .w {
+    max-height: 200px;
+  }
   .w {
     max-height: 300px;
     overflow: auto;

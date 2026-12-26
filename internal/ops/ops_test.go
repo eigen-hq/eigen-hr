@@ -430,10 +430,10 @@ func TestTalk(t *testing.T) {
 	if len(last.Steps) != 1 || last.Steps[0].Op != "saySick" || !strings.HasPrefix(last.Text, "Gute Besserung") {
 		t.Errorf("%+v", talk.Turns)
 	}
-	var today struct{ Sick *struct{ First string } }
+	var today struct{ Sick *struct{ First, Told string } }
 	s.as("tom.brandt", "getToday", m{}, &today)
-	if today.Sick == nil {
-		t.Error("he is not down as sick")
+	if today.Sick == nil || today.Sick.Told != "Lena Vogt weiß Bescheid, die Mail ist raus." {
+		t.Error("he is not down as sick, or does not hear whether Lena knows", today.Sick)
 	}
 }
 

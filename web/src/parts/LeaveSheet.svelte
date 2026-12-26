@@ -84,7 +84,8 @@
       {#if looking.fault}<Fault fault={looking.fault} small />
       {:else if !first}<p class="mute">{t("Tipp den ersten und den letzten Tag an. Punkte zeigen, wer aus dem Team weg ist.", "Press the first and the last day. Dots show who of the team is away.")}</p>
       {:else if seen}
-        <p class="t-title cap">{seen.days ? days(seen.days) : t("Kostet nichts", "Costs nothing")}{#if seen.left != null && seen.days}<span class="t2">, {seen.left >= 0 ? t(`danach bleiben ${days(seen.left)}`, `${days(seen.left)} left after`) : t("mehr, als übrig ist", "more than is left")}</span>{:else if seen.study}<span class="t2">, {t("kein Tag Urlaub weg", "no leave spent")}</span>{/if}</p>
+        <p class="t-title cap">{seen.days ? days(seen.days) : t("Kostet nichts", "Costs nothing")}{#if seen.left != null && seen.days}<span class="t2">, {seen.left >= 0 ? seen.year ? t(`danach bleiben für ${seen.year} noch ${days(seen.left)}`, `${days(seen.left)} left for ${seen.year} after`) : t(`danach bleiben ${days(seen.left)}`, `${days(seen.left)} left after`) : t("mehr, als übrig ist", "more than is left")}</span>{:else if seen.study}<span class="t2">, {t("kein Tag Urlaub weg", "no leave spent")}</span>{/if}</p>
+        {#if seen.from && seen.days}<p class="says small">{seen.from}</p>{/if}
         {#if seen.study}
           <p class="says">{seen.study.says} {seen.snags.filter((s) => s.code === "team").map((s) => s.says).join(" ")}</p>
           <CoursePaper bind:file bind:title={course} />

@@ -10,6 +10,7 @@
   import Closings from "../parts/Closings.svelte";
   import HomeSheet from "../parts/HomeSheet.svelte";
   import LeaveSheet from "../parts/LeaveSheet.svelte";
+  import NextWeek from "../parts/NextWeek.svelte";
   import SickSheet from "../parts/SickSheet.svelte";
   import { add, between, holiday, iso, kind, longDay, monday, monthName, span, weekday, weekLetters } from "../words.ts";
   let { me }: { me: Me } = $props();
@@ -70,6 +71,7 @@
   {#if off.fault}<Fault fault={off.fault} again={off.again} />
   {:else if !off.value || !staff.value}<div class="wait tall"></div>
   {:else}
+    {#if from === monday(today)}<NextWeek />{/if}
     <section class="card cal">
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <div class="scroll" role="region" tabindex="0" aria-label={t("Wer wann nicht da ist", "Who is away when")}>

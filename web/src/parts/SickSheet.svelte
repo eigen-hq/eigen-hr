@@ -34,13 +34,17 @@
     doing.do(async () => {
       const a = await api.saySick({ person, first: since, last: until || undefined, half: half && since === today, doctorTo: note || undefined, accident, sameAs: same || undefined, clear: clear || undefined });
       act = lastAct();
+      told = a?.told ?? "";
       ondone?.();
       if (a?.shifts?.length && !a.accident) return (ends = a), (until = ""), undefined;
       if (a) said();
       if (a?.accident) link = a.accident;
       else onclose();
     }, true);
-  const said = () => tell(person ? t("Eingetragen.", "Entered.") : t("Gute Besserung. Ich habe Bescheid gesagt.", "Get well soon. I have told them."), { act });
+  /** Who is ill wants to know one thing: does my boss know. */
+  let told = $state("");
+  const well = $derived(t("Gute Besserung.", "Get well soon.") + (told ? ` ${told}` : ""));
+  const said = () => tell(person ? t("Eingetragen.", "Entered.") : well, { act });
   // Nobody knows until when, and there are shifts to come: that one question more.
   // svelte-ignore state_referenced_locally
   let ends = $state.raw<SickState | undefined>(open);
@@ -64,7 +68,7 @@
 {:else if ends}
 <Sheet title={person ? t(`Bis wann ist ${firstName(name)} krank?`, `Until when is ${firstName(name)} ill?`) : t("Bis wann, ungefähr?", "Until when, roughly?")} onclose={later}>
   <div class="stack">
-    <p class="says">{open ? "" : person ? t("Eingetragen. ", "Entered. ") : t("Gute Besserung. Ich habe Bescheid gesagt. ", "Get well soon. I have told them. ")}{ends.says?.at(-1)}</p>
+    <p class="says">{open ? "" : person ? t("Eingetragen. ", "Entered. ") : well + " "}{ends.says?.at(-1)}</p>
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
     <div class="seg" role="radiogroup" aria-label={t("Bis wann?", "Until when?")}>
       {#each [[add(today, 1), t("Bis morgen", "Until tomorrow")], [add(today, 3), t("Drei Tage", "Three days")], [add(today, 7), t("Eine Woche", "A week")]] as [d, w] (w)}<button type="button" role="radio" aria-checked={until === d} onclick={() => (until = d!)}>{w}</button>{/each}

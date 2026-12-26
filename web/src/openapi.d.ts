@@ -2215,7 +2215,7 @@ export interface paths {
         put?: never;
         /**
          * Hire
-         * @description Takes someone new in: their file, their terms, the plan for the first day (contract, account, computer, payroll). A name and the first day are enough to begin; ask for hours and pay if they are not said. says is what is missing for the contract and what to look out for: tell them. For an applicant use hireApplicant, for a whole list readStaffList. A lead asks for it with askToHire.
+         * @description Takes someone new in: their file, their terms, the plan for the first day (contract, account, computer, payroll). A name and the first day are enough to begin; ask for hours and pay if they are not said. says is what is missing for the contract and what to look out for: tell them. They need a contract next: where hours and pay are known, write it at once with draftContract, and where it lacks nothing lay it before them with sendPaper, all in the same answer. For an applicant use hireApplicant, for a whole list readStaffList. A lead asks for it with askToHire.
          */
         post: operations["hirePerson"];
         delete?: never;
@@ -2715,7 +2715,7 @@ export interface paths {
         put?: never;
         /**
          * See the calendar
-         * @description Who is away between two days, and the public holidays. Why someone is away only shows to them, who leads them and who looks after people: say "away" to everyone else. home is who works from home on which days, up to ten weeks ahead: they work, they are not away.
+         * @description Who is away between two days, and the public holidays. Why someone is away only shows to them, who leads them and who looks after people: say "away" to everyone else. home is who works from home on which days, up to ten weeks ahead: they work, they are not away. For a week or less there counts each day: how many work, how many of them are here, who is missing. Use it for: are there enough of us next week, who is away on Tuesday.
          */
         post: operations["listAway"];
         delete?: never;
@@ -4175,7 +4175,7 @@ export interface paths {
         put?: never;
         /**
          * Call in sick
-         * @description Says that someone is sick, or moves the end of it. Answers when a doctor's note is due, which days of leave come back, and in says until when pay goes on and what is still open, such as shifts to come: say it. Days confirmed as worked are refused (worked): ask whether those hours are wrong, then clear. Never ask or write down what they have. Wish them well.
+         * @description Says that someone is sick, or moves the end of it. Answers in told who knows of it by now (say it first), when a doctor's note is due, which days of leave come back, and in says until when pay goes on and what is still open, such as shifts to come: say it. Days confirmed as worked are refused (worked): ask whether those hours are wrong, then clear. Never ask or write down what they have. Wish them well.
          */
         post: operations["saySick"];
         delete?: never;
@@ -12071,6 +12071,11 @@ export interface operations {
                         page?: string;
                         /** @description where one opens it to print */
                         pdf?: string;
+                        /** @description what a contract or a change to it settles, in short: say these when you lay it before somebody */
+                        facts?: {
+                            what: string;
+                            is: string;
+                        }[];
                     };
                 };
             };
@@ -13683,6 +13688,8 @@ export interface operations {
                             };
                             /** @description days they still stand in the plan, as nobody knows until when they are sick */
                             shifts?: string[];
+                            /** @description who knows of it by now: say it first, it is what somebody who is sick wants to know */
+                            told?: null | string;
                             /** @description until when pay goes on, and what is open; with recovered what became of the sick note, the shifts and who was asked to step in. Say it, and ask for the last day where it asks */
                             says?: string[];
                         };
@@ -16995,6 +17002,28 @@ export interface operations {
                             name: string;
                             days: string[];
                         }[];
+                        /** @description for a week or less: how many are at work on each day, and who is missing. Answers whether there are enough people */
+                        there?: {
+                            /** @description a day, such as 2026-12-24; empty: none */
+                            day: string;
+                            /** @description how many work that day by plan or contract */
+                            of: number;
+                            /** @description how many of them are here if nothing else comes up */
+                            here: number;
+                            /** @description how many are here for certain: without who asked for the day or is sick with no end in sight */
+                            least: number;
+                            /** @description who of them is not, or not for certain */
+                            away: {
+                                person: string;
+                                name: string;
+                                /** @description only the morning or the afternoon is off */
+                                part?: string;
+                                /** @description not agreed yet */
+                                asked?: boolean;
+                                /** @description sick, and nobody knows until when */
+                                open?: boolean;
+                            }[];
+                        }[];
                     };
                 };
             };
@@ -18544,6 +18573,10 @@ export interface operations {
                         days: number;
                         /** @description days of leave left after it and all others asked for; only where it costs leave */
                         left?: null | number;
+                        /** @description the year left is counted in, where it is not this one: say it */
+                        year?: number;
+                        /** @description what that year's account holds */
+                        from?: null | string;
                         /** @description minutes it takes off the hours account, for time in lieu */
                         costs?: number;
                         /** @description minutes the hours account holds after it and all other time in lieu to come, below zero: more than is there */
@@ -21617,6 +21650,8 @@ export interface operations {
                         };
                         /** @description days they still stand in the plan, as nobody knows until when they are sick */
                         shifts?: string[];
+                        /** @description who knows of it by now: say it first, it is what somebody who is sick wants to know */
+                        told?: null | string;
                         /** @description until when pay goes on, and what is open; with recovered what became of the sick note, the shifts and who was asked to step in. Say it, and ask for the last day where it asks */
                         says?: string[];
                     };
@@ -22298,6 +22333,8 @@ export interface operations {
                         };
                         /** @description days they still stand in the plan, as nobody knows until when they are sick */
                         shifts?: string[];
+                        /** @description who knows of it by now: say it first, it is what somebody who is sick wants to know */
+                        told?: null | string;
                         /** @description until when pay goes on, and what is open; with recovered what became of the sick note, the shifts and who was asked to step in. Say it, and ask for the last day where it asks */
                         says?: string[];
                     };
