@@ -69,6 +69,10 @@
   line-height: 1.5;
   text-wrap: pretty;
 }
+/* The kit's short messages call their words the same and stand on ink. */
+.toast .says {
+  color: inherit;
+}
 .headrow {
   display: flex;
   flex-wrap: wrap;

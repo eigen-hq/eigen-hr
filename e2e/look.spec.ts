@@ -1,7 +1,7 @@
 // Every page as people meet it: at a desk and on a phone, in both tones, by
 // keyboard, with a screen reader, with larger letters (WCAG 2.2 AA).
 import { audit } from "@cell/ui/a11y";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./as";
 
 test.describe.configure({ mode: "parallel", timeout: 180_000 });
@@ -64,6 +64,18 @@ for (const phone of [false, true])
       for (const p of open) all.push(...(await look(visitor, await p(ask))));
       await out.close();
       expect(all).toEqual([]);
+    });
+    test("a short message is as easy to read as the kit made it", async ({ page, baseURL }) => {
+      await rita(page, baseURL);
+      const ink = (l: Locator) => l.evaluate((e) => getComputedStyle(e).color);
+      for (const mode of ["light", "dark"]) {
+        await page.addInitScript((mode) => localStorage.setItem("cell.look", JSON.stringify({ mode })), mode);
+        await page.goto("/settings");
+        await page.getByRole("switch", { name: "Einmal im Jahr in Ruhe reden" }).click();
+        const says = page.getByText("Gilt ab jetzt.", { exact: true });
+        await expect(says).toBeVisible();
+        expect(await ink(says), mode).toBe(await ink(says.locator("..")));
+      }
     });
     test("what opens over a page holds together", async ({ page, baseURL }) => {
       const ask = await rita(page, baseURL), all = [];
