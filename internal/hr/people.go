@@ -832,3 +832,16 @@ func (d *Do) Nowhere(id string) (bool, error) {
 }
 
 func count(r scanner) (n int, err error) { return n, r.Scan(&n) }
+
+// Agreed is what holds for somebody last: their newest terms, those still to come included. Only who looks after
+// people reads it, as it has the pay.
+func (d *Do) Agreed(person string) (Terms, error) {
+	if !d.By.HR {
+		return Terms{}, errNotYours
+	}
+	l, err := d.terms(person)
+	if err != nil || len(l) == 0 {
+		return Terms{}, err
+	}
+	return l[len(l)-1], nil
+}

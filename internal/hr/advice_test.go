@@ -31,7 +31,9 @@ func TestAdviceOnTerms(t *testing.T) {
 	}{
 		{NewTerms{Pay: ptr(int64(295000)), Leave: ptr(28.0)}, "Ab dem 1. Februar 2027 bekommt Carla 2.950 Euro im Monat statt 3.600 Euro, also 650 Euro weniger. Carla hat 28 Tage Urlaub im Jahr statt 30, also 2 weniger. Das gilt nur, wenn Carla zustimmt. Ohne das Ja bleibt es, wie es war."},
 		{NewTerms{Pay: ptr(int64(380000)), Leave: ptr(31.0)}, "Ab dem 1. Februar 2027 bekommt Carla 3.800 Euro im Monat statt 3.600 Euro, also 200 Euro mehr. Carla hat 31 Tage Urlaub im Jahr statt 30, also 1 mehr."},
-		{NewTerms{Hours: 32, Days: 4}, "Ab dem 1. Februar 2027 bleibt das Gehalt bei 3.600 Euro im Monat. Auf die Stunde gerechnet sind das 25,96 Euro statt 20,77 Euro. Die Woche hat 32 Stunden statt 40, also 8 weniger. Carla hat 24 Tage Urlaub im Jahr statt 30. Das sind genauso viele Wochen wie bisher. Das gilt nur, wenn Carla zustimmt. Ohne das Ja bleibt es, wie es war."},
+		{NewTerms{Hours: 32, Days: 4}, "Ab dem 1. Februar 2027 bleibt das Gehalt bei 3.600 Euro im Monat. Auf die Stunde gerechnet sind das 25,96 Euro statt 20,77 Euro. Die Woche hat 32 Stunden statt 40, also 8 weniger. Carla arbeitet Montag bis Donnerstag statt Montag bis Freitag. Carla hat 24 Tage Urlaub im Jahr statt 30. Das sind genauso viele Wochen wie bisher. Das gilt nur, wenn Carla zustimmt. Ohne das Ja bleibt es, wie es war."},
+		{NewTerms{Week: &law.Pattern{0, 480, 480, 480, 480}}, // day by day, as the form sends it
+			"Ab dem 1. Februar 2027 bleibt das Gehalt bei 3.600 Euro im Monat. Auf die Stunde gerechnet sind das 25,96 Euro statt 20,77 Euro. Die Woche hat 32 Stunden statt 40, also 8 weniger. Carla arbeitet Montag bis Donnerstag statt Montag bis Freitag. Carla hat 24 Tage Urlaub im Jahr statt 30. Das sind genauso viele Wochen wie bisher. Das gilt nur, wenn Carla zustimmt. Ohne das Ja bleibt es, wie es war."},
 		{NewTerms{Pay: ptr(int64(2000)), PayPer: "hour"}, "Ab dem 1. Februar 2027 bekommt Carla 20 Euro die Stunde statt 3.600 Euro im Monat. Auf die Stunde gerechnet sind das 20,00 Euro statt 20,77 Euro. Das gilt nur, wenn Carla zustimmt. Ohne das Ja bleibt es, wie es war."},
 		{NewTerms{Why: "ein Wort"}, ""},
 	} {

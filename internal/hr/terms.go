@@ -3,6 +3,7 @@ package hr
 import (
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/law"
@@ -72,6 +73,24 @@ func (d *Do) SetTerms(n NewTerms) (Terms, error) {
 	return t, d.tellAgain(p.ID, "in") // later changes go out with the month
 }
 
+// workDays are the days of the week somebody works: Montag bis Donnerstag.
+func workDays(w law.Pattern) Text {
+	var de, en []string
+	for i := 1; i <= 7; i++ {
+		j := i
+		for j <= 7 && w[j%7] > 0 {
+			j++
+		}
+		if n := j - i; n > 2 {
+			de, en = append(de, daysDE[i%7]+" bis "+daysDE[(j-1)%7]), append(en, time.Weekday(i%7).String()+" to "+time.Weekday((j-1)%7).String())
+			i = j
+		} else if n > 0 {
+			de, en = append(de, daysDE[i%7]), append(en, time.Weekday(i%7).String())
+		}
+	}
+	return Text{and(de, "und"), and(en, "and")}
+}
+
 // moved says what new terms change about pay, hours and leave. More pay or leave
 // is the company's to give. Everything else holds only once both agree (section
 // 311 (1) BGB): on its own the company could only give notice and offer the new
@@ -122,6 +141,9 @@ func (d *Do) moved(p Person, all []Terms, t Terms) (says Text) {
 		x := diff(now > then, num(float64(max(now-then, then-now))/60))
 		say("die Woche", "hat", hours(now).DE+" statt "+decimal(float64(then)/60)+x.DE, "the week has "+hours(now).EN+" instead of "+point(float64(then)/60)+x.EN)
 		asks = true
+	}
+	if a, b := workDays(t.Week), workDays(was.Week); a != b {
+		say(name, "arbeitet", a.DE+" statt "+b.DE, name+" works "+a.EN+" instead of "+b.EN)
 	}
 	if a, b := t.Leave/float64(max(1, t.Week.Days())), was.Leave/float64(max(1, was.Week.Days())); t.Leave != was.Leave {
 		x := diff(t.Leave > was.Leave, num(max(t.Leave-was.Leave, was.Leave-t.Leave)))
@@ -207,6 +229,7 @@ func (d *Do) newTerms(was Person, n NewTerms) (p Person, t Terms, all []Terms, e
 	if !p.Born.IsZero() {
 		age = law.Age(p.Born, civil.YearStart(on.Year()))
 	}
+	had := t.Week.Days()
 	switch {
 	case n.Week != nil:
 		t.Week = *n.Week
@@ -223,12 +246,11 @@ func (d *Do) newTerms(was Person, n NewTerms) (p Person, t Terms, all []Terms, e
 		if days < 1 || days > 6 {
 			return p, t, all, tooMuch
 		}
-		was := t.Week.Days()
 		t.Week = law.Even(int(hours*60+.5), days)
-		if n.Leave == nil && was != days {
-			// Fewer days a week, fewer days of leave, the same weeks off.
-			t.Leave = float64(int(t.Leave/float64(max(1, was))*float64(days)*2+.5)) / 2
-		}
+	}
+	if days := t.Week.Days(); n.Leave == nil && had > 0 && days > 0 && had != days {
+		// Fewer days a week, fewer days of leave, the same weeks off.
+		t.Leave = float64(int(t.Leave/float64(had)*float64(days)*2+.5)) / 2
 	}
 	if t.Week.Weekly() > 48*60 || t.Week.Days() > 6 {
 		return p, t, all, tooMuch
