@@ -43,6 +43,10 @@ it. Never a form to keep up, never a menu of choices without a recommendation.
 - Money is whole cents, lengths of time are whole minutes, times are UTC, days are `2006-01-02`
   (`civil.Date`).
 - What the model must decide goes through `ai.Ask` with a struct; what a rule can decide does not.
+- A form takes a sentence and fills itself in (`Said` and `Say` of the kit): what it hears stands in
+  `internal/forms`, with its sentences in `TestASentenceFillsAForm`. What can be meant in two ways stays open.
+- `e2e/ways.spec.ts` counts the steps of what is done often and holds a maximum; `e2e/steady.spec.ts`
+  sees to it that nothing moves while somebody types. A new sheet gets its line in both.
 - Other apps use the operations over MCP. Projects belong to whoever bills them: `keepProject` brings
   them in, `listProjectTime` and `markTimeBilled` take the hours out, never someone's start, end or
   breaks.
