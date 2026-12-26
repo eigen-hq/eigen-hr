@@ -1,6 +1,7 @@
 <script lang="ts">
   // Who is here, as a picture: five weeks, a line per person, and time off
   // as light on it. Why someone is away shows only to who has to know.
+  import { holds } from "@cell/ui/holds";
   import Icon from "@cell/ui/Icon.svelte";
   import { at, data, daysTo, first, list, t, type Me } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
@@ -61,7 +62,7 @@
 
 <div class="page">
   <header class="head headrow">
-    <div>
+    <div {@attach holds("team/head", !!now.value && !!staff.value)}>
       <p class="eyebrow">{t("Wer ist da", "Who is here")}</p>
       <h1 class="headline">{now.value && staff.value ? (rest && ahead) || title : " "}</h1>
       {#if staff.value && lead}<p class="lead">{lead}</p>{/if}

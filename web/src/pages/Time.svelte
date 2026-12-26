@@ -1,6 +1,7 @@
 <script lang="ts">
   // A week of work: every day as light on one axis, what is only a guess as
   // an outline, one yes for all of it, and where the time went.
+  import { holds, roomOf } from "@cell/ui/holds";
   import Icon from "@cell/ui/Icon.svelte";
   import { at, data, Doing, first, go, list, t, tell, type Me } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
@@ -58,7 +59,7 @@
 
 <div class="page">
   <header class="head headrow">
-    <div>
+    <div {@attach holds("time/head", !!v)}>
       <p class="eyebrow">{mine ? t("Deine Arbeitszeit", "Your working time") : t(`Arbeitszeit von ${who?.name ?? ""}`, `Working time of ${who?.name ?? ""}`)}</p>
       <h1 class="headline">{v ? `${hours(v.worked)} ${label}.` : " "}</h1>
       {#if v}<p class="lead bals"><a class="bal" href={story}>{t("Zeitkonto", "Time account")}<b>{account(v.balance)}</b><Icon name="arrow" size={13} /></a><span>{v.balance === 0 ? t("Über alle Wochen ist es ausgeglichen.", "Over all weeks it is even.") : v.balance > 0 ? t("Über alle Wochen ist das mehr als vereinbart.", "Over all weeks that is more than agreed.") : t("Über alle Wochen ist das weniger als vereinbart.", "Over all weeks that is less than agreed.")}</span></p>{/if}
@@ -70,8 +71,8 @@
     </nav>
   </header>
 
-  {#if others.length > 1}
-    <div class="who" role="group" aria-label={t("Von wem?", "Whose?")}>
+  {#if others.length > 1 || (!staff.value && roomOf("time/who", 0))}
+    <div class="who" {@attach holds("time/who", !!staff.value)} role="group" aria-label={t("Von wem?", "Whose?")}>
       {#each [...others].sort((a, b) => (a.id === me.more.id ? -1 : b.id === me.more.id ? 1 : 0)) as p (p.id)}
         <button class="chip" class:sel={p.id === (person ?? me.more.id)} aria-pressed={p.id === (person ?? me.more.id)} onclick={() => go(link(from, p.id))}><Avatar name={p.name} size={22} />{p.id === me.more.id ? t("Ich", "Me") : first(p.name)}</button>
       {/each}
