@@ -10,7 +10,8 @@
     "build": "rm -rf dist/assets && vite build",
     "dev": "vite",
     "icons": "node kit/web/icons.js",
-    "e2e": "go build -o node_modules/.cache/hr . && playwright test --trace off"
+    "e2e": "go build -o node_modules/.cache/hr . && npm run -s pdf && playwright test --trace off",
+    "pdf": "GODEBUG=cpu.bmi1=off,cpu.atomics=off node_modules/.cache/hr read-pdf </dev/null >/dev/null 2>&1"
   },
   "dependencies": {
     "@cell/app": "file:kit/web",

@@ -17,6 +17,6 @@ export default defineConfig({
   expect: { timeout: 5_000 },
   use: { locale: "de-DE", timezoneId: "Europe/Berlin", contextOptions: { reducedMotion: "reduce" }, launchOptions: { executablePath: process.env.CHROMIUM || undefined } },
   projects: files.map((f, i) => ({ name: f.replace(".spec.ts", ""), testMatch: f, use: { baseURL: at(i) } })),
-  // `npm run e2e` builds the program first.
+  // `npm run e2e` builds the program first, and its PDF reader as the image does: the first paper would wait five seconds for it.
   webServer: files.map((f, i) => [f, i] as const).filter(([f]) => !asked.length || asked.includes(f)).map(([, i]) => ({ command: `${process.env.HR ?? "node_modules/.cache/hr"} demo --port ${from + i}`, url: `${at(i)}/healthz`, reuseExistingServer: false, timeout: 60_000, env: { PORT: String(from + i) } })),
 });
