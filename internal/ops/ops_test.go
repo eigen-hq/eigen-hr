@@ -106,6 +106,10 @@ func open(t *testing.T) *shop {
 	go func() { _ = k.Jobs.Run(ctx); close(over) }()
 	s := httptest.NewServer(k.Handler())
 	t.Cleanup(func() { s.Close(); cancel(); <-over; _ = k.DB.Close() })
+	// The clock's first look is over before the test changes anything.
+	if err := k.Jobs.Idle(ctx); err != nil {
+		t.Fatal(err)
+	}
 	return &shop{t, h, k, s.URL}
 }
 
