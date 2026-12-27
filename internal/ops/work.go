@@ -718,6 +718,9 @@ func (h *HR) theirs(d *hr.Do, file int64) error {
 
 // MayUse keeps an operation to those it can be for at all, so nobody's assistant carries it along in vain.
 func (h *HR) MayUse(ctx context.Context, name string) error {
+	if hr.Everyones(name) {
+		return nil
+	}
 	_, err := Look(ctx, h, func(d *hr.Do) (none, error) { return none{}, d.MayUse(name) })
 	return err
 }

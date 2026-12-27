@@ -59,6 +59,9 @@ type shop struct {
 	url string
 }
 
+// starting keeps apart who reads the environment as it starts, and the stage of the attacks, which sets it for its own.
+var starting sync.RWMutex
+
 // bakedIn is where the example lies, to be cleared away at the end.
 var bakedIn string
 
@@ -71,7 +74,9 @@ var baked = sync.OnceValues(func() (dir string, err error) {
 	bakedIn = dir
 	h, ctx := &HR{}, context.Background()
 	a := h.app(fstest.MapFS{"index.html": {Data: []byte("<html>")}}, "test")
+	starting.RLock()
 	k, err := app.New(ctx, a, slog.New(slog.DiscardHandler), true, dir)
+	starting.RUnlock()
 	if err != nil {
 		return dir, err
 	}
@@ -79,6 +84,7 @@ var baked = sync.OnceValues(func() (dir string, err error) {
 })
 
 func open(t *testing.T) *shop {
+	t.Parallel() // each has a house of its own
 	example, err := baked()
 	if err != nil {
 		t.Fatal(err)
@@ -90,7 +96,9 @@ func open(t *testing.T) *shop {
 	h := &HR{}
 	a := h.app(fstest.MapFS{"index.html": {Data: []byte("<html>")}}, "test")
 	ctx, cancel := context.WithCancel(context.Background())
+	starting.RLock()
 	k, err := app.New(ctx, a, slog.New(slog.DiscardHandler), true, dir)
+	starting.RUnlock()
 	if err != nil {
 		t.Fatal(err)
 	}

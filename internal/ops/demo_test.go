@@ -31,7 +31,9 @@ func TestTheExampleHoldsOnAnyDay(t *testing.T) {
 			}
 			h := &HR{Clock: func() time.Time { return now }}
 			a := h.app(fstest.MapFS{"index.html": {Data: []byte("<html>")}}, "test")
+			starting.RLock()
 			k, err := app.New(t.Context(), a, slog.New(slog.DiscardHandler), true, t.TempDir())
+			starting.RUnlock()
 			if err != nil {
 				t.Fatal(err)
 			}
