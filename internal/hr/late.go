@@ -31,15 +31,17 @@ func (h handed) has(day civil.Date) bool {
 
 // handedOver are the months from a day on that the payroll has.
 func (d *Do) handedOver(from civil.Date) (handed, error) {
-	out := handed{}
-	_, err := list(d, func(r scanner) (m civil.Date, err error) {
-		var sent string
-		if err = r.Scan(&m, &sent); err == nil {
-			out[m] = d.date(sent)
-		}
-		return m, err
-	}, `SELECT month, sent FROM months WHERE month >= ?`, from.MonthStart())
-	return out, err
+	return once(d, "handed/"+from.MonthStart().String(), func() (handed, error) {
+		out := handed{}
+		_, err := list(d, func(r scanner) (m civil.Date, err error) {
+			var sent string
+			if err = r.Scan(&m, &sent); err == nil {
+				out[m] = d.date(sent)
+			}
+			return m, err
+		}, `SELECT month, sent FROM months WHERE month >= ?`, from.MonthStart())
+		return out, err
+	})
 }
 
 // earlier is how the payroll knew a month until the month By told it more.

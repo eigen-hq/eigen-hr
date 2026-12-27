@@ -319,7 +319,7 @@ func (d *Do) recommend(p Person, a Absence, opens bool) (Wait, error) {
 	yes := Act{Op: "decideLeave", Label: Text{"Zusagen", "Say yes"}, In: map[string]any{"id": a.ID, "yes": true}}
 	no := Act{Op: "decideLeave", Label: Text{"Absagen", "Say no"}, In: map[string]any{"id": a.ID, "yes": false}, Asks: "answer"}
 	// Look again: what stood in the way when it was asked may be gone.
-	look, lookErr := d.LookAtLeave(Ask{Person: p.ID, Kind: a.Kind, First: a.First, Last: a.Last, Half: a.Half, Part: a.Part, Occasion: a.Occasion, again: a})
+	look, lookErr := d.LookAtLeave(Ask{Person: p.ID, Kind: a.Kind, First: a.First, Last: a.Last, Half: a.Half, Part: a.Part, Occasion: a.Occasion, again: a, clear: true})
 	if lookErr != nil {
 		look = Look{Snags: a.Waits}
 	}

@@ -3,6 +3,7 @@ package hr
 import (
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
@@ -654,7 +655,9 @@ func scanProject(r scanner) (p Project, err error) {
 
 // Projects lists what time can be booked on; with all, closed ones too.
 func (d *Do) Projects(all bool) ([]Project, error) {
-	return list(d, scanProject, `SELECT `+projectCols+` FROM projects WHERE open = 1 OR ? ORDER BY customer COLLATE NOCASE, name COLLATE NOCASE`, all)
+	return once(d, "projects/"+strconv.FormatBool(all), func() ([]Project, error) {
+		return list(d, scanProject, `SELECT `+projectCols+` FROM projects WHERE open = 1 OR ? ORDER BY customer COLLATE NOCASE, name COLLATE NOCASE`, all)
+	})
 }
 
 func (d *Do) manages(p Project) bool {

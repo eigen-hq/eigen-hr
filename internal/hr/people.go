@@ -64,11 +64,13 @@ func (d *Do) person(id string) (Person, error) {
 	if id == "" {
 		return Person{}, bad("whom", Text{"Um wen geht es?", "Who is it about?"}, Text{"Ohne den Menschen kann ich nichts eintragen und nichts ausrechnen.", "Without the person I can enter nothing and work nothing out."}, Text{"Such ihn in der Liste.", "Look for them in the list."})
 	}
-	p, ok, err := one(d, scanPerson, `SELECT `+personCols+` FROM people WHERE id = ?`, id)
-	if err == nil && !ok {
-		err = notFound("Diesen Menschen", "This person")
-	}
-	return p, err
+	return once(d, "person/"+id, func() (Person, error) {
+		p, ok, err := one(d, scanPerson, `SELECT `+personCols+` FROM people WHERE id = ?`, id)
+		if err == nil && !ok {
+			err = notFound("Diesen Menschen", "This person")
+		}
+		return p, err
+	})
 }
 
 // leftBy refuses what only makes sense for somebody who works here on a day, when their last day was before it.
@@ -105,7 +107,10 @@ func (d *Do) leads(p Person) (bool, error) {
 			return true, nil
 		}
 		seen = append(seen, at)
-		next, _, err := one(d, text, `SELECT lead FROM people WHERE id = ?`, at)
+		next, err := once(d, "lead/"+at, func() (string, error) {
+			lead, _, err := one(d, text, `SELECT lead FROM people WHERE id = ?`, at)
+			return lead, err
+		})
 		if err != nil {
 			return false, err
 		}
@@ -252,7 +257,9 @@ func scanTerms(r scanner) (t Terms, err error) {
 }
 
 func (d *Do) terms(person string) ([]Terms, error) {
-	return list(d, scanTerms, `SELECT `+termsCols+` FROM terms WHERE person = ? ORDER BY since`, person)
+	return once(d, "terms/"+person, func() ([]Terms, error) {
+		return list(d, scanTerms, `SELECT `+termsCols+` FROM terms WHERE person = ? ORDER BY since`, person)
+	})
 }
 
 // job is the person's employment in the words of the law.
