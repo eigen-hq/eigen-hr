@@ -349,7 +349,7 @@ func TestAnAnswerIsDrafted(t *testing.T) {
 		Proposals []struct {
 			ID         int64
 			Title, Why string
-			Input      struct{ Words, Subject string }
+			Input      struct{ ID, Words, Subject string }
 		}
 	}
 	var l cards
@@ -368,7 +368,7 @@ func TestAnAnswerIsDrafted(t *testing.T) {
 	if s.as("lena.vogt", "listProposals", m{}, &l); len(l.Proposals) != 1 || l.Proposals[0].Input.Subject != "Re: Bäcker" || !strings.Contains(l.Proposals[0].Why, "Wo kann ich parken?") || !strings.Contains(l.Proposals[0].Why, "wo er parkt") {
 		t.Fatalf("Lena sees %+v", l)
 	}
-	id := l.Proposals[0].ID
+	id, jan := l.Proposals[0].ID, l.Proposals[0].Input.ID
 	if code, body := s.as("lena.vogt", "acceptProposal", m{"id": id}, nil); code != 409 || !strings.Contains(body, `"gap"`) {
 		t.Fatalf("with a gap: %d %s", code, body)
 	}
@@ -379,6 +379,32 @@ func TestAnAnswerIsDrafted(t *testing.T) {
 	if s.as("lena.vogt", "listProposals", m{}, &l); len(l.Proposals) != 0 {
 		t.Fatalf("still there: %+v", l)
 	}
+	// While the model thinks about the next one, Lena answers herself: what it thought of comes too late.
+	s.k.AI.HTTP = &http.Client{Transport: meanwhile{answers(`{"needed":true,"words":"Hallo Jan, bis Dienstag!"}`), func() {
+		s.as("lena.vogt", "mailApplicant", m{"id": jan, "subject": "Re: Bäcker", "words": "Hallo Jan, um acht."}, &struct{}{})
+	}}}
+	put("From: Jan <jan@post.example>\nTo: jobs@krume.example\nSubject: Re: Bäcker\nMessage-ID: <jan-4@post.example>\n\nUm wie viel Uhr?\n")
+	s.collect()
+	if err := s.k.Jobs.Idle(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if got := out.next(t); got.Text != "Hallo Jan, um acht." {
+		t.Fatalf("sent: %+v", got)
+	}
+	if s.as("lena.vogt", "listProposals", m{}, &l); len(l.Proposals) != 0 {
+		t.Fatalf("a draft for what is answered: %+v", l)
+	}
+}
+
+// meanwhile is a model that thinks for so long that somebody does something in between.
+type meanwhile struct {
+	answers
+	do func()
+}
+
+func (m meanwhile) RoundTrip(r *http.Request) (*http.Response, error) {
+	m.do()
+	return m.answers.RoundTrip(r)
 }
 
 func TestConnectingAMailbox(t *testing.T) {
