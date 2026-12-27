@@ -89,6 +89,10 @@ func (h *HR) draft(ctx context.Context, id string) error {
 	if err != nil || !out.Needed || strings.TrimSpace(out.Words) == "" {
 		return err
 	}
+	now, err := Look(ctx, h, func(d *hr.Do) (hr.Applicant, error) { return d.Applicant(id) })
+	if err != nil || now.Wrote != x.a.Wrote {
+		return nil // somebody answered while the model thought, or another mail came, which gets a draft of its own
+	}
 	return h.offer(ctx, x.a, x.p, x.subject, last, out)
 }
 
