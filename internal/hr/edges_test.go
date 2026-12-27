@@ -95,6 +95,17 @@ func TestLeaveAtTheEdges(t *testing.T) {
 	}
 	_, err = o.as("rita").CancelAbsence(Back{ID: a.ID, First: day("2027-03-01")})
 	refused(t, err, "days")
+
+	// March 8 is a holiday in Berlin, and nobody works on March 6 and 7. Alone
+	// none of them is leave, before what comes back or after it.
+	ali := o.as("ali")
+	a = must(ali.AskLeave(Ask{Kind: "leave", First: day("2027-03-08"), Last: day("2027-03-12")}))(t)
+	must(ali.CancelAbsence(Back{ID: a.ID, First: day("2027-03-09")}))(t)
+	a = must(ali.AskLeave(Ask{Kind: "leave", First: day("2027-03-04"), Last: day("2027-03-07")}))(t)
+	must(ali.CancelAbsence(Back{ID: a.ID, First: day("2027-03-05")}))(t)
+	if got := o.lines("ali"); got != "leave 03-04..03-04 yes, leave 03-10..03-12 yes" {
+		t.Error(got)
+	}
 }
 
 // While a lead is away, somebody else answers, and the asker sees who.

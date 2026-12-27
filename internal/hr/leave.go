@@ -1045,17 +1045,38 @@ func (d *Do) CancelAbsence(b Back) (Absence, error) {
 }
 
 // cut takes some days out of an absence: what lies before stays the entry,
-// what lies after becomes one of its own.
+// what lies after becomes one of its own. A holiday alone is no leave.
 func (d *Do) cut(a *Absence, back civil.Span) error {
 	was := *a
-	if a.Last = back.From.Add(-1); a.Last.Before(a.First) {
+	before, err := d.rest(was, civil.Span{From: was.First, To: back.From.Add(-1)})
+	if err != nil {
+		return err
+	}
+	after, err := d.rest(was, civil.Span{From: back.To.Add(1), To: was.Last})
+	if err != nil {
+		return err
+	}
+	if a.Last = back.From.Add(-1); !before {
 		a.Last, a.State = was.Last, "off"
 	}
-	if err := d.saveAbsence(*a); err != nil || !back.To.Before(was.Last) {
+	if err := d.saveAbsence(*a); err != nil || !after {
 		return err
 	}
 	was.ID, was.First = newID("a"), back.To.Add(1)
 	return d.saveAbsence(was)
+}
+
+// rest says whether something of an absence is left in these days.
+func (d *Do) rest(a Absence, in civil.Span) (bool, error) {
+	if in.To.Before(in.From) || a.Kind != "leave" {
+		return !in.To.Before(in.From), nil
+	}
+	p, err := d.person(a.Person)
+	if err != nil {
+		return false, err
+	}
+	c, err := d.calendar(p)
+	return err == nil && c.days(a, in) > 0, err
 }
 
 // Sick is a word that someone is sick, or better.
