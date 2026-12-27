@@ -150,14 +150,16 @@ test("a pay round: counted, one set apart, written with one press, and told when
   await p.getByLabel("Neues Gehalt für Klara Busch").fill("2.800");
   await p.getByLabel("Neues Gehalt für Klara Busch").press("Tab");
   await expect(p.getByText("+180 €, 6,9 %")).toBeVisible();
-  await p.getByRole("button", { name: "14 Gehälter anheben" }).click();
+  // How many work here on the day it begins hangs on the day of the walk.
+  const raise = p.getByRole("button", { name: /^1\d Gehälter anheben$/ }), all = (await raise.innerText()).match(/\d+/)![0];
+  await raise.click();
   await expect(p.getByText("Die Briefe liegen bereit.")).toBeVisible();
 
   // Nobody reads it in their file before the letter is out.
   const k = await as("klara.busch", 390);
   const file = () => k.request.post("/api/getPerson", { data: {} }).then((r) => r.text());
   expect(await file()).not.toContain("280000");
-  await p.getByRole("button", { name: "Alle 14 austeilen" }).click();
+  await p.getByRole("button", { name: `Alle ${all} austeilen` }).click();
   await expect(p.getByRole("heading", { name: "Alle haben ihren Brief." })).toBeVisible();
   expect(await file()).toContain("280000");
   await k.goto("/");

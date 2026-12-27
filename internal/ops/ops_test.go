@@ -352,14 +352,26 @@ func TestWhoSeesWhat(t *testing.T) {
 	// does anyone read that Ali's time away is for his child.
 	var kept struct{ Child struct{ Due string } }
 	s.as("rita.sommer", "getFamily", m{"person": mia}, &kept)
-	ali, due := s.id("Ali Demir"), kept.Child.Due
+	ali, due, home := s.id("Ali Demir"), kept.Child.Due, ""
+	var away struct {
+		Away []struct{ Person, Kind, First string }
+	}
+	s.as("rita.sommer", "listAway", m{"from": "2026-01-01", "to": "2099-01-01"}, &away)
+	for _, a := range away.Away {
+		if a.Person == ali && a.Kind == "parental" {
+			home = a.First
+		}
+	}
+	if home == "" {
+		t.Fatal("Ali is not away for his child")
+	}
 	private := regexp.MustCompile(`"(kind|plan|key)":"(maternity|parental|child|care|cure|rest|family|authority)"`)
 	for _, c := range []struct {
 		user, op string
 		in       m
 	}{
 		{"lena.vogt", "getFamily", m{"person": mia}}, {"lena.vogt", "getPerson", m{"person": mia}}, {"lena.vogt", "getPerson", m{"person": ali}}, {"lena.vogt", "getFamily", m{"person": ali}},
-		{"lena.vogt", "getDays", m{"person": ali, "from": due[:8] + "01", "to": due[:8] + "02"}},
+		{"lena.vogt", "getDays", m{"person": ali, "from": home, "to": home}},
 		{"lena.vogt", "getToday", m{}}, {"lena.vogt", "listAway", m{"from": "2026-01-01", "to": "2099-01-01"}}, {"tom.brandt", "listAway", m{"from": "2026-01-01", "to": "2099-01-01"}}, {"tom.brandt", "listStaff", m{}},
 		{"jonas.reuter", "getPerson", m{"person": s.id("Carla Weiß")}},
 	} {

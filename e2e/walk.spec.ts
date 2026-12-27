@@ -21,7 +21,9 @@ test("a week off is one sentence", async ({ as }) => {
   const p = await as("sofia.marino", 390);
   await p.goto("/");
   await p.getByRole("button", { name: "Frei nehmen", exact: true }).click();
-  const sheet = p.getByRole("dialog"), then = new Date(new Date().getFullYear(), new Date().getMonth() + 5, 1).toLocaleDateString("de", { month: "long" });
+  // From April to July the year to come: with the week above, this year's days would not be enough.
+  const [year, month] = [new Date().getFullYear(), new Date().getMonth()], short = month > 2 && month < 7;
+  const sheet = p.getByRole("dialog"), then = new Date(year, short ? 13 : month + 5, 1).toLocaleDateString("de", { month: "long" });
   await sheet.getByRole("textbox").first().fill(`eine Woche im ${then}`);
   await expect(sheet.getByText("Passt für alle.")).toBeVisible();
   await expect(sheet.getByText(new RegExp(then))).not.toHaveCount(0);

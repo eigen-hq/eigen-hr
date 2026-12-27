@@ -1,6 +1,6 @@
 // Who types looks at the field, not at what it does to the rest of the form.
 // So nothing moves while they do: what typing brings has its place already.
-import { expect, test } from "./as";
+import { day, expect, test } from "./as";
 import type { Page } from "@playwright/test";
 
 type Open = (p: Page) => Promise<void>;
@@ -61,7 +61,7 @@ const places = (p: Page) =>
     return out;
   });
 
-const words: Record<string, string> = { number: "31", date: "2027-02-15", time: "09:10", text: "Gartenstraße 5, eine Woche im März", textarea: "Weil es so vereinbart ist", tel: "030 1234567", email: "m@example.org" };
+const words: Record<string, string> = { number: "31", date: day(60) /* on a day that is over the form asks for more */, time: "09:10", text: "Gartenstraße 5, eine Woche im März", textarea: "Weil es so vereinbart ist", tel: "030 1234567", email: "m@example.org" };
 
 for (const width of [1280, 390])
   test(`nothing moves while somebody types, ${width} wide`, async ({ as }) => {
