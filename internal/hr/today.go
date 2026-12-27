@@ -821,14 +821,10 @@ func (d *Do) waitPeople() ([]Wait, error) {
 
 var monthsDE = [...]string{"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"}
 
-// MonthOf names a month the way a person writes it, from 2026-11.
-func MonthOf(at string) Text {
-	d, err := civil.Parse(at + "-01")
-	if err != nil {
-		return Text{at, at}
-	}
-	n := monthName(d)
-	return Text{n.DE + " " + at[:4], n.EN + " " + at[:4]}
+// MonthOf names a month the way a person writes it, with its year.
+func MonthOf(month civil.Date) Text {
+	n, year := monthName(month), " "+itoa(month.Year())
+	return Text{n.DE + year, n.EN + year}
 }
 
 func monthName(d civil.Date) Text { return Text{monthsDE[d.Month()-1], d.Month().String()} }

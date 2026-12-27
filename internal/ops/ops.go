@@ -212,6 +212,7 @@ func (h *HR) Setup(k *app.Kit) error {
 	}
 	r := k.R
 	op.Shape[civil.Date](r, &jsonschema.Schema{Type: "string", Description: "a day, such as 2026-12-24; empty: none"})
+	op.Shape[civil.Month](r, &jsonschema.Schema{Type: "string", Description: "a month, such as 2026-12"})
 	op.Shape[civil.Clock](r, &jsonschema.Schema{Types: []string{"string", "integer"}, Description: oclock})
 	op.Shape[hr.Text](r, &jsonschema.Schema{Type: "string"})
 	op.Enum(r, law.Company, law.Person)
@@ -1539,18 +1540,18 @@ func (h *HR) jobs() {
 
 func (h *HR) month() {
 	type month struct {
-		Month string `json:"month,omitempty" jsonschema:"such as 2026-12; left out: the one that is due"`
+		Month civil.Month `json:"month,omitzero" jsonschema:"such as 2026-12; left out: the one that is due"`
 	}
-	first := func(s string) civil.Date {
-		m, err := civil.Parse(s + "-01")
-		if err != nil {
-			return civil.Date{}
+	// A card names the month it is about, also where nobody did.
+	named := func(ctx context.Context, m civil.Month) (hr.Text, string) {
+		if m.IsZero() {
+			m.Date, _ = Look(ctx, h, func(d *hr.Do) (civil.Date, error) { return d.DueMonth(), nil })
 		}
-		return m
+		return hr.MonthOf(m.Date), ref("month", m.String())
 	}
 	add(h, op.Op{Name: "getMonth", Kind: op.Read, Title: t("Lohnmonat ansehen", "See a payroll month"),
 		About: "What a month means for the payroll: per person hours, leave, sickness with and without pay, night, Sunday and holiday hours; news (who came, left, has other terms or another bank account); what is still open; one-off payments; and who changed after it was handed over (late)."},
-		func(d *hr.Do, in month) (hr.Month, error) { return d.Month(first(in.Month)) })
+		func(d *hr.Do, in month) (hr.Month, error) { return d.Month(in.Month.Date) })
 	type monthFiles struct {
 		Files []hr.PayrollFile `json:"files" jsonschema:"data is base64"`
 		Lacks []string         `json:"lacks" jsonschema:"what the DATEV file still needs: adviser, client, hours"`
@@ -1560,7 +1561,7 @@ func (h *HR) month() {
 	add(h, op.Op{Name: "getMonthFiles", Kind: op.Read, Rare: true, Title: t("Dateien für den Lohn", "Files for the payroll"), Closed: "Die Dateien lädt ein Mensch herunter. A person downloads the files.",
 		About: "The files of a month as they go to who runs the payroll, and the mail with them."},
 		func(d *hr.Do, in month) (out monthFiles, err error) {
-			m, err := d.Month(first(in.Month))
+			m, err := d.Month(in.Month.Date)
 			if err != nil {
 				return out, err
 			}
@@ -1578,23 +1579,23 @@ func (h *HR) month() {
 			return out, err
 		})
 	type extra struct {
-		ID      string   `json:"id,omitempty" jsonschema:"of one that is to change; then only what is new, and nothing else takes it back"`
-		Person  string   `json:"person,omitempty"`
-		Month   string   `json:"month,omitempty" jsonschema:"such as 2026-12"`
-		Title   string   `json:"title,omitempty" jsonschema:"such as bonus"`
-		Cents   op.Cents `json:"cents,omitempty" jsonschema:"gross, with its currency, 500 €, or in whole cents, 50000"`
-		Minutes int      `json:"minutes,omitempty" jsonschema:"overtime to pay out instead of taking it as time off"`
+		ID      string      `json:"id,omitempty" jsonschema:"of one that is to change; then only what is new, and nothing else takes it back"`
+		Person  string      `json:"person,omitempty"`
+		Month   civil.Month `json:"month,omitzero" jsonschema:"such as 2026-12; left out: the next pay that has not gone out"`
+		Title   string      `json:"title,omitempty" jsonschema:"such as bonus"`
+		Cents   op.Cents    `json:"cents,omitempty" jsonschema:"gross, with its currency, 500 €, or in whole cents, 50000"`
+		Minutes int         `json:"minutes,omitempty" jsonschema:"overtime to pay out instead of taking it as time off"`
 	}
 	add(h, op.Op{Name: "keepExtra", Kind: op.Write, Said: []string{"cents"}, Rare: true, Title: t("Einmalzahlung eingetragen", "Entered a one-off"), Does: t("Einmalzahlung eintragen", "Enter a one-off"),
 		About: "Adds a bonus or overtime paid out to a month (person, month, title and how much). With the id from getMonth it changes one, and takes it back if nothing new is said."},
 		func(d *hr.Do, in extra) (hr.Extra, error) {
-			x, err := d.KeepExtra(hr.Extra{ID: in.ID, Person: in.Person, Month: first(in.Month), Title: in.Title, Cents: int64(in.Cents), Minutes: in.Minutes})
+			x, err := d.KeepExtra(hr.Extra{ID: in.ID, Person: in.Person, Month: in.Month.Date, Title: in.Title, Cents: int64(in.Cents), Minutes: in.Minutes})
 			store.Note(d.Ctx, ref("person", x.Person), d.Name(x.Person)+" ("+t(strings.TrimSuffix(x.Says.DE, "."), strings.TrimSuffix(x.Says.EN, ".")).Both()+")")
 			return x, err
 		})
 	type send struct {
-		Month string `json:"month"`
-		Note  string `json:"note,omitempty" jsonschema:"a word to who runs the payroll"`
+		Month civil.Month `json:"month"`
+		Note  string      `json:"note,omitempty" jsonschema:"a word to who runs the payroll"`
 	}
 	add(h, op.Op{Name: "handOverMonth", Kind: op.Reach, Title: t("Monat an den Lohn gegeben", "Handed a month to the payroll"), Does: t("Monat an den Lohn geben", "Hand a month to the payroll"), Counter: "takeMonthBack",
 		About: "Mails a month to who runs the payroll (the address in getRules), with the files and what is new, and closes it for changes by the staff. It goes out from ten days before the month ends, when the payroll office waits for it: what comes after goes along with the next month by itself. says names what is still open. Without an address it only closes the month and the files are downloaded."},
@@ -1603,7 +1604,7 @@ func (h *HR) month() {
 			if err != nil {
 				return hr.Month{}, err
 			}
-			m, err := d.HandOver(first(in.Month), s.Adviser)
+			m, err := d.HandOver(in.Month.Date, s.Adviser)
 			if err != nil {
 				return m, err
 			}
@@ -1611,12 +1612,12 @@ func (h *HR) month() {
 			mind(d, m.Says)
 			return m, h.mailMonth(d, s, m, in.Note)
 		}, op.Card(func(ctx context.Context, in send) (string, string) {
-			m := hr.MonthOf(in.Month)
+			m, about := named(ctx, in.Month)
 			title := t("Lohnmonat "+m.DE+" abschließen", "Close the month "+m.EN)
 			if to := h.adviser(ctx); to != "" {
 				title = t("Lohnmonat "+m.DE+" an "+to+" übergeben", "Hand over the month "+m.EN+" to "+to)
 			}
-			return title.In(who.From(ctx).Lang), ref("month", in.Month)
+			return title.In(who.From(ctx).Lang), about
 		}))
 	type tell struct {
 		Person string `json:"person" jsonschema:"who starts or leaves"`
@@ -1667,10 +1668,10 @@ func (h *HR) month() {
 		func(d *hr.Do, in month) (hr.Month, error) {
 			mind(d, hr.Text{DE: "Danach kannst du in diesem Monat wieder Zeiten, Tage und Zahlungen ändern und ihn neu übergeben. Was das Lohnbüro schon bekommen hat, hat es: Sag dort Bescheid, dass noch etwas kommt.",
 				EN: "After that you can change hours, days and payments of this month again and hand it over anew. What the payroll office was sent, it has: tell them that more is to come."})
-			return d.TakeBack(first(in.Month))
+			return d.TakeBack(in.Month.Date)
 		}, op.Card(func(ctx context.Context, in month) (string, string) {
-			m := hr.MonthOf(in.Month)
-			return t("Lohnmonat "+m.DE+" wieder öffnen", "Open the month "+m.EN+" again").In(who.From(ctx).Lang), ref("month", in.Month)
+			m, about := named(ctx, in.Month)
+			return t("Lohnmonat "+m.DE+" wieder öffnen", "Open the month "+m.EN+" again").In(who.From(ctx).Lang), about
 		}))
 }
 

@@ -334,7 +334,8 @@ func (z *house) payslip(person, month string) string {
 	}
 	if err := Quiet(z.T.Context(), z.h, func(d *hr.Do) error {
 		d.By.HR = true
-		_, err := d.KeepPayslips(monthOf(month), []hr.Cut{{Slip: hr.Slip{Pages: []int{0}, Person: person, Month: monthOf(month), Sums: []int64{312399}}, File: fmt.Sprint(f.ID)}})
+		run := civil.Must(month + "-01")
+		_, err := d.KeepPayslips(run, []hr.Cut{{Slip: hr.Slip{Pages: []int{0}, Person: person, Month: run, Sums: []int64{312399}}, File: fmt.Sprint(f.ID)}})
 		return err
 	}); err != nil {
 		z.T.Fatal(err)

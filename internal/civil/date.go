@@ -133,6 +133,39 @@ func (d *Date) Scan(v any) error {
 	return fmt.Errorf("a day cannot be read from %T", v)
 }
 
+// Month is a month the way it is named: 2026-12. A day in it names it too, so that nobody who says
+// 2026-12-01 gets another month than they asked for.
+type Month struct{ Date }
+
+func (m Month) String() string {
+	if m.IsZero() {
+		return ""
+	}
+	return m.Date.String()[:7]
+}
+
+func (m Month) MarshalJSON() ([]byte, error) { return json.Marshal(m.String()) }
+
+func (m *Month) UnmarshalJSON(b []byte) error {
+	var s string
+	if err := json.Unmarshal(b, &s); err != nil {
+		return err
+	}
+	day := s
+	if len(s) == len("2026-12") {
+		day += "-01"
+	}
+	d, err := Parse(day)
+	if err != nil {
+		return fmt.Errorf("%q is not a month like 2026-12", s)
+	}
+	if !d.IsZero() {
+		d = d.MonthStart()
+	}
+	m.Date = d
+	return nil
+}
+
 // Span is every day from From to To, both included. A zero To has no end.
 type Span struct {
 	From Date `json:"from"`

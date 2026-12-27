@@ -118,6 +118,12 @@ func (d *Do) KeepExtra(e Extra) (Extra, error) {
 			e.Cents, e.Minutes = was.Cents, was.Minutes
 		}
 	}
+	if e.Month.IsZero() {
+		var err error
+		if e.Month, err = d.payMonth(); err != nil {
+			return e, err
+		}
+	}
 	e.Month = e.Month.MonthStart()
 	if err := d.unsent(e.Month); err != nil {
 		return e, err
@@ -131,7 +137,7 @@ func (d *Do) KeepExtra(e Extra) (Extra, error) {
 	if e.Title = strings.TrimSpace(e.Title); e.Title == "" {
 		return e, bad("title", Text{"Wofür ist das Geld?", "What is the money for?"}, Text{"Der Name steht auf der Abrechnung.", "Its name stands on the payslip."}, Text{"Nenn es zum Beispiel Prämie oder Überstunden.", "Call it a bonus or overtime, for example."})
 	}
-	x, in := e.amount(), MonthOf(e.Month.String()[:7])
+	x, in := e.amount(), MonthOf(e.Month)
 	if y := was.amount(); was.ID != "" && y != x {
 		x = Text{x.DE + " statt " + y.DE, x.EN + " instead of " + y.EN}
 	}
@@ -193,17 +199,21 @@ func (d *Do) unsent(month civil.Date) error {
 	return err
 }
 
+// DueMonth is the month the payroll waits for: until the 15th it is the one before.
+func (d *Do) DueMonth() civil.Date {
+	m := d.today().MonthStart()
+	if d.today().Day() < 15 {
+		m = m.AddMonths(-1)
+	}
+	return m
+}
+
 // Month puts a month together for the payroll.
 func (d *Do) Month(first civil.Date) (Month, error) {
 	if !d.By.HR {
 		return Month{}, errNotYours
 	}
-	if first.IsZero() {
-		if first = d.today().MonthStart(); d.today().Day() < 15 {
-			first = first.AddMonths(-1)
-		}
-	}
-	first = first.MonthStart()
+	first = cmp.Or(first, d.DueMonth()).MonthStart()
 	m := Month{First: first, Rows: []payroll.Row{}, News: []News{}, Open: []Gap{}}
 	in := civil.Span{From: first, To: first.MonthEnd()}
 	people, err := d.paidIn(in)
@@ -561,10 +571,11 @@ func (d *Do) TakeBack(first civil.Date) (Month, error) {
 	if !d.By.HR {
 		return Month{}, errNotYours
 	}
-	if err := d.exec(`DELETE FROM months WHERE month = ?`, first.MonthStart()); err != nil {
+	first = cmp.Or(first, d.DueMonth()).MonthStart()
+	if err := d.exec(`DELETE FROM months WHERE month = ?`, first); err != nil {
 		return Month{}, err
 	}
-	if err := d.untell(first.MonthStart()); err != nil {
+	if err := d.untell(first); err != nil {
 		return Month{}, err
 	}
 	return d.Month(first)

@@ -369,10 +369,7 @@ func (d *Do) spare(p Person, c calendar, s Settings) (*civil.Span, int, error) {
 // payMonth is the payroll month an entry of today goes into: the one before
 // while it is still here, or the next one that has not gone out.
 func (d *Do) payMonth() (civil.Date, error) {
-	m := d.today().MonthStart()
-	if d.today().Day() < 15 {
-		m = m.AddMonths(-1)
-	}
+	m := d.DueMonth()
 	for {
 		_, sent, err := one(d, text, `SELECT month FROM months WHERE month = ?`, m)
 		if err != nil || !sent {

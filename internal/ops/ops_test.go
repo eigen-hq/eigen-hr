@@ -812,6 +812,31 @@ func TestSaidAsPeopleDo(t *testing.T) {
 	}
 }
 
+// A month is named as 2026-10, and a day in it means it too. Nothing else is taken for the month that is due without a
+// word: what goes to the payroll office would be another one than was asked for.
+func TestAMonthIsTheOneThatWasNamed(t *testing.T) {
+	s := open(t)
+	due, october := s.today().MonthStart(), civil.Must("2026-10-01")
+	if s.today().Day() < 15 {
+		due = due.AddMonths(-1)
+	}
+	for in, want := range map[string]civil.Date{"": due, "2026-10": october, "2026-10-01": october, "2026-10-31": october} {
+		var got hr.Month
+		if s.as("rita.sommer", "getMonth", m{"month": in}, &got); got.First != want {
+			t.Errorf("%q is the month of %s, not of %s", in, got.First, want)
+		}
+	}
+	for _, in := range []string{"Oktober", "10/2026", "2026-13"} {
+		if code, body := s.as("rita.sommer", "handOverMonth", m{"month": in}, nil); code != 400 {
+			t.Errorf("%q: %d %s", in, code, body)
+		}
+	}
+	var bonus hr.Extra
+	if s.as("rita.sommer", "keepExtra", m{"person": s.id("Tom Brandt"), "title": "Prämie", "cents": 50000}, &bonus); bonus.Month != due {
+		t.Errorf("a bonus of no month comes with the pay of %s, not of %s", bonus.Month, due)
+	}
+}
+
 // Who sees every file and where all pay goes changes for an AI only with a yes to a card that says so.
 func TestAnAssistantOpensNoFileToAnyone(t *testing.T) {
 	s := open(t)
