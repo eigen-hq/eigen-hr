@@ -6,7 +6,8 @@ import { day, expect, test } from "./as";
 
 test.describe.configure({ mode: "parallel", timeout: 180_000 });
 type Named = { id: string; name: string };
-const last = day(-Number(day().slice(8))).slice(0, 7);
+// The newest payslips are of the month before the one that is due, and that one is due from its 15th on.
+const last = day(-14 - Number(day(-14).slice(8))).slice(0, 7);
 const asker = (page: Page) => async (op: string, input = {}) => (await page.request.post(`/api/${op}`, { data: input })).json();
 type Ask = ReturnType<typeof asker>;
 const whoIs = async (ask: Ask, name: string) => (await ask("listStaff")).people.find((p: Named) => p.name === name).id as string;
