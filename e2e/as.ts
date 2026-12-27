@@ -13,7 +13,9 @@ export const test = base.extend<{ as: As }>({
     await use(async (who, width = 1280) => {
       const c = await browser.newContext({ baseURL, viewport: { width, height: width < 500 ? 844 : 900 } });
       if (who) await c.addCookies([{ name: "as", value: who, url: baseURL! }]);
-      const p = await c.newPage();
+      const p = await c.newPage(), text = p.getByText.bind(p);
+      // What is said aloud stands in a hidden place for a moment, too. A walk looks for what one sees.
+      p.getByText = (...what) => text(...what).and(p.locator(":not(.vh)"));
       p.on("pageerror", (e) => wrong.push(`${e.message} ${p.url()} ${(e.stack ?? "").slice(0, 600)}`));
       p.on("console", (m) => m.type() === "error" && !/status of 4\d\d|ERR_INTERNET_DISCONNECTED/.test(m.text()) && wrong.push(m.text()));
       return p;
