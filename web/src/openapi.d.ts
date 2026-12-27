@@ -4808,6 +4808,837 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Absence: {
+            id: string;
+            person: string;
+            kind: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            first: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            last?: string;
+            half?: boolean;
+            state: string;
+            note?: string;
+            asked: string;
+            waits?: components["schemas"]["Snag"][];
+            decided?: string;
+            decidedBy?: string;
+            decider?: string;
+            answer?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            doctorTo?: string;
+            closing?: string;
+            part?: string;
+            occasion?: string;
+            days: number;
+            answers?: string;
+            course?: components["schemas"]["Course"];
+            /** @description what holds from now on. Say it */
+            says?: string[];
+            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+            behind?: string[];
+            wanted?: components["schemas"]["Wanted"];
+        };
+        Absent: {
+            person: string;
+            name: string;
+            /** @description only the morning or the afternoon is off */
+            part?: string;
+            /** @description not agreed yet */
+            asked?: boolean;
+            /** @description sick, and nobody knows until when */
+            open?: boolean;
+        };
+        Accepted: {
+            proposal: components["schemas"]["Proposal"];
+            /** @description what the operation answered */
+            result?: {
+                [key: string]: unknown;
+            };
+        };
+        Accident: {
+            id: string;
+            person: string;
+            name: string;
+            /** @description it happened to somebody who does not work here: name is theirs, person is empty */
+            outside?: boolean;
+            /** @description who somebody from outside works for; none: a customer or visitor; missing: nobody said */
+            firm?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            day: string;
+            /** @description when, in minutes from midnight; missing: nobody said */
+            minute?: null | number;
+            /** @description on the way to work or home */
+            way?: boolean;
+            place?: string;
+            what?: string;
+            injury?: string;
+            /** @description who helped, and how */
+            aid?: string;
+            witness?: string;
+            /** @description who wrote it down, by name */
+            by: string;
+            at: string;
+            /** @description what was hurt is not open to the asker: say so if asked, and do not guess */
+            closed?: boolean;
+            /** @description who treated it first, with the address */
+            doctor?: string;
+            /** @description stopped working because of it: once, later or no */
+            stopped?: string;
+            /** @description home: working from home; violence: somebody attacked them; family: related to the owner; none */
+            traits?: string[];
+            /** @description when they were sick after it */
+            away?: components["schemas"]["AccidentAway"][];
+            /** @description calendar days they could not work because of it, the day itself not counted */
+            days?: number;
+            /** @description the last day to report it to the accident insurer; missing: nothing to report */
+            due?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            reported?: string;
+            /** @description what helps so that it does not happen again */
+            lesson?: string;
+            /** @description none, kept, or taught: it stands in the safety briefing */
+            learned?: string;
+        };
+        AccidentAsk: {
+            /** @description the input of noteAccident that takes the answer; insurer: accidentInsurer and accidentNumber of keepRules; hours: work of tellDay; file: page says where it is entered */
+            field: string;
+            asks: string;
+            why: string;
+            options?: components["schemas"]["AccidentOption"][];
+            /** @description more than one of the options may be true */
+            many?: boolean;
+            /** @description for the insurer: which one it is, only its number is missing */
+            known?: string;
+            page?: string;
+        };
+        AccidentAway: {
+            absence: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            first: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            last?: string;
+            /** @description yes or no: it comes from the accident. Missing: ask, and enter it with linkAccident */
+            answer?: string;
+        };
+        AccidentIn: {
+            /** @description to add to one that is there or put it right: its id, and only what is new */
+            id?: string;
+            /** @description who got hurt, if they work here; left out: the person asking */
+            person?: string;
+            /** @description who got hurt, if they do not work here, such as a supplier's driver or a customer: the name, or what people call them. Then person stays empty */
+            outsider?: null | string;
+            /** @description for somebody from outside: the company they work for, or none for a customer or visitor; only if they said it */
+            firm?: null | string;
+            /** @description what happened, in their own words */
+            what?: null | string;
+            /** @description left out: today */
+            day?: string;
+            /** @description when, in minutes from midnight, only if they said it */
+            minute?: null | number;
+            /** @description true: on the way to work or home */
+            way?: null | boolean;
+            /** @description where, only if they said it */
+            place?: null | string;
+            /** @description what was hurt and how, such as left forearm, burnt; only if they said it */
+            injury?: null | string;
+            /** @description who helped and how, or that nobody had to; only if they said it */
+            aid?: null | string;
+            /** @description who saw it, or that nobody did; only if they said it */
+            witness?: null | string;
+            /** @description the doctor or hospital that treated it first, with the address */
+            doctor?: null | string;
+            /** @description whether they stopped working because of it: once, later (the same day) or no */
+            stopped?: null | string;
+            /** @description home, violence, family, or only none */
+            traits?: string[];
+            /** @description true: there is one of the same day already, and this is another */
+            second?: boolean;
+        };
+        AccidentLine: {
+            label: string;
+            value: string;
+            open?: boolean;
+        };
+        AccidentLink: {
+            /** @description the accident, for linkAccident */
+            id: string;
+            asks: string;
+        };
+        AccidentOption: {
+            key: string;
+            label: string;
+        };
+        AccidentPaper: {
+            id: string;
+            person: string;
+            name: string;
+            /** @description it happened to somebody who does not work here: name is theirs, person is empty */
+            outside?: boolean;
+            /** @description who somebody from outside works for; none: a customer or visitor; missing: nobody said */
+            firm?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            day: string;
+            /** @description when, in minutes from midnight; missing: nobody said */
+            minute?: null | number;
+            /** @description on the way to work or home */
+            way?: boolean;
+            place?: string;
+            what?: string;
+            injury?: string;
+            /** @description who helped, and how */
+            aid?: string;
+            witness?: string;
+            /** @description who wrote it down, by name */
+            by: string;
+            at: string;
+            /** @description what was hurt is not open to the asker: say so if asked, and do not guess */
+            closed?: boolean;
+            /** @description who treated it first, with the address */
+            doctor?: string;
+            /** @description stopped working because of it: once, later or no */
+            stopped?: string;
+            /** @description home: working from home; violence: somebody attacked them; family: related to the owner; none */
+            traits?: string[];
+            /** @description when they were sick after it */
+            away?: components["schemas"]["AccidentAway"][];
+            /** @description calendar days they could not work because of it, the day itself not counted */
+            days?: number;
+            /** @description the last day to report it to the accident insurer; missing: nothing to report */
+            due?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            reported?: string;
+            /** @description what helps so that it does not happen again */
+            lesson?: string;
+            /** @description none, kept, or taught: it stands in the safety briefing */
+            learned?: string;
+            /** @description what nobody said yet, the most important first. Ask one at a time, and leave it where they do not know */
+            asks: components["schemas"]["AccidentAsk"][];
+            /** @description the report to the accident insurer, as it stands. A person sends it, the app never does */
+            lines?: components["schemas"]["AccidentLine"][];
+            /** @description what else the one who reports it has to know */
+            also?: string[];
+            /** @description whose record it is and what to do now, such as which doctor to see, for a lead also who is asked about a sick note after it: say it */
+            says?: string;
+            /** @description a sickness after it that nobody asked about yet */
+            link?: components["schemas"]["AccidentLink"];
+        };
+        Act: {
+            op: string;
+            label: string;
+            in?: {
+                [key: string]: unknown;
+            };
+            asks?: string;
+            page?: string;
+        };
+        Action: {
+            title: string;
+            tool: string;
+            arguments: {
+                [key: string]: unknown;
+            };
+        };
+        Activity: {
+            id: string;
+            name: string;
+        };
+        Acts: {
+            acts: components["schemas"]["store_Entry"][];
+            /** @description there are older ones: ask again with before */
+            more?: boolean;
+        };
+        AdNote: {
+            code: string;
+            word?: string;
+            says?: string;
+        };
+        Advice: {
+            code: string;
+            title: string;
+            why: string;
+            /** @description the call that mends it, ready to go */
+            do: components["schemas"]["Act"];
+            other?: components["schemas"]["Act"];
+        };
+        Agreement: {
+            sent?: components["schemas"]["SentTo"][];
+            /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
+            way?: string;
+            /** @description the account, or the address the link had gone to */
+            by?: string;
+            /** @description SHA-256 of the words that were agreed to */
+            sum?: string;
+            /** @description when the company took it back */
+            back?: string;
+        };
+        Aim: {
+            /** @description only who this person leads */
+            lead?: string;
+            teams?: string[];
+            /** @description people with one of these job titles */
+            titles?: string[];
+            /** @description everyone but these teams */
+            notTeams?: string[];
+        };
+        Applicant: {
+            id: string;
+            job: string;
+            name: string;
+            mail: string;
+            phone?: string;
+            words?: string;
+            /** @description set when they were looked for across jobs */
+            jobTitle?: string;
+            files: components["schemas"]["Attached"][];
+            read: components["schemas"]["NeedMet"][];
+            /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
+            unread?: string;
+            stage: string;
+            came: string;
+            moved: string;
+            by?: string;
+            talkAt?: string;
+            keep?: boolean;
+            /** @description a day, such as 2026-12-24; empty: none */
+            goneOn?: string;
+            source?: string;
+            person?: string;
+            address?: string;
+            wrote?: string;
+            /** @description mail: the mail server could not confirm the sender, so nobody knows whether it is really from them */
+            unsure?: string;
+            lost?: string;
+            said?: components["schemas"]["Remark"][];
+            fair?: components["schemas"]["FairNotice"];
+            /** @description the date for an interview: the times that were offered, or the one that is set */
+            meet?: components["schemas"]["Meet"];
+        };
+        Asked: {
+            /** @description leave, back (days of a leave somebody gives back), wish (other hours, parental leave, care), question, confirmation, talk, shift (one to give away, to swap or to take), job, hire (somebody they want hired) or paper (a contract or a change that lies with somebody for their yes) */
+            kind: string;
+            id: string;
+            title: string;
+            /** @description who answers, by name, several with a comma between */
+            who?: string;
+            /** @description any colleague may answer, such as who takes a shift */
+            all?: boolean;
+            /** @description the day it was asked */
+            since?: string;
+            /** @description the last day for an answer, where there is one */
+            by?: string;
+            /** @description without an answer by then it counts as a yes */
+            silence?: boolean;
+            page?: string;
+        };
+        AtHome: {
+            id: string;
+            person: string;
+            kind: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            first: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            last?: string;
+            half?: boolean;
+            state: string;
+            note?: string;
+            asked: string;
+            waits?: components["schemas"]["Snag"][];
+            decided?: string;
+            decidedBy?: string;
+            decider?: string;
+            answer?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            doctorTo?: string;
+            closing?: string;
+            part?: string;
+            occasion?: string;
+            days: number;
+            answers?: string;
+            course?: components["schemas"]["Course"];
+            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+            behind?: string[];
+            wanted?: components["schemas"]["Wanted"];
+            year: components["schemas"]["ChildDays"];
+            /** @description a day, such as 2026-12-24; empty: none */
+            paidTo?: string;
+            wish?: components["schemas"]["Wish"];
+            says?: null | string;
+            more?: {
+                id: string;
+                person: string;
+                kind: string;
+                /** @description a day, such as 2026-12-24; empty: none */
+                first: string;
+                /** @description a day, such as 2026-12-24; empty: none */
+                last?: string;
+                half?: boolean;
+                state: string;
+                note?: string;
+                asked: string;
+                waits?: components["schemas"]["Snag"][];
+                decided?: string;
+                decidedBy?: string;
+                decider?: string;
+                answer?: string;
+                /** @description a day, such as 2026-12-24; empty: none */
+                doctorTo?: string;
+                closing?: string;
+                part?: string;
+                occasion?: string;
+                days: number;
+                answers?: string;
+                course?: components["schemas"]["Course"];
+                /** @description what holds from now on. Say it */
+                says?: string[];
+                /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+                behind?: string[];
+                wanted?: components["schemas"]["Wanted"];
+            }[];
+            /** @description a day, such as 2026-12-24; empty: none */
+            holds?: string;
+        };
+        Attached: {
+            /** @description the number of the uploaded file */
+            id?: string;
+            name: string;
+            /** @description the words in it */
+            text?: string;
+            /** @description the words were read off a picture, so a letter can be wrong: the original counts */
+            byEye?: boolean;
+            /** @description why it could not be read: locked (it wants a password), big, broken, or picture (the model does not read pictures). What it may say about the job is not known then: open the original */
+            closed?: string;
+            /** @description it came later in the applicant's name, and who sent it was not checked */
+            unsure?: boolean;
+        };
+        Away: {
+            kind: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            from: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            to: string;
+            half?: boolean;
+            ask?: boolean;
+            work?: boolean;
+        };
+        Bar: {
+            id?: string;
+            person: string;
+            name: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            first: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            last: string;
+            half?: boolean;
+            part?: string;
+            open?: boolean;
+            kind?: string;
+            state: string;
+        };
+        Block: {
+            /** @description 0 is Sunday, 6 is Saturday */
+            weekday: number;
+            /** @description minutes from midnight */
+            from: number;
+            /** @description minutes from midnight, the whole day is 0 to 1440 */
+            to: number;
+            /** @description only on this day, not every week */
+            day?: string;
+            /** @description who leads the team cannot change it */
+            firm?: boolean;
+        };
+        Booking: {
+            id: string;
+            person: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            day: string;
+            project: string;
+            /** @description what the project is called */
+            name?: string;
+            activity?: string;
+            minutes: number;
+            note?: string;
+            invoice?: string;
+            invoiceUrl?: string;
+            changed: string;
+        };
+        BriefText: {
+            id: string;
+            /** @description the draft it came from: safety, hygiene, privacy, equal, idcard, report, house */
+            key?: string;
+            title: string;
+            /** @description somebody holds it in person */
+            held: boolean;
+            /** @description it comes back after so many months; 0: once */
+            every?: number;
+            aim: components["schemas"]["Aim"];
+            /** @description the version that holds */
+            no: number;
+            by: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            since: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            renewed: string;
+            /** @description the day everyone is to have read or heard it by, where one was named */
+            due?: string;
+            words?: string;
+            file?: string;
+            byWho?: string;
+            /** @description where it stands for the person asking */
+            mine?: components["schemas"]["Duty"];
+            /** @description for who gave it and who leads people it is for: who confirmed it, who has not and by when, ready to say */
+            says?: null | string;
+            /** @description where it stands with each of them */
+            people?: components["schemas"]["Mark"][];
+            /** @description the versions before, for who looks after people */
+            old?: components["schemas"]["Version"][];
+        };
+        Briefing: {
+            id: string;
+            /** @description the draft it came from: safety, hygiene, privacy, equal, idcard, report, house */
+            key?: string;
+            title: string;
+            /** @description somebody holds it in person */
+            held: boolean;
+            /** @description it comes back after so many months; 0: once */
+            every?: number;
+            aim: components["schemas"]["Aim"];
+            /** @description the version that holds */
+            no: number;
+            by: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            since: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            renewed: string;
+            /** @description the day everyone is to have read or heard it by, where one was named */
+            due?: string;
+        };
+        Brought: {
+            file: components["schemas"]["files_File"];
+            says: string;
+        };
+        CalendarAddress: {
+            /** @description the person has an address, so their calendar can read along */
+            there: boolean;
+            /** @description since when it holds */
+            since?: string;
+            /** @description where in the app the person finds the address and adds it to their calendar */
+            page: string;
+            /** @description the address itself. It opens the calendar like a password, so only the page gets it. Never ask the person for it: send them to page */
+            address?: string;
+        };
+        Card: {
+            id: string;
+            name: string;
+            title: string;
+            team: string;
+            lead: string;
+            mail: string;
+            stage: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            start?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            away?: string;
+            mine: boolean;
+            /** @description their contract today: open (no end), fixed, mini (Minijob), student, trainee or intern; left out: not the asker's to see, or nothing is entered */
+            kind?: string;
+        };
+        Changes: {
+            changes: components["schemas"]["store_Change"][];
+        };
+        ChildDays: {
+            year: number;
+            used: number;
+            one: number;
+            all: number;
+            paid: number;
+            /** @description who pays for such days, in sentences */
+            says: string;
+        };
+        ChildLook: {
+            role: string;
+            /** @description when a mother does not work around the birth, with full pay */
+            rests?: components["schemas"]["Span"];
+            /** @description the first possible day of parental leave */
+            parentalAt: string;
+            /** @description the last day to ask for it from then on */
+            parentalBy: string;
+            /** @description no notice until then */
+            safeTo?: string;
+            /** @description by when it makes sense to tell */
+            tellBy: string;
+            says: string[];
+        };
+        Clock: {
+            id: string;
+            name: string;
+            team?: string;
+            made: string;
+            used?: string;
+            people: components["schemas"]["ClockPIN"][];
+        };
+        ClockPIN: {
+            id: string;
+            name: string;
+            state: string;
+        };
+        Closed: {
+            closing: components["schemas"]["Closing"];
+            people: components["schemas"]["ClosedFor"][];
+        };
+        ClosedFor: {
+            person: string;
+            name: string;
+            days: number;
+            left: number;
+            short?: number;
+            /** @description what covers the short days: comp, unpaid or paid */
+            fill?: string;
+            away?: boolean;
+        };
+        Closing: {
+            id?: string;
+            /** @description what people here call it, such as Christmas; left out: closing days */
+            name?: string;
+            /** @description the first day the company is shut */
+            first: string;
+            /** @description the last day it is shut */
+            last: string;
+            /** @description only these teams; left out: everyone */
+            teams?: string[];
+            /** @description for who has too few days of leave, by their id: comp (time in lieu from the hours account), unpaid (they are asked first) or paid (a gift of the company). Left out: what lookAtClosing recommends */
+            fill?: {
+                [key: string]: string;
+            };
+        };
+        ClosingLook: {
+            closing: components["schemas"]["Closing"];
+            people: components["schemas"]["ClosedFor"][];
+            soon?: boolean;
+            much?: boolean;
+        };
+        Colleague: {
+            sub: string;
+            name: string;
+            email: string;
+            admin: boolean;
+        };
+        Colleagues: {
+            people: components["schemas"]["Colleague"][];
+        };
+        Coming: {
+            /** @description a day, such as 2026-12-24; empty: none */
+            day: string;
+            /** @description the new values by their names in changePerson; with from this day and the value of today one is called off */
+            change: {
+                [key: string]: string;
+            };
+            says: string;
+        };
+        Confirmation: {
+            id?: string;
+            person: string;
+            name: string;
+            for: string;
+            lang: string;
+            title: string;
+            words: string;
+            facts: components["schemas"]["Fact"][];
+            hints: string[];
+            asked?: string;
+            closed?: string;
+            by?: string;
+            answer?: string;
+            paper?: string;
+            mine?: boolean;
+        };
+        Copy: {
+            file: components["schemas"]["files_File"];
+            /** @description where whoever asked for it downloads it, signed in */
+            url: string;
+            name: string;
+            /** @description what is in it */
+            parts: components["schemas"]["app_Portion"][];
+            /** @description the last day the file is here */
+            until: string;
+        };
+        Course: {
+            title?: string;
+            file?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            answerBy?: string;
+            silence?: boolean;
+        };
+        Cover: {
+            shift: components["schemas"]["hr_Shift"];
+            people: components["schemas"]["CoverPerson"][];
+            swap?: components["schemas"]["CoverSwap"];
+            ask: string[];
+        };
+        CoverPerson: {
+            id: string;
+            name: string;
+            can: boolean;
+            asked?: boolean;
+            from?: number;
+            to?: number;
+            says: string;
+        };
+        CoverSwap: {
+            person: string;
+            name: string;
+            fill?: string;
+            fillName?: string;
+            says: string;
+        };
+        Day: {
+            person: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            day: string;
+            work: components["schemas"]["Stretch"][];
+            break: number;
+            note?: string;
+            running?: boolean;
+            confirmed?: string;
+            by?: string;
+            byName?: string;
+            was?: components["schemas"]["Was"];
+            /** @description somebody else entered or changed the day, and the person has not looked at it yet: they are asked, and agreeDays says it is right */
+            look?: boolean;
+            minutes: number;
+            due: number;
+            holiday?: string;
+            away?: string;
+            halfAway?: boolean;
+            lines: components["schemas"]["Booking"][];
+            findings: components["schemas"]["hr_Finding"][];
+            proposed?: components["schemas"]["dayplan_Plan"];
+            shift?: components["schemas"]["Stretch"];
+            state: string;
+            moves: number;
+            sent?: boolean;
+        };
+        Decision: {
+            id: string;
+            person: string;
+            kind: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            since: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            until?: string;
+            week?: number[];
+            rule: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            holds: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            answerBy: string;
+            silence?: boolean;
+            state: string;
+            note?: string;
+            asked: string;
+            decided?: string;
+            decidedBy?: string;
+            answer?: string;
+            says: string;
+            paper?: string;
+        };
+        Did: {
+            app: string;
+            answer?: unknown;
+        };
+        Doubt: {
+            kind: string;
+            words: string;
+        };
+        Draft: {
+            key: string;
+            title: string;
+            words: string;
+            held: boolean;
+            every?: number;
+            why: string;
+        };
+        Duty: {
+            /** @description the kind of proof, or the briefing's id */
+            topic: string;
+            /** @description proof, read (a text to confirm) or held (a briefing in person) */
+            sort: string;
+            title: string;
+            /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
+            state: string;
+            /** @description when it runs out or comes back */
+            until?: string;
+            /** @description when it is to be there */
+            due?: string;
+            /** @description the day it was given, read or held */
+            on?: string;
+            file?: string;
+            /** @description the proof's own id */
+            id?: string;
+            /** @description they say they have none to show */
+            lost?: boolean;
+            /** @description a question they have about it */
+            asks?: string;
+            /** @description signed on paper */
+            paper?: boolean;
+            /** @description somebody looks at the original; a picture does not do */
+            seen?: boolean;
+            key?: string;
+        };
+        End: {
+            kind: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            day: string;
+        };
+        Ending: {
+            /** @description trial, term, job (the last day) or proof */
+            kind: string;
+            title: string;
+            person: string;
+            name: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            day: string;
+        };
+        Entered: {
+            entry: components["schemas"]["hr_Entry"];
+            account?: boolean;
+            /** @description why this one is left out: here (has a file already) or gone (left already) */
+            skip?: string;
+            notes?: components["schemas"]["Noted"][];
+        };
+        Extra: {
+            id: string;
+            person: string;
+            name?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            month: string;
+            title: string;
+            cents: number;
+            minutes: number;
+            by: string;
+            says?: string;
+        };
+        Fact: {
+            key: string;
+            label: string;
+            on: boolean;
+        };
+        FairNotice: {
+            days: number;
+        };
+        Family: {
+            person: string;
+            name: string;
+            lead?: string;
+            child?: components["schemas"]["Kid"];
+            parental: components["schemas"]["Span"][];
+            /** @description a day, such as 2026-12-24; empty: none */
+            back?: string;
+            wishes: components["schemas"]["Wish"][];
+            sick?: components["schemas"]["ChildDays"];
+            /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+            hidden?: string;
+        };
         Fault: {
             code: string;
             detail?: string;
@@ -4815,6 +5646,2179 @@ export interface components {
             next?: string;
             operation?: string;
             raw?: string;
+        };
+        Fits: {
+            /** @description morning, afternoon or evening; left out: any */
+            part?: string;
+            /** @description not before this day */
+            from?: string;
+            words?: string;
+        };
+        Forgetting: {
+            name: string;
+            /** @description what is deleted for good */
+            goes: components["schemas"]["hr_Portion"][];
+            /** @description what has to stay for now, with the reason and the day it goes by itself */
+            stays: components["schemas"]["hr_Portion"][];
+            /** @description letters and uploaded papers that go as well, unless one of them is named in keep because it is needed for a claim: a warning, for example, has to go once somebody has left */
+            loose: components["schemas"]["LooseOne"][];
+            /** @description what is better done before */
+            first: string[];
+            /** @description where the answer goes with tell; the address is deleted afterwards */
+            mail?: string;
+        };
+        Found: {
+            applicants: components["schemas"]["Applicant"][];
+            /** @description mails of the last weeks from somebody of that name that were taken for no application */
+            mails?: components["schemas"]["Post"][];
+            /** @description where it was looked and what stands where */
+            says?: string;
+            /** @description a text for somebody who asks what is stored about them when nothing is: for the person to copy once they have looked outside the app too, nothing sends it */
+            reply?: string;
+        };
+        FreeDay: {
+            /** @description a day, such as 2026-12-24; empty: none */
+            day: string;
+            name: string;
+            share: number;
+        };
+        Gap: {
+            person: string;
+            name: string;
+            kind: string;
+            count?: number;
+            what?: string;
+        };
+        Glance: {
+            /** @description a day, such as 2026-12-24; empty: none */
+            day: string;
+            /** @description the name, only for who looks after people */
+            by?: string;
+            what: string[];
+        };
+        Hit: {
+            /** @description person, applicant, job, rule (how things are done here), paper, project or accident (of somebody from outside) */
+            kind: string;
+            id: string;
+            title: string;
+            text?: string;
+            url?: string;
+        };
+        Holding: {
+            /** @description left out: none, unless hidden says otherwise */
+            proofs?: components["schemas"]["Duty"][];
+            /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+            hidden?: string;
+            briefs: components["schemas"]["Duty"][];
+            things: components["schemas"]["Thing"][];
+            /** @description what they may do, for who leads them: drive, lift with the forklift, first aid */
+            may: string[];
+            /** @description the company uses proofs, briefings or hands things out */
+            used: boolean;
+        };
+        HomeDay: {
+            /** @description a day, such as 2026-12-24; empty: none */
+            day: string;
+            home: boolean;
+        };
+        HomeDays: {
+            person: string;
+            name: string;
+            weekdays: number[];
+            days: components["schemas"]["HomeDay"][];
+            /** @description what a house rule says about working from home, word for word. Nobody counts it: when what was said goes past it, say so */
+            rule?: string;
+        };
+        HomeToday: {
+            now: boolean;
+            mates: components["schemas"]["Mate"][];
+        };
+        HomeWork: {
+            person: string;
+            name: string;
+            days: string[];
+        };
+        HoursAccount: {
+            person: string;
+            name: string;
+            balance: number;
+            before: number;
+            /** @description a day, such as 2026-12-24; empty: none */
+            since?: string;
+            months: components["schemas"]["HoursMonth"][];
+            limit: number;
+            planned: number;
+            hourly?: boolean;
+            advice?: components["schemas"]["HoursAdvice"];
+            suggest?: components["schemas"]["Wait"];
+            /** @description a day, such as 2026-12-24; empty: none */
+            payMonth?: string;
+        };
+        HoursAdvice: {
+            kind: string;
+            days?: components["schemas"]["Span"];
+            /** @description a day, such as 2026-12-24; empty: none */
+            month?: string;
+            minutes: number;
+            /** @description a day, such as 2026-12-24; empty: none */
+            until?: string;
+            why: string;
+        };
+        HoursEntry: {
+            id: string;
+            kind: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            day: string;
+            minutes: number;
+            why?: string;
+            by?: string;
+        };
+        HoursLook: {
+            was: number[];
+            week: number[];
+            /** @description a day, such as 2026-12-24; empty: none */
+            since: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            until?: string;
+            rule: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            holds: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            answerBy: string;
+            silence?: boolean;
+            payWas?: number;
+            pay?: number;
+            leaveWas: number;
+            leave: number;
+            says: string;
+            open?: components["schemas"]["Wish"];
+        };
+        HoursMonth: {
+            /** @description a day, such as 2026-12-24; empty: none */
+            month: string;
+            worked: number;
+            due: number;
+            entries: components["schemas"]["HoursEntry"][];
+            moves: number;
+            balance: number;
+            open: number;
+            sent?: boolean;
+        };
+        HouseRule: {
+            id: string;
+            question: string;
+            answer: string;
+            by: string;
+            at: string;
+            /** @description after writing it: who hears of it */
+            says?: string;
+            /** @description after writing it: the call that has everyone read and confirm it, when they should know */
+            next?: components["schemas"]["Act"];
+        };
+        InWords: {
+            file: components["schemas"]["files_File"];
+            /** @description where the person opens it */
+            url: string;
+            text: string;
+            /** @description it goes on: call again with after set to this */
+            more?: number;
+            says?: string;
+        };
+        Kept: {
+            person: string;
+            name: string;
+            things: components["schemas"]["Thing"][];
+        };
+        Kid: {
+            id: string;
+            person: string;
+            role: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            due?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            born?: string;
+            longer?: boolean;
+            /** @description a day, such as 2026-12-24; empty: none */
+            worksTo?: string;
+            leadKnows: boolean;
+            told: string;
+            rests?: components["schemas"]["Span"];
+            /** @description a day, such as 2026-12-24; empty: none */
+            parentalBy?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            parentalAt?: string;
+            parentalBest?: components["schemas"]["Span"];
+            /** @description a day, such as 2026-12-24; empty: none */
+            safeTo?: string;
+        };
+        Lacking: {
+            person: string;
+            name: string;
+            ask: string;
+            asked?: string;
+        };
+        LastDays: {
+            /** @description a day, such as 2026-12-24; empty: none */
+            last: string;
+            /** @description only when the company gives notice: the last day to go to court about it */
+            court?: string;
+            leave: number;
+            /** @description days more that lapse before the last day unless they are taken by lapses; not in leave and never paid out */
+            going?: number;
+            /** @description a day, such as 2026-12-24; empty: none */
+            lapses?: string;
+            payOut?: number;
+        };
+        LastRound: {
+            /** @description a day, such as 2026-12-24; empty: none */
+            since: string;
+            percent: number;
+        };
+        LeaveYear: {
+            year: number;
+            days: number;
+            byLaw?: number;
+            extra?: number;
+            carried: number;
+            lapsed: number;
+            /** @description a day, such as 2026-12-24; empty: none */
+            lapses?: string;
+            going?: number;
+            why?: string;
+            taken: number;
+            planned: number;
+            asked: number;
+            left: number;
+            free: number;
+            told?: string;
+            unsure?: boolean;
+            says?: string;
+        };
+        Leg: {
+            /** @description a day, such as 2026-12-24; empty: none */
+            from: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            to: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            holds: string;
+            asks?: boolean;
+            best?: {
+                /** @description a day, such as 2026-12-24; empty: none */
+                from: string;
+                /** @description a day, such as 2026-12-24; empty: none */
+                to: string;
+            };
+        };
+        Lifted: {
+            person: string;
+            name: string;
+            /** @description gross in cents, until then */
+            was: number;
+            /** @description and from since on */
+            pay: number;
+            /** @description month or hour */
+            per: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            since: string;
+            says: string;
+        };
+        Line: {
+            project: string;
+            name?: string;
+            minutes: number;
+            note: string;
+            from?: string;
+        };
+        Look: {
+            days: number;
+            /** @description days of leave left after it and all others asked for; only where it costs leave */
+            left?: null | number;
+            /** @description the year left is counted in, where it is not this one: say it */
+            year?: number;
+            /** @description what that year's account holds */
+            from?: null | string;
+            /** @description minutes it takes off the hours account, for time in lieu */
+            costs?: number;
+            /** @description minutes the hours account holds after it and all other time in lieu to come, below zero: more than is there */
+            holds?: null | number;
+            says?: null | string;
+            snags: components["schemas"]["Snag"][];
+            better?: components["schemas"]["Span"][];
+            /** @description what it means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+            behind?: string[];
+            gives?: number;
+            answers?: string;
+            study?: components["schemas"]["StudyLook"];
+            /** @description with words: the days read out of them. Name them */
+            took?: components["schemas"]["Took"];
+        };
+        LooseOne: {
+            id: string;
+            title: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            made: string;
+        };
+        MailIn: {
+            address: string;
+            readAt?: string;
+            fault?: string;
+        };
+        Mark: {
+            person: string;
+            name: string;
+            /** @description their first day, while it is still to come */
+            starts?: string;
+            /** @description they have no account, so they sign on paper */
+            noAccount?: boolean;
+            /** @description the kind of proof, or the briefing's id */
+            topic: string;
+            /** @description proof, read (a text to confirm) or held (a briefing in person) */
+            sort: string;
+            title: string;
+            /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
+            state: string;
+            /** @description when it runs out or comes back */
+            until?: string;
+            /** @description when it is to be there */
+            due?: string;
+            /** @description the day it was given, read or held */
+            on?: string;
+            file?: string;
+            /** @description the proof's own id */
+            id?: string;
+            /** @description they say they have none to show */
+            lost?: boolean;
+            /** @description a question they have about it */
+            asks?: string;
+            /** @description signed on paper */
+            paper?: boolean;
+            /** @description somebody looks at the original; a picture does not do */
+            seen?: boolean;
+            key?: string;
+        };
+        Mate: {
+            id: string;
+            name: string;
+            title?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            day?: string;
+            years?: number;
+        };
+        Me: {
+            person: components["schemas"]["who_Person"];
+            app: string;
+            /** @description the app's name for people */
+            title: string;
+            /** @description where the app is; <url>/to/company/12 opens the thing with this ref */
+            url: string;
+            version: string;
+            /** @description the company's name; empty: nobody said it yet */
+            company: string;
+            zone: string;
+            /** @description example data, no cell */
+            demo: boolean;
+            /** @description a model is connected, so the agent works */
+            model: boolean;
+            /** @description why the agent does nothing right now; missing while it works */
+            still?: components["schemas"]["Said"];
+            /** @description spoken words can be written down */
+            speech: boolean;
+            /** @description other apps of the cell can be used from here */
+            tools: boolean;
+            /** @description people see each other's prepared steps here and can hand them on */
+            team: boolean;
+            more: {
+                [key: string]: unknown;
+            };
+        };
+        Meet: {
+            who: string;
+            name: string;
+            /** @description here, phone, video, or trial: a trial day */
+            kind: string;
+            /** @description the address, or the link of a video call */
+            place?: string;
+            minutes: number;
+            /** @description when each time that was offered begins */
+            times: string[];
+            /** @description the ones the applicant can still pick */
+            still: string[];
+            /** @description open: they have not picked yet; set: at is the date; none: no time fits, wants says what would; off: they called it off */
+            state: string;
+            at?: string;
+            over?: boolean;
+            /** @description who meets them is not there on that day: another date is needed */
+            away?: boolean;
+            wants?: components["schemas"]["Fits"];
+            sent: string;
+            reminded?: string;
+            zone: string;
+        };
+        MeetLook: {
+            with: string;
+            name: string;
+            kind: string;
+            place: string;
+            minutes: number;
+            /** @description the recommended ones */
+            times: string[];
+            /** @description others that would work */
+            more: string[];
+            /** @description the company's time zone, to show these times in */
+            zone: string;
+            /** @description these lie outside the working hours of who meets them, because the applicant asked for such a time */
+            late?: boolean;
+            /** @description what the law thinks of a trial day; tell the person */
+            note?: null | string;
+            subject: string;
+            /** @description how the mail begins; the times, the link and the goodbye follow by themselves */
+            words: string;
+        };
+        Month: {
+            /** @description a day, such as 2026-12-24; empty: none */
+            first: string;
+            rows: components["schemas"]["Row"][];
+            news: components["schemas"]["News"][];
+            open: components["schemas"]["Gap"][];
+            extras: components["schemas"]["Extra"][];
+            sent?: string;
+            sentTo?: string;
+            sentBy?: string;
+            sender?: string;
+            /** @description set when the mail with it did not get out: its id for sendMailAgain */
+            lost?: number;
+            late?: string[];
+            /** @description whose month was before this app was in use: nothing is known of it, which is not the same as nothing worked and nobody ill */
+            unknown?: string[];
+            /** @description what a person has to know before it goes out: the month is still on, what is open, what nobody knows */
+            says?: string;
+        };
+        MyCalendar: {
+            plan: boolean;
+            leads: boolean;
+            team: boolean;
+        };
+        MyShift: {
+            id: string;
+            team: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            day: string;
+            from: number;
+            to: number;
+            break: number;
+            skill?: string;
+            person?: string;
+            name?: string;
+            hand?: boolean;
+            extra?: boolean;
+            offered?: boolean;
+            /** @description the colleague's shift they would take for this one, who has not said yes yet */
+            swap?: string;
+            why?: null | string;
+            was?: string[];
+            wish?: string;
+            asked?: number;
+            cannot?: number;
+            with: string[];
+        };
+        MyShifts: {
+            shifts: components["schemas"]["MyShift"][];
+            free: components["schemas"]["hr_Shift"][];
+            cannot: components["schemas"]["Block"][];
+            notAlone?: boolean;
+            says?: null | string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            to?: string;
+            /** @description when the plan of the first week comes that is not out, and what they can still say about it */
+            next?: null | string;
+            swaps: string;
+            trades?: components["schemas"]["hr_Shift"][];
+        };
+        Need: {
+            /** @description left out for a new one */
+            id?: string;
+            /** @description minutes from midnight: 6:30 is 390 */
+            from: number;
+            /** @description minutes from midnight; past midnight more than 1440 */
+            to: number;
+            /** @description minutes of break in it, at least what the law asks for; left out: that */
+            break?: number;
+            /** @description the job title it takes, such as Konditorin, only where not everybody can do it */
+            skill?: string;
+            /** @description how many people on each weekday, seven numbers beginning with Sunday */
+            week: number[];
+            /** @description other numbers on single days, by date. On public holidays nobody is needed unless one stands here */
+            days?: {
+                [key: string]: number;
+            };
+        };
+        NeedMet: {
+            need: string;
+            quote?: string;
+            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
+            other?: boolean;
+            from?: string;
+        };
+        Needs: {
+            team: string;
+            needs: components["schemas"]["Need"][];
+            guess?: string;
+            since?: number;
+            can: string[];
+        };
+        News: {
+            person: string;
+            name: string;
+            kind: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            day?: string;
+            pay?: number;
+            payPer?: string;
+            weekly?: number;
+            term?: string;
+            late?: string;
+        };
+        None: Record<string, never>;
+        Note: {
+            person?: string;
+            about?: string;
+            kind: string;
+            at: string;
+            words: string;
+        };
+        Noted: {
+            field: string;
+            words: string;
+            stops?: boolean;
+        };
+        Occasion: {
+            id: string;
+            name?: string;
+            days: number;
+        };
+        Office: {
+            name: string;
+            address: string;
+            for?: string;
+        };
+        Overview: {
+            /** @description whose list it is */
+            company: string;
+            watch: components["schemas"]["Watch"];
+            /** @description new people are registered before their first hour, contracts are on paper, hours are noted within seven days */
+            atOnce: boolean;
+            topics: components["schemas"]["Topic"][];
+            /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+            hidden?: string;
+            /** @description what people have been handed and still have */
+            things: components["schemas"]["Kept"][];
+            /** @description what runs out within a year, the soonest first: trial periods, fixed terms, last days and, for who looks after people, permits, licences and courses. A day that is over is overdue */
+            ends: components["schemas"]["Ending"][];
+        };
+        Paper: {
+            id: string;
+            person: string;
+            kind: string;
+            title: string;
+            words?: string;
+            file?: string;
+            state: string;
+            terms?: string;
+            onPaper?: boolean;
+            made: string;
+            sent?: string;
+            agreed?: string;
+            seen: boolean;
+            proof?: components["schemas"]["Agreement"];
+            /** @description what else has to happen, such as that it counts only signed by hand */
+            says?: string;
+            /** @description where one reads and changes it: give them this address */
+            page?: string;
+            /** @description where one opens it to print */
+            pdf?: string;
+        };
+        ParentalLook: {
+            sections: components["schemas"]["Leg"][];
+            /** @description a day, such as 2026-12-24; empty: none */
+            binds?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            back?: string;
+            wishes: components["schemas"]["Wish"][];
+            /** @description what else they have to know, such as the best days to ask for it: say it */
+            says: string[];
+        };
+        PayFacts: {
+            iban: string;
+            taxId: string;
+            socialNo: string;
+            insurer: string;
+            privateInsured: boolean;
+        };
+        PayRound: {
+            /** @description a day, such as 2026-12-24; empty: none */
+            since: string;
+            people: components["schemas"]["Raise"][];
+            /** @description what all of them get in a month today, gross in cents, without what the company pays into social security */
+            now: number;
+            /** @description and from since on: with the raise, and with what is agreed already */
+            new: number;
+            says: string;
+            /** @description the round before this one: a good place to start */
+            last?: components["schemas"]["LastRound"];
+            /** @description letters that are written and not handed out yet */
+            drafts?: number;
+        };
+        PayrollFile: {
+            name: string;
+            type: string;
+            data: number[];
+        };
+        Payslip: {
+            id: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            month: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            run: string;
+            person?: string;
+            name?: string;
+            guess?: string;
+            file: string;
+            pages: number;
+            given?: string;
+            by?: string;
+            again?: boolean;
+            print?: boolean;
+            doubts?: components["schemas"]["Doubt"][];
+            hint?: null | string;
+            ask?: null | string;
+            asked?: string;
+            /** @description where the person reads the paper itself, signed in */
+            url?: string;
+            /** @description what stands on it with an amount, in its own words */
+            lines?: components["schemas"]["SlipLine"][];
+            /** @description the month of the payslip it is compared with */
+            before?: string;
+            /** @description what is different from that one */
+            changed?: components["schemas"]["SlipLine"][];
+            says?: string;
+        };
+        Payslips: {
+            /** @description a day, such as 2026-12-24; empty: none */
+            month: string;
+            slips: components["schemas"]["Payslip"][];
+            ready: string[];
+            lack: components["schemas"]["Lacking"][];
+        };
+        Periods: {
+            periods: {
+                what: string;
+                /** @description how long it stays */
+                until: string;
+                why: string;
+            }[];
+        };
+        PlanDay: {
+            /** @description a day, such as 2026-12-24; empty: none */
+            day: string;
+            holiday?: string;
+            closed?: boolean;
+        };
+        PlanOff: {
+            name: string;
+            planned: number;
+            due: number;
+        };
+        PlanPerson: {
+            id: string;
+            name: string;
+            title: string;
+            planned?: null | number;
+            due?: number;
+            away: string[];
+            cannot?: components["schemas"]["Block"][];
+            notAlone?: boolean;
+        };
+        PlanTeam: {
+            name: string;
+            plans: boolean;
+            lead: boolean;
+        };
+        PlanWeek: {
+            /** @description a day, such as 2026-12-24; empty: none */
+            monday: string;
+            state: string;
+            open: number;
+            /** @description when the open shifts are, the first six */
+            gaps?: string[];
+            /** @description who is four hours or more over or under what is agreed */
+            off?: components["schemas"]["PlanOff"][];
+        };
+        Point: {
+            id?: string;
+            words: string;
+            /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
+            who: string;
+            /** @description by when, only if they said so */
+            day?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            done?: string;
+        };
+        Post: {
+            id: string;
+            address: string;
+            name: string;
+            mail: string;
+            subject: string;
+            at: string;
+        };
+        Project: {
+            id: string;
+            source?: string;
+            externalId?: string;
+            number?: string;
+            name: string;
+            customer?: string;
+            billable: boolean;
+            open: boolean;
+            activities: components["schemas"]["Activity"][];
+            managers: string[];
+            url?: string;
+        };
+        Proof: {
+            id: string;
+            person: string;
+            kind: string;
+            title?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            issued?: string;
+            /** @description the last day it holds; empty: for good */
+            until?: string;
+            file?: string;
+            /** @description kept; none: they need none; lost: they have none to show */
+            state: string;
+            at: string;
+            /** @description a newer one took its place */
+            over?: boolean;
+        };
+        Proposal: {
+            id: number;
+            /** @description the operation a yes runs; empty when the step is the person's own, such as a call */
+            op?: string;
+            /** @description what it runs with */
+            input: {
+                [key: string]: unknown;
+            };
+            /** @description what sort of step it is, for its card */
+            kind: string;
+            title: string;
+            /** @description why this, why now */
+            why?: string;
+            /** @description what happens without it */
+            without?: string;
+            /** @description the thing it is about, such as company/12 */
+            ref?: string;
+            /** @description whose decision it is; empty: anyone's */
+            for?: string;
+            talk?: number;
+            /** @description higher comes first */
+            rank: number;
+            /**
+             * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
+             * @enum {string}
+             */
+            state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
+            /** @description when it comes back, for later; when it is done, for timed */
+            until?: string;
+            /** @description what the person said to it */
+            answer?: string;
+            result?: string;
+            by?: string;
+            at: string;
+            decidedBy?: string;
+            decidedAt?: string;
+        };
+        Question: {
+            id: string;
+            person?: string;
+            name?: string;
+            words: string;
+            asked: string;
+            answer?: string;
+            answered?: string;
+            by?: string;
+        };
+        Quiet: {
+            person: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            rest?: string;
+            leadKnew?: boolean;
+        };
+        Raise: {
+            person: string;
+            name: string;
+            title?: string;
+            /** @description before the round, gross in cents */
+            pay: number;
+            new: number;
+            /** @description month or hour */
+            per: string;
+            /** @description pay for one hour of work, in cents, also of who is paid by the month: only this compares people with other hours */
+            hour?: number;
+            /** @description and new for one hour */
+            newHour?: number;
+            /** @description minutes a week */
+            weekly: number;
+            /** @description since when they have had this pay for their hours */
+            from: string;
+            /** @description own: set for them alone; wage: lifted to the minimum wage; trainee: apprentices and interns have pay of their own and stay out unless set; later: another pay is agreed already from the day in later, and new is what holds on the day of the round; unknown: nobody entered their pay; told: they have their letter */
+            why?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            later?: string;
+            /** @description their letter, once the round is written */
+            paper?: string;
+        };
+        Ran: {
+            at: string;
+            /**
+             * @description said: it found something; nothing: there was nothing to say; failed: it did not work
+             * @enum {string}
+             */
+            how: "said" | "nothing" | "failed";
+            /** @description the conversation it was done in */
+            talk: number;
+            /** @description the number of the card with what it found */
+            card?: number;
+        };
+        Read: {
+            fields: {
+                [key: string]: components["schemas"]["Value"];
+            };
+            /** @description there are words no rule could read, and a model could: ask again with deep */
+            more?: boolean;
+            /** @description nobody reads more in it than this: no model could read along just now, or nothing was found at all */
+            alone?: boolean;
+        };
+        Remark: {
+            id: string;
+            by: string;
+            at: string;
+            mail?: boolean;
+            words: string;
+            /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
+            unsure?: string;
+        };
+        Reminded: {
+            /** @description who got a mail now */
+            people: string[];
+            /** @description who else it is missing from and why they got none */
+            says?: string;
+        };
+        Routine: {
+            id: number;
+            title: string;
+            /** @description what to do each time, in the person's words */
+            task: string;
+            /** @description weekdays, 1 is Monday; empty: every day, or once a month where monthDay is set */
+            days: number[];
+            /** @description once a month on this day; a shorter month takes its last */
+            monthDay?: number;
+            /** @description the time of day where the company is */
+            time: string;
+            paused: boolean;
+            /** @description when it runs, in words, to say it back to them */
+            when: string;
+            /** @description when it runs next (UTC); missing while it is paused */
+            next?: string;
+            /** @description the agent is at it right now */
+            running: boolean;
+            /** @description it did not work just now and is tried once more at this time (UTC) */
+            again?: string;
+            /** @description what became of it the last time; missing before the first */
+            last?: components["schemas"]["Ran"];
+        };
+        Row: {
+            person: string;
+            number: string;
+            name: string;
+            hourly: boolean;
+            due: number;
+            worked: number;
+            extra: number;
+            leave: number;
+            sick: number;
+            sickNo: number;
+            child: number;
+            unpaid: number;
+            sunday: number;
+            holiday: number;
+            night: number;
+            away?: components["schemas"]["Away"][];
+        };
+        Rules: {
+            settings: components["schemas"]["Settings"];
+            free: components["schemas"]["FreeDay"][];
+            study?: string;
+            hrNames?: string[];
+            /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+            hidden?: string;
+        };
+        Safety: {
+            online?: string;
+            office?: components["schemas"]["Office"];
+            offices?: components["schemas"]["Office"][];
+        };
+        Said: {
+            error: string;
+            code: string;
+            detail?: string;
+            next?: string;
+            operation?: string;
+            raw?: string;
+        };
+        SentTo: {
+            to: string;
+            at: string;
+            sum: string;
+        };
+        Settings: {
+            company: string;
+            street: string;
+            town: string;
+            /** @enum {string} */
+            region: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
+            hr: string[];
+            leave: number;
+            weekly: number;
+            leaveAsk: boolean;
+            away: number;
+            lapse: string;
+            doctorOn: number;
+            carePaid: number;
+            lang: string;
+            hours: number;
+            atOnce: boolean;
+            adviser?: string;
+            payroll: string;
+            swaps: string;
+            datev?: {
+                adviser: string;
+                client: string;
+                hours: string;
+                extra: string;
+                sunday: string;
+                holiday: string;
+                night: string;
+            };
+            assumption: boolean;
+            special: components["schemas"]["Occasion"][];
+            accidentInsurer: string;
+            accidentNumber: string;
+            talks: boolean;
+        };
+        Settled: {
+            what: string;
+            is: string;
+        };
+        Severe: {
+            /** @description whose; left out: the person asking */
+            person?: string;
+            /** @description the first day it holds, as on the card; left out: it does not hold any more or was entered by mistake, so it is deleted */
+            since?: string;
+            /** @description the last day the card holds; left out: it has no end */
+            until?: string;
+        };
+        SickState: {
+            id: string;
+            person: string;
+            kind: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            first: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            last?: string;
+            half?: boolean;
+            state: string;
+            note?: string;
+            asked: string;
+            waits?: components["schemas"]["Snag"][];
+            decided?: string;
+            decidedBy?: string;
+            decider?: string;
+            answer?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            doctorTo?: string;
+            closing?: string;
+            part?: string;
+            occasion?: string;
+            days: number;
+            answers?: string;
+            course?: components["schemas"]["Course"];
+            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
+            behind?: string[];
+            wanted?: components["schemas"]["Wanted"];
+            /** @description a day, such as 2026-12-24; empty: none */
+            doctorBy?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            paidTo?: string;
+            atMost?: boolean;
+            back?: components["schemas"]["Span"];
+            backDays?: number;
+            needsWord?: boolean;
+            accident?: components["schemas"]["AccidentLink"];
+            /** @description days they still stand in the plan, as nobody knows until when they are sick */
+            shifts?: string[];
+            /** @description who knows of it by now: say it first, it is what somebody who is sick wants to know */
+            told?: null | string;
+            /** @description until when pay goes on, and what is open; with recovered what became of the sick note, the shifts and who was asked to step in. Say it, and ask for the last day where it asks */
+            says?: string[];
+        };
+        SlipLine: {
+            words: string;
+            /** @description as printed; left out: it is no longer on it */
+            says?: string;
+            /** @description on the one before; left out: it is new */
+            was?: string;
+        };
+        Snag: {
+            code: string;
+            left?: number;
+            lack?: number;
+            who?: string[];
+            /** @description a day, such as 2026-12-24; empty: none */
+            day?: string;
+            says?: string;
+        };
+        Span: {
+            /** @description a day, such as 2026-12-24; empty: none */
+            from: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            to: string;
+        };
+        StandIn: {
+            person: string;
+            leads: number;
+            /** @description who they named; empty: nobody, so it goes to who leads them or who looks after people */
+            standIn?: string;
+            /** @description who answers on the first of those days, by name; empty: who looks after people */
+            answers?: string;
+            now?: boolean;
+            /** @description who answers on which days, and why */
+            says: string;
+        };
+        Stretch: {
+            from: number;
+            to: number;
+        };
+        StudyLook: {
+            name: string;
+            right: boolean;
+            lacks?: string[];
+            /** @description a day, such as 2026-12-24; empty: none */
+            answerBy?: string;
+            silence?: boolean;
+            says: string;
+        };
+        TalkFact: {
+            /** @description agreed, hours, pay, account, leave, proof, wish, course */
+            kind: string;
+            big: string;
+            text: string;
+            /** @description agreed: the day it was done */
+            done?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            day?: string;
+        };
+        Talks: {
+            person: string;
+            name: string;
+            /** @description who talks with them once a year, by name */
+            with?: string;
+            /** @description the asker may propose a day for the yearly talk */
+            can?: boolean;
+            /** @description the asker may propose any other talk */
+            may?: boolean;
+            /** @description when the last yearly talk was */
+            last?: string;
+            /** @description about when the next yearly talk is due, while none is under way */
+            next?: string;
+            /** @description that in a sentence, and who does what then */
+            due?: null | string;
+            /** @description what the asker noted for the next yearly talk */
+            ahead?: components["schemas"]["Thoughts"];
+            /** @description what is under way */
+            now: components["schemas"]["hr_Talk"][];
+            /** @description what was, the newest first */
+            before: components["schemas"]["hr_Talk"][];
+            open: components["schemas"]["Point"][];
+            /** @description whom they may ask for a talk */
+            ask?: components["schemas"]["Whom"][];
+            /** @description who reads what */
+            says: string;
+        };
+        TeamAccounts: {
+            people: components["schemas"]["TeamHours"][];
+            /** @description the asker's own account, not part of total */
+            me?: components["schemas"]["TeamHours"];
+            /** @description minutes of all in people together, more and less against each other */
+            total: number;
+            /** @description what they are together, and who is over their limit */
+            says?: string[];
+        };
+        TeamFood: {
+            team: string;
+            food: boolean;
+        };
+        TeamHours: {
+            person: string;
+            name: string;
+            balance: number;
+            limit: number;
+            /** @description more hours than the limit the company set */
+            over?: boolean;
+            /** @description paid by the hour: nothing gathers on the account */
+            hourly?: boolean;
+        };
+        TermsLook: {
+            /** @description the terms as they would be entered, with what the app fills in, such as the trial period */
+            terms: components["schemas"]["hr_Terms"];
+            /** @description the least the law lets them earn on these terms, in cents for the hour or the month */
+            leastPay?: number;
+            /** @description what changes about pay, hours and leave, and whether it takes their yes; for somebody new what is missing and what to look out for. Say it before anything is entered */
+            says?: string;
+            advice: components["schemas"]["Advice"][];
+        };
+        Thing: {
+            id: string;
+            person: string;
+            name: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            given: string;
+            /** @description when they confirmed it */
+            said?: string;
+            /** @description what they say is not right */
+            wrong?: string;
+            /** @description when it came back */
+            back?: string;
+        };
+        Thoughts: {
+            /** @description what goes well */
+            well?: string;
+            /** @description what should change */
+            change?: string;
+            /** @description what they would like to learn or do next */
+            next?: string;
+            /** @description the other one may read it before the talk; left out: only they do */
+            shared?: boolean;
+        };
+        Today: {
+            day: components["schemas"]["Day"];
+            leave: components["schemas"]["LeaveYear"];
+            open: number;
+            balance: number;
+            sick?: components["schemas"]["SickState"];
+            next?: components["schemas"]["Absence"];
+            waits: components["schemas"]["Wait"][];
+            /** @description what they wait for from others, nothing to do about it: say it when they ask whether something arrived or where it stands */
+            asked: components["schemas"]["Asked"][];
+            did: components["schemas"]["Note"][];
+            away: components["schemas"]["Mate"][];
+            coming: components["schemas"]["Mate"][];
+            years: components["schemas"]["Mate"][];
+            new?: boolean;
+            aside?: boolean;
+            shift?: components["schemas"]["MyShift"];
+            home?: components["schemas"]["HomeToday"];
+        };
+        Told: {
+            id: string;
+            person: string;
+            role: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            due?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            born?: string;
+            longer?: boolean;
+            /** @description a day, such as 2026-12-24; empty: none */
+            worksTo?: string;
+            leadKnows: boolean;
+            told: string;
+            rests?: components["schemas"]["Span"];
+            /** @description a day, such as 2026-12-24; empty: none */
+            parentalBy?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            parentalAt?: string;
+            parentalBest?: components["schemas"]["Span"];
+            /** @description a day, such as 2026-12-24; empty: none */
+            safeTo?: string;
+            news: boolean;
+            /** @description the expected day until now, when this moved it: name both, so that a slip shows */
+            before?: string;
+            /** @description what moved, from when to when: tell them */
+            says?: string;
+        };
+        Took: {
+            kind: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            first: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            last: string;
+            half?: boolean;
+            part?: string;
+            /** @description they named only the month: these are the first days in it that nothing speaks against, so say which */
+            best?: boolean;
+        };
+        Topic: {
+            id: string;
+            sort: string;
+            title: string;
+            why: string;
+            /** @description months until it comes back */
+            every?: number;
+            /** @description who gave it */
+            by?: string;
+            /** @description the asker may change it */
+            mine?: boolean;
+            /** @description the original has to be shown to someone */
+            seen?: boolean;
+            /** @description about health or where someone is from: for who looks after people alone, and not on a list for an inspector by itself */
+            quiet?: boolean;
+            /** @description for how many people something is to do */
+            open: number;
+            people: components["schemas"]["Mark"][];
+        };
+        TradeAdvice: {
+            key: string;
+            /** @description proof, read or held */
+            sort: string;
+            title: string;
+            why: string;
+            /** @description looked after already */
+            on: boolean;
+            /** @description the text people get, filled in */
+            words?: string;
+        };
+        TradeKind: {
+            key: string;
+            title: string;
+        };
+        TradeLook: {
+            watch: components["schemas"]["Watch"];
+            /** @description everything one can choose */
+            kinds: components["schemas"]["TradeKind"][];
+            /** @description new people are registered before the first hour, contracts are on paper, everyone's hours are noted within seven days */
+            atOnce: boolean;
+            advice: components["schemas"]["TradeAdvice"][];
+            /** @description only where the company works with food */
+            teams?: components["schemas"]["TeamFood"][];
+        };
+        Turn: {
+            id: number;
+            /** @description user or agent */
+            role: string;
+            text?: string;
+            /** @description what the agent did for this answer */
+            steps?: components["schemas"]["agent_Step"][];
+            /** @description proposals that came up, by number */
+            cards?: number[];
+            files?: components["schemas"]["ai_File"][];
+            fault?: components["schemas"]["Said"];
+            at: string;
+        };
+        Undone: {
+            /** @description the undo's own act; undo it to have everything back */
+            act: number;
+            /** @description rows brought back */
+            back: number;
+            /** @description rows someone changed again since, left as they are */
+            kept: number;
+            /** @description by name, at most 20: what the act added and is still here, because something new came to it since */
+            stays?: string[];
+            /** @description how many more of these there are */
+            more?: number;
+        };
+        Value: {
+            /** @description as the form keeps it */
+            value: unknown;
+            /** @description the words it was read from */
+            quote?: string;
+            /** @description nobody said it, it was assumed: the reason, a few words for people */
+            why?: string;
+        };
+        Version: {
+            no: number;
+            words?: string;
+            file?: string;
+            at: string;
+        };
+        Wait: {
+            id: string;
+            kind: string;
+            person?: string;
+            name?: string;
+            title: string;
+            why: string;
+            do?: components["schemas"]["Act"];
+            other?: components["schemas"]["Act"][];
+            page?: string;
+            /** @description what a server said, for whoever looks into it */
+            raw?: string;
+            urgent?: boolean;
+            /** @description a day, such as 2026-12-24; empty: none */
+            due?: string;
+            /** @description it has time: nobody waits for it and no day is near. Say so, and never push it */
+            later?: boolean;
+        };
+        Wanted: {
+            /** @description a day, such as 2026-12-24; empty: none */
+            first: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            last: string;
+            why: string;
+            by: string;
+        };
+        Was: {
+            work: components["schemas"]["Stretch"][];
+            break: number;
+            minutes: number;
+        };
+        Watch: {
+            /** @description what the company does */
+            trades: string[];
+            /** @description the kinds of proof the app asks people for */
+            proofs: string[];
+            /** @description teams that do not work with open food */
+            noFood: string[];
+            /** @description since when; empty: nobody has said what the company does */
+            since?: string;
+            seen?: string[];
+        };
+        Whom: {
+            id: string;
+            name: string;
+            /** @description they look after people */
+            hr?: boolean;
+        };
+        Wish: {
+            id: string;
+            person: string;
+            kind: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            since: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            until?: string;
+            week?: number[];
+            rule: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            holds: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            answerBy: string;
+            silence?: boolean;
+            state: string;
+            note?: string;
+            asked: string;
+            decided?: string;
+            decidedBy?: string;
+            answer?: string;
+            says: string;
+        };
+        Withdrawn: {
+            id: string;
+            person: string;
+            kind: string;
+            title: string;
+            words?: string;
+            file?: string;
+            state: string;
+            terms?: string;
+            onPaper?: boolean;
+            made: string;
+            sent?: string;
+            agreed?: string;
+            seen: boolean;
+            proof?: components["schemas"]["Agreement"];
+            /** @description where one reads and changes it: give them this address */
+            page?: string;
+            /** @description where one opens it to print */
+            pdf?: string;
+            says: string;
+            /** @description the act that entered the terms this paper was about: they still stand in the file, and undo takes them back */
+            undo?: number;
+        };
+        accidents: {
+            accidents: components["schemas"]["Accident"][];
+        };
+        again: {
+            to: string;
+        };
+        agent_Step: {
+            op: string;
+            title: string;
+            ok: boolean;
+            /** @description kept although nobody had said it */
+            assumed?: string[];
+        };
+        agent_Talk: {
+            id: number;
+            title: string;
+            /** @description the page it was about, such as company/12 */
+            ref?: string;
+            at: string;
+            lastAt: string;
+        };
+        agent_list: {
+            routines: components["schemas"]["Routine"][];
+        };
+        agreed: {
+            /** @description how many there were */
+            days: number;
+        };
+        ai_File: {
+            id?: number;
+            name: string;
+            mime: string;
+        };
+        app_Portion: {
+            what: string;
+            count?: number;
+            /** @description the last day it stays; then it goes by itself */
+            until?: string;
+            /** @description why it stays */
+            why?: string;
+        };
+        app_link: {
+            "@type": string;
+            href: string;
+        };
+        app_list: {
+            tasks: components["schemas"]["task"][];
+        };
+        balance: {
+            id: string;
+            name: string;
+            /** @description their leave for the whole year */
+            days: number;
+        };
+        balances: {
+            people: components["schemas"]["balance"][];
+        };
+        bars: {
+            away: components["schemas"]["Bar"][];
+            holidays: components["schemas"]["holiday"][];
+            /** @description holidays are listed to this day only, away to the end of the range */
+            holidaysTo?: string;
+            home?: components["schemas"]["HomeWork"][];
+            /** @description for a week or less: how many are at work on each day, and who is missing. Answers whether there are enough people */
+            there?: components["schemas"]["hr_There"][];
+        };
+        changed: {
+            id: string;
+            username: string;
+            name: string;
+            mail: string;
+            ownMail?: string;
+            phone?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            born?: string;
+            street?: string;
+            town?: string;
+            title: string;
+            team: string;
+            lead: string;
+            /** @enum {string} */
+            region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
+            /** @description a day, such as 2026-12-24; empty: none */
+            start?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            end?: string;
+            number?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            timeFrom?: string;
+            timeBefore?: number;
+            active: boolean;
+            aside?: boolean;
+            /** @description what came with it, and what it leaves to do */
+            says?: string;
+        };
+        closings: {
+            closings: components["schemas"]["Closing"][];
+        };
+        code: {
+            name: string;
+            code: string;
+        };
+        connected: {
+            address: string;
+            /** @description the asker may not open mailboxes, so who runs the IT was asked by mail */
+            asked?: boolean;
+        };
+        dayplan_Plan: {
+            work: components["schemas"]["Stretch"][];
+            break: number;
+            lines: components["schemas"]["Line"][];
+            usual: boolean;
+        };
+        desk_list: {
+            proposals: components["schemas"]["Proposal"][];
+        };
+        done: {
+            done: boolean;
+        };
+        draft: {
+            id: string;
+            person: string;
+            kind: string;
+            title: string;
+            words?: string;
+            file?: string;
+            state: string;
+            terms?: string;
+            onPaper?: boolean;
+            made: string;
+            sent?: string;
+            agreed?: string;
+            seen: boolean;
+            proof?: components["schemas"]["Agreement"];
+            /** @description what else has to happen, such as that it counts only signed by hand */
+            says?: string;
+            /** @description where one reads and changes it: give them this address */
+            page?: string;
+            /** @description where one opens it to print */
+            pdf?: string;
+            /** @description what is missing before it can go out: company, companyAddress, address, title, pay, until */
+            lacks: string[];
+        };
+        entered: {
+            /** @description whose files were opened; who had one already is left as they were */
+            people: components["schemas"]["hr_Person"][];
+        };
+        entries: {
+            entries: components["schemas"]["entry"][];
+            /** @description all of them together */
+            minutes: number;
+        };
+        entry: {
+            id: string;
+            person: components["schemas"]["person"];
+            /** @description a day, such as 2026-12-24; empty: none */
+            date: string;
+            minutes: number;
+            /** @description the activity's id */
+            activity?: string;
+            note?: string;
+            billable: boolean;
+            /** @description approved or open */
+            state: string;
+            changedAt: string;
+            invoice?: components["schemas"]["invoice"];
+        };
+        files_File: {
+            id: number;
+            sha256: string;
+            name: string;
+            mime: string;
+            size: number;
+            at: string;
+        };
+        found: {
+            results: components["schemas"]["Hit"][];
+        };
+        given: {
+            /** @description how many got theirs */
+            people: number;
+            /** @description how many of them have no account and get it on paper */
+            print: number;
+            /** @description how many are held back */
+            waiting: number;
+            month: string;
+        };
+        hired: {
+            person: components["schemas"]["hr_Person"];
+            stage: string;
+            terms: components["schemas"]["hr_Terms"][];
+            payFacts?: components["schemas"]["PayFacts"];
+            severe?: components["schemas"]["Severe"];
+            leadName?: string;
+            leave: components["schemas"]["LeaveYear"];
+            absences: components["schemas"]["Absence"][];
+            papers: components["schemas"]["Paper"][];
+            steps: components["schemas"]["hr_Step"][];
+            /** @description what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise */
+            missing?: string[];
+            /** @description details that change on a day to come; until then the ones in person hold */
+            coming?: components["schemas"]["Coming"][];
+            /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+            hidden?: string;
+            ends: components["schemas"]["End"][];
+            /** @description after a change: what came with it, and what it leaves to do; else for somebody who has not started yet: what is still to do, and by whom */
+            says?: string;
+            /** @description who leads them is not there on their first day, and what helps */
+            leadAway?: null | string;
+            /** @description the draft of their contract: page is where it stands, lacks is what is still left open in it */
+            contract?: components["schemas"]["draft"];
+        };
+        holiday: {
+            /** @description a day, such as 2026-12-24; empty: none */
+            day: string;
+            name: string;
+            share: number;
+        };
+        hr_Entry: {
+            /** @description their id from listStaff; when hiring only if they have an account here already, else leave it out */
+            person?: string;
+            /** @description from this day on; left out: today, or the first day of work */
+            since?: string;
+            /** @description open (no end), fixed, mini (Minijob), student, trainee or intern */
+            kind?: string;
+            /** @description the last day of a fixed term */
+            until?: string;
+            /** @description the last day of the trial period; left out on a first contract: six months, a quarter of a fixed term, four months in an apprenticeship */
+            trialTo?: null | string;
+            /** @description hours a week, spread evenly over the days */
+            hours?: number;
+            /** @description days of work a week */
+            days?: number;
+            /** @description minutes per weekday from Sunday to Saturday, instead of hours and days, for an uneven week */
+            week?: number[];
+            /** @description days of leave a year */
+            leave?: null | number;
+            /** @description gross pay in cents */
+            pay?: null | number;
+            /** @description month or hour */
+            payPer?: string;
+            /** @description agreed notice in months to the end of a month; 0: as the law says */
+            notice?: null | number;
+            /** @description what changed and why, for the file */
+            why?: string;
+            /** @description why the job has an end, if there is a reason the law knows: standing in for somebody who is away, work there is only for a time, a try. With one, the limits of two years and three extensions do not hold */
+            reason?: null | string;
+            name?: string;
+            /** @description their private address, for the time before the first day */
+            ownMail?: string;
+            phone?: string;
+            /** @description what they will do, such as Baker */
+            title?: string;
+            /** @description the team as it is called here, see listStaff */
+            team?: string;
+            /** @description the id of who leads them; left out: who leads the team */
+            lead?: string;
+            /** @description the first day of work */
+            start: string;
+            street?: string;
+            /** @description with the postcode */
+            town?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            born?: string;
+            /** @description who leads them, by name, when the id is not known or they are in the same list */
+            leadName?: string;
+            /** @description their address at work */
+            mail?: string;
+            /** @description personnel number in the payroll */
+            number?: string;
+            /** @description their last day, if it is set already */
+            end?: string;
+            /** @description days of leave they still have this year as of today */
+            left?: null | number;
+            /** @description hours on their time account as of today, below zero if they owe some */
+            overtime?: null | number;
+            iban?: string;
+            taxId?: string;
+            socialNo?: string;
+            insurer?: string;
+        };
+        hr_File: {
+            person: components["schemas"]["hr_Person"];
+            stage: string;
+            terms: components["schemas"]["hr_Terms"][];
+            payFacts?: components["schemas"]["PayFacts"];
+            severe?: components["schemas"]["Severe"];
+            leadName?: string;
+            leave: components["schemas"]["LeaveYear"];
+            absences: components["schemas"]["Absence"][];
+            papers: components["schemas"]["Paper"][];
+            steps: components["schemas"]["hr_Step"][];
+            /** @description what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise */
+            missing?: string[];
+            /** @description details that change on a day to come; until then the ones in person hold */
+            coming?: components["schemas"]["Coming"][];
+            /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
+            hidden?: string;
+            ends: components["schemas"]["End"][];
+            /** @description after a change: what came with it, and what it leaves to do; else for somebody who has not started yet: what is still to do, and by whom */
+            says?: string;
+            /** @description who leads them is not there on their first day, and what helps */
+            leadAway?: null | string;
+        };
+        hr_Finding: {
+            code: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            day: string;
+            is: number;
+            must: number;
+            /** @description a day, such as 2026-12-24; empty: none */
+            until?: string;
+            says: string;
+        };
+        hr_Job: {
+            id: string;
+            slug: string;
+            title: string;
+            words: string;
+            needs: string[];
+            place: string;
+            hours: string;
+            pay: string;
+            team: string;
+            lead: string;
+            leadName?: string;
+            state: string;
+            opened?: string;
+            /** @description the least it pays before tax, in cents */
+            payFrom?: number;
+            /** @description the most it pays, in cents; the same as payFrom for one amount */
+            payTo?: number;
+            /** @description hour, month or year */
+            payPer?: string;
+            payMore?: string;
+            street?: string;
+            town?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            until?: string;
+            /** @description from when somebody is wanted */
+            start?: string;
+            /** @description how many people are wanted, where it is more than one */
+            seats?: number;
+            /** @description the lead who needs somebody, by name: it takes the yes of who looks after people, which is openJob; closeJob is the no */
+            askedBy?: string;
+            /** @description after writing it: where it lies now, and what is there already */
+            says?: string;
+            /** @description where anyone reads it and applies, once it is public */
+            page?: string;
+            stages?: {
+                [key: string]: number;
+            };
+            new?: string[];
+            since?: string;
+            notes?: components["schemas"]["AdNote"][];
+        };
+        hr_Person: {
+            id: string;
+            username: string;
+            name: string;
+            mail: string;
+            ownMail?: string;
+            phone?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            born?: string;
+            street?: string;
+            town?: string;
+            title: string;
+            team: string;
+            lead: string;
+            /** @enum {string} */
+            region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
+            /** @description a day, such as 2026-12-24; empty: none */
+            start?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            end?: string;
+            number?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            timeFrom?: string;
+            timeBefore?: number;
+            active: boolean;
+            aside?: boolean;
+        };
+        hr_Plan: {
+            team: string;
+            teams: components["schemas"]["PlanTeam"][];
+            /** @description a day, such as 2026-12-24; empty: none */
+            monday: string;
+            state: string;
+            lead: boolean;
+            /** @description a day, such as 2026-12-24; empty: none */
+            tellBy?: string;
+            told?: string;
+            tell: string[];
+            says?: null | string;
+            days: components["schemas"]["PlanDay"][];
+            people: components["schemas"]["PlanPerson"][];
+            shifts: components["schemas"]["hr_Shift"][];
+            /** @description addShift: the id of the new shift */
+            added?: string;
+            /** @description askForCover: who was named and is not asked, and why */
+            left?: null | string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            first: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            last: string;
+            /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
+            ahead?: components["schemas"]["PlanWeek"][];
+        };
+        hr_Portion: {
+            what: string;
+            count?: number;
+            /** @description a day, such as 2026-12-24; empty: none */
+            until?: string;
+            why?: null | string;
+        };
+        hr_Sheet: {
+            person: string;
+            days: components["schemas"]["Day"][];
+            due: number;
+            worked: number;
+            balance: number;
+            open: number;
+            projects: components["schemas"]["Project"][];
+            /** @description what to know about these days: from when on working time is kept here */
+            says?: string;
+        };
+        hr_Shift: {
+            id: string;
+            team: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            day: string;
+            from: number;
+            to: number;
+            break: number;
+            skill?: string;
+            person?: string;
+            name?: string;
+            hand?: boolean;
+            extra?: boolean;
+            offered?: boolean;
+            /** @description the colleague's shift they would take for this one, who has not said yes yet */
+            swap?: string;
+            why?: null | string;
+            was?: string[];
+            wish?: string;
+            asked?: number;
+            cannot?: number;
+        };
+        hr_Step: {
+            id: string;
+            person: string;
+            plan: string;
+            key?: string;
+            title: string;
+            /** @description done, open, late: its day has passed, or sent: the contract lies with them since that day and waits for their yes */
+            state: string;
+            /** @description the day the contract went to them */
+            since?: string;
+            /** @description the asker does it */
+            yours?: boolean;
+            who: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            due?: string;
+            done?: string;
+            doneBy?: string;
+            said?: string;
+        };
+        hr_Talk: {
+            id: string;
+            person: string;
+            /** @description who talks with them */
+            lead: string;
+            name: string;
+            leadName: string;
+            /** @description the one a year; false: any other */
+            yearly: boolean;
+            /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done; ahead: there is none yet, and mine is kept for the next yearly one, about on day */
+            state: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            day?: string;
+            /** @description when that day, in minutes from midnight; missing: nobody named a time */
+            at?: number;
+            /** @description what it is about, if they said so */
+            about?: string;
+            /** @description the next step is the asker's */
+            turn: boolean;
+            /** @description what the asker thought about before */
+            mine?: components["schemas"]["Thoughts"];
+            /** @description what the other one lets them read */
+            theirs?: components["schemas"]["Thoughts"];
+            /** @description what was agreed */
+            points: components["schemas"]["Point"][];
+            /** @description what both know, the same for both, for a yearly talk that is still to come */
+            facts?: components["schemas"]["TalkFact"][];
+            /** @description where the asker is to pick a day: the first quiet one that suits both */
+            suggest?: string;
+            /** @description who reads what of it, or what a step did besides */
+            says?: null | string;
+        };
+        hr_Terms: {
+            id: string;
+            person: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            since: string;
+            kind: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            until?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            trialTo?: string;
+            week: number[];
+            leave?: number;
+            pay?: number;
+            payPer?: string;
+            notice: number;
+            noticeSame: boolean;
+            why?: string;
+            reason?: string;
+        };
+        hr_There: {
+            /** @description a day, such as 2026-12-24; empty: none */
+            day: string;
+            /** @description how many work that day by plan or contract */
+            of: number;
+            /** @description how many of them are here if nothing else comes up */
+            here: number;
+            /** @description how many are here for certain: without who asked for the day or is sick with no end in sight */
+            least: number;
+            /** @description who of them is not, or not for certain */
+            away: components["schemas"]["Absent"][];
+        };
+        invoice: {
+            number: string;
+            url?: string;
+        };
+        item: {
+            title: string;
+            count: number;
+        };
+        jobMail: {
+            mailboxes: components["schemas"]["MailIn"][];
+            /** @description mails of the last month that were taken for no application, the newest hundred */
+            left: components["schemas"]["Post"][];
+            /** @description what a new mailbox's address ends in; empty: there is no mail here */
+            domain?: string;
+        };
+        jobs: {
+            jobs: components["schemas"]["hr_Job"][];
+        };
+        looks: {
+            looks: components["schemas"]["Glance"][];
+        };
+        marked: {
+            marked: number;
+        };
+        monthFiles: {
+            /** @description data is base64 */
+            files: components["schemas"]["PayrollFile"][];
+            /** @description what the DATEV file still needs: adviser, client, hours */
+            lacks: string[];
+            /** @description the mail as it goes to who runs the payroll */
+            words: string;
+            /** @description nobody is named yet, and this account from outside looks like who runs the payroll */
+            maybe?: string;
+        };
+        names: {
+            things: string[];
+        };
+        opened: {
+            username: string;
+            /** @description the invitation is on its way to their private address */
+            mailed: boolean;
+            /** @description only on the page: good for one sign-in, to hand over in person because no mail could go out */
+            password?: string;
+            /** @description no mail could go out: someone who looks after people opens the file and hands the password over in person */
+            handover?: boolean;
+            /** @description the asker may not manage accounts, so who runs the IT was asked by mail */
+            asked?: boolean;
+            /** @description they signed in before, so there was nothing to invite them to */
+            in?: boolean;
+        };
+        ops_list: {
+            things: components["schemas"]["Thing"][];
+        };
+        person: {
+            username: string;
+            name: string;
+        };
+        projects: {
+            projects: components["schemas"]["Project"][];
+        };
+        raised: {
+            /** @description whose pay went up, from what to what */
+            people: components["schemas"]["Lifted"][];
+        };
+        read: {
+            id: string;
+            person: string;
+            kind: string;
+            title: string;
+            words?: string;
+            file?: string;
+            state: string;
+            terms?: string;
+            onPaper?: boolean;
+            made: string;
+            sent?: string;
+            agreed?: string;
+            seen: boolean;
+            proof?: components["schemas"]["Agreement"];
+            /** @description what else has to happen, such as that it counts only signed by hand */
+            says?: string;
+            /** @description where one reads and changes it: give them this address */
+            page?: string;
+            /** @description where one opens it to print */
+            pdf?: string;
+            /** @description what a contract or a change to it settles, in short: say these when you lay it before somebody */
+            facts?: components["schemas"]["Settled"][];
+            /** @description what a draft of a contract leaves room for: company, companyAddress, address, title, pay, until */
+            lacks?: string[];
+            /** @description of a letter to the authority: the state's own form online, the office it goes to, or all of them where the company's town does not settle which */
+            safety?: components["schemas"]["Safety"];
+        };
+        readOut: {
+            kind?: string;
+            title?: string;
+            /** @description whose it is, as it stands there */
+            name?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            issued?: string;
+            /** @description the last day it holds; empty: for good, or not known */
+            until?: string;
+            /** @description read from a photo, so it needs a closer look */
+            byEye?: boolean;
+            /** @description nothing could be read: the person enters the days */
+            unread?: boolean;
+            /** @description what is odd about it, for the person to look at */
+            notes: string[];
+        };
+        sortedOut: {
+            points: components["schemas"]["Point"][];
+            /** @description what was said and is no agreement, so it is in none of the points */
+            rest: string[];
+        };
+        staff: {
+            people: components["schemas"]["Card"][];
+        };
+        staffList: {
+            people: components["schemas"]["Entered"][];
+            /** @description what the list does not hold, such as pay, job, team or the leave left: tell the person */
+            says?: string;
+            /** @description columns that were not understood and are left out */
+            strange?: string[];
+            /** @description read by the AI from a picture or running text, so it needs a closer look */
+            byEye?: boolean;
+        };
+        store_Change: {
+            table: string;
+            row: number;
+            /** @description i: added, u: changed, d: removed */
+            kind: string;
+            before?: {
+                [key: string]: unknown;
+            };
+            after?: {
+                [key: string]: unknown;
+            };
+        };
+        store_Entry: {
+            id: number;
+            at: string;
+            op: string;
+            title: string;
+            /** @description what it was about, by name */
+            note?: string;
+            /** @description the thing it was about, such as company/12 */
+            ref?: string;
+            bySub?: string;
+            byName?: string;
+            /** @description page: the person did it here; chat: the agent, for the person; assistant: the person's own assistant or another app; auto: the agent by itself; rule: a fixed rule */
+            via: string;
+            undoOf?: number;
+            /** @description the act that took it back */
+            undone?: number;
+            /** @description it was taken back in part: some of what it added had to stay. Undo it again once what came to that is gone */
+            left?: boolean;
+            /** @description why it cannot be undone */
+            lasting?: string;
+            /** @description the operation that takes it back instead of undo */
+            counter?: string;
+        };
+        table_Sheet: {
+            /** @description what the table holds */
+            name: string;
+            /** @description the names of the columns */
+            head: string[];
+            /** @description the rows, each with its cells in the order of the columns. A day is 2026-03-31, an amount is in whole units such as 1234.50, null is an empty cell */
+            rows: unknown[][];
+        };
+        talkOut: {
+            talk: components["schemas"]["agent_Talk"];
+            turns: components["schemas"]["Turn"][];
+            running: boolean;
+        };
+        talks: {
+            talks: components["schemas"]["agent_Talk"][];
+        };
+        task: {
+            "@type": string;
+            /** @description the same as long as it is the same matter */
+            uid: string;
+            title: string;
+            /** @description why, and what happens without it */
+            description?: string;
+            progress: string;
+            /** @description 1 is urgent, 9 can wait longest */
+            priority: number;
+            due?: string;
+            timeZone?: string;
+            updated: string;
+            links: {
+                [key: string]: components["schemas"]["app_link"];
+            };
+            /** @description the number of the card, for getProposal, acceptProposal and declineProposal */
+            "cell.internal:proposal"?: number;
+            /** @description buttons: a tool of this app and what to call it with once the person pressed it; the first is what we recommend */
+            "cell.internal:actions"?: components["schemas"]["Action"][];
+        };
+        terms: {
+            id: string;
+            person: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            since: string;
+            kind: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            until?: string;
+            /** @description a day, such as 2026-12-24; empty: none */
+            trialTo?: string;
+            week: number[];
+            leave?: number;
+            pay?: number;
+            payPer?: string;
+            notice: number;
+            noticeSame: boolean;
+            why?: string;
+            reason?: string;
+            /** @description what came with it, and what it leaves to do */
+            says?: string;
+        };
+        texts: {
+            texts: components["schemas"]["BriefText"][];
+        };
+        told: {
+            to: string;
+            /** @description what the payroll still lacks; the mail says so */
+            missing?: string[];
+        };
+        who_Person: {
+            sub: string;
+            name: string;
+            email: string;
+            username: string;
+            groups: string[];
+            admin: boolean;
+            lang: string;
+            home?: string;
+        };
+        wrote: {
+            id: string;
+            by: string;
+            at: string;
+            mail?: boolean;
+            words: string;
+            /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
+            unsure?: string;
+            says?: string;
         };
     };
     responses: never;
@@ -4855,49 +7859,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        proposal: {
-                            id: number;
-                            /** @description the operation a yes runs; empty when the step is the person's own, such as a call */
-                            op?: string;
-                            /** @description what it runs with */
-                            input: {
-                                [key: string]: unknown;
-                            };
-                            /** @description what sort of step it is, for its card */
-                            kind: string;
-                            title: string;
-                            /** @description why this, why now */
-                            why?: string;
-                            /** @description what happens without it */
-                            without?: string;
-                            /** @description the thing it is about, such as company/12 */
-                            ref?: string;
-                            /** @description whose decision it is; empty: anyone's */
-                            for?: string;
-                            talk?: number;
-                            /** @description higher comes first */
-                            rank: number;
-                            /**
-                             * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
-                             * @enum {string}
-                             */
-                            state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
-                            /** @description when it comes back, for later; when it is done, for timed */
-                            until?: string;
-                            /** @description what the person said to it */
-                            answer?: string;
-                            result?: string;
-                            by?: string;
-                            at: string;
-                            decidedBy?: string;
-                            decidedAt?: string;
-                        };
-                        /** @description what the operation answered */
-                        result?: {
-                            [key: string]: unknown;
-                        };
-                    };
+                    "application/json": components["schemas"]["Accepted"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -4934,58 +7896,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        name: string;
-                        /** @description it happened to somebody who does not work here: name is theirs, person is empty */
-                        outside?: boolean;
-                        /** @description who somebody from outside works for; none: a customer or visitor; missing: nobody said */
-                        firm?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        day: string;
-                        /** @description when, in minutes from midnight; missing: nobody said */
-                        minute?: null | number;
-                        /** @description on the way to work or home */
-                        way?: boolean;
-                        place?: string;
-                        what?: string;
-                        injury?: string;
-                        /** @description who helped, and how */
-                        aid?: string;
-                        witness?: string;
-                        /** @description who wrote it down, by name */
-                        by: string;
-                        at: string;
-                        /** @description what was hurt is not open to the asker: say so if asked, and do not guess */
-                        closed?: boolean;
-                        /** @description who treated it first, with the address */
-                        doctor?: string;
-                        /** @description stopped working because of it: once, later or no */
-                        stopped?: string;
-                        /** @description home: working from home; violence: somebody attacked them; family: related to the owner; none */
-                        traits?: string[];
-                        /** @description when they were sick after it */
-                        away?: {
-                            absence: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last?: string;
-                            /** @description yes or no: it comes from the accident. Missing: ask, and enter it with linkAccident */
-                            answer?: string;
-                        }[];
-                        /** @description calendar days they could not work because of it, the day itself not counted */
-                        days?: number;
-                        /** @description the last day to report it to the accident insurer; missing: nothing to report */
-                        due?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        reported?: string;
-                        /** @description what helps so that it does not happen again */
-                        lesson?: string;
-                        /** @description none, kept, or taught: it stands in the safety briefing */
-                        learned?: string;
-                    };
+                    "application/json": components["schemas"]["Accident"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -5040,95 +7951,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        job: string;
-                        name: string;
-                        mail: string;
-                        phone?: string;
-                        words?: string;
-                        /** @description set when they were looked for across jobs */
-                        jobTitle?: string;
-                        files: {
-                            /** @description the number of the uploaded file */
-                            id?: string;
-                            name: string;
-                            /** @description the words in it */
-                            text?: string;
-                            /** @description the words were read off a picture, so a letter can be wrong: the original counts */
-                            byEye?: boolean;
-                            /** @description why it could not be read: locked (it wants a password), big, broken, or picture (the model does not read pictures). What it may say about the job is not known then: open the original */
-                            closed?: string;
-                            /** @description it came later in the applicant's name, and who sent it was not checked */
-                            unsure?: boolean;
-                        }[];
-                        read: {
-                            need: string;
-                            quote?: string;
-                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
-                            other?: boolean;
-                            from?: string;
-                        }[];
-                        /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
-                        unread?: string;
-                        stage: string;
-                        came: string;
-                        moved: string;
-                        by?: string;
-                        talkAt?: string;
-                        keep?: boolean;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        goneOn?: string;
-                        source?: string;
-                        person?: string;
-                        address?: string;
-                        wrote?: string;
-                        /** @description mail: the mail server could not confirm the sender, so nobody knows whether it is really from them */
-                        unsure?: string;
-                        lost?: string;
-                        said?: {
-                            id: string;
-                            by: string;
-                            at: string;
-                            mail?: boolean;
-                            words: string;
-                            /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
-                            unsure?: string;
-                        }[];
-                        fair?: {
-                            days: number;
-                        };
-                        /** @description the date for an interview: the times that were offered, or the one that is set */
-                        meet?: {
-                            who: string;
-                            name: string;
-                            /** @description here, phone, video, or trial: a trial day */
-                            kind: string;
-                            /** @description the address, or the link of a video call */
-                            place?: string;
-                            minutes: number;
-                            /** @description when each time that was offered begins */
-                            times: string[];
-                            /** @description the ones the applicant can still pick */
-                            still: string[];
-                            /** @description open: they have not picked yet; set: at is the date; none: no time fits, wants says what would; off: they called it off */
-                            state: string;
-                            at?: string;
-                            over?: boolean;
-                            /** @description who meets them is not there on that day: another date is needed */
-                            away?: boolean;
-                            wants?: {
-                                /** @description morning, afternoon or evening; left out: any */
-                                part?: string;
-                                /** @description not before this day */
-                                from?: string;
-                                words?: string;
-                            };
-                            sent: string;
-                            reminded?: string;
-                            zone: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["Applicant"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -5170,17 +7993,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        file: {
-                            id: number;
-                            sha256: string;
-                            name: string;
-                            mime: string;
-                            size: number;
-                            at: string;
-                        };
-                        says: string;
-                    };
+                    "application/json": components["schemas"]["Brought"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -5224,40 +8037,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        title: string;
-                        /** @description what to do each time, in the person's words */
-                        task: string;
-                        /** @description weekdays, 1 is Monday; empty: every day, or once a month where monthDay is set */
-                        days: number[];
-                        /** @description once a month on this day; a shorter month takes its last */
-                        monthDay?: number;
-                        /** @description the time of day where the company is */
-                        time: string;
-                        paused: boolean;
-                        /** @description when it runs, in words, to say it back to them */
-                        when: string;
-                        /** @description when it runs next (UTC); missing while it is paused */
-                        next?: string;
-                        /** @description the agent is at it right now */
-                        running: boolean;
-                        /** @description it did not work just now and is tried once more at this time (UTC) */
-                        again?: string;
-                        /** @description what became of it the last time; missing before the first */
-                        last?: {
-                            at: string;
-                            /**
-                             * @description said: it found something; nothing: there was nothing to say; failed: it did not work
-                             * @enum {string}
-                             */
-                            how: "said" | "nothing" | "failed";
-                            /** @description the conversation it was done in */
-                            talk: number;
-                            /** @description the number of the card with what it found */
-                            card?: number;
-                        };
-                    };
+                    "application/json": components["schemas"]["Routine"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -5306,95 +8086,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        team: string;
-                        teams: {
-                            name: string;
-                            plans: boolean;
-                            lead: boolean;
-                        }[];
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        monday: string;
-                        state: string;
-                        lead: boolean;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        tellBy?: string;
-                        told?: string;
-                        tell: string[];
-                        says?: null | string;
-                        days: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            holiday?: string;
-                            closed?: boolean;
-                        }[];
-                        people: {
-                            id: string;
-                            name: string;
-                            title: string;
-                            planned?: null | number;
-                            due?: number;
-                            away: string[];
-                            cannot?: {
-                                /** @description 0 is Sunday, 6 is Saturday */
-                                weekday: number;
-                                /** @description minutes from midnight */
-                                from: number;
-                                /** @description minutes from midnight, the whole day is 0 to 1440 */
-                                to: number;
-                                /** @description only on this day, not every week */
-                                day?: string;
-                                /** @description who leads the team cannot change it */
-                                firm?: boolean;
-                            }[];
-                            notAlone?: boolean;
-                        }[];
-                        shifts: {
-                            id: string;
-                            team: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            from: number;
-                            to: number;
-                            break: number;
-                            skill?: string;
-                            person?: string;
-                            name?: string;
-                            hand?: boolean;
-                            extra?: boolean;
-                            offered?: boolean;
-                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
-                            swap?: string;
-                            why?: null | string;
-                            was?: string[];
-                            wish?: string;
-                            asked?: number;
-                            cannot?: number;
-                        }[];
-                        /** @description addShift: the id of the new shift */
-                        added?: string;
-                        /** @description askForCover: who was named and is not asked, and why */
-                        left?: null | string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        first: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        last: string;
-                        /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
-                        ahead?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            monday: string;
-                            state: string;
-                            open: number;
-                            /** @description when the open shifts are, the first six */
-                            gaps?: string[];
-                            /** @description who is four hours or more over or under what is agreed */
-                            off?: {
-                                name: string;
-                                planned: number;
-                                due: number;
-                            }[];
-                        }[];
-                    };
+                    "application/json": components["schemas"]["hr_Plan"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -5437,25 +8129,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        plan: string;
-                        key?: string;
-                        title: string;
-                        /** @description done, open, late: its day has passed, or sent: the contract lies with them since that day and waits for their yes */
-                        state: string;
-                        /** @description the day the contract went to them */
-                        since?: string;
-                        /** @description the asker does it */
-                        yours?: boolean;
-                        who: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        due?: string;
-                        done?: string;
-                        doneBy?: string;
-                        said?: string;
-                    };
+                    "application/json": components["schemas"]["hr_Step"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -5496,10 +8170,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description how many there were */
-                        days: number;
-                    };
+                    "application/json": components["schemas"]["agreed"];
                 };
             };
             /** @description This key was here before, so nothing was done again. */
@@ -5541,42 +8212,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        title: string;
-                        words?: string;
-                        file?: string;
-                        state: string;
-                        terms?: string;
-                        onPaper?: boolean;
-                        made: string;
-                        sent?: string;
-                        agreed?: string;
-                        seen: boolean;
-                        proof?: {
-                            sent?: {
-                                to: string;
-                                at: string;
-                                sum: string;
-                            }[];
-                            /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
-                            way?: string;
-                            /** @description the account, or the address the link had gone to */
-                            by?: string;
-                            /** @description SHA-256 of the words that were agreed to */
-                            sum?: string;
-                            /** @description when the company took it back */
-                            back?: string;
-                        };
-                        /** @description what else has to happen, such as that it counts only signed by hand */
-                        says?: string;
-                        /** @description where one reads and changes it: give them this address */
-                        page?: string;
-                        /** @description where one opens it to print */
-                        pdf?: string;
-                    };
+                    "application/json": components["schemas"]["Paper"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -5612,9 +8248,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        done: boolean;
-                    };
+                    "application/json": components["schemas"]["done"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -5652,58 +8286,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        first: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        last?: string;
-                        half?: boolean;
-                        state: string;
-                        note?: string;
-                        asked: string;
-                        waits?: {
-                            code: string;
-                            left?: number;
-                            lack?: number;
-                            who?: string[];
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                            says?: string;
-                        }[];
-                        decided?: string;
-                        decidedBy?: string;
-                        decider?: string;
-                        answer?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        doctorTo?: string;
-                        closing?: string;
-                        part?: string;
-                        occasion?: string;
-                        days: number;
-                        answers?: string;
-                        course?: {
-                            title?: string;
-                            file?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            answerBy?: string;
-                            silence?: boolean;
-                        };
-                        /** @description what holds from now on. Say it */
-                        says?: string[];
-                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
-                        behind?: string[];
-                        wanted?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last: string;
-                            why: string;
-                            by: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["Absence"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -5741,16 +8324,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person?: string;
-                        name?: string;
-                        words: string;
-                        asked: string;
-                        answer?: string;
-                        answered?: string;
-                        by?: string;
-                    };
+                    "application/json": components["schemas"]["Question"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -5786,108 +8360,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        /** @description the draft it came from: safety, hygiene, privacy, equal, idcard, report, house */
-                        key?: string;
-                        title: string;
-                        /** @description somebody holds it in person */
-                        held: boolean;
-                        /** @description it comes back after so many months; 0: once */
-                        every?: number;
-                        aim: {
-                            /** @description only who this person leads */
-                            lead?: string;
-                            teams?: string[];
-                            /** @description people with one of these job titles */
-                            titles?: string[];
-                            /** @description everyone but these teams */
-                            notTeams?: string[];
-                        };
-                        /** @description the version that holds */
-                        no: number;
-                        by: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        since: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        renewed: string;
-                        /** @description the day everyone is to have read or heard it by, where one was named */
-                        due?: string;
-                        words?: string;
-                        file?: string;
-                        byWho?: string;
-                        /** @description where it stands for the person asking */
-                        mine?: {
-                            /** @description the kind of proof, or the briefing's id */
-                            topic: string;
-                            /** @description proof, read (a text to confirm) or held (a briefing in person) */
-                            sort: string;
-                            title: string;
-                            /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
-                            state: string;
-                            /** @description when it runs out or comes back */
-                            until?: string;
-                            /** @description when it is to be there */
-                            due?: string;
-                            /** @description the day it was given, read or held */
-                            on?: string;
-                            file?: string;
-                            /** @description the proof's own id */
-                            id?: string;
-                            /** @description they say they have none to show */
-                            lost?: boolean;
-                            /** @description a question they have about it */
-                            asks?: string;
-                            /** @description signed on paper */
-                            paper?: boolean;
-                            /** @description somebody looks at the original; a picture does not do */
-                            seen?: boolean;
-                            key?: string;
-                        };
-                        /** @description for who gave it and who leads people it is for: who confirmed it, who has not and by when, ready to say */
-                        says?: null | string;
-                        /** @description where it stands with each of them */
-                        people?: {
-                            person: string;
-                            name: string;
-                            /** @description their first day, while it is still to come */
-                            starts?: string;
-                            /** @description they have no account, so they sign on paper */
-                            noAccount?: boolean;
-                            /** @description the kind of proof, or the briefing's id */
-                            topic: string;
-                            /** @description proof, read (a text to confirm) or held (a briefing in person) */
-                            sort: string;
-                            title: string;
-                            /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
-                            state: string;
-                            /** @description when it runs out or comes back */
-                            until?: string;
-                            /** @description when it is to be there */
-                            due?: string;
-                            /** @description the day it was given, read or held */
-                            on?: string;
-                            file?: string;
-                            /** @description the proof's own id */
-                            id?: string;
-                            /** @description they say they have none to show */
-                            lost?: boolean;
-                            /** @description a question they have about it */
-                            asks?: string;
-                            /** @description signed on paper */
-                            paper?: boolean;
-                            /** @description somebody looks at the original; a picture does not do */
-                            seen?: boolean;
-                            key?: string;
-                        }[];
-                        /** @description the versions before, for who looks after people */
-                        old?: {
-                            no: number;
-                            words?: string;
-                            file?: string;
-                            at: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["BriefText"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -5929,27 +8402,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id?: string;
-                        person: string;
-                        name: string;
-                        for: string;
-                        lang: string;
-                        title: string;
-                        words: string;
-                        facts: {
-                            key: string;
-                            label: string;
-                            on: boolean;
-                        }[];
-                        hints: string[];
-                        asked?: string;
-                        closed?: string;
-                        by?: string;
-                        answer?: string;
-                        paper?: string;
-                        mine?: boolean;
-                    };
+                    "application/json": components["schemas"]["Confirmation"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -5987,95 +8440,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        team: string;
-                        teams: {
-                            name: string;
-                            plans: boolean;
-                            lead: boolean;
-                        }[];
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        monday: string;
-                        state: string;
-                        lead: boolean;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        tellBy?: string;
-                        told?: string;
-                        tell: string[];
-                        says?: null | string;
-                        days: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            holiday?: string;
-                            closed?: boolean;
-                        }[];
-                        people: {
-                            id: string;
-                            name: string;
-                            title: string;
-                            planned?: null | number;
-                            due?: number;
-                            away: string[];
-                            cannot?: {
-                                /** @description 0 is Sunday, 6 is Saturday */
-                                weekday: number;
-                                /** @description minutes from midnight */
-                                from: number;
-                                /** @description minutes from midnight, the whole day is 0 to 1440 */
-                                to: number;
-                                /** @description only on this day, not every week */
-                                day?: string;
-                                /** @description who leads the team cannot change it */
-                                firm?: boolean;
-                            }[];
-                            notAlone?: boolean;
-                        }[];
-                        shifts: {
-                            id: string;
-                            team: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            from: number;
-                            to: number;
-                            break: number;
-                            skill?: string;
-                            person?: string;
-                            name?: string;
-                            hand?: boolean;
-                            extra?: boolean;
-                            offered?: boolean;
-                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
-                            swap?: string;
-                            why?: null | string;
-                            was?: string[];
-                            wish?: string;
-                            asked?: number;
-                            cannot?: number;
-                        }[];
-                        /** @description addShift: the id of the new shift */
-                        added?: string;
-                        /** @description askForCover: who was named and is not asked, and why */
-                        left?: null | string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        first: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        last: string;
-                        /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
-                        ahead?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            monday: string;
-                            state: string;
-                            open: number;
-                            /** @description when the open shifts are, the first six */
-                            gaps?: string[];
-                            /** @description who is four hours or more over or under what is agreed */
-                            off?: {
-                                name: string;
-                                planned: number;
-                                due: number;
-                            }[];
-                        }[];
-                    };
+                    "application/json": components["schemas"]["hr_Plan"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -6117,58 +8482,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        first: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        last?: string;
-                        half?: boolean;
-                        state: string;
-                        note?: string;
-                        asked: string;
-                        waits?: {
-                            code: string;
-                            left?: number;
-                            lack?: number;
-                            who?: string[];
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                            says?: string;
-                        }[];
-                        decided?: string;
-                        decidedBy?: string;
-                        decider?: string;
-                        answer?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        doctorTo?: string;
-                        closing?: string;
-                        part?: string;
-                        occasion?: string;
-                        days: number;
-                        answers?: string;
-                        course?: {
-                            title?: string;
-                            file?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            answerBy?: string;
-                            silence?: boolean;
-                        };
-                        /** @description what holds from now on. Say it */
-                        says?: string[];
-                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
-                        behind?: string[];
-                        wanted?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last: string;
-                            why: string;
-                            by: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["Absence"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -6204,74 +8518,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        /** @description who talks with them */
-                        lead: string;
-                        name: string;
-                        leadName: string;
-                        /** @description the one a year; false: any other */
-                        yearly: boolean;
-                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done; ahead: there is none yet, and mine is kept for the next yearly one, about on day */
-                        state: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        day?: string;
-                        /** @description when that day, in minutes from midnight; missing: nobody named a time */
-                        at?: number;
-                        /** @description what it is about, if they said so */
-                        about?: string;
-                        /** @description the next step is the asker's */
-                        turn: boolean;
-                        /** @description what the asker thought about before */
-                        mine?: {
-                            /** @description what goes well */
-                            well?: string;
-                            /** @description what should change */
-                            change?: string;
-                            /** @description what they would like to learn or do next */
-                            next?: string;
-                            /** @description the other one may read it before the talk; left out: only they do */
-                            shared?: boolean;
-                        };
-                        /** @description what the other one lets them read */
-                        theirs?: {
-                            /** @description what goes well */
-                            well?: string;
-                            /** @description what should change */
-                            change?: string;
-                            /** @description what they would like to learn or do next */
-                            next?: string;
-                            /** @description the other one may read it before the talk; left out: only they do */
-                            shared?: boolean;
-                        };
-                        /** @description what was agreed */
-                        points: {
-                            id?: string;
-                            words: string;
-                            /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
-                            who: string;
-                            /** @description by when, only if they said so */
-                            day?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            done?: string;
-                        }[];
-                        /** @description what both know, the same for both, for a yearly talk that is still to come */
-                        facts?: {
-                            /** @description agreed, hours, pay, account, leave, proof, wish, course */
-                            kind: string;
-                            big: string;
-                            text: string;
-                            /** @description agreed: the day it was done */
-                            done?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                        }[];
-                        /** @description where the asker is to pick a day: the first quiet one that suits both */
-                        suggest?: string;
-                        /** @description who reads what of it, or what a step did besides */
-                        says?: null | string;
-                    };
+                    "application/json": components["schemas"]["hr_Talk"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -6307,16 +8554,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person?: string;
-                        name?: string;
-                        words: string;
-                        asked: string;
-                        answer?: string;
-                        answered?: string;
-                        by?: string;
-                    };
+                    "application/json": components["schemas"]["Question"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -6364,29 +8602,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        since: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        until?: string;
-                        week?: number[];
-                        rule: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        holds: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        answerBy: string;
-                        silence?: boolean;
-                        state: string;
-                        note?: string;
-                        asked: string;
-                        decided?: string;
-                        decidedBy?: string;
-                        answer?: string;
-                        says: string;
-                    };
+                    "application/json": components["schemas"]["Wish"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -6442,58 +8658,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        first: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        last?: string;
-                        half?: boolean;
-                        state: string;
-                        note?: string;
-                        asked: string;
-                        waits?: {
-                            code: string;
-                            left?: number;
-                            lack?: number;
-                            who?: string[];
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                            says?: string;
-                        }[];
-                        decided?: string;
-                        decidedBy?: string;
-                        decider?: string;
-                        answer?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        doctorTo?: string;
-                        closing?: string;
-                        part?: string;
-                        occasion?: string;
-                        days: number;
-                        answers?: string;
-                        course?: {
-                            title?: string;
-                            file?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            answerBy?: string;
-                            silence?: boolean;
-                        };
-                        /** @description what holds from now on. Say it */
-                        says?: string[];
-                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
-                        behind?: string[];
-                        wanted?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last: string;
-                            why: string;
-                            by: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["Absence"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -6641,58 +8806,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        first: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        last?: string;
-                        half?: boolean;
-                        state: string;
-                        note?: string;
-                        asked: string;
-                        waits?: {
-                            code: string;
-                            left?: number;
-                            lack?: number;
-                            who?: string[];
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                            says?: string;
-                        }[];
-                        decided?: string;
-                        decidedBy?: string;
-                        decider?: string;
-                        answer?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        doctorTo?: string;
-                        closing?: string;
-                        part?: string;
-                        occasion?: string;
-                        days: number;
-                        answers?: string;
-                        course?: {
-                            title?: string;
-                            file?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            answerBy?: string;
-                            silence?: boolean;
-                        };
-                        /** @description what holds from now on. Say it */
-                        says?: string[];
-                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
-                        behind?: string[];
-                        wanted?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last: string;
-                            why: string;
-                            by: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["Absence"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -6727,33 +8841,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        closing: {
-                            id?: string;
-                            /** @description what people here call it, such as Christmas; left out: closing days */
-                            name?: string;
-                            /** @description the first day the company is shut */
-                            first: string;
-                            /** @description the last day it is shut */
-                            last: string;
-                            /** @description only these teams; left out: everyone */
-                            teams?: string[];
-                            /** @description for who has too few days of leave, by their id: comp (time in lieu from the hours account), unpaid (they are asked first) or paid (a gift of the company). Left out: what lookAtClosing recommends */
-                            fill?: {
-                                [key: string]: string;
-                            };
-                        };
-                        people: {
-                            person: string;
-                            name: string;
-                            days: number;
-                            left: number;
-                            short?: number;
-                            /** @description what covers the short days: comp, unpaid or paid */
-                            fill?: string;
-                            away?: boolean;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Closed"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -6794,95 +8882,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        job: string;
-                        name: string;
-                        mail: string;
-                        phone?: string;
-                        words?: string;
-                        /** @description set when they were looked for across jobs */
-                        jobTitle?: string;
-                        files: {
-                            /** @description the number of the uploaded file */
-                            id?: string;
-                            name: string;
-                            /** @description the words in it */
-                            text?: string;
-                            /** @description the words were read off a picture, so a letter can be wrong: the original counts */
-                            byEye?: boolean;
-                            /** @description why it could not be read: locked (it wants a password), big, broken, or picture (the model does not read pictures). What it may say about the job is not known then: open the original */
-                            closed?: string;
-                            /** @description it came later in the applicant's name, and who sent it was not checked */
-                            unsure?: boolean;
-                        }[];
-                        read: {
-                            need: string;
-                            quote?: string;
-                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
-                            other?: boolean;
-                            from?: string;
-                        }[];
-                        /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
-                        unread?: string;
-                        stage: string;
-                        came: string;
-                        moved: string;
-                        by?: string;
-                        talkAt?: string;
-                        keep?: boolean;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        goneOn?: string;
-                        source?: string;
-                        person?: string;
-                        address?: string;
-                        wrote?: string;
-                        /** @description mail: the mail server could not confirm the sender, so nobody knows whether it is really from them */
-                        unsure?: string;
-                        lost?: string;
-                        said?: {
-                            id: string;
-                            by: string;
-                            at: string;
-                            mail?: boolean;
-                            words: string;
-                            /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
-                            unsure?: string;
-                        }[];
-                        fair?: {
-                            days: number;
-                        };
-                        /** @description the date for an interview: the times that were offered, or the one that is set */
-                        meet?: {
-                            who: string;
-                            name: string;
-                            /** @description here, phone, video, or trial: a trial day */
-                            kind: string;
-                            /** @description the address, or the link of a video call */
-                            place?: string;
-                            minutes: number;
-                            /** @description when each time that was offered begins */
-                            times: string[];
-                            /** @description the ones the applicant can still pick */
-                            still: string[];
-                            /** @description open: they have not picked yet; set: at is the date; none: no time fits, wants says what would; off: they called it off */
-                            state: string;
-                            at?: string;
-                            over?: boolean;
-                            /** @description who meets them is not there on that day: another date is needed */
-                            away?: boolean;
-                            wants?: {
-                                /** @description morning, afternoon or evening; left out: any */
-                                part?: string;
-                                /** @description not before this day */
-                                from?: string;
-                                words?: string;
-                            };
-                            sent: string;
-                            reminded?: string;
-                            zone: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["Applicant"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -6924,145 +8924,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        first: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        last?: string;
-                        half?: boolean;
-                        state: string;
-                        note?: string;
-                        asked: string;
-                        waits?: {
-                            code: string;
-                            left?: number;
-                            lack?: number;
-                            who?: string[];
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                            says?: string;
-                        }[];
-                        decided?: string;
-                        decidedBy?: string;
-                        decider?: string;
-                        answer?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        doctorTo?: string;
-                        closing?: string;
-                        part?: string;
-                        occasion?: string;
-                        days: number;
-                        answers?: string;
-                        course?: {
-                            title?: string;
-                            file?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            answerBy?: string;
-                            silence?: boolean;
-                        };
-                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
-                        behind?: string[];
-                        wanted?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last: string;
-                            why: string;
-                            by: string;
-                        };
-                        year: {
-                            year: number;
-                            used: number;
-                            one: number;
-                            all: number;
-                            paid: number;
-                            /** @description who pays for such days, in sentences */
-                            says: string;
-                        };
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        paidTo?: string;
-                        wish?: {
-                            id: string;
-                            person: string;
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            since: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            until?: string;
-                            week?: number[];
-                            rule: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            holds: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            answerBy: string;
-                            silence?: boolean;
-                            state: string;
-                            note?: string;
-                            asked: string;
-                            decided?: string;
-                            decidedBy?: string;
-                            answer?: string;
-                            says: string;
-                        };
-                        says?: null | string;
-                        more?: {
-                            id: string;
-                            person: string;
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last?: string;
-                            half?: boolean;
-                            state: string;
-                            note?: string;
-                            asked: string;
-                            waits?: {
-                                code: string;
-                                left?: number;
-                                lack?: number;
-                                who?: string[];
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                day?: string;
-                                says?: string;
-                            }[];
-                            decided?: string;
-                            decidedBy?: string;
-                            decider?: string;
-                            answer?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            doctorTo?: string;
-                            closing?: string;
-                            part?: string;
-                            occasion?: string;
-                            days: number;
-                            answers?: string;
-                            course?: {
-                                title?: string;
-                                file?: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                answerBy?: string;
-                                silence?: boolean;
-                            };
-                            /** @description what holds from now on. Say it */
-                            says?: string[];
-                            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
-                            behind?: string[];
-                            wanted?: {
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                first: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                last: string;
-                                why: string;
-                                by: string;
-                            };
-                        }[];
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        holds?: string;
-                    };
+                    "application/json": components["schemas"]["AtHome"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -7100,95 +8962,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        job: string;
-                        name: string;
-                        mail: string;
-                        phone?: string;
-                        words?: string;
-                        /** @description set when they were looked for across jobs */
-                        jobTitle?: string;
-                        files: {
-                            /** @description the number of the uploaded file */
-                            id?: string;
-                            name: string;
-                            /** @description the words in it */
-                            text?: string;
-                            /** @description the words were read off a picture, so a letter can be wrong: the original counts */
-                            byEye?: boolean;
-                            /** @description why it could not be read: locked (it wants a password), big, broken, or picture (the model does not read pictures). What it may say about the job is not known then: open the original */
-                            closed?: string;
-                            /** @description it came later in the applicant's name, and who sent it was not checked */
-                            unsure?: boolean;
-                        }[];
-                        read: {
-                            need: string;
-                            quote?: string;
-                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
-                            other?: boolean;
-                            from?: string;
-                        }[];
-                        /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
-                        unread?: string;
-                        stage: string;
-                        came: string;
-                        moved: string;
-                        by?: string;
-                        talkAt?: string;
-                        keep?: boolean;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        goneOn?: string;
-                        source?: string;
-                        person?: string;
-                        address?: string;
-                        wrote?: string;
-                        /** @description mail: the mail server could not confirm the sender, so nobody knows whether it is really from them */
-                        unsure?: string;
-                        lost?: string;
-                        said?: {
-                            id: string;
-                            by: string;
-                            at: string;
-                            mail?: boolean;
-                            words: string;
-                            /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
-                            unsure?: string;
-                        }[];
-                        fair?: {
-                            days: number;
-                        };
-                        /** @description the date for an interview: the times that were offered, or the one that is set */
-                        meet?: {
-                            who: string;
-                            name: string;
-                            /** @description here, phone, video, or trial: a trial day */
-                            kind: string;
-                            /** @description the address, or the link of a video call */
-                            place?: string;
-                            minutes: number;
-                            /** @description when each time that was offered begins */
-                            times: string[];
-                            /** @description the ones the applicant can still pick */
-                            still: string[];
-                            /** @description open: they have not picked yet; set: at is the date; none: no time fits, wants says what would; off: they called it off */
-                            state: string;
-                            at?: string;
-                            over?: boolean;
-                            /** @description who meets them is not there on that day: another date is needed */
-                            away?: boolean;
-                            wants?: {
-                                /** @description morning, afternoon or evening; left out: any */
-                                part?: string;
-                                /** @description not before this day */
-                                from?: string;
-                                words?: string;
-                            };
-                            sent: string;
-                            reminded?: string;
-                            zone: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["Applicant"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -7250,35 +9024,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        username: string;
-                        name: string;
-                        mail: string;
-                        ownMail?: string;
-                        phone?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        born?: string;
-                        street?: string;
-                        town?: string;
-                        title: string;
-                        team: string;
-                        lead: string;
-                        /** @enum {string} */
-                        region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        start?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        end?: string;
-                        number?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        timeFrom?: string;
-                        timeBefore?: number;
-                        active: boolean;
-                        aside?: boolean;
-                        /** @description what came with it, and what it leaves to do */
-                        says?: string;
-                    };
+                    "application/json": components["schemas"]["changed"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -7318,43 +9064,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        role: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        due?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        born?: string;
-                        longer?: boolean;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        worksTo?: string;
-                        leadKnows: boolean;
-                        told: string;
-                        rests?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            from: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            to: string;
-                        };
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        parentalBy?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        parentalAt?: string;
-                        parentalBest?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            from: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            to: string;
-                        };
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        safeTo?: string;
-                        news: boolean;
-                        /** @description the expected day until now, when this moved it: name both, so that a slip shows */
-                        before?: string;
-                        /** @description what moved, from when to when: tell them */
-                        says?: string;
-                    };
+                    "application/json": components["schemas"]["Told"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -7398,12 +9108,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        person: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        rest?: string;
-                        leadKnew?: boolean;
-                    };
+                    "application/json": components["schemas"]["Quiet"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -7439,19 +9144,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        username: string;
-                        /** @description the invitation is on its way to their private address */
-                        mailed: boolean;
-                        /** @description only on the page: good for one sign-in, to hand over in person because no mail could go out */
-                        password?: string;
-                        /** @description no mail could go out: someone who looks after people opens the file and hands the password over in person */
-                        handover?: boolean;
-                        /** @description the asker may not manage accounts, so who runs the IT was asked by mail */
-                        asked?: boolean;
-                        /** @description they signed in before, so there was nothing to invite them to */
-                        in?: boolean;
-                    };
+                    "application/json": components["schemas"]["opened"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -7487,7 +9180,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": components["schemas"]["None"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -7524,27 +9217,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id?: string;
-                        person: string;
-                        name: string;
-                        for: string;
-                        lang: string;
-                        title: string;
-                        words: string;
-                        facts: {
-                            key: string;
-                            label: string;
-                            on: boolean;
-                        }[];
-                        hints: string[];
-                        asked?: string;
-                        closed?: string;
-                        by?: string;
-                        answer?: string;
-                        paper?: string;
-                        mine?: boolean;
-                    };
+                    "application/json": components["schemas"]["Confirmation"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -7579,52 +9252,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        slug: string;
-                        title: string;
-                        words: string;
-                        needs: string[];
-                        place: string;
-                        hours: string;
-                        pay: string;
-                        team: string;
-                        lead: string;
-                        leadName?: string;
-                        state: string;
-                        opened?: string;
-                        /** @description the least it pays before tax, in cents */
-                        payFrom?: number;
-                        /** @description the most it pays, in cents; the same as payFrom for one amount */
-                        payTo?: number;
-                        /** @description hour, month or year */
-                        payPer?: string;
-                        payMore?: string;
-                        street?: string;
-                        town?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        until?: string;
-                        /** @description from when somebody is wanted */
-                        start?: string;
-                        /** @description how many people are wanted, where it is more than one */
-                        seats?: number;
-                        /** @description the lead who needs somebody, by name: it takes the yes of who looks after people, which is openJob; closeJob is the no */
-                        askedBy?: string;
-                        /** @description after writing it: where it lies now, and what is there already */
-                        says?: string;
-                        /** @description where anyone reads it and applies, once it is public */
-                        page?: string;
-                        stages?: {
-                            [key: string]: number;
-                        };
-                        new?: string[];
-                        since?: string;
-                        notes?: {
-                            code: string;
-                            word?: string;
-                            says?: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["hr_Job"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -7659,74 +9287,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        /** @description who talks with them */
-                        lead: string;
-                        name: string;
-                        leadName: string;
-                        /** @description the one a year; false: any other */
-                        yearly: boolean;
-                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done; ahead: there is none yet, and mine is kept for the next yearly one, about on day */
-                        state: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        day?: string;
-                        /** @description when that day, in minutes from midnight; missing: nobody named a time */
-                        at?: number;
-                        /** @description what it is about, if they said so */
-                        about?: string;
-                        /** @description the next step is the asker's */
-                        turn: boolean;
-                        /** @description what the asker thought about before */
-                        mine?: {
-                            /** @description what goes well */
-                            well?: string;
-                            /** @description what should change */
-                            change?: string;
-                            /** @description what they would like to learn or do next */
-                            next?: string;
-                            /** @description the other one may read it before the talk; left out: only they do */
-                            shared?: boolean;
-                        };
-                        /** @description what the other one lets them read */
-                        theirs?: {
-                            /** @description what goes well */
-                            well?: string;
-                            /** @description what should change */
-                            change?: string;
-                            /** @description what they would like to learn or do next */
-                            next?: string;
-                            /** @description the other one may read it before the talk; left out: only they do */
-                            shared?: boolean;
-                        };
-                        /** @description what was agreed */
-                        points: {
-                            id?: string;
-                            words: string;
-                            /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
-                            who: string;
-                            /** @description by when, only if they said so */
-                            day?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            done?: string;
-                        }[];
-                        /** @description what both know, the same for both, for a yearly talk that is still to come */
-                        facts?: {
-                            /** @description agreed, hours, pay, account, leave, proof, wish, course */
-                            kind: string;
-                            big: string;
-                            text: string;
-                            /** @description agreed: the day it was done */
-                            done?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                        }[];
-                        /** @description where the asker is to pick a day: the first quiet one that suits both */
-                        suggest?: string;
-                        /** @description who reads what of it, or what a step did besides */
-                        says?: null | string;
-                    };
+                    "application/json": components["schemas"]["hr_Talk"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -7761,108 +9322,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        /** @description the draft it came from: safety, hygiene, privacy, equal, idcard, report, house */
-                        key?: string;
-                        title: string;
-                        /** @description somebody holds it in person */
-                        held: boolean;
-                        /** @description it comes back after so many months; 0: once */
-                        every?: number;
-                        aim: {
-                            /** @description only who this person leads */
-                            lead?: string;
-                            teams?: string[];
-                            /** @description people with one of these job titles */
-                            titles?: string[];
-                            /** @description everyone but these teams */
-                            notTeams?: string[];
-                        };
-                        /** @description the version that holds */
-                        no: number;
-                        by: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        since: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        renewed: string;
-                        /** @description the day everyone is to have read or heard it by, where one was named */
-                        due?: string;
-                        words?: string;
-                        file?: string;
-                        byWho?: string;
-                        /** @description where it stands for the person asking */
-                        mine?: {
-                            /** @description the kind of proof, or the briefing's id */
-                            topic: string;
-                            /** @description proof, read (a text to confirm) or held (a briefing in person) */
-                            sort: string;
-                            title: string;
-                            /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
-                            state: string;
-                            /** @description when it runs out or comes back */
-                            until?: string;
-                            /** @description when it is to be there */
-                            due?: string;
-                            /** @description the day it was given, read or held */
-                            on?: string;
-                            file?: string;
-                            /** @description the proof's own id */
-                            id?: string;
-                            /** @description they say they have none to show */
-                            lost?: boolean;
-                            /** @description a question they have about it */
-                            asks?: string;
-                            /** @description signed on paper */
-                            paper?: boolean;
-                            /** @description somebody looks at the original; a picture does not do */
-                            seen?: boolean;
-                            key?: string;
-                        };
-                        /** @description for who gave it and who leads people it is for: who confirmed it, who has not and by when, ready to say */
-                        says?: null | string;
-                        /** @description where it stands with each of them */
-                        people?: {
-                            person: string;
-                            name: string;
-                            /** @description their first day, while it is still to come */
-                            starts?: string;
-                            /** @description they have no account, so they sign on paper */
-                            noAccount?: boolean;
-                            /** @description the kind of proof, or the briefing's id */
-                            topic: string;
-                            /** @description proof, read (a text to confirm) or held (a briefing in person) */
-                            sort: string;
-                            title: string;
-                            /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
-                            state: string;
-                            /** @description when it runs out or comes back */
-                            until?: string;
-                            /** @description when it is to be there */
-                            due?: string;
-                            /** @description the day it was given, read or held */
-                            on?: string;
-                            file?: string;
-                            /** @description the proof's own id */
-                            id?: string;
-                            /** @description they say they have none to show */
-                            lost?: boolean;
-                            /** @description a question they have about it */
-                            asks?: string;
-                            /** @description signed on paper */
-                            paper?: boolean;
-                            /** @description somebody looks at the original; a picture does not do */
-                            seen?: boolean;
-                            key?: string;
-                        }[];
-                        /** @description the versions before, for who looks after people */
-                        old?: {
-                            no: number;
-                            words?: string;
-                            file?: string;
-                            at: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["BriefText"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -7902,108 +9362,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        person: string;
-                        days: {
-                            person: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            work: {
-                                from: number;
-                                to: number;
-                            }[];
-                            break: number;
-                            note?: string;
-                            running?: boolean;
-                            confirmed?: string;
-                            by?: string;
-                            byName?: string;
-                            was?: {
-                                work: {
-                                    from: number;
-                                    to: number;
-                                }[];
-                                break: number;
-                                minutes: number;
-                            };
-                            /** @description somebody else entered or changed the day, and the person has not looked at it yet: they are asked, and agreeDays says it is right */
-                            look?: boolean;
-                            minutes: number;
-                            due: number;
-                            holiday?: string;
-                            away?: string;
-                            halfAway?: boolean;
-                            lines: {
-                                id: string;
-                                person: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                day: string;
-                                project: string;
-                                /** @description what the project is called */
-                                name?: string;
-                                activity?: string;
-                                minutes: number;
-                                note?: string;
-                                invoice?: string;
-                                invoiceUrl?: string;
-                                changed: string;
-                            }[];
-                            findings: {
-                                code: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                day: string;
-                                is: number;
-                                must: number;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                until?: string;
-                                says: string;
-                            }[];
-                            proposed?: {
-                                work: {
-                                    from: number;
-                                    to: number;
-                                }[];
-                                break: number;
-                                lines: {
-                                    project: string;
-                                    name?: string;
-                                    minutes: number;
-                                    note: string;
-                                    from?: string;
-                                }[];
-                                usual: boolean;
-                            };
-                            shift?: {
-                                from: number;
-                                to: number;
-                            };
-                            state: string;
-                            moves: number;
-                            sent?: boolean;
-                        }[];
-                        due: number;
-                        worked: number;
-                        balance: number;
-                        open: number;
-                        projects: {
-                            id: string;
-                            source?: string;
-                            externalId?: string;
-                            number?: string;
-                            name: string;
-                            customer?: string;
-                            billable: boolean;
-                            open: boolean;
-                            activities: {
-                                id: string;
-                                name: string;
-                            }[];
-                            managers: string[];
-                            url?: string;
-                        }[];
-                        /** @description what to know about these days: from when on working time is kept here */
-                        says?: string;
-                    };
+                    "application/json": components["schemas"]["hr_Sheet"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -8039,21 +9398,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        things: {
-                            id: string;
-                            person: string;
-                            name: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            given: string;
-                            /** @description when they confirmed it */
-                            said?: string;
-                            /** @description what they say is not right */
-                            wrong?: string;
-                            /** @description when it came back */
-                            back?: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["ops_list"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -8089,11 +9434,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        address: string;
-                        /** @description the asker may not open mailboxes, so who runs the IT was asked by mail */
-                        asked?: boolean;
-                    };
+                    "application/json": components["schemas"]["connected"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -8135,87 +9476,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        person: string;
-                        name: string;
-                        balance: number;
-                        before: number;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        since?: string;
-                        months: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            month: string;
-                            worked: number;
-                            due: number;
-                            entries: {
-                                id: string;
-                                kind: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                day: string;
-                                minutes: number;
-                                why?: string;
-                                by?: string;
-                            }[];
-                            moves: number;
-                            balance: number;
-                            open: number;
-                            sent?: boolean;
-                        }[];
-                        limit: number;
-                        planned: number;
-                        hourly?: boolean;
-                        advice?: {
-                            kind: string;
-                            days?: {
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                from: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                to: string;
-                            };
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            month?: string;
-                            minutes: number;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            until?: string;
-                            why: string;
-                        };
-                        suggest?: {
-                            id: string;
-                            kind: string;
-                            person?: string;
-                            name?: string;
-                            title: string;
-                            why: string;
-                            do?: {
-                                op: string;
-                                label: string;
-                                in?: {
-                                    [key: string]: unknown;
-                                };
-                                asks?: string;
-                                page?: string;
-                            };
-                            other?: {
-                                op: string;
-                                label: string;
-                                in?: {
-                                    [key: string]: unknown;
-                                };
-                                asks?: string;
-                                page?: string;
-                            }[];
-                            page?: string;
-                            /** @description what a server said, for whoever looks into it */
-                            raw?: string;
-                            urgent?: boolean;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            due?: string;
-                            /** @description it has time: nobody waits for it and no day is near. Say so, and never push it */
-                            later?: boolean;
-                        };
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        payMonth?: string;
-                    };
+                    "application/json": components["schemas"]["HoursAccount"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -8254,58 +9515,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        first: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        last?: string;
-                        half?: boolean;
-                        state: string;
-                        note?: string;
-                        asked: string;
-                        waits?: {
-                            code: string;
-                            left?: number;
-                            lack?: number;
-                            who?: string[];
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                            says?: string;
-                        }[];
-                        decided?: string;
-                        decidedBy?: string;
-                        decider?: string;
-                        answer?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        doctorTo?: string;
-                        closing?: string;
-                        part?: string;
-                        occasion?: string;
-                        days: number;
-                        answers?: string;
-                        course?: {
-                            title?: string;
-                            file?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            answerBy?: string;
-                            silence?: boolean;
-                        };
-                        /** @description what holds from now on. Say it */
-                        says?: string[];
-                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
-                        behind?: string[];
-                        wanted?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last: string;
-                            why: string;
-                            by: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["Absence"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -8341,95 +9551,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        team: string;
-                        teams: {
-                            name: string;
-                            plans: boolean;
-                            lead: boolean;
-                        }[];
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        monday: string;
-                        state: string;
-                        lead: boolean;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        tellBy?: string;
-                        told?: string;
-                        tell: string[];
-                        says?: null | string;
-                        days: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            holiday?: string;
-                            closed?: boolean;
-                        }[];
-                        people: {
-                            id: string;
-                            name: string;
-                            title: string;
-                            planned?: null | number;
-                            due?: number;
-                            away: string[];
-                            cannot?: {
-                                /** @description 0 is Sunday, 6 is Saturday */
-                                weekday: number;
-                                /** @description minutes from midnight */
-                                from: number;
-                                /** @description minutes from midnight, the whole day is 0 to 1440 */
-                                to: number;
-                                /** @description only on this day, not every week */
-                                day?: string;
-                                /** @description who leads the team cannot change it */
-                                firm?: boolean;
-                            }[];
-                            notAlone?: boolean;
-                        }[];
-                        shifts: {
-                            id: string;
-                            team: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            from: number;
-                            to: number;
-                            break: number;
-                            skill?: string;
-                            person?: string;
-                            name?: string;
-                            hand?: boolean;
-                            extra?: boolean;
-                            offered?: boolean;
-                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
-                            swap?: string;
-                            why?: null | string;
-                            was?: string[];
-                            wish?: string;
-                            asked?: number;
-                            cannot?: number;
-                        }[];
-                        /** @description addShift: the id of the new shift */
-                        added?: string;
-                        /** @description askForCover: who was named and is not asked, and why */
-                        left?: null | string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        first: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        last: string;
-                        /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
-                        ahead?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            monday: string;
-                            state: string;
-                            open: number;
-                            /** @description when the open shifts are, the first six */
-                            gaps?: string[];
-                            /** @description who is four hours or more over or under what is agreed */
-                            off?: {
-                                name: string;
-                                planned: number;
-                                due: number;
-                            }[];
-                        }[];
-                    };
+                    "application/json": components["schemas"]["hr_Plan"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -8468,30 +9590,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        since: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        until?: string;
-                        week?: number[];
-                        rule: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        holds: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        answerBy: string;
-                        silence?: boolean;
-                        state: string;
-                        note?: string;
-                        asked: string;
-                        decided?: string;
-                        decidedBy?: string;
-                        answer?: string;
-                        says: string;
-                        paper?: string;
-                    };
+                    "application/json": components["schemas"]["Decision"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -8529,43 +9628,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        /** @description the operation a yes runs; empty when the step is the person's own, such as a call */
-                        op?: string;
-                        /** @description what it runs with */
-                        input: {
-                            [key: string]: unknown;
-                        };
-                        /** @description what sort of step it is, for its card */
-                        kind: string;
-                        title: string;
-                        /** @description why this, why now */
-                        why?: string;
-                        /** @description what happens without it */
-                        without?: string;
-                        /** @description the thing it is about, such as company/12 */
-                        ref?: string;
-                        /** @description whose decision it is; empty: anyone's */
-                        for?: string;
-                        talk?: number;
-                        /** @description higher comes first */
-                        rank: number;
-                        /**
-                         * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
-                         * @enum {string}
-                         */
-                        state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
-                        /** @description when it comes back, for later; when it is done, for timed */
-                        until?: string;
-                        /** @description what the person said to it */
-                        answer?: string;
-                        result?: string;
-                        by?: string;
-                        at: string;
-                        decidedBy?: string;
-                        decidedAt?: string;
-                    };
+                    "application/json": components["schemas"]["Proposal"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -8621,10 +9684,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        app: string;
-                        answer?: unknown;
-                    };
+                    "application/json": components["schemas"]["Did"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -8664,14 +9724,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        key: string;
-                        title: string;
-                        words: string;
-                        held: boolean;
-                        every?: number;
-                        why: string;
-                    };
+                    "application/json": components["schemas"]["Draft"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -8709,44 +9762,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        title: string;
-                        words?: string;
-                        file?: string;
-                        state: string;
-                        terms?: string;
-                        onPaper?: boolean;
-                        made: string;
-                        sent?: string;
-                        agreed?: string;
-                        seen: boolean;
-                        proof?: {
-                            sent?: {
-                                to: string;
-                                at: string;
-                                sum: string;
-                            }[];
-                            /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
-                            way?: string;
-                            /** @description the account, or the address the link had gone to */
-                            by?: string;
-                            /** @description SHA-256 of the words that were agreed to */
-                            sum?: string;
-                            /** @description when the company took it back */
-                            back?: string;
-                        };
-                        /** @description what else has to happen, such as that it counts only signed by hand */
-                        says?: string;
-                        /** @description where one reads and changes it: give them this address */
-                        page?: string;
-                        /** @description where one opens it to print */
-                        pdf?: string;
-                        /** @description what is missing before it can go out: company, companyAddress, address, title, pay, until */
-                        lacks: string[];
-                    };
+                    "application/json": components["schemas"]["draft"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -8785,42 +9801,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        title: string;
-                        words?: string;
-                        file?: string;
-                        state: string;
-                        terms?: string;
-                        onPaper?: boolean;
-                        made: string;
-                        sent?: string;
-                        agreed?: string;
-                        seen: boolean;
-                        proof?: {
-                            sent?: {
-                                to: string;
-                                at: string;
-                                sum: string;
-                            }[];
-                            /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
-                            way?: string;
-                            /** @description the account, or the address the link had gone to */
-                            by?: string;
-                            /** @description SHA-256 of the words that were agreed to */
-                            sum?: string;
-                            /** @description when the company took it back */
-                            back?: string;
-                        };
-                        /** @description what else has to happen, such as that it counts only signed by hand */
-                        says?: string;
-                        /** @description where one reads and changes it: give them this address */
-                        page?: string;
-                        /** @description where one opens it to print */
-                        pdf?: string;
-                    };
+                    "application/json": components["schemas"]["Paper"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -8858,42 +9839,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        title: string;
-                        words?: string;
-                        file?: string;
-                        state: string;
-                        terms?: string;
-                        onPaper?: boolean;
-                        made: string;
-                        sent?: string;
-                        agreed?: string;
-                        seen: boolean;
-                        proof?: {
-                            sent?: {
-                                to: string;
-                                at: string;
-                                sum: string;
-                            }[];
-                            /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
-                            way?: string;
-                            /** @description the account, or the address the link had gone to */
-                            by?: string;
-                            /** @description SHA-256 of the words that were agreed to */
-                            sum?: string;
-                            /** @description when the company took it back */
-                            back?: string;
-                        };
-                        /** @description what else has to happen, such as that it counts only signed by hand */
-                        says?: string;
-                        /** @description where one reads and changes it: give them this address */
-                        page?: string;
-                        /** @description where one opens it to print */
-                        pdf?: string;
-                    };
+                    "application/json": components["schemas"]["Paper"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -8926,16 +9872,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the person has an address, so their calendar can read along */
-                        there: boolean;
-                        /** @description since when it holds */
-                        since?: string;
-                        /** @description where in the app the person finds the address and adds it to their calendar */
-                        page: string;
-                        /** @description the address itself. It opens the calendar like a password, so only the page gets it. Never ask the person for it: send them to page */
-                        address?: string;
-                    };
+                    "application/json": components["schemas"]["CalendarAddress"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -8970,7 +9907,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": components["schemas"]["None"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -9006,9 +9943,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        done: boolean;
-                    };
+                    "application/json": components["schemas"]["done"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -9043,74 +9978,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        /** @description who talks with them */
-                        lead: string;
-                        name: string;
-                        leadName: string;
-                        /** @description the one a year; false: any other */
-                        yearly: boolean;
-                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done; ahead: there is none yet, and mine is kept for the next yearly one, about on day */
-                        state: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        day?: string;
-                        /** @description when that day, in minutes from midnight; missing: nobody named a time */
-                        at?: number;
-                        /** @description what it is about, if they said so */
-                        about?: string;
-                        /** @description the next step is the asker's */
-                        turn: boolean;
-                        /** @description what the asker thought about before */
-                        mine?: {
-                            /** @description what goes well */
-                            well?: string;
-                            /** @description what should change */
-                            change?: string;
-                            /** @description what they would like to learn or do next */
-                            next?: string;
-                            /** @description the other one may read it before the talk; left out: only they do */
-                            shared?: boolean;
-                        };
-                        /** @description what the other one lets them read */
-                        theirs?: {
-                            /** @description what goes well */
-                            well?: string;
-                            /** @description what should change */
-                            change?: string;
-                            /** @description what they would like to learn or do next */
-                            next?: string;
-                            /** @description the other one may read it before the talk; left out: only they do */
-                            shared?: boolean;
-                        };
-                        /** @description what was agreed */
-                        points: {
-                            id?: string;
-                            words: string;
-                            /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
-                            who: string;
-                            /** @description by when, only if they said so */
-                            day?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            done?: string;
-                        }[];
-                        /** @description what both know, the same for both, for a yearly talk that is still to come */
-                        facts?: {
-                            /** @description agreed, hours, pay, account, leave, proof, wish, course */
-                            kind: string;
-                            big: string;
-                            text: string;
-                            /** @description agreed: the day it was done */
-                            done?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                        }[];
-                        /** @description where the asker is to pick a day: the first quiet one that suits both */
-                        suggest?: string;
-                        /** @description who reads what of it, or what a step did besides */
-                        says?: null | string;
-                    };
+                    "application/json": components["schemas"]["hr_Talk"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -9145,50 +10013,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        month: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        run: string;
-                        person?: string;
-                        name?: string;
-                        guess?: string;
-                        file: string;
-                        pages: number;
-                        given?: string;
-                        by?: string;
-                        again?: boolean;
-                        print?: boolean;
-                        doubts?: {
-                            kind: string;
-                            words: string;
-                        }[];
-                        hint?: null | string;
-                        ask?: null | string;
-                        asked?: string;
-                        /** @description where the person reads the paper itself, signed in */
-                        url?: string;
-                        /** @description what stands on it with an amount, in its own words */
-                        lines?: {
-                            words: string;
-                            /** @description as printed; left out: it is no longer on it */
-                            says?: string;
-                            /** @description on the one before; left out: it is new */
-                            was?: string;
-                        }[];
-                        /** @description the month of the payslip it is compared with */
-                        before?: string;
-                        /** @description what is different from that one */
-                        changed?: {
-                            words: string;
-                            /** @description as printed; left out: it is no longer on it */
-                            says?: string;
-                            /** @description on the one before; left out: it is new */
-                            was?: string;
-                        }[];
-                        says?: string;
-                    };
+                    "application/json": components["schemas"]["Payslip"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -9223,22 +10048,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        title?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        issued?: string;
-                        /** @description the last day it holds; empty: for good */
-                        until?: string;
-                        file?: string;
-                        /** @description kept; none: they need none; lost: they have none to show */
-                        state: string;
-                        at: string;
-                        /** @description a newer one took its place */
-                        over?: boolean;
-                    };
+                    "application/json": components["schemas"]["Proof"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -9274,40 +10084,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        title: string;
-                        /** @description what to do each time, in the person's words */
-                        task: string;
-                        /** @description weekdays, 1 is Monday; empty: every day, or once a month where monthDay is set */
-                        days: number[];
-                        /** @description once a month on this day; a shorter month takes its last */
-                        monthDay?: number;
-                        /** @description the time of day where the company is */
-                        time: string;
-                        paused: boolean;
-                        /** @description when it runs, in words, to say it back to them */
-                        when: string;
-                        /** @description when it runs next (UTC); missing while it is paused */
-                        next?: string;
-                        /** @description the agent is at it right now */
-                        running: boolean;
-                        /** @description it did not work just now and is tried once more at this time (UTC) */
-                        again?: string;
-                        /** @description what became of it the last time; missing before the first */
-                        last?: {
-                            at: string;
-                            /**
-                             * @description said: it found something; nothing: there was nothing to say; failed: it did not work
-                             * @enum {string}
-                             */
-                            how: "said" | "nothing" | "failed";
-                            /** @description the conversation it was done in */
-                            talk: number;
-                            /** @description the number of the card with what it found */
-                            card?: number;
-                        };
-                    };
+                    "application/json": components["schemas"]["Routine"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -9343,95 +10120,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        team: string;
-                        teams: {
-                            name: string;
-                            plans: boolean;
-                            lead: boolean;
-                        }[];
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        monday: string;
-                        state: string;
-                        lead: boolean;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        tellBy?: string;
-                        told?: string;
-                        tell: string[];
-                        says?: null | string;
-                        days: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            holiday?: string;
-                            closed?: boolean;
-                        }[];
-                        people: {
-                            id: string;
-                            name: string;
-                            title: string;
-                            planned?: null | number;
-                            due?: number;
-                            away: string[];
-                            cannot?: {
-                                /** @description 0 is Sunday, 6 is Saturday */
-                                weekday: number;
-                                /** @description minutes from midnight */
-                                from: number;
-                                /** @description minutes from midnight, the whole day is 0 to 1440 */
-                                to: number;
-                                /** @description only on this day, not every week */
-                                day?: string;
-                                /** @description who leads the team cannot change it */
-                                firm?: boolean;
-                            }[];
-                            notAlone?: boolean;
-                        }[];
-                        shifts: {
-                            id: string;
-                            team: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            from: number;
-                            to: number;
-                            break: number;
-                            skill?: string;
-                            person?: string;
-                            name?: string;
-                            hand?: boolean;
-                            extra?: boolean;
-                            offered?: boolean;
-                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
-                            swap?: string;
-                            why?: null | string;
-                            was?: string[];
-                            wish?: string;
-                            asked?: number;
-                            cannot?: number;
-                        }[];
-                        /** @description addShift: the id of the new shift */
-                        added?: string;
-                        /** @description askForCover: who was named and is not asked, and why */
-                        left?: null | string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        first: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        last: string;
-                        /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
-                        ahead?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            monday: string;
-                            state: string;
-                            open: number;
-                            /** @description when the open shifts are, the first six */
-                            gaps?: string[];
-                            /** @description who is four hours or more over or under what is agreed */
-                            off?: {
-                                name: string;
-                                planned: number;
-                                due: number;
-                            }[];
-                        }[];
-                    };
+                    "application/json": components["schemas"]["hr_Plan"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -9466,34 +10155,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        /** @description the draft it came from: safety, hygiene, privacy, equal, idcard, report, house */
-                        key?: string;
-                        title: string;
-                        /** @description somebody holds it in person */
-                        held: boolean;
-                        /** @description it comes back after so many months; 0: once */
-                        every?: number;
-                        aim: {
-                            /** @description only who this person leads */
-                            lead?: string;
-                            teams?: string[];
-                            /** @description people with one of these job titles */
-                            titles?: string[];
-                            /** @description everyone but these teams */
-                            notTeams?: string[];
-                        };
-                        /** @description the version that holds */
-                        no: number;
-                        by: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        since: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        renewed: string;
-                        /** @description the day everyone is to have read or heard it by, where one was named */
-                        due?: string;
-                    };
+                    "application/json": components["schemas"]["Briefing"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -9540,221 +10202,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        person: {
-                            id: string;
-                            username: string;
-                            name: string;
-                            mail: string;
-                            ownMail?: string;
-                            phone?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            born?: string;
-                            street?: string;
-                            town?: string;
-                            title: string;
-                            team: string;
-                            lead: string;
-                            /** @enum {string} */
-                            region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            start?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            end?: string;
-                            number?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            timeFrom?: string;
-                            timeBefore?: number;
-                            active: boolean;
-                            aside?: boolean;
-                        };
-                        stage: string;
-                        terms: {
-                            id: string;
-                            person: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            since: string;
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            until?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            trialTo?: string;
-                            week: number[];
-                            leave?: number;
-                            pay?: number;
-                            payPer?: string;
-                            notice: number;
-                            noticeSame: boolean;
-                            why?: string;
-                            reason?: string;
-                        }[];
-                        payFacts?: {
-                            iban: string;
-                            taxId: string;
-                            socialNo: string;
-                            insurer: string;
-                            privateInsured: boolean;
-                        };
-                        severe?: {
-                            /** @description whose; left out: the person asking */
-                            person?: string;
-                            /** @description the first day it holds, as on the card; left out: it does not hold any more or was entered by mistake, so it is deleted */
-                            since?: string;
-                            /** @description the last day the card holds; left out: it has no end */
-                            until?: string;
-                        };
-                        leadName?: string;
-                        leave: {
-                            year: number;
-                            days: number;
-                            byLaw?: number;
-                            extra?: number;
-                            carried: number;
-                            lapsed: number;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            lapses?: string;
-                            going?: number;
-                            why?: string;
-                            taken: number;
-                            planned: number;
-                            asked: number;
-                            left: number;
-                            free: number;
-                            told?: string;
-                            unsure?: boolean;
-                            says?: string;
-                        };
-                        absences: {
-                            id: string;
-                            person: string;
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last?: string;
-                            half?: boolean;
-                            state: string;
-                            note?: string;
-                            asked: string;
-                            waits?: {
-                                code: string;
-                                left?: number;
-                                lack?: number;
-                                who?: string[];
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                day?: string;
-                                says?: string;
-                            }[];
-                            decided?: string;
-                            decidedBy?: string;
-                            decider?: string;
-                            answer?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            doctorTo?: string;
-                            closing?: string;
-                            part?: string;
-                            occasion?: string;
-                            days: number;
-                            answers?: string;
-                            course?: {
-                                title?: string;
-                                file?: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                answerBy?: string;
-                                silence?: boolean;
-                            };
-                            /** @description what holds from now on. Say it */
-                            says?: string[];
-                            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
-                            behind?: string[];
-                            wanted?: {
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                first: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                last: string;
-                                why: string;
-                                by: string;
-                            };
-                        }[];
-                        papers: {
-                            id: string;
-                            person: string;
-                            kind: string;
-                            title: string;
-                            words?: string;
-                            file?: string;
-                            state: string;
-                            terms?: string;
-                            onPaper?: boolean;
-                            made: string;
-                            sent?: string;
-                            agreed?: string;
-                            seen: boolean;
-                            proof?: {
-                                sent?: {
-                                    to: string;
-                                    at: string;
-                                    sum: string;
-                                }[];
-                                /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
-                                way?: string;
-                                /** @description the account, or the address the link had gone to */
-                                by?: string;
-                                /** @description SHA-256 of the words that were agreed to */
-                                sum?: string;
-                                /** @description when the company took it back */
-                                back?: string;
-                            };
-                            /** @description what else has to happen, such as that it counts only signed by hand */
-                            says?: string;
-                            /** @description where one reads and changes it: give them this address */
-                            page?: string;
-                            /** @description where one opens it to print */
-                            pdf?: string;
-                        }[];
-                        steps: {
-                            id: string;
-                            person: string;
-                            plan: string;
-                            key?: string;
-                            title: string;
-                            /** @description done, open, late: its day has passed, or sent: the contract lies with them since that day and waits for their yes */
-                            state: string;
-                            /** @description the day the contract went to them */
-                            since?: string;
-                            /** @description the asker does it */
-                            yours?: boolean;
-                            who: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            due?: string;
-                            done?: string;
-                            doneBy?: string;
-                            said?: string;
-                        }[];
-                        /** @description what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise */
-                        missing?: string[];
-                        /** @description details that change on a day to come; until then the ones in person hold */
-                        coming?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            /** @description the new values by their names in changePerson; with from this day and the value of today one is called off */
-                            change: {
-                                [key: string]: string;
-                            };
-                            says: string;
-                        }[];
-                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
-                        hidden?: string;
-                        ends: {
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                        }[];
-                        /** @description after a change: what came with it, and what it leaves to do; else for somebody who has not started yet: what is still to do, and by whom */
-                        says?: string;
-                        /** @description who leads them is not there on their first day, and what helps */
-                        leadAway?: null | string;
-                    };
+                    "application/json": components["schemas"]["hr_File"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -9851,36 +10299,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description whose files were opened; who had one already is left as they were */
-                        people: {
-                            id: string;
-                            username: string;
-                            name: string;
-                            mail: string;
-                            ownMail?: string;
-                            phone?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            born?: string;
-                            street?: string;
-                            town?: string;
-                            title: string;
-                            team: string;
-                            lead: string;
-                            /** @enum {string} */
-                            region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            start?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            end?: string;
-                            number?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            timeFrom?: string;
-                            timeBefore?: number;
-                            active: boolean;
-                            aside?: boolean;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["entered"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -9924,14 +10343,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description what the table holds */
-                        name: string;
-                        /** @description the names of the columns */
-                        head: string[];
-                        /** @description the rows, each with its cells in the order of the columns. A day is 2026-03-31, an amount is in whole units such as 1234.50, null is an empty cell */
-                        rows: unknown[][];
-                    };
+                    "application/json": components["schemas"]["table_Sheet"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -9964,30 +10376,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        file: {
-                            id: number;
-                            sha256: string;
-                            name: string;
-                            mime: string;
-                            size: number;
-                            at: string;
-                        };
-                        /** @description where whoever asked for it downloads it, signed in */
-                        url: string;
-                        name: string;
-                        /** @description what is in it */
-                        parts: {
-                            what: string;
-                            count?: number;
-                            /** @description the last day it stays; then it goes by itself */
-                            until?: string;
-                            /** @description why it stays */
-                            why?: string;
-                        }[];
-                        /** @description the last day the file is here */
-                        until: string;
-                    };
+                    "application/json": components["schemas"]["Copy"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10031,10 +10420,7 @@ export interface operations {
                         /** @description where the person downloads it, signed in; give it as a link */
                         url: string;
                         name?: string;
-                        items: {
-                            title: string;
-                            count: number;
-                        }[];
+                        items: components["schemas"]["item"][];
                         files: number;
                     };
                 };
@@ -10072,47 +10458,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        shift: {
-                            id: string;
-                            team: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            from: number;
-                            to: number;
-                            break: number;
-                            skill?: string;
-                            person?: string;
-                            name?: string;
-                            hand?: boolean;
-                            extra?: boolean;
-                            offered?: boolean;
-                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
-                            swap?: string;
-                            why?: null | string;
-                            was?: string[];
-                            wish?: string;
-                            asked?: number;
-                            cannot?: number;
-                        };
-                        people: {
-                            id: string;
-                            name: string;
-                            can: boolean;
-                            asked?: boolean;
-                            from?: number;
-                            to?: number;
-                            says: string;
-                        }[];
-                        swap?: {
-                            person: string;
-                            name: string;
-                            fill?: string;
-                            fillName?: string;
-                            says: string;
-                        };
-                        ask: string[];
-                    };
+                    "application/json": components["schemas"]["Cover"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10158,26 +10504,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        with: string;
-                        name: string;
-                        kind: string;
-                        place: string;
-                        minutes: number;
-                        /** @description the recommended ones */
-                        times: string[];
-                        /** @description others that would work */
-                        more: string[];
-                        /** @description the company's time zone, to show these times in */
-                        zone: string;
-                        /** @description these lie outside the working hours of who meets them, because the applicant asked for such a time */
-                        late?: boolean;
-                        /** @description what the law thinks of a trial day; tell the person */
-                        note?: null | string;
-                        subject: string;
-                        /** @description how the mail begins; the times, the link and the goodbye follow by themselves */
-                        words: string;
-                    };
+                    "application/json": components["schemas"]["MeetLook"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10212,9 +10539,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        done: boolean;
-                    };
+                    "application/json": components["schemas"]["done"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10256,36 +10581,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        name: string;
-                        /** @description what is deleted for good */
-                        goes: {
-                            what: string;
-                            count?: number;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            until?: string;
-                            why?: null | string;
-                        }[];
-                        /** @description what has to stay for now, with the reason and the day it goes by itself */
-                        stays: {
-                            what: string;
-                            count?: number;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            until?: string;
-                            why?: null | string;
-                        }[];
-                        /** @description letters and uploaded papers that go as well, unless one of them is named in keep because it is needed for a claim: a warning, for example, has to go once somebody has left */
-                        loose: {
-                            id: string;
-                            title: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            made: string;
-                        }[];
-                        /** @description what is better done before */
-                        first: string[];
-                        /** @description where the answer goes with tell; the address is deleted afterwards */
-                        mail?: string;
-                    };
+                    "application/json": components["schemas"]["Forgetting"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10320,90 +10616,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        name: string;
-                        /** @description it happened to somebody who does not work here: name is theirs, person is empty */
-                        outside?: boolean;
-                        /** @description who somebody from outside works for; none: a customer or visitor; missing: nobody said */
-                        firm?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        day: string;
-                        /** @description when, in minutes from midnight; missing: nobody said */
-                        minute?: null | number;
-                        /** @description on the way to work or home */
-                        way?: boolean;
-                        place?: string;
-                        what?: string;
-                        injury?: string;
-                        /** @description who helped, and how */
-                        aid?: string;
-                        witness?: string;
-                        /** @description who wrote it down, by name */
-                        by: string;
-                        at: string;
-                        /** @description what was hurt is not open to the asker: say so if asked, and do not guess */
-                        closed?: boolean;
-                        /** @description who treated it first, with the address */
-                        doctor?: string;
-                        /** @description stopped working because of it: once, later or no */
-                        stopped?: string;
-                        /** @description home: working from home; violence: somebody attacked them; family: related to the owner; none */
-                        traits?: string[];
-                        /** @description when they were sick after it */
-                        away?: {
-                            absence: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last?: string;
-                            /** @description yes or no: it comes from the accident. Missing: ask, and enter it with linkAccident */
-                            answer?: string;
-                        }[];
-                        /** @description calendar days they could not work because of it, the day itself not counted */
-                        days?: number;
-                        /** @description the last day to report it to the accident insurer; missing: nothing to report */
-                        due?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        reported?: string;
-                        /** @description what helps so that it does not happen again */
-                        lesson?: string;
-                        /** @description none, kept, or taught: it stands in the safety briefing */
-                        learned?: string;
-                        /** @description what nobody said yet, the most important first. Ask one at a time, and leave it where they do not know */
-                        asks: {
-                            /** @description the input of noteAccident that takes the answer; insurer: accidentInsurer and accidentNumber of keepRules; hours: work of tellDay; file: page says where it is entered */
-                            field: string;
-                            asks: string;
-                            why: string;
-                            options?: {
-                                key: string;
-                                label: string;
-                            }[];
-                            /** @description more than one of the options may be true */
-                            many?: boolean;
-                            /** @description for the insurer: which one it is, only its number is missing */
-                            known?: string;
-                            page?: string;
-                        }[];
-                        /** @description the report to the accident insurer, as it stands. A person sends it, the app never does */
-                        lines?: {
-                            label: string;
-                            value: string;
-                            open?: boolean;
-                        }[];
-                        /** @description what else the one who reports it has to know */
-                        also?: string[];
-                        /** @description whose record it is and what to do now, such as which doctor to see, for a lead also who is asked about a sick note after it: say it */
-                        says?: string;
-                        /** @description a sickness after it that nobody asked about yet */
-                        link?: {
-                            /** @description the accident, for linkAccident */
-                            id: string;
-                            asks: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["AccidentPaper"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10439,20 +10652,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        changes: {
-                            table: string;
-                            row: number;
-                            /** @description i: added, u: changed, d: removed */
-                            kind: string;
-                            before?: {
-                                [key: string]: unknown;
-                            };
-                            after?: {
-                                [key: string]: unknown;
-                            };
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Changes"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10487,95 +10687,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        job: string;
-                        name: string;
-                        mail: string;
-                        phone?: string;
-                        words?: string;
-                        /** @description set when they were looked for across jobs */
-                        jobTitle?: string;
-                        files: {
-                            /** @description the number of the uploaded file */
-                            id?: string;
-                            name: string;
-                            /** @description the words in it */
-                            text?: string;
-                            /** @description the words were read off a picture, so a letter can be wrong: the original counts */
-                            byEye?: boolean;
-                            /** @description why it could not be read: locked (it wants a password), big, broken, or picture (the model does not read pictures). What it may say about the job is not known then: open the original */
-                            closed?: string;
-                            /** @description it came later in the applicant's name, and who sent it was not checked */
-                            unsure?: boolean;
-                        }[];
-                        read: {
-                            need: string;
-                            quote?: string;
-                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
-                            other?: boolean;
-                            from?: string;
-                        }[];
-                        /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
-                        unread?: string;
-                        stage: string;
-                        came: string;
-                        moved: string;
-                        by?: string;
-                        talkAt?: string;
-                        keep?: boolean;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        goneOn?: string;
-                        source?: string;
-                        person?: string;
-                        address?: string;
-                        wrote?: string;
-                        /** @description mail: the mail server could not confirm the sender, so nobody knows whether it is really from them */
-                        unsure?: string;
-                        lost?: string;
-                        said?: {
-                            id: string;
-                            by: string;
-                            at: string;
-                            mail?: boolean;
-                            words: string;
-                            /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
-                            unsure?: string;
-                        }[];
-                        fair?: {
-                            days: number;
-                        };
-                        /** @description the date for an interview: the times that were offered, or the one that is set */
-                        meet?: {
-                            who: string;
-                            name: string;
-                            /** @description here, phone, video, or trial: a trial day */
-                            kind: string;
-                            /** @description the address, or the link of a video call */
-                            place?: string;
-                            minutes: number;
-                            /** @description when each time that was offered begins */
-                            times: string[];
-                            /** @description the ones the applicant can still pick */
-                            still: string[];
-                            /** @description open: they have not picked yet; set: at is the date; none: no time fits, wants says what would; off: they called it off */
-                            state: string;
-                            at?: string;
-                            over?: boolean;
-                            /** @description who meets them is not there on that day: another date is needed */
-                            away?: boolean;
-                            wants?: {
-                                /** @description morning, afternoon or evening; left out: any */
-                                part?: string;
-                                /** @description not before this day */
-                                from?: string;
-                                words?: string;
-                            };
-                            sent: string;
-                            reminded?: string;
-                            zone: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["Applicant"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10610,108 +10722,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        /** @description the draft it came from: safety, hygiene, privacy, equal, idcard, report, house */
-                        key?: string;
-                        title: string;
-                        /** @description somebody holds it in person */
-                        held: boolean;
-                        /** @description it comes back after so many months; 0: once */
-                        every?: number;
-                        aim: {
-                            /** @description only who this person leads */
-                            lead?: string;
-                            teams?: string[];
-                            /** @description people with one of these job titles */
-                            titles?: string[];
-                            /** @description everyone but these teams */
-                            notTeams?: string[];
-                        };
-                        /** @description the version that holds */
-                        no: number;
-                        by: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        since: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        renewed: string;
-                        /** @description the day everyone is to have read or heard it by, where one was named */
-                        due?: string;
-                        words?: string;
-                        file?: string;
-                        byWho?: string;
-                        /** @description where it stands for the person asking */
-                        mine?: {
-                            /** @description the kind of proof, or the briefing's id */
-                            topic: string;
-                            /** @description proof, read (a text to confirm) or held (a briefing in person) */
-                            sort: string;
-                            title: string;
-                            /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
-                            state: string;
-                            /** @description when it runs out or comes back */
-                            until?: string;
-                            /** @description when it is to be there */
-                            due?: string;
-                            /** @description the day it was given, read or held */
-                            on?: string;
-                            file?: string;
-                            /** @description the proof's own id */
-                            id?: string;
-                            /** @description they say they have none to show */
-                            lost?: boolean;
-                            /** @description a question they have about it */
-                            asks?: string;
-                            /** @description signed on paper */
-                            paper?: boolean;
-                            /** @description somebody looks at the original; a picture does not do */
-                            seen?: boolean;
-                            key?: string;
-                        };
-                        /** @description for who gave it and who leads people it is for: who confirmed it, who has not and by when, ready to say */
-                        says?: null | string;
-                        /** @description where it stands with each of them */
-                        people?: {
-                            person: string;
-                            name: string;
-                            /** @description their first day, while it is still to come */
-                            starts?: string;
-                            /** @description they have no account, so they sign on paper */
-                            noAccount?: boolean;
-                            /** @description the kind of proof, or the briefing's id */
-                            topic: string;
-                            /** @description proof, read (a text to confirm) or held (a briefing in person) */
-                            sort: string;
-                            title: string;
-                            /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
-                            state: string;
-                            /** @description when it runs out or comes back */
-                            until?: string;
-                            /** @description when it is to be there */
-                            due?: string;
-                            /** @description the day it was given, read or held */
-                            on?: string;
-                            file?: string;
-                            /** @description the proof's own id */
-                            id?: string;
-                            /** @description they say they have none to show */
-                            lost?: boolean;
-                            /** @description a question they have about it */
-                            asks?: string;
-                            /** @description signed on paper */
-                            paper?: boolean;
-                            /** @description somebody looks at the original; a picture does not do */
-                            seen?: boolean;
-                            key?: string;
-                        }[];
-                        /** @description the versions before, for who looks after people */
-                        old?: {
-                            no: number;
-                            words?: string;
-                            file?: string;
-                            at: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["BriefText"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10747,16 +10758,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the person has an address, so their calendar can read along */
-                        there: boolean;
-                        /** @description since when it holds */
-                        since?: string;
-                        /** @description where in the app the person finds the address and adds it to their calendar */
-                        page: string;
-                        /** @description the address itself. It opens the calendar like a password, so only the page gets it. Never ask the person for it: send them to page */
-                        address?: string;
-                    };
+                    "application/json": components["schemas"]["CalendarAddress"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10791,27 +10793,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id?: string;
-                        person: string;
-                        name: string;
-                        for: string;
-                        lang: string;
-                        title: string;
-                        words: string;
-                        facts: {
-                            key: string;
-                            label: string;
-                            on: boolean;
-                        }[];
-                        hints: string[];
-                        asked?: string;
-                        closed?: string;
-                        by?: string;
-                        answer?: string;
-                        paper?: string;
-                        mine?: boolean;
-                    };
+                    "application/json": components["schemas"]["Confirmation"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10851,108 +10833,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        person: string;
-                        days: {
-                            person: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            work: {
-                                from: number;
-                                to: number;
-                            }[];
-                            break: number;
-                            note?: string;
-                            running?: boolean;
-                            confirmed?: string;
-                            by?: string;
-                            byName?: string;
-                            was?: {
-                                work: {
-                                    from: number;
-                                    to: number;
-                                }[];
-                                break: number;
-                                minutes: number;
-                            };
-                            /** @description somebody else entered or changed the day, and the person has not looked at it yet: they are asked, and agreeDays says it is right */
-                            look?: boolean;
-                            minutes: number;
-                            due: number;
-                            holiday?: string;
-                            away?: string;
-                            halfAway?: boolean;
-                            lines: {
-                                id: string;
-                                person: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                day: string;
-                                project: string;
-                                /** @description what the project is called */
-                                name?: string;
-                                activity?: string;
-                                minutes: number;
-                                note?: string;
-                                invoice?: string;
-                                invoiceUrl?: string;
-                                changed: string;
-                            }[];
-                            findings: {
-                                code: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                day: string;
-                                is: number;
-                                must: number;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                until?: string;
-                                says: string;
-                            }[];
-                            proposed?: {
-                                work: {
-                                    from: number;
-                                    to: number;
-                                }[];
-                                break: number;
-                                lines: {
-                                    project: string;
-                                    name?: string;
-                                    minutes: number;
-                                    note: string;
-                                    from?: string;
-                                }[];
-                                usual: boolean;
-                            };
-                            shift?: {
-                                from: number;
-                                to: number;
-                            };
-                            state: string;
-                            moves: number;
-                            sent?: boolean;
-                        }[];
-                        due: number;
-                        worked: number;
-                        balance: number;
-                        open: number;
-                        projects: {
-                            id: string;
-                            source?: string;
-                            externalId?: string;
-                            number?: string;
-                            name: string;
-                            customer?: string;
-                            billable: boolean;
-                            open: boolean;
-                            activities: {
-                                id: string;
-                                name: string;
-                            }[];
-                            managers: string[];
-                            url?: string;
-                        }[];
-                        /** @description what to know about these days: from when on working time is kept here */
-                        says?: string;
-                    };
+                    "application/json": components["schemas"]["hr_Sheet"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10988,85 +10869,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        person: string;
-                        name: string;
-                        lead?: string;
-                        child?: {
-                            id: string;
-                            person: string;
-                            role: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            due?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            born?: string;
-                            longer?: boolean;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            worksTo?: string;
-                            leadKnows: boolean;
-                            told: string;
-                            rests?: {
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                from: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                to: string;
-                            };
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            parentalBy?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            parentalAt?: string;
-                            parentalBest?: {
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                from: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                to: string;
-                            };
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            safeTo?: string;
-                        };
-                        parental: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            from: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            to: string;
-                        }[];
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        back?: string;
-                        wishes: {
-                            id: string;
-                            person: string;
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            since: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            until?: string;
-                            week?: number[];
-                            rule: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            holds: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            answerBy: string;
-                            silence?: boolean;
-                            state: string;
-                            note?: string;
-                            asked: string;
-                            decided?: string;
-                            decidedBy?: string;
-                            answer?: string;
-                            says: string;
-                        }[];
-                        sick?: {
-                            year: number;
-                            used: number;
-                            one: number;
-                            all: number;
-                            paid: number;
-                            /** @description who pays for such days, in sentences */
-                            says: string;
-                        };
-                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
-                        hidden?: string;
-                    };
+                    "application/json": components["schemas"]["Family"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -11104,22 +10907,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        file: {
-                            id: number;
-                            sha256: string;
-                            name: string;
-                            mime: string;
-                            size: number;
-                            at: string;
-                        };
-                        /** @description where the person opens it */
-                        url: string;
-                        text: string;
-                        /** @description it goes on: call again with after set to this */
-                        more?: number;
-                        says?: string;
-                    };
+                    "application/json": components["schemas"]["InWords"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -11155,18 +10943,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        person: string;
-                        name: string;
-                        weekdays: number[];
-                        days: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            home: boolean;
-                        }[];
-                        /** @description what a house rule says about working from home, word for word. Nobody counts it: when what was said goes past it, say so */
-                        rule?: string;
-                    };
+                    "application/json": components["schemas"]["HomeDays"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -11202,87 +10979,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        person: string;
-                        name: string;
-                        balance: number;
-                        before: number;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        since?: string;
-                        months: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            month: string;
-                            worked: number;
-                            due: number;
-                            entries: {
-                                id: string;
-                                kind: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                day: string;
-                                minutes: number;
-                                why?: string;
-                                by?: string;
-                            }[];
-                            moves: number;
-                            balance: number;
-                            open: number;
-                            sent?: boolean;
-                        }[];
-                        limit: number;
-                        planned: number;
-                        hourly?: boolean;
-                        advice?: {
-                            kind: string;
-                            days?: {
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                from: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                to: string;
-                            };
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            month?: string;
-                            minutes: number;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            until?: string;
-                            why: string;
-                        };
-                        suggest?: {
-                            id: string;
-                            kind: string;
-                            person?: string;
-                            name?: string;
-                            title: string;
-                            why: string;
-                            do?: {
-                                op: string;
-                                label: string;
-                                in?: {
-                                    [key: string]: unknown;
-                                };
-                                asks?: string;
-                                page?: string;
-                            };
-                            other?: {
-                                op: string;
-                                label: string;
-                                in?: {
-                                    [key: string]: unknown;
-                                };
-                                asks?: string;
-                                page?: string;
-                            }[];
-                            page?: string;
-                            /** @description what a server said, for whoever looks into it */
-                            raw?: string;
-                            urgent?: boolean;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            due?: string;
-                            /** @description it has time: nobody waits for it and no day is near. Say so, and never push it */
-                            later?: boolean;
-                        };
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        payMonth?: string;
-                    };
+                    "application/json": components["schemas"]["HoursAccount"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -11352,24 +11049,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        mailboxes: {
-                            address: string;
-                            readAt?: string;
-                            fault?: string;
-                        }[];
-                        /** @description mails of the last month that were taken for no application, the newest hundred */
-                        left: {
-                            id: string;
-                            address: string;
-                            name: string;
-                            mail: string;
-                            subject: string;
-                            at: string;
-                        }[];
-                        /** @description what a new mailbox's address ends in; empty: there is no mail here */
-                        domain?: string;
-                    };
+                    "application/json": components["schemas"]["jobMail"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -11443,26 +11123,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        year: number;
-                        days: number;
-                        byLaw?: number;
-                        extra?: number;
-                        carried: number;
-                        lapsed: number;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        lapses?: string;
-                        going?: number;
-                        why?: string;
-                        taken: number;
-                        planned: number;
-                        asked: number;
-                        left: number;
-                        free: number;
-                        told?: string;
-                        unsure?: boolean;
-                        says?: string;
-                    };
+                    "application/json": components["schemas"]["LeaveYear"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -11495,49 +11156,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        person: {
-                            sub: string;
-                            name: string;
-                            email: string;
-                            username: string;
-                            groups: string[];
-                            admin: boolean;
-                            lang: string;
-                            home?: string;
-                        };
-                        app: string;
-                        /** @description the app's name for people */
-                        title: string;
-                        /** @description where the app is; <url>/to/company/12 opens the thing with this ref */
-                        url: string;
-                        version: string;
-                        /** @description the company's name; empty: nobody said it yet */
-                        company: string;
-                        zone: string;
-                        /** @description example data, no cell */
-                        demo: boolean;
-                        /** @description a model is connected, so the agent works */
-                        model: boolean;
-                        /** @description why the agent does nothing right now; missing while it works */
-                        still?: {
-                            error: string;
-                            code: string;
-                            detail?: string;
-                            next?: string;
-                            operation?: string;
-                            raw?: string;
-                        };
-                        /** @description spoken words can be written down */
-                        speech: boolean;
-                        /** @description other apps of the cell can be used from here */
-                        tools: boolean;
-                        /** @description people see each other's prepared steps here and can hand them on */
-                        team: boolean;
-                        more: {
-                            [key: string]: unknown;
-                        };
-                    };
+                    "application/json": components["schemas"]["Me"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -11573,79 +11192,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        first: string;
-                        rows: {
-                            person: string;
-                            number: string;
-                            name: string;
-                            hourly: boolean;
-                            due: number;
-                            worked: number;
-                            extra: number;
-                            leave: number;
-                            sick: number;
-                            sickNo: number;
-                            child: number;
-                            unpaid: number;
-                            sunday: number;
-                            holiday: number;
-                            night: number;
-                            away?: {
-                                kind: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                from: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                to: string;
-                                half?: boolean;
-                                ask?: boolean;
-                                work?: boolean;
-                            }[];
-                        }[];
-                        news: {
-                            person: string;
-                            name: string;
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                            pay?: number;
-                            payPer?: string;
-                            weekly?: number;
-                            term?: string;
-                            late?: string;
-                        }[];
-                        open: {
-                            person: string;
-                            name: string;
-                            kind: string;
-                            count?: number;
-                            what?: string;
-                        }[];
-                        extras: {
-                            id: string;
-                            person: string;
-                            name?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            month: string;
-                            title: string;
-                            cents: number;
-                            minutes: number;
-                            by: string;
-                            says?: string;
-                        }[];
-                        sent?: string;
-                        sentTo?: string;
-                        sentBy?: string;
-                        sender?: string;
-                        /** @description set when the mail with it did not get out: its id for sendMailAgain */
-                        lost?: number;
-                        late?: string[];
-                        /** @description whose month was before this app was in use: nothing is known of it, which is not the same as nothing worked and nobody ill */
-                        unknown?: string[];
-                        /** @description what a person has to know before it goes out: the month is still on, what is open, what nobody knows */
-                        says?: string;
-                    };
+                    "application/json": components["schemas"]["Month"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -11681,20 +11228,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description data is base64 */
-                        files: {
-                            name: string;
-                            type: string;
-                            data: number[];
-                        }[];
-                        /** @description what the DATEV file still needs: adviser, client, hours */
-                        lacks: string[];
-                        /** @description the mail as it goes to who runs the payroll */
-                        words: string;
-                        /** @description nobody is named yet, and this account from outside looks like who runs the payroll */
-                        maybe?: string;
-                    };
+                    "application/json": components["schemas"]["monthFiles"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -11727,11 +11261,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        plan: boolean;
-                        leads: boolean;
-                        team: boolean;
-                    };
+                    "application/json": components["schemas"]["MyCalendar"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -11766,30 +11296,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        team: string;
-                        needs: {
-                            /** @description left out for a new one */
-                            id?: string;
-                            /** @description minutes from midnight: 6:30 is 390 */
-                            from: number;
-                            /** @description minutes from midnight; past midnight more than 1440 */
-                            to: number;
-                            /** @description minutes of break in it, at least what the law asks for; left out: that */
-                            break?: number;
-                            /** @description the job title it takes, such as Konditorin, only where not everybody can do it */
-                            skill?: string;
-                            /** @description how many people on each weekday, seven numbers beginning with Sunday */
-                            week: number[];
-                            /** @description other numbers on single days, by date. On public holidays nobody is needed unless one stands here */
-                            days?: {
-                                [key: string]: number;
-                            };
-                        }[];
-                        guess?: string;
-                        since?: number;
-                        can: string[];
-                    };
+                    "application/json": components["schemas"]["Needs"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -11824,74 +11331,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        /** @description who talks with them */
-                        lead: string;
-                        name: string;
-                        leadName: string;
-                        /** @description the one a year; false: any other */
-                        yearly: boolean;
-                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done; ahead: there is none yet, and mine is kept for the next yearly one, about on day */
-                        state: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        day?: string;
-                        /** @description when that day, in minutes from midnight; missing: nobody named a time */
-                        at?: number;
-                        /** @description what it is about, if they said so */
-                        about?: string;
-                        /** @description the next step is the asker's */
-                        turn: boolean;
-                        /** @description what the asker thought about before */
-                        mine?: {
-                            /** @description what goes well */
-                            well?: string;
-                            /** @description what should change */
-                            change?: string;
-                            /** @description what they would like to learn or do next */
-                            next?: string;
-                            /** @description the other one may read it before the talk; left out: only they do */
-                            shared?: boolean;
-                        };
-                        /** @description what the other one lets them read */
-                        theirs?: {
-                            /** @description what goes well */
-                            well?: string;
-                            /** @description what should change */
-                            change?: string;
-                            /** @description what they would like to learn or do next */
-                            next?: string;
-                            /** @description the other one may read it before the talk; left out: only they do */
-                            shared?: boolean;
-                        };
-                        /** @description what was agreed */
-                        points: {
-                            id?: string;
-                            words: string;
-                            /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
-                            who: string;
-                            /** @description by when, only if they said so */
-                            day?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            done?: string;
-                        }[];
-                        /** @description what both know, the same for both, for a yearly talk that is still to come */
-                        facts?: {
-                            /** @description agreed, hours, pay, account, leave, proof, wish, course */
-                            kind: string;
-                            big: string;
-                            text: string;
-                            /** @description agreed: the day it was done */
-                            done?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                        }[];
-                        /** @description where the asker is to pick a day: the first quiet one that suits both */
-                        suggest?: string;
-                        /** @description who reads what of it, or what a step did besides */
-                        says?: null | string;
-                    };
+                    "application/json": components["schemas"]["hr_Talk"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -11927,190 +11367,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        person: string;
-                        name: string;
-                        /** @description who talks with them once a year, by name */
-                        with?: string;
-                        /** @description the asker may propose a day for the yearly talk */
-                        can?: boolean;
-                        /** @description the asker may propose any other talk */
-                        may?: boolean;
-                        /** @description when the last yearly talk was */
-                        last?: string;
-                        /** @description about when the next yearly talk is due, while none is under way */
-                        next?: string;
-                        /** @description that in a sentence, and who does what then */
-                        due?: null | string;
-                        /** @description what the asker noted for the next yearly talk */
-                        ahead?: {
-                            /** @description what goes well */
-                            well?: string;
-                            /** @description what should change */
-                            change?: string;
-                            /** @description what they would like to learn or do next */
-                            next?: string;
-                            /** @description the other one may read it before the talk; left out: only they do */
-                            shared?: boolean;
-                        };
-                        /** @description what is under way */
-                        now: {
-                            id: string;
-                            person: string;
-                            /** @description who talks with them */
-                            lead: string;
-                            name: string;
-                            leadName: string;
-                            /** @description the one a year; false: any other */
-                            yearly: boolean;
-                            /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done; ahead: there is none yet, and mine is kept for the next yearly one, about on day */
-                            state: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                            /** @description when that day, in minutes from midnight; missing: nobody named a time */
-                            at?: number;
-                            /** @description what it is about, if they said so */
-                            about?: string;
-                            /** @description the next step is the asker's */
-                            turn: boolean;
-                            /** @description what the asker thought about before */
-                            mine?: {
-                                /** @description what goes well */
-                                well?: string;
-                                /** @description what should change */
-                                change?: string;
-                                /** @description what they would like to learn or do next */
-                                next?: string;
-                                /** @description the other one may read it before the talk; left out: only they do */
-                                shared?: boolean;
-                            };
-                            /** @description what the other one lets them read */
-                            theirs?: {
-                                /** @description what goes well */
-                                well?: string;
-                                /** @description what should change */
-                                change?: string;
-                                /** @description what they would like to learn or do next */
-                                next?: string;
-                                /** @description the other one may read it before the talk; left out: only they do */
-                                shared?: boolean;
-                            };
-                            /** @description what was agreed */
-                            points: {
-                                id?: string;
-                                words: string;
-                                /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
-                                who: string;
-                                /** @description by when, only if they said so */
-                                day?: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                done?: string;
-                            }[];
-                            /** @description what both know, the same for both, for a yearly talk that is still to come */
-                            facts?: {
-                                /** @description agreed, hours, pay, account, leave, proof, wish, course */
-                                kind: string;
-                                big: string;
-                                text: string;
-                                /** @description agreed: the day it was done */
-                                done?: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                day?: string;
-                            }[];
-                            /** @description where the asker is to pick a day: the first quiet one that suits both */
-                            suggest?: string;
-                            /** @description who reads what of it, or what a step did besides */
-                            says?: null | string;
-                        }[];
-                        /** @description what was, the newest first */
-                        before: {
-                            id: string;
-                            person: string;
-                            /** @description who talks with them */
-                            lead: string;
-                            name: string;
-                            leadName: string;
-                            /** @description the one a year; false: any other */
-                            yearly: boolean;
-                            /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done; ahead: there is none yet, and mine is kept for the next yearly one, about on day */
-                            state: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                            /** @description when that day, in minutes from midnight; missing: nobody named a time */
-                            at?: number;
-                            /** @description what it is about, if they said so */
-                            about?: string;
-                            /** @description the next step is the asker's */
-                            turn: boolean;
-                            /** @description what the asker thought about before */
-                            mine?: {
-                                /** @description what goes well */
-                                well?: string;
-                                /** @description what should change */
-                                change?: string;
-                                /** @description what they would like to learn or do next */
-                                next?: string;
-                                /** @description the other one may read it before the talk; left out: only they do */
-                                shared?: boolean;
-                            };
-                            /** @description what the other one lets them read */
-                            theirs?: {
-                                /** @description what goes well */
-                                well?: string;
-                                /** @description what should change */
-                                change?: string;
-                                /** @description what they would like to learn or do next */
-                                next?: string;
-                                /** @description the other one may read it before the talk; left out: only they do */
-                                shared?: boolean;
-                            };
-                            /** @description what was agreed */
-                            points: {
-                                id?: string;
-                                words: string;
-                                /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
-                                who: string;
-                                /** @description by when, only if they said so */
-                                day?: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                done?: string;
-                            }[];
-                            /** @description what both know, the same for both, for a yearly talk that is still to come */
-                            facts?: {
-                                /** @description agreed, hours, pay, account, leave, proof, wish, course */
-                                kind: string;
-                                big: string;
-                                text: string;
-                                /** @description agreed: the day it was done */
-                                done?: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                day?: string;
-                            }[];
-                            /** @description where the asker is to pick a day: the first quiet one that suits both */
-                            suggest?: string;
-                            /** @description who reads what of it, or what a step did besides */
-                            says?: null | string;
-                        }[];
-                        open: {
-                            id?: string;
-                            words: string;
-                            /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
-                            who: string;
-                            /** @description by when, only if they said so */
-                            day?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            done?: string;
-                        }[];
-                        /** @description whom they may ask for a talk */
-                        ask?: {
-                            id: string;
-                            name: string;
-                            /** @description they look after people */
-                            hr?: boolean;
-                        }[];
-                        /** @description who reads what */
-                        says: string;
-                    };
+                    "application/json": components["schemas"]["Talks"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -12145,63 +11402,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        title: string;
-                        words?: string;
-                        file?: string;
-                        state: string;
-                        terms?: string;
-                        onPaper?: boolean;
-                        made: string;
-                        sent?: string;
-                        agreed?: string;
-                        seen: boolean;
-                        proof?: {
-                            sent?: {
-                                to: string;
-                                at: string;
-                                sum: string;
-                            }[];
-                            /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
-                            way?: string;
-                            /** @description the account, or the address the link had gone to */
-                            by?: string;
-                            /** @description SHA-256 of the words that were agreed to */
-                            sum?: string;
-                            /** @description when the company took it back */
-                            back?: string;
-                        };
-                        /** @description what else has to happen, such as that it counts only signed by hand */
-                        says?: string;
-                        /** @description where one reads and changes it: give them this address */
-                        page?: string;
-                        /** @description where one opens it to print */
-                        pdf?: string;
-                        /** @description what a contract or a change to it settles, in short: say these when you lay it before somebody */
-                        facts?: {
-                            what: string;
-                            is: string;
-                        }[];
-                        /** @description what a draft of a contract leaves room for: company, companyAddress, address, title, pay, until */
-                        lacks?: string[];
-                        /** @description of a letter to the authority: the state's own form online, the office it goes to, or all of them where the company's town does not settle which */
-                        safety?: {
-                            online?: string;
-                            office?: {
-                                name: string;
-                                address: string;
-                                for?: string;
-                            };
-                            offices?: {
-                                name: string;
-                                address: string;
-                                for?: string;
-                            }[];
-                        };
-                    };
+                    "application/json": components["schemas"]["read"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -12247,47 +11448,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        since: string;
-                        people: {
-                            person: string;
-                            name: string;
-                            title?: string;
-                            /** @description before the round, gross in cents */
-                            pay: number;
-                            new: number;
-                            /** @description month or hour */
-                            per: string;
-                            /** @description pay for one hour of work, in cents, also of who is paid by the month: only this compares people with other hours */
-                            hour?: number;
-                            /** @description and new for one hour */
-                            newHour?: number;
-                            /** @description minutes a week */
-                            weekly: number;
-                            /** @description since when they have had this pay for their hours */
-                            from: string;
-                            /** @description own: set for them alone; wage: lifted to the minimum wage; trainee: apprentices and interns have pay of their own and stay out unless set; later: another pay is agreed already from the day in later, and new is what holds on the day of the round; unknown: nobody entered their pay; told: they have their letter */
-                            why?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            later?: string;
-                            /** @description their letter, once the round is written */
-                            paper?: string;
-                        }[];
-                        /** @description what all of them get in a month today, gross in cents, without what the company pays into social security */
-                        now: number;
-                        /** @description and from since on: with the raise, and with what is agreed already */
-                        new: number;
-                        says: string;
-                        /** @description the round before this one: a good place to start */
-                        last?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            since: string;
-                            percent: number;
-                        };
-                        /** @description letters that are written and not handed out yet */
-                        drafts?: number;
-                    };
+                    "application/json": components["schemas"]["PayRound"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -12322,50 +11483,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        month: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        run: string;
-                        person?: string;
-                        name?: string;
-                        guess?: string;
-                        file: string;
-                        pages: number;
-                        given?: string;
-                        by?: string;
-                        again?: boolean;
-                        print?: boolean;
-                        doubts?: {
-                            kind: string;
-                            words: string;
-                        }[];
-                        hint?: null | string;
-                        ask?: null | string;
-                        asked?: string;
-                        /** @description where the person reads the paper itself, signed in */
-                        url?: string;
-                        /** @description what stands on it with an amount, in its own words */
-                        lines?: {
-                            words: string;
-                            /** @description as printed; left out: it is no longer on it */
-                            says?: string;
-                            /** @description on the one before; left out: it is new */
-                            was?: string;
-                        }[];
-                        /** @description the month of the payslip it is compared with */
-                        before?: string;
-                        /** @description what is different from that one */
-                        changed?: {
-                            words: string;
-                            /** @description as printed; left out: it is no longer on it */
-                            says?: string;
-                            /** @description on the one before; left out: it is new */
-                            was?: string;
-                        }[];
-                        says?: string;
-                    };
+                    "application/json": components["schemas"]["Payslip"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -12401,61 +11519,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        month: string;
-                        slips: {
-                            id: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            month: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            run: string;
-                            person?: string;
-                            name?: string;
-                            guess?: string;
-                            file: string;
-                            pages: number;
-                            given?: string;
-                            by?: string;
-                            again?: boolean;
-                            print?: boolean;
-                            doubts?: {
-                                kind: string;
-                                words: string;
-                            }[];
-                            hint?: null | string;
-                            ask?: null | string;
-                            asked?: string;
-                            /** @description where the person reads the paper itself, signed in */
-                            url?: string;
-                            /** @description what stands on it with an amount, in its own words */
-                            lines?: {
-                                words: string;
-                                /** @description as printed; left out: it is no longer on it */
-                                says?: string;
-                                /** @description on the one before; left out: it is new */
-                                was?: string;
-                            }[];
-                            /** @description the month of the payslip it is compared with */
-                            before?: string;
-                            /** @description what is different from that one */
-                            changed?: {
-                                words: string;
-                                /** @description as printed; left out: it is no longer on it */
-                                says?: string;
-                                /** @description on the one before; left out: it is new */
-                                was?: string;
-                            }[];
-                            says?: string;
-                        }[];
-                        ready: string[];
-                        lack: {
-                            person: string;
-                            name: string;
-                            ask: string;
-                            asked?: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Payslips"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -12491,221 +11555,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        person: {
-                            id: string;
-                            username: string;
-                            name: string;
-                            mail: string;
-                            ownMail?: string;
-                            phone?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            born?: string;
-                            street?: string;
-                            town?: string;
-                            title: string;
-                            team: string;
-                            lead: string;
-                            /** @enum {string} */
-                            region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            start?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            end?: string;
-                            number?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            timeFrom?: string;
-                            timeBefore?: number;
-                            active: boolean;
-                            aside?: boolean;
-                        };
-                        stage: string;
-                        terms: {
-                            id: string;
-                            person: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            since: string;
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            until?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            trialTo?: string;
-                            week: number[];
-                            leave?: number;
-                            pay?: number;
-                            payPer?: string;
-                            notice: number;
-                            noticeSame: boolean;
-                            why?: string;
-                            reason?: string;
-                        }[];
-                        payFacts?: {
-                            iban: string;
-                            taxId: string;
-                            socialNo: string;
-                            insurer: string;
-                            privateInsured: boolean;
-                        };
-                        severe?: {
-                            /** @description whose; left out: the person asking */
-                            person?: string;
-                            /** @description the first day it holds, as on the card; left out: it does not hold any more or was entered by mistake, so it is deleted */
-                            since?: string;
-                            /** @description the last day the card holds; left out: it has no end */
-                            until?: string;
-                        };
-                        leadName?: string;
-                        leave: {
-                            year: number;
-                            days: number;
-                            byLaw?: number;
-                            extra?: number;
-                            carried: number;
-                            lapsed: number;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            lapses?: string;
-                            going?: number;
-                            why?: string;
-                            taken: number;
-                            planned: number;
-                            asked: number;
-                            left: number;
-                            free: number;
-                            told?: string;
-                            unsure?: boolean;
-                            says?: string;
-                        };
-                        absences: {
-                            id: string;
-                            person: string;
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last?: string;
-                            half?: boolean;
-                            state: string;
-                            note?: string;
-                            asked: string;
-                            waits?: {
-                                code: string;
-                                left?: number;
-                                lack?: number;
-                                who?: string[];
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                day?: string;
-                                says?: string;
-                            }[];
-                            decided?: string;
-                            decidedBy?: string;
-                            decider?: string;
-                            answer?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            doctorTo?: string;
-                            closing?: string;
-                            part?: string;
-                            occasion?: string;
-                            days: number;
-                            answers?: string;
-                            course?: {
-                                title?: string;
-                                file?: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                answerBy?: string;
-                                silence?: boolean;
-                            };
-                            /** @description what holds from now on. Say it */
-                            says?: string[];
-                            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
-                            behind?: string[];
-                            wanted?: {
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                first: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                last: string;
-                                why: string;
-                                by: string;
-                            };
-                        }[];
-                        papers: {
-                            id: string;
-                            person: string;
-                            kind: string;
-                            title: string;
-                            words?: string;
-                            file?: string;
-                            state: string;
-                            terms?: string;
-                            onPaper?: boolean;
-                            made: string;
-                            sent?: string;
-                            agreed?: string;
-                            seen: boolean;
-                            proof?: {
-                                sent?: {
-                                    to: string;
-                                    at: string;
-                                    sum: string;
-                                }[];
-                                /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
-                                way?: string;
-                                /** @description the account, or the address the link had gone to */
-                                by?: string;
-                                /** @description SHA-256 of the words that were agreed to */
-                                sum?: string;
-                                /** @description when the company took it back */
-                                back?: string;
-                            };
-                            /** @description what else has to happen, such as that it counts only signed by hand */
-                            says?: string;
-                            /** @description where one reads and changes it: give them this address */
-                            page?: string;
-                            /** @description where one opens it to print */
-                            pdf?: string;
-                        }[];
-                        steps: {
-                            id: string;
-                            person: string;
-                            plan: string;
-                            key?: string;
-                            title: string;
-                            /** @description done, open, late: its day has passed, or sent: the contract lies with them since that day and waits for their yes */
-                            state: string;
-                            /** @description the day the contract went to them */
-                            since?: string;
-                            /** @description the asker does it */
-                            yours?: boolean;
-                            who: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            due?: string;
-                            done?: string;
-                            doneBy?: string;
-                            said?: string;
-                        }[];
-                        /** @description what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise */
-                        missing?: string[];
-                        /** @description details that change on a day to come; until then the ones in person hold */
-                        coming?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            /** @description the new values by their names in changePerson; with from this day and the value of today one is called off */
-                            change: {
-                                [key: string]: string;
-                            };
-                            says: string;
-                        }[];
-                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
-                        hidden?: string;
-                        ends: {
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                        }[];
-                        /** @description after a change: what came with it, and what it leaves to do; else for somebody who has not started yet: what is still to do, and by whom */
-                        says?: string;
-                        /** @description who leads them is not there on their first day, and what helps */
-                        leadAway?: null | string;
-                    };
+                    "application/json": components["schemas"]["hr_File"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -12741,82 +11591,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description left out: none, unless hidden says otherwise */
-                        proofs?: {
-                            /** @description the kind of proof, or the briefing's id */
-                            topic: string;
-                            /** @description proof, read (a text to confirm) or held (a briefing in person) */
-                            sort: string;
-                            title: string;
-                            /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
-                            state: string;
-                            /** @description when it runs out or comes back */
-                            until?: string;
-                            /** @description when it is to be there */
-                            due?: string;
-                            /** @description the day it was given, read or held */
-                            on?: string;
-                            file?: string;
-                            /** @description the proof's own id */
-                            id?: string;
-                            /** @description they say they have none to show */
-                            lost?: boolean;
-                            /** @description a question they have about it */
-                            asks?: string;
-                            /** @description signed on paper */
-                            paper?: boolean;
-                            /** @description somebody looks at the original; a picture does not do */
-                            seen?: boolean;
-                            key?: string;
-                        }[];
-                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
-                        hidden?: string;
-                        briefs: {
-                            /** @description the kind of proof, or the briefing's id */
-                            topic: string;
-                            /** @description proof, read (a text to confirm) or held (a briefing in person) */
-                            sort: string;
-                            title: string;
-                            /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
-                            state: string;
-                            /** @description when it runs out or comes back */
-                            until?: string;
-                            /** @description when it is to be there */
-                            due?: string;
-                            /** @description the day it was given, read or held */
-                            on?: string;
-                            file?: string;
-                            /** @description the proof's own id */
-                            id?: string;
-                            /** @description they say they have none to show */
-                            lost?: boolean;
-                            /** @description a question they have about it */
-                            asks?: string;
-                            /** @description signed on paper */
-                            paper?: boolean;
-                            /** @description somebody looks at the original; a picture does not do */
-                            seen?: boolean;
-                            key?: string;
-                        }[];
-                        things: {
-                            id: string;
-                            person: string;
-                            name: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            given: string;
-                            /** @description when they confirmed it */
-                            said?: string;
-                            /** @description what they say is not right */
-                            wrong?: string;
-                            /** @description when it came back */
-                            back?: string;
-                        }[];
-                        /** @description what they may do, for who leads them: drive, lift with the forklift, first aid */
-                        may: string[];
-                        /** @description the company uses proofs, briefings or hands things out */
-                        used: boolean;
-                    };
+                    "application/json": components["schemas"]["Holding"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -12854,95 +11629,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        team: string;
-                        teams: {
-                            name: string;
-                            plans: boolean;
-                            lead: boolean;
-                        }[];
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        monday: string;
-                        state: string;
-                        lead: boolean;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        tellBy?: string;
-                        told?: string;
-                        tell: string[];
-                        says?: null | string;
-                        days: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            holiday?: string;
-                            closed?: boolean;
-                        }[];
-                        people: {
-                            id: string;
-                            name: string;
-                            title: string;
-                            planned?: null | number;
-                            due?: number;
-                            away: string[];
-                            cannot?: {
-                                /** @description 0 is Sunday, 6 is Saturday */
-                                weekday: number;
-                                /** @description minutes from midnight */
-                                from: number;
-                                /** @description minutes from midnight, the whole day is 0 to 1440 */
-                                to: number;
-                                /** @description only on this day, not every week */
-                                day?: string;
-                                /** @description who leads the team cannot change it */
-                                firm?: boolean;
-                            }[];
-                            notAlone?: boolean;
-                        }[];
-                        shifts: {
-                            id: string;
-                            team: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            from: number;
-                            to: number;
-                            break: number;
-                            skill?: string;
-                            person?: string;
-                            name?: string;
-                            hand?: boolean;
-                            extra?: boolean;
-                            offered?: boolean;
-                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
-                            swap?: string;
-                            why?: null | string;
-                            was?: string[];
-                            wish?: string;
-                            asked?: number;
-                            cannot?: number;
-                        }[];
-                        /** @description addShift: the id of the new shift */
-                        added?: string;
-                        /** @description askForCover: who was named and is not asked, and why */
-                        left?: null | string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        first: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        last: string;
-                        /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
-                        ahead?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            monday: string;
-                            state: string;
-                            open: number;
-                            /** @description when the open shifts are, the first six */
-                            gaps?: string[];
-                            /** @description who is four hours or more over or under what is agreed */
-                            off?: {
-                                name: string;
-                                planned: number;
-                                due: number;
-                            }[];
-                        }[];
-                    };
+                    "application/json": components["schemas"]["hr_Plan"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -12975,104 +11662,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description whose list it is */
-                        company: string;
-                        watch: {
-                            /** @description what the company does */
-                            trades: string[];
-                            /** @description the kinds of proof the app asks people for */
-                            proofs: string[];
-                            /** @description teams that do not work with open food */
-                            noFood: string[];
-                            /** @description since when; empty: nobody has said what the company does */
-                            since?: string;
-                            seen?: string[];
-                        };
-                        /** @description new people are registered before their first hour, contracts are on paper, hours are noted within seven days */
-                        atOnce: boolean;
-                        topics: {
-                            id: string;
-                            sort: string;
-                            title: string;
-                            why: string;
-                            /** @description months until it comes back */
-                            every?: number;
-                            /** @description who gave it */
-                            by?: string;
-                            /** @description the asker may change it */
-                            mine?: boolean;
-                            /** @description the original has to be shown to someone */
-                            seen?: boolean;
-                            /** @description about health or where someone is from: for who looks after people alone, and not on a list for an inspector by itself */
-                            quiet?: boolean;
-                            /** @description for how many people something is to do */
-                            open: number;
-                            people: {
-                                person: string;
-                                name: string;
-                                /** @description their first day, while it is still to come */
-                                starts?: string;
-                                /** @description they have no account, so they sign on paper */
-                                noAccount?: boolean;
-                                /** @description the kind of proof, or the briefing's id */
-                                topic: string;
-                                /** @description proof, read (a text to confirm) or held (a briefing in person) */
-                                sort: string;
-                                title: string;
-                                /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
-                                state: string;
-                                /** @description when it runs out or comes back */
-                                until?: string;
-                                /** @description when it is to be there */
-                                due?: string;
-                                /** @description the day it was given, read or held */
-                                on?: string;
-                                file?: string;
-                                /** @description the proof's own id */
-                                id?: string;
-                                /** @description they say they have none to show */
-                                lost?: boolean;
-                                /** @description a question they have about it */
-                                asks?: string;
-                                /** @description signed on paper */
-                                paper?: boolean;
-                                /** @description somebody looks at the original; a picture does not do */
-                                seen?: boolean;
-                                key?: string;
-                            }[];
-                        }[];
-                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
-                        hidden?: string;
-                        /** @description what people have been handed and still have */
-                        things: {
-                            person: string;
-                            name: string;
-                            things: {
-                                id: string;
-                                person: string;
-                                name: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                given: string;
-                                /** @description when they confirmed it */
-                                said?: string;
-                                /** @description what they say is not right */
-                                wrong?: string;
-                                /** @description when it came back */
-                                back?: string;
-                            }[];
-                        }[];
-                        /** @description what runs out within a year, the soonest first: trial periods, fixed terms, last days and, for who looks after people, permits, licences and courses. A day that is over is overdue */
-                        ends: {
-                            /** @description trial, term, job (the last day) or proof */
-                            kind: string;
-                            title: string;
-                            person: string;
-                            name: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Overview"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -13108,43 +11698,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        /** @description the operation a yes runs; empty when the step is the person's own, such as a call */
-                        op?: string;
-                        /** @description what it runs with */
-                        input: {
-                            [key: string]: unknown;
-                        };
-                        /** @description what sort of step it is, for its card */
-                        kind: string;
-                        title: string;
-                        /** @description why this, why now */
-                        why?: string;
-                        /** @description what happens without it */
-                        without?: string;
-                        /** @description the thing it is about, such as company/12 */
-                        ref?: string;
-                        /** @description whose decision it is; empty: anyone's */
-                        for?: string;
-                        talk?: number;
-                        /** @description higher comes first */
-                        rank: number;
-                        /**
-                         * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
-                         * @enum {string}
-                         */
-                        state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
-                        /** @description when it comes back, for later; when it is done, for timed */
-                        until?: string;
-                        /** @description what the person said to it */
-                        answer?: string;
-                        result?: string;
-                        by?: string;
-                        at: string;
-                        decidedBy?: string;
-                        decidedAt?: string;
-                    };
+                    "application/json": components["schemas"]["Proposal"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -13177,110 +11731,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        texts: {
-                            id: string;
-                            /** @description the draft it came from: safety, hygiene, privacy, equal, idcard, report, house */
-                            key?: string;
-                            title: string;
-                            /** @description somebody holds it in person */
-                            held: boolean;
-                            /** @description it comes back after so many months; 0: once */
-                            every?: number;
-                            aim: {
-                                /** @description only who this person leads */
-                                lead?: string;
-                                teams?: string[];
-                                /** @description people with one of these job titles */
-                                titles?: string[];
-                                /** @description everyone but these teams */
-                                notTeams?: string[];
-                            };
-                            /** @description the version that holds */
-                            no: number;
-                            by: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            since: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            renewed: string;
-                            /** @description the day everyone is to have read or heard it by, where one was named */
-                            due?: string;
-                            words?: string;
-                            file?: string;
-                            byWho?: string;
-                            /** @description where it stands for the person asking */
-                            mine?: {
-                                /** @description the kind of proof, or the briefing's id */
-                                topic: string;
-                                /** @description proof, read (a text to confirm) or held (a briefing in person) */
-                                sort: string;
-                                title: string;
-                                /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
-                                state: string;
-                                /** @description when it runs out or comes back */
-                                until?: string;
-                                /** @description when it is to be there */
-                                due?: string;
-                                /** @description the day it was given, read or held */
-                                on?: string;
-                                file?: string;
-                                /** @description the proof's own id */
-                                id?: string;
-                                /** @description they say they have none to show */
-                                lost?: boolean;
-                                /** @description a question they have about it */
-                                asks?: string;
-                                /** @description signed on paper */
-                                paper?: boolean;
-                                /** @description somebody looks at the original; a picture does not do */
-                                seen?: boolean;
-                                key?: string;
-                            };
-                            /** @description for who gave it and who leads people it is for: who confirmed it, who has not and by when, ready to say */
-                            says?: null | string;
-                            /** @description where it stands with each of them */
-                            people?: {
-                                person: string;
-                                name: string;
-                                /** @description their first day, while it is still to come */
-                                starts?: string;
-                                /** @description they have no account, so they sign on paper */
-                                noAccount?: boolean;
-                                /** @description the kind of proof, or the briefing's id */
-                                topic: string;
-                                /** @description proof, read (a text to confirm) or held (a briefing in person) */
-                                sort: string;
-                                title: string;
-                                /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
-                                state: string;
-                                /** @description when it runs out or comes back */
-                                until?: string;
-                                /** @description when it is to be there */
-                                due?: string;
-                                /** @description the day it was given, read or held */
-                                on?: string;
-                                file?: string;
-                                /** @description the proof's own id */
-                                id?: string;
-                                /** @description they say they have none to show */
-                                lost?: boolean;
-                                /** @description a question they have about it */
-                                asks?: string;
-                                /** @description signed on paper */
-                                paper?: boolean;
-                                /** @description somebody looks at the original; a picture does not do */
-                                seen?: boolean;
-                                key?: string;
-                            }[];
-                            /** @description the versions before, for who looks after people */
-                            old?: {
-                                no: number;
-                                words?: string;
-                                file?: string;
-                                at: string;
-                            }[];
-                        }[];
-                    };
+                    "application/json": components["schemas"]["texts"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -13313,57 +11764,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        settings: {
-                            company: string;
-                            street: string;
-                            town: string;
-                            /** @enum {string} */
-                            region: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
-                            hr: string[];
-                            leave: number;
-                            weekly: number;
-                            leaveAsk: boolean;
-                            away: number;
-                            lapse: string;
-                            doctorOn: number;
-                            carePaid: number;
-                            lang: string;
-                            hours: number;
-                            atOnce: boolean;
-                            adviser?: string;
-                            payroll: string;
-                            swaps: string;
-                            datev?: {
-                                adviser: string;
-                                client: string;
-                                hours: string;
-                                extra: string;
-                                sunday: string;
-                                holiday: string;
-                                night: string;
-                            };
-                            assumption: boolean;
-                            special: {
-                                id: string;
-                                name?: string;
-                                days: number;
-                            }[];
-                            accidentInsurer: string;
-                            accidentNumber: string;
-                            talks: boolean;
-                        };
-                        free: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            name: string;
-                            share: number;
-                        }[];
-                        study?: string;
-                        hrNames?: string[];
-                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
-                        hidden?: string;
-                    };
+                    "application/json": components["schemas"]["Rules"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -13401,94 +11802,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        shifts: {
-                            id: string;
-                            team: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            from: number;
-                            to: number;
-                            break: number;
-                            skill?: string;
-                            person?: string;
-                            name?: string;
-                            hand?: boolean;
-                            extra?: boolean;
-                            offered?: boolean;
-                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
-                            swap?: string;
-                            why?: null | string;
-                            was?: string[];
-                            wish?: string;
-                            asked?: number;
-                            cannot?: number;
-                            with: string[];
-                        }[];
-                        free: {
-                            id: string;
-                            team: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            from: number;
-                            to: number;
-                            break: number;
-                            skill?: string;
-                            person?: string;
-                            name?: string;
-                            hand?: boolean;
-                            extra?: boolean;
-                            offered?: boolean;
-                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
-                            swap?: string;
-                            why?: null | string;
-                            was?: string[];
-                            wish?: string;
-                            asked?: number;
-                            cannot?: number;
-                        }[];
-                        cannot: {
-                            /** @description 0 is Sunday, 6 is Saturday */
-                            weekday: number;
-                            /** @description minutes from midnight */
-                            from: number;
-                            /** @description minutes from midnight, the whole day is 0 to 1440 */
-                            to: number;
-                            /** @description only on this day, not every week */
-                            day?: string;
-                            /** @description who leads the team cannot change it */
-                            firm?: boolean;
-                        }[];
-                        notAlone?: boolean;
-                        says?: null | string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        to?: string;
-                        /** @description when the plan of the first week comes that is not out, and what they can still say about it */
-                        next?: null | string;
-                        swaps: string;
-                        trades?: {
-                            id: string;
-                            team: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            from: number;
-                            to: number;
-                            break: number;
-                            skill?: string;
-                            person?: string;
-                            name?: string;
-                            hand?: boolean;
-                            extra?: boolean;
-                            offered?: boolean;
-                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
-                            swap?: string;
-                            why?: null | string;
-                            was?: string[];
-                            wish?: string;
-                            asked?: number;
-                            cannot?: number;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["MyShifts"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -13528,17 +11842,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        person: string;
-                        leads: number;
-                        /** @description who they named; empty: nobody, so it goes to who leads them or who looks after people */
-                        standIn?: string;
-                        /** @description who answers on the first of those days, by name; empty: who looks after people */
-                        answers?: string;
-                        now?: boolean;
-                        /** @description who answers on which days, and why */
-                        says: string;
-                    };
+                    "application/json": components["schemas"]["StandIn"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -13573,47 +11877,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        talk: {
-                            id: number;
-                            title: string;
-                            /** @description the page it was about, such as company/12 */
-                            ref?: string;
-                            at: string;
-                            lastAt: string;
-                        };
-                        turns: {
-                            id: number;
-                            /** @description user or agent */
-                            role: string;
-                            text?: string;
-                            /** @description what the agent did for this answer */
-                            steps?: {
-                                op: string;
-                                title: string;
-                                ok: boolean;
-                                /** @description kept although nobody had said it */
-                                assumed?: string[];
-                            }[];
-                            /** @description proposals that came up, by number */
-                            cards?: number[];
-                            files?: {
-                                id?: number;
-                                name: string;
-                                mime: string;
-                            }[];
-                            fault?: {
-                                error: string;
-                                code: string;
-                                detail?: string;
-                                next?: string;
-                                operation?: string;
-                                raw?: string;
-                            };
-                            at: string;
-                        }[];
-                        running: boolean;
-                    };
+                    "application/json": components["schemas"]["talkOut"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -13646,352 +11910,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        day: {
-                            person: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            work: {
-                                from: number;
-                                to: number;
-                            }[];
-                            break: number;
-                            note?: string;
-                            running?: boolean;
-                            confirmed?: string;
-                            by?: string;
-                            byName?: string;
-                            was?: {
-                                work: {
-                                    from: number;
-                                    to: number;
-                                }[];
-                                break: number;
-                                minutes: number;
-                            };
-                            /** @description somebody else entered or changed the day, and the person has not looked at it yet: they are asked, and agreeDays says it is right */
-                            look?: boolean;
-                            minutes: number;
-                            due: number;
-                            holiday?: string;
-                            away?: string;
-                            halfAway?: boolean;
-                            lines: {
-                                id: string;
-                                person: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                day: string;
-                                project: string;
-                                /** @description what the project is called */
-                                name?: string;
-                                activity?: string;
-                                minutes: number;
-                                note?: string;
-                                invoice?: string;
-                                invoiceUrl?: string;
-                                changed: string;
-                            }[];
-                            findings: {
-                                code: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                day: string;
-                                is: number;
-                                must: number;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                until?: string;
-                                says: string;
-                            }[];
-                            proposed?: {
-                                work: {
-                                    from: number;
-                                    to: number;
-                                }[];
-                                break: number;
-                                lines: {
-                                    project: string;
-                                    name?: string;
-                                    minutes: number;
-                                    note: string;
-                                    from?: string;
-                                }[];
-                                usual: boolean;
-                            };
-                            shift?: {
-                                from: number;
-                                to: number;
-                            };
-                            state: string;
-                            moves: number;
-                            sent?: boolean;
-                        };
-                        leave: {
-                            year: number;
-                            days: number;
-                            byLaw?: number;
-                            extra?: number;
-                            carried: number;
-                            lapsed: number;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            lapses?: string;
-                            going?: number;
-                            why?: string;
-                            taken: number;
-                            planned: number;
-                            asked: number;
-                            left: number;
-                            free: number;
-                            told?: string;
-                            unsure?: boolean;
-                            says?: string;
-                        };
-                        open: number;
-                        balance: number;
-                        sick?: {
-                            id: string;
-                            person: string;
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last?: string;
-                            half?: boolean;
-                            state: string;
-                            note?: string;
-                            asked: string;
-                            waits?: {
-                                code: string;
-                                left?: number;
-                                lack?: number;
-                                who?: string[];
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                day?: string;
-                                says?: string;
-                            }[];
-                            decided?: string;
-                            decidedBy?: string;
-                            decider?: string;
-                            answer?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            doctorTo?: string;
-                            closing?: string;
-                            part?: string;
-                            occasion?: string;
-                            days: number;
-                            answers?: string;
-                            course?: {
-                                title?: string;
-                                file?: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                answerBy?: string;
-                                silence?: boolean;
-                            };
-                            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
-                            behind?: string[];
-                            wanted?: {
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                first: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                last: string;
-                                why: string;
-                                by: string;
-                            };
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            doctorBy?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            paidTo?: string;
-                            atMost?: boolean;
-                            back?: {
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                from: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                to: string;
-                            };
-                            backDays?: number;
-                            needsWord?: boolean;
-                            accident?: {
-                                /** @description the accident, for linkAccident */
-                                id: string;
-                                asks: string;
-                            };
-                            /** @description days they still stand in the plan, as nobody knows until when they are sick */
-                            shifts?: string[];
-                            /** @description who knows of it by now: say it first, it is what somebody who is sick wants to know */
-                            told?: null | string;
-                            /** @description until when pay goes on, and what is open; with recovered what became of the sick note, the shifts and who was asked to step in. Say it, and ask for the last day where it asks */
-                            says?: string[];
-                        };
-                        next?: {
-                            id: string;
-                            person: string;
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last?: string;
-                            half?: boolean;
-                            state: string;
-                            note?: string;
-                            asked: string;
-                            waits?: {
-                                code: string;
-                                left?: number;
-                                lack?: number;
-                                who?: string[];
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                day?: string;
-                                says?: string;
-                            }[];
-                            decided?: string;
-                            decidedBy?: string;
-                            decider?: string;
-                            answer?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            doctorTo?: string;
-                            closing?: string;
-                            part?: string;
-                            occasion?: string;
-                            days: number;
-                            answers?: string;
-                            course?: {
-                                title?: string;
-                                file?: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                answerBy?: string;
-                                silence?: boolean;
-                            };
-                            /** @description what holds from now on. Say it */
-                            says?: string[];
-                            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
-                            behind?: string[];
-                            wanted?: {
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                first: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                last: string;
-                                why: string;
-                                by: string;
-                            };
-                        };
-                        waits: {
-                            id: string;
-                            kind: string;
-                            person?: string;
-                            name?: string;
-                            title: string;
-                            why: string;
-                            do?: {
-                                op: string;
-                                label: string;
-                                in?: {
-                                    [key: string]: unknown;
-                                };
-                                asks?: string;
-                                page?: string;
-                            };
-                            other?: {
-                                op: string;
-                                label: string;
-                                in?: {
-                                    [key: string]: unknown;
-                                };
-                                asks?: string;
-                                page?: string;
-                            }[];
-                            page?: string;
-                            /** @description what a server said, for whoever looks into it */
-                            raw?: string;
-                            urgent?: boolean;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            due?: string;
-                            /** @description it has time: nobody waits for it and no day is near. Say so, and never push it */
-                            later?: boolean;
-                        }[];
-                        /** @description what they wait for from others, nothing to do about it: say it when they ask whether something arrived or where it stands */
-                        asked: {
-                            /** @description leave, back (days of a leave somebody gives back), wish (other hours, parental leave, care), question, confirmation, talk, shift (one to give away, to swap or to take), job, hire (somebody they want hired) or paper (a contract or a change that lies with somebody for their yes) */
-                            kind: string;
-                            id: string;
-                            title: string;
-                            /** @description who answers, by name, several with a comma between */
-                            who?: string;
-                            /** @description any colleague may answer, such as who takes a shift */
-                            all?: boolean;
-                            /** @description the day it was asked */
-                            since?: string;
-                            /** @description the last day for an answer, where there is one */
-                            by?: string;
-                            /** @description without an answer by then it counts as a yes */
-                            silence?: boolean;
-                            page?: string;
-                        }[];
-                        did: {
-                            person?: string;
-                            about?: string;
-                            kind: string;
-                            at: string;
-                            words: string;
-                        }[];
-                        away: {
-                            id: string;
-                            name: string;
-                            title?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                            years?: number;
-                        }[];
-                        coming: {
-                            id: string;
-                            name: string;
-                            title?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                            years?: number;
-                        }[];
-                        years: {
-                            id: string;
-                            name: string;
-                            title?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                            years?: number;
-                        }[];
-                        new?: boolean;
-                        aside?: boolean;
-                        shift?: {
-                            id: string;
-                            team: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            from: number;
-                            to: number;
-                            break: number;
-                            skill?: string;
-                            person?: string;
-                            name?: string;
-                            hand?: boolean;
-                            extra?: boolean;
-                            offered?: boolean;
-                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
-                            swap?: string;
-                            why?: null | string;
-                            was?: string[];
-                            wish?: string;
-                            asked?: number;
-                            cannot?: number;
-                            with: string[];
-                        };
-                        home?: {
-                            now: boolean;
-                            mates: {
-                                id: string;
-                                name: string;
-                                title?: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                day?: string;
-                                years?: number;
-                            }[];
-                        };
-                    };
+                    "application/json": components["schemas"]["Today"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -14050,108 +11969,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        /** @description the draft it came from: safety, hygiene, privacy, equal, idcard, report, house */
-                        key?: string;
-                        title: string;
-                        /** @description somebody holds it in person */
-                        held: boolean;
-                        /** @description it comes back after so many months; 0: once */
-                        every?: number;
-                        aim: {
-                            /** @description only who this person leads */
-                            lead?: string;
-                            teams?: string[];
-                            /** @description people with one of these job titles */
-                            titles?: string[];
-                            /** @description everyone but these teams */
-                            notTeams?: string[];
-                        };
-                        /** @description the version that holds */
-                        no: number;
-                        by: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        since: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        renewed: string;
-                        /** @description the day everyone is to have read or heard it by, where one was named */
-                        due?: string;
-                        words?: string;
-                        file?: string;
-                        byWho?: string;
-                        /** @description where it stands for the person asking */
-                        mine?: {
-                            /** @description the kind of proof, or the briefing's id */
-                            topic: string;
-                            /** @description proof, read (a text to confirm) or held (a briefing in person) */
-                            sort: string;
-                            title: string;
-                            /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
-                            state: string;
-                            /** @description when it runs out or comes back */
-                            until?: string;
-                            /** @description when it is to be there */
-                            due?: string;
-                            /** @description the day it was given, read or held */
-                            on?: string;
-                            file?: string;
-                            /** @description the proof's own id */
-                            id?: string;
-                            /** @description they say they have none to show */
-                            lost?: boolean;
-                            /** @description a question they have about it */
-                            asks?: string;
-                            /** @description signed on paper */
-                            paper?: boolean;
-                            /** @description somebody looks at the original; a picture does not do */
-                            seen?: boolean;
-                            key?: string;
-                        };
-                        /** @description for who gave it and who leads people it is for: who confirmed it, who has not and by when, ready to say */
-                        says?: null | string;
-                        /** @description where it stands with each of them */
-                        people?: {
-                            person: string;
-                            name: string;
-                            /** @description their first day, while it is still to come */
-                            starts?: string;
-                            /** @description they have no account, so they sign on paper */
-                            noAccount?: boolean;
-                            /** @description the kind of proof, or the briefing's id */
-                            topic: string;
-                            /** @description proof, read (a text to confirm) or held (a briefing in person) */
-                            sort: string;
-                            title: string;
-                            /** @description ok; soon: it runs out or is due again; open: asked for, there is still time; late; said: a briefing was held and the person's yes is missing */
-                            state: string;
-                            /** @description when it runs out or comes back */
-                            until?: string;
-                            /** @description when it is to be there */
-                            due?: string;
-                            /** @description the day it was given, read or held */
-                            on?: string;
-                            file?: string;
-                            /** @description the proof's own id */
-                            id?: string;
-                            /** @description they say they have none to show */
-                            lost?: boolean;
-                            /** @description a question they have about it */
-                            asks?: string;
-                            /** @description signed on paper */
-                            paper?: boolean;
-                            /** @description somebody looks at the original; a picture does not do */
-                            seen?: boolean;
-                            key?: string;
-                        }[];
-                        /** @description the versions before, for who looks after people */
-                        old?: {
-                            no: number;
-                            words?: string;
-                            file?: string;
-                            at: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["BriefText"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -14188,42 +12006,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        title: string;
-                        words?: string;
-                        file?: string;
-                        state: string;
-                        terms?: string;
-                        onPaper?: boolean;
-                        made: string;
-                        sent?: string;
-                        agreed?: string;
-                        seen: boolean;
-                        proof?: {
-                            sent?: {
-                                to: string;
-                                at: string;
-                                sum: string;
-                            }[];
-                            /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
-                            way?: string;
-                            /** @description the account, or the address the link had gone to */
-                            by?: string;
-                            /** @description SHA-256 of the words that were agreed to */
-                            sum?: string;
-                            /** @description when the company took it back */
-                            back?: string;
-                        };
-                        /** @description what else has to happen, such as that it counts only signed by hand */
-                        says?: string;
-                        /** @description where one reads and changes it: give them this address */
-                        page?: string;
-                        /** @description where one opens it to print */
-                        pdf?: string;
-                    };
+                    "application/json": components["schemas"]["Paper"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -14261,15 +12044,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description how many got theirs */
-                        people: number;
-                        /** @description how many of them have no account and get it on paper */
-                        print: number;
-                        /** @description how many are held back */
-                        waiting: number;
-                        month: string;
-                    };
+                    "application/json": components["schemas"]["given"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -14345,21 +12120,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        things: {
-                            id: string;
-                            person: string;
-                            name: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            given: string;
-                            /** @description when they confirmed it */
-                            said?: string;
-                            /** @description what they say is not right */
-                            wrong?: string;
-                            /** @description when it came back */
-                            back?: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["ops_list"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -14396,79 +12157,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        first: string;
-                        rows: {
-                            person: string;
-                            number: string;
-                            name: string;
-                            hourly: boolean;
-                            due: number;
-                            worked: number;
-                            extra: number;
-                            leave: number;
-                            sick: number;
-                            sickNo: number;
-                            child: number;
-                            unpaid: number;
-                            sunday: number;
-                            holiday: number;
-                            night: number;
-                            away?: {
-                                kind: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                from: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                to: string;
-                                half?: boolean;
-                                ask?: boolean;
-                                work?: boolean;
-                            }[];
-                        }[];
-                        news: {
-                            person: string;
-                            name: string;
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                            pay?: number;
-                            payPer?: string;
-                            weekly?: number;
-                            term?: string;
-                            late?: string;
-                        }[];
-                        open: {
-                            person: string;
-                            name: string;
-                            kind: string;
-                            count?: number;
-                            what?: string;
-                        }[];
-                        extras: {
-                            id: string;
-                            person: string;
-                            name?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            month: string;
-                            title: string;
-                            cents: number;
-                            minutes: number;
-                            by: string;
-                            says?: string;
-                        }[];
-                        sent?: string;
-                        sentTo?: string;
-                        sentBy?: string;
-                        sender?: string;
-                        /** @description set when the mail with it did not get out: its id for sendMailAgain */
-                        lost?: number;
-                        late?: string[];
-                        /** @description whose month was before this app was in use: nothing is known of it, which is not the same as nothing worked and nobody ill */
-                        unknown?: string[];
-                        /** @description what a person has to know before it goes out: the month is still on, what is open, what nobody knows */
-                        says?: string;
-                    };
+                    "application/json": components["schemas"]["Month"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -14549,260 +12238,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        person: {
-                            id: string;
-                            username: string;
-                            name: string;
-                            mail: string;
-                            ownMail?: string;
-                            phone?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            born?: string;
-                            street?: string;
-                            town?: string;
-                            title: string;
-                            team: string;
-                            lead: string;
-                            /** @enum {string} */
-                            region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            start?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            end?: string;
-                            number?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            timeFrom?: string;
-                            timeBefore?: number;
-                            active: boolean;
-                            aside?: boolean;
-                        };
-                        stage: string;
-                        terms: {
-                            id: string;
-                            person: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            since: string;
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            until?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            trialTo?: string;
-                            week: number[];
-                            leave?: number;
-                            pay?: number;
-                            payPer?: string;
-                            notice: number;
-                            noticeSame: boolean;
-                            why?: string;
-                            reason?: string;
-                        }[];
-                        payFacts?: {
-                            iban: string;
-                            taxId: string;
-                            socialNo: string;
-                            insurer: string;
-                            privateInsured: boolean;
-                        };
-                        severe?: {
-                            /** @description whose; left out: the person asking */
-                            person?: string;
-                            /** @description the first day it holds, as on the card; left out: it does not hold any more or was entered by mistake, so it is deleted */
-                            since?: string;
-                            /** @description the last day the card holds; left out: it has no end */
-                            until?: string;
-                        };
-                        leadName?: string;
-                        leave: {
-                            year: number;
-                            days: number;
-                            byLaw?: number;
-                            extra?: number;
-                            carried: number;
-                            lapsed: number;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            lapses?: string;
-                            going?: number;
-                            why?: string;
-                            taken: number;
-                            planned: number;
-                            asked: number;
-                            left: number;
-                            free: number;
-                            told?: string;
-                            unsure?: boolean;
-                            says?: string;
-                        };
-                        absences: {
-                            id: string;
-                            person: string;
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last?: string;
-                            half?: boolean;
-                            state: string;
-                            note?: string;
-                            asked: string;
-                            waits?: {
-                                code: string;
-                                left?: number;
-                                lack?: number;
-                                who?: string[];
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                day?: string;
-                                says?: string;
-                            }[];
-                            decided?: string;
-                            decidedBy?: string;
-                            decider?: string;
-                            answer?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            doctorTo?: string;
-                            closing?: string;
-                            part?: string;
-                            occasion?: string;
-                            days: number;
-                            answers?: string;
-                            course?: {
-                                title?: string;
-                                file?: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                answerBy?: string;
-                                silence?: boolean;
-                            };
-                            /** @description what holds from now on. Say it */
-                            says?: string[];
-                            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
-                            behind?: string[];
-                            wanted?: {
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                first: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                last: string;
-                                why: string;
-                                by: string;
-                            };
-                        }[];
-                        papers: {
-                            id: string;
-                            person: string;
-                            kind: string;
-                            title: string;
-                            words?: string;
-                            file?: string;
-                            state: string;
-                            terms?: string;
-                            onPaper?: boolean;
-                            made: string;
-                            sent?: string;
-                            agreed?: string;
-                            seen: boolean;
-                            proof?: {
-                                sent?: {
-                                    to: string;
-                                    at: string;
-                                    sum: string;
-                                }[];
-                                /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
-                                way?: string;
-                                /** @description the account, or the address the link had gone to */
-                                by?: string;
-                                /** @description SHA-256 of the words that were agreed to */
-                                sum?: string;
-                                /** @description when the company took it back */
-                                back?: string;
-                            };
-                            /** @description what else has to happen, such as that it counts only signed by hand */
-                            says?: string;
-                            /** @description where one reads and changes it: give them this address */
-                            page?: string;
-                            /** @description where one opens it to print */
-                            pdf?: string;
-                        }[];
-                        steps: {
-                            id: string;
-                            person: string;
-                            plan: string;
-                            key?: string;
-                            title: string;
-                            /** @description done, open, late: its day has passed, or sent: the contract lies with them since that day and waits for their yes */
-                            state: string;
-                            /** @description the day the contract went to them */
-                            since?: string;
-                            /** @description the asker does it */
-                            yours?: boolean;
-                            who: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            due?: string;
-                            done?: string;
-                            doneBy?: string;
-                            said?: string;
-                        }[];
-                        /** @description what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise */
-                        missing?: string[];
-                        /** @description details that change on a day to come; until then the ones in person hold */
-                        coming?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            /** @description the new values by their names in changePerson; with from this day and the value of today one is called off */
-                            change: {
-                                [key: string]: string;
-                            };
-                            says: string;
-                        }[];
-                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
-                        hidden?: string;
-                        ends: {
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                        }[];
-                        /** @description after a change: what came with it, and what it leaves to do; else for somebody who has not started yet: what is still to do, and by whom */
-                        says?: string;
-                        /** @description who leads them is not there on their first day, and what helps */
-                        leadAway?: null | string;
-                        /** @description the draft of their contract: page is where it stands, lacks is what is still left open in it */
-                        contract?: {
-                            id: string;
-                            person: string;
-                            kind: string;
-                            title: string;
-                            words?: string;
-                            file?: string;
-                            state: string;
-                            terms?: string;
-                            onPaper?: boolean;
-                            made: string;
-                            sent?: string;
-                            agreed?: string;
-                            seen: boolean;
-                            proof?: {
-                                sent?: {
-                                    to: string;
-                                    at: string;
-                                    sum: string;
-                                }[];
-                                /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
-                                way?: string;
-                                /** @description the account, or the address the link had gone to */
-                                by?: string;
-                                /** @description SHA-256 of the words that were agreed to */
-                                sum?: string;
-                                /** @description when the company took it back */
-                                back?: string;
-                            };
-                            /** @description what else has to happen, such as that it counts only signed by hand */
-                            says?: string;
-                            /** @description where one reads and changes it: give them this address */
-                            page?: string;
-                            /** @description where one opens it to print */
-                            pdf?: string;
-                            /** @description what is missing before it can go out: company, companyAddress, address, title, pay, until */
-                            lacks: string[];
-                        };
-                    };
+                    "application/json": components["schemas"]["hired"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -14883,260 +12319,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        person: {
-                            id: string;
-                            username: string;
-                            name: string;
-                            mail: string;
-                            ownMail?: string;
-                            phone?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            born?: string;
-                            street?: string;
-                            town?: string;
-                            title: string;
-                            team: string;
-                            lead: string;
-                            /** @enum {string} */
-                            region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            start?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            end?: string;
-                            number?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            timeFrom?: string;
-                            timeBefore?: number;
-                            active: boolean;
-                            aside?: boolean;
-                        };
-                        stage: string;
-                        terms: {
-                            id: string;
-                            person: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            since: string;
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            until?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            trialTo?: string;
-                            week: number[];
-                            leave?: number;
-                            pay?: number;
-                            payPer?: string;
-                            notice: number;
-                            noticeSame: boolean;
-                            why?: string;
-                            reason?: string;
-                        }[];
-                        payFacts?: {
-                            iban: string;
-                            taxId: string;
-                            socialNo: string;
-                            insurer: string;
-                            privateInsured: boolean;
-                        };
-                        severe?: {
-                            /** @description whose; left out: the person asking */
-                            person?: string;
-                            /** @description the first day it holds, as on the card; left out: it does not hold any more or was entered by mistake, so it is deleted */
-                            since?: string;
-                            /** @description the last day the card holds; left out: it has no end */
-                            until?: string;
-                        };
-                        leadName?: string;
-                        leave: {
-                            year: number;
-                            days: number;
-                            byLaw?: number;
-                            extra?: number;
-                            carried: number;
-                            lapsed: number;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            lapses?: string;
-                            going?: number;
-                            why?: string;
-                            taken: number;
-                            planned: number;
-                            asked: number;
-                            left: number;
-                            free: number;
-                            told?: string;
-                            unsure?: boolean;
-                            says?: string;
-                        };
-                        absences: {
-                            id: string;
-                            person: string;
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last?: string;
-                            half?: boolean;
-                            state: string;
-                            note?: string;
-                            asked: string;
-                            waits?: {
-                                code: string;
-                                left?: number;
-                                lack?: number;
-                                who?: string[];
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                day?: string;
-                                says?: string;
-                            }[];
-                            decided?: string;
-                            decidedBy?: string;
-                            decider?: string;
-                            answer?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            doctorTo?: string;
-                            closing?: string;
-                            part?: string;
-                            occasion?: string;
-                            days: number;
-                            answers?: string;
-                            course?: {
-                                title?: string;
-                                file?: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                answerBy?: string;
-                                silence?: boolean;
-                            };
-                            /** @description what holds from now on. Say it */
-                            says?: string[];
-                            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
-                            behind?: string[];
-                            wanted?: {
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                first: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                last: string;
-                                why: string;
-                                by: string;
-                            };
-                        }[];
-                        papers: {
-                            id: string;
-                            person: string;
-                            kind: string;
-                            title: string;
-                            words?: string;
-                            file?: string;
-                            state: string;
-                            terms?: string;
-                            onPaper?: boolean;
-                            made: string;
-                            sent?: string;
-                            agreed?: string;
-                            seen: boolean;
-                            proof?: {
-                                sent?: {
-                                    to: string;
-                                    at: string;
-                                    sum: string;
-                                }[];
-                                /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
-                                way?: string;
-                                /** @description the account, or the address the link had gone to */
-                                by?: string;
-                                /** @description SHA-256 of the words that were agreed to */
-                                sum?: string;
-                                /** @description when the company took it back */
-                                back?: string;
-                            };
-                            /** @description what else has to happen, such as that it counts only signed by hand */
-                            says?: string;
-                            /** @description where one reads and changes it: give them this address */
-                            page?: string;
-                            /** @description where one opens it to print */
-                            pdf?: string;
-                        }[];
-                        steps: {
-                            id: string;
-                            person: string;
-                            plan: string;
-                            key?: string;
-                            title: string;
-                            /** @description done, open, late: its day has passed, or sent: the contract lies with them since that day and waits for their yes */
-                            state: string;
-                            /** @description the day the contract went to them */
-                            since?: string;
-                            /** @description the asker does it */
-                            yours?: boolean;
-                            who: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            due?: string;
-                            done?: string;
-                            doneBy?: string;
-                            said?: string;
-                        }[];
-                        /** @description what the payroll or a contract still lacks; left out: nothing, unless hidden says otherwise */
-                        missing?: string[];
-                        /** @description details that change on a day to come; until then the ones in person hold */
-                        coming?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            /** @description the new values by their names in changePerson; with from this day and the value of today one is called off */
-                            change: {
-                                [key: string]: string;
-                            };
-                            says: string;
-                        }[];
-                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
-                        hidden?: string;
-                        ends: {
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                        }[];
-                        /** @description after a change: what came with it, and what it leaves to do; else for somebody who has not started yet: what is still to do, and by whom */
-                        says?: string;
-                        /** @description who leads them is not there on their first day, and what helps */
-                        leadAway?: null | string;
-                        /** @description the draft of their contract: page is where it stands, lacks is what is still left open in it */
-                        contract?: {
-                            id: string;
-                            person: string;
-                            kind: string;
-                            title: string;
-                            words?: string;
-                            file?: string;
-                            state: string;
-                            terms?: string;
-                            onPaper?: boolean;
-                            made: string;
-                            sent?: string;
-                            agreed?: string;
-                            seen: boolean;
-                            proof?: {
-                                sent?: {
-                                    to: string;
-                                    at: string;
-                                    sum: string;
-                                }[];
-                                /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
-                                way?: string;
-                                /** @description the account, or the address the link had gone to */
-                                by?: string;
-                                /** @description SHA-256 of the words that were agreed to */
-                                sum?: string;
-                                /** @description when the company took it back */
-                                back?: string;
-                            };
-                            /** @description what else has to happen, such as that it counts only signed by hand */
-                            says?: string;
-                            /** @description where one reads and changes it: give them this address */
-                            page?: string;
-                            /** @description where one opens it to print */
-                            pdf?: string;
-                            /** @description what is missing before it can go out: company, companyAddress, address, title, pay, until */
-                            lacks: string[];
-                        };
-                    };
+                    "application/json": components["schemas"]["hired"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -15177,34 +12360,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        /** @description the draft it came from: safety, hygiene, privacy, equal, idcard, report, house */
-                        key?: string;
-                        title: string;
-                        /** @description somebody holds it in person */
-                        held: boolean;
-                        /** @description it comes back after so many months; 0: once */
-                        every?: number;
-                        aim: {
-                            /** @description only who this person leads */
-                            lead?: string;
-                            teams?: string[];
-                            /** @description people with one of these job titles */
-                            titles?: string[];
-                            /** @description everyone but these teams */
-                            notTeams?: string[];
-                        };
-                        /** @description the version that holds */
-                        no: number;
-                        by: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        since: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        renewed: string;
-                        /** @description the day everyone is to have read or heard it by, where one was named */
-                        due?: string;
-                    };
+                    "application/json": components["schemas"]["Briefing"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -15250,74 +12406,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        /** @description who talks with them */
-                        lead: string;
-                        name: string;
-                        leadName: string;
-                        /** @description the one a year; false: any other */
-                        yearly: boolean;
-                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done; ahead: there is none yet, and mine is kept for the next yearly one, about on day */
-                        state: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        day?: string;
-                        /** @description when that day, in minutes from midnight; missing: nobody named a time */
-                        at?: number;
-                        /** @description what it is about, if they said so */
-                        about?: string;
-                        /** @description the next step is the asker's */
-                        turn: boolean;
-                        /** @description what the asker thought about before */
-                        mine?: {
-                            /** @description what goes well */
-                            well?: string;
-                            /** @description what should change */
-                            change?: string;
-                            /** @description what they would like to learn or do next */
-                            next?: string;
-                            /** @description the other one may read it before the talk; left out: only they do */
-                            shared?: boolean;
-                        };
-                        /** @description what the other one lets them read */
-                        theirs?: {
-                            /** @description what goes well */
-                            well?: string;
-                            /** @description what should change */
-                            change?: string;
-                            /** @description what they would like to learn or do next */
-                            next?: string;
-                            /** @description the other one may read it before the talk; left out: only they do */
-                            shared?: boolean;
-                        };
-                        /** @description what was agreed */
-                        points: {
-                            id?: string;
-                            words: string;
-                            /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
-                            who: string;
-                            /** @description by when, only if they said so */
-                            day?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            done?: string;
-                        }[];
-                        /** @description what both know, the same for both, for a yearly talk that is still to come */
-                        facts?: {
-                            /** @description agreed, hours, pay, account, leave, proof, wish, course */
-                            kind: string;
-                            big: string;
-                            text: string;
-                            /** @description agreed: the day it was done */
-                            done?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                        }[];
-                        /** @description where the asker is to pick a day: the first quiet one that suits both */
-                        suggest?: string;
-                        /** @description who reads what of it, or what a step did besides */
-                        says?: null | string;
-                    };
+                    "application/json": components["schemas"]["hr_Talk"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -15355,33 +12444,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        username: string;
-                        name: string;
-                        mail: string;
-                        ownMail?: string;
-                        phone?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        born?: string;
-                        street?: string;
-                        town?: string;
-                        title: string;
-                        team: string;
-                        lead: string;
-                        /** @enum {string} */
-                        region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        start?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        end?: string;
-                        number?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        timeFrom?: string;
-                        timeBefore?: number;
-                        active: boolean;
-                        aside?: boolean;
-                    };
+                    "application/json": components["schemas"]["hr_Person"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -15423,7 +12486,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": components["schemas"]["None"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -15459,11 +12522,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        plan: boolean;
-                        leads: boolean;
-                        team: boolean;
-                    };
+                    "application/json": components["schemas"]["MyCalendar"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -15510,33 +12569,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        closing: {
-                            id?: string;
-                            /** @description what people here call it, such as Christmas; left out: closing days */
-                            name?: string;
-                            /** @description the first day the company is shut */
-                            first: string;
-                            /** @description the last day it is shut */
-                            last: string;
-                            /** @description only these teams; left out: everyone */
-                            teams?: string[];
-                            /** @description for who has too few days of leave, by their id: comp (time in lieu from the hours account), unpaid (they are asked first) or paid (a gift of the company). Left out: what lookAtClosing recommends */
-                            fill?: {
-                                [key: string]: string;
-                            };
-                        };
-                        people: {
-                            person: string;
-                            name: string;
-                            days: number;
-                            left: number;
-                            short?: number;
-                            /** @description what covers the short days: comp, unpaid or paid */
-                            fill?: string;
-                            away?: boolean;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Closed"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -15581,18 +12614,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        name?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        month: string;
-                        title: string;
-                        cents: number;
-                        minutes: number;
-                        by: string;
-                        says?: string;
-                    };
+                    "application/json": components["schemas"]["Extra"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -15632,57 +12654,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        settings: {
-                            company: string;
-                            street: string;
-                            town: string;
-                            /** @enum {string} */
-                            region: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
-                            hr: string[];
-                            leave: number;
-                            weekly: number;
-                            leaveAsk: boolean;
-                            away: number;
-                            lapse: string;
-                            doctorOn: number;
-                            carePaid: number;
-                            lang: string;
-                            hours: number;
-                            atOnce: boolean;
-                            adviser?: string;
-                            payroll: string;
-                            swaps: string;
-                            datev?: {
-                                adviser: string;
-                                client: string;
-                                hours: string;
-                                extra: string;
-                                sunday: string;
-                                holiday: string;
-                                night: string;
-                            };
-                            assumption: boolean;
-                            special: {
-                                id: string;
-                                name?: string;
-                                days: number;
-                            }[];
-                            accidentInsurer: string;
-                            accidentNumber: string;
-                            talks: boolean;
-                        };
-                        free: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            name: string;
-                            share: number;
-                        }[];
-                        study?: string;
-                        hrNames?: string[];
-                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
-                        hidden?: string;
-                    };
+                    "application/json": components["schemas"]["Rules"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -15721,25 +12693,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        question: string;
-                        answer: string;
-                        by: string;
-                        at: string;
-                        /** @description after writing it: who hears of it */
-                        says?: string;
-                        /** @description after writing it: the call that has everyone read and confirm it, when they should know */
-                        next?: {
-                            op: string;
-                            label: string;
-                            in?: {
-                                [key: string]: unknown;
-                            };
-                            asks?: string;
-                            page?: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["HouseRule"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -15805,52 +12759,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        slug: string;
-                        title: string;
-                        words: string;
-                        needs: string[];
-                        place: string;
-                        hours: string;
-                        pay: string;
-                        team: string;
-                        lead: string;
-                        leadName?: string;
-                        state: string;
-                        opened?: string;
-                        /** @description the least it pays before tax, in cents */
-                        payFrom?: number;
-                        /** @description the most it pays, in cents; the same as payFrom for one amount */
-                        payTo?: number;
-                        /** @description hour, month or year */
-                        payPer?: string;
-                        payMore?: string;
-                        street?: string;
-                        town?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        until?: string;
-                        /** @description from when somebody is wanted */
-                        start?: string;
-                        /** @description how many people are wanted, where it is more than one */
-                        seats?: number;
-                        /** @description the lead who needs somebody, by name: it takes the yes of who looks after people, which is openJob; closeJob is the no */
-                        askedBy?: string;
-                        /** @description after writing it: where it lies now, and what is there already */
-                        says?: string;
-                        /** @description where anyone reads it and applies, once it is public */
-                        page?: string;
-                        stages?: {
-                            [key: string]: number;
-                        };
-                        new?: string[];
-                        since?: string;
-                        notes?: {
-                            code: string;
-                            word?: string;
-                            says?: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["hr_Job"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -15905,30 +12814,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        team: string;
-                        needs: {
-                            /** @description left out for a new one */
-                            id?: string;
-                            /** @description minutes from midnight: 6:30 is 390 */
-                            from: number;
-                            /** @description minutes from midnight; past midnight more than 1440 */
-                            to: number;
-                            /** @description minutes of break in it, at least what the law asks for; left out: that */
-                            break?: number;
-                            /** @description the job title it takes, such as Konditorin, only where not everybody can do it */
-                            skill?: string;
-                            /** @description how many people on each weekday, seven numbers beginning with Sunday */
-                            week: number[];
-                            /** @description other numbers on single days, by date. On public holidays nobody is needed unless one stands here */
-                            days?: {
-                                [key: string]: number;
-                            };
-                        }[];
-                        guess?: string;
-                        since?: number;
-                        can: string[];
-                    };
+                    "application/json": components["schemas"]["Needs"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -15975,42 +12861,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        title: string;
-                        words?: string;
-                        file?: string;
-                        state: string;
-                        terms?: string;
-                        onPaper?: boolean;
-                        made: string;
-                        sent?: string;
-                        agreed?: string;
-                        seen: boolean;
-                        proof?: {
-                            sent?: {
-                                to: string;
-                                at: string;
-                                sum: string;
-                            }[];
-                            /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
-                            way?: string;
-                            /** @description the account, or the address the link had gone to */
-                            by?: string;
-                            /** @description SHA-256 of the words that were agreed to */
-                            sum?: string;
-                            /** @description when the company took it back */
-                            back?: string;
-                        };
-                        /** @description what else has to happen, such as that it counts only signed by hand */
-                        says?: string;
-                        /** @description where one reads and changes it: give them this address */
-                        page?: string;
-                        /** @description where one opens it to print */
-                        pdf?: string;
-                    };
+                    "application/json": components["schemas"]["Paper"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -16066,22 +12917,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        source?: string;
-                        externalId?: string;
-                        number?: string;
-                        name: string;
-                        customer?: string;
-                        billable: boolean;
-                        open: boolean;
-                        activities: {
-                            id: string;
-                            name: string;
-                        }[];
-                        managers: string[];
-                        url?: string;
-                    };
+                    "application/json": components["schemas"]["Project"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -16129,22 +12965,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        title?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        issued?: string;
-                        /** @description the last day it holds; empty: for good */
-                        until?: string;
-                        file?: string;
-                        /** @description kept; none: they need none; lost: they have none to show */
-                        state: string;
-                        at: string;
-                        /** @description a newer one took its place */
-                        over?: boolean;
-                    };
+                    "application/json": components["schemas"]["Proof"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -16240,57 +13061,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        settings: {
-                            company: string;
-                            street: string;
-                            town: string;
-                            /** @enum {string} */
-                            region: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
-                            hr: string[];
-                            leave: number;
-                            weekly: number;
-                            leaveAsk: boolean;
-                            away: number;
-                            lapse: string;
-                            doctorOn: number;
-                            carePaid: number;
-                            lang: string;
-                            hours: number;
-                            atOnce: boolean;
-                            adviser?: string;
-                            payroll: string;
-                            swaps: string;
-                            datev?: {
-                                adviser: string;
-                                client: string;
-                                hours: string;
-                                extra: string;
-                                sunday: string;
-                                holiday: string;
-                                night: string;
-                            };
-                            assumption: boolean;
-                            special: {
-                                id: string;
-                                name?: string;
-                                days: number;
-                            }[];
-                            accidentInsurer: string;
-                            accidentNumber: string;
-                            talks: boolean;
-                        };
-                        free: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            name: string;
-                            share: number;
-                        }[];
-                        study?: string;
-                        hrNames?: string[];
-                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
-                        hidden?: string;
-                    };
+                    "application/json": components["schemas"]["Rules"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -16330,26 +13101,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        year: number;
-                        days: number;
-                        byLaw?: number;
-                        extra?: number;
-                        carried: number;
-                        lapsed: number;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        lapses?: string;
-                        going?: number;
-                        why?: string;
-                        taken: number;
-                        planned: number;
-                        asked: number;
-                        left: number;
-                        free: number;
-                        told?: string;
-                        unsure?: boolean;
-                        says?: string;
-                    };
+                    "application/json": components["schemas"]["LeaveYear"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -16387,17 +13139,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        person: string;
-                        leads: number;
-                        /** @description who they named; empty: nobody, so it goes to who leads them or who looks after people */
-                        standIn?: string;
-                        /** @description who answers on the first of those days, by name; empty: who looks after people */
-                        answers?: string;
-                        now?: boolean;
-                        /** @description who answers on which days, and why */
-                        says: string;
-                    };
+                    "application/json": components["schemas"]["StandIn"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -16443,74 +13185,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        /** @description who talks with them */
-                        lead: string;
-                        name: string;
-                        leadName: string;
-                        /** @description the one a year; false: any other */
-                        yearly: boolean;
-                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done; ahead: there is none yet, and mine is kept for the next yearly one, about on day */
-                        state: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        day?: string;
-                        /** @description when that day, in minutes from midnight; missing: nobody named a time */
-                        at?: number;
-                        /** @description what it is about, if they said so */
-                        about?: string;
-                        /** @description the next step is the asker's */
-                        turn: boolean;
-                        /** @description what the asker thought about before */
-                        mine?: {
-                            /** @description what goes well */
-                            well?: string;
-                            /** @description what should change */
-                            change?: string;
-                            /** @description what they would like to learn or do next */
-                            next?: string;
-                            /** @description the other one may read it before the talk; left out: only they do */
-                            shared?: boolean;
-                        };
-                        /** @description what the other one lets them read */
-                        theirs?: {
-                            /** @description what goes well */
-                            well?: string;
-                            /** @description what should change */
-                            change?: string;
-                            /** @description what they would like to learn or do next */
-                            next?: string;
-                            /** @description the other one may read it before the talk; left out: only they do */
-                            shared?: boolean;
-                        };
-                        /** @description what was agreed */
-                        points: {
-                            id?: string;
-                            words: string;
-                            /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
-                            who: string;
-                            /** @description by when, only if they said so */
-                            day?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            done?: string;
-                        }[];
-                        /** @description what both know, the same for both, for a yearly talk that is still to come */
-                        facts?: {
-                            /** @description agreed, hours, pay, account, leave, proof, wish, course */
-                            kind: string;
-                            big: string;
-                            text: string;
-                            /** @description agreed: the day it was done */
-                            done?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                        }[];
-                        /** @description where the asker is to pick a day: the first quiet one that suits both */
-                        suggest?: string;
-                        /** @description who reads what of it, or what a step did besides */
-                        says?: null | string;
-                    };
+                    "application/json": components["schemas"]["hr_Talk"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -16561,94 +13236,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        shifts: {
-                            id: string;
-                            team: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            from: number;
-                            to: number;
-                            break: number;
-                            skill?: string;
-                            person?: string;
-                            name?: string;
-                            hand?: boolean;
-                            extra?: boolean;
-                            offered?: boolean;
-                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
-                            swap?: string;
-                            why?: null | string;
-                            was?: string[];
-                            wish?: string;
-                            asked?: number;
-                            cannot?: number;
-                            with: string[];
-                        }[];
-                        free: {
-                            id: string;
-                            team: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            from: number;
-                            to: number;
-                            break: number;
-                            skill?: string;
-                            person?: string;
-                            name?: string;
-                            hand?: boolean;
-                            extra?: boolean;
-                            offered?: boolean;
-                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
-                            swap?: string;
-                            why?: null | string;
-                            was?: string[];
-                            wish?: string;
-                            asked?: number;
-                            cannot?: number;
-                        }[];
-                        cannot: {
-                            /** @description 0 is Sunday, 6 is Saturday */
-                            weekday: number;
-                            /** @description minutes from midnight */
-                            from: number;
-                            /** @description minutes from midnight, the whole day is 0 to 1440 */
-                            to: number;
-                            /** @description only on this day, not every week */
-                            day?: string;
-                            /** @description who leads the team cannot change it */
-                            firm?: boolean;
-                        }[];
-                        notAlone?: boolean;
-                        says?: null | string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        to?: string;
-                        /** @description when the plan of the first week comes that is not out, and what they can still say about it */
-                        next?: null | string;
-                        swaps: string;
-                        trades?: {
-                            id: string;
-                            team: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            from: number;
-                            to: number;
-                            break: number;
-                            skill?: string;
-                            person?: string;
-                            name?: string;
-                            hand?: boolean;
-                            extra?: boolean;
-                            offered?: boolean;
-                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
-                            swap?: string;
-                            why?: null | string;
-                            was?: string[];
-                            wish?: string;
-                            asked?: number;
-                            cannot?: number;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["MyShifts"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -16694,42 +13282,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        watch: {
-                            /** @description what the company does */
-                            trades: string[];
-                            /** @description the kinds of proof the app asks people for */
-                            proofs: string[];
-                            /** @description teams that do not work with open food */
-                            noFood: string[];
-                            /** @description since when; empty: nobody has said what the company does */
-                            since?: string;
-                            seen?: string[];
-                        };
-                        /** @description everything one can choose */
-                        kinds: {
-                            key: string;
-                            title: string;
-                        }[];
-                        /** @description new people are registered before the first hour, contracts are on paper, everyone's hours are noted within seven days */
-                        atOnce: boolean;
-                        advice: {
-                            key: string;
-                            /** @description proof, read or held */
-                            sort: string;
-                            title: string;
-                            why: string;
-                            /** @description looked after already */
-                            on: boolean;
-                            /** @description the text people get, filled in */
-                            words?: string;
-                        }[];
-                        /** @description only where the company works with food */
-                        teams?: {
-                            team: string;
-                            food: boolean;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["TradeLook"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -16767,58 +13320,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        name: string;
-                        /** @description it happened to somebody who does not work here: name is theirs, person is empty */
-                        outside?: boolean;
-                        /** @description who somebody from outside works for; none: a customer or visitor; missing: nobody said */
-                        firm?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        day: string;
-                        /** @description when, in minutes from midnight; missing: nobody said */
-                        minute?: null | number;
-                        /** @description on the way to work or home */
-                        way?: boolean;
-                        place?: string;
-                        what?: string;
-                        injury?: string;
-                        /** @description who helped, and how */
-                        aid?: string;
-                        witness?: string;
-                        /** @description who wrote it down, by name */
-                        by: string;
-                        at: string;
-                        /** @description what was hurt is not open to the asker: say so if asked, and do not guess */
-                        closed?: boolean;
-                        /** @description who treated it first, with the address */
-                        doctor?: string;
-                        /** @description stopped working because of it: once, later or no */
-                        stopped?: string;
-                        /** @description home: working from home; violence: somebody attacked them; family: related to the owner; none */
-                        traits?: string[];
-                        /** @description when they were sick after it */
-                        away?: {
-                            absence: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last?: string;
-                            /** @description yes or no: it comes from the accident. Missing: ask, and enter it with linkAccident */
-                            answer?: string;
-                        }[];
-                        /** @description calendar days they could not work because of it, the day itself not counted */
-                        days?: number;
-                        /** @description the last day to report it to the accident insurer; missing: nothing to report */
-                        due?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        reported?: string;
-                        /** @description what helps so that it does not happen again */
-                        lesson?: string;
-                        /** @description none, kept, or taught: it stands in the safety briefing */
-                        learned?: string;
-                    };
+                    "application/json": components["schemas"]["Accident"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -16858,58 +13360,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        name: string;
-                        /** @description it happened to somebody who does not work here: name is theirs, person is empty */
-                        outside?: boolean;
-                        /** @description who somebody from outside works for; none: a customer or visitor; missing: nobody said */
-                        firm?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        day: string;
-                        /** @description when, in minutes from midnight; missing: nobody said */
-                        minute?: null | number;
-                        /** @description on the way to work or home */
-                        way?: boolean;
-                        place?: string;
-                        what?: string;
-                        injury?: string;
-                        /** @description who helped, and how */
-                        aid?: string;
-                        witness?: string;
-                        /** @description who wrote it down, by name */
-                        by: string;
-                        at: string;
-                        /** @description what was hurt is not open to the asker: say so if asked, and do not guess */
-                        closed?: boolean;
-                        /** @description who treated it first, with the address */
-                        doctor?: string;
-                        /** @description stopped working because of it: once, later or no */
-                        stopped?: string;
-                        /** @description home: working from home; violence: somebody attacked them; family: related to the owner; none */
-                        traits?: string[];
-                        /** @description when they were sick after it */
-                        away?: {
-                            absence: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last?: string;
-                            /** @description yes or no: it comes from the accident. Missing: ask, and enter it with linkAccident */
-                            answer?: string;
-                        }[];
-                        /** @description calendar days they could not work because of it, the day itself not counted */
-                        days?: number;
-                        /** @description the last day to report it to the accident insurer; missing: nothing to report */
-                        due?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        reported?: string;
-                        /** @description what helps so that it does not happen again */
-                        lesson?: string;
-                        /** @description none, kept, or taught: it stands in the safety briefing */
-                        learned?: string;
-                    };
+                    "application/json": components["schemas"]["Accident"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -16947,60 +13398,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        accidents: {
-                            id: string;
-                            person: string;
-                            name: string;
-                            /** @description it happened to somebody who does not work here: name is theirs, person is empty */
-                            outside?: boolean;
-                            /** @description who somebody from outside works for; none: a customer or visitor; missing: nobody said */
-                            firm?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            /** @description when, in minutes from midnight; missing: nobody said */
-                            minute?: null | number;
-                            /** @description on the way to work or home */
-                            way?: boolean;
-                            place?: string;
-                            what?: string;
-                            injury?: string;
-                            /** @description who helped, and how */
-                            aid?: string;
-                            witness?: string;
-                            /** @description who wrote it down, by name */
-                            by: string;
-                            at: string;
-                            /** @description what was hurt is not open to the asker: say so if asked, and do not guess */
-                            closed?: boolean;
-                            /** @description who treated it first, with the address */
-                            doctor?: string;
-                            /** @description stopped working because of it: once, later or no */
-                            stopped?: string;
-                            /** @description home: working from home; violence: somebody attacked them; family: related to the owner; none */
-                            traits?: string[];
-                            /** @description when they were sick after it */
-                            away?: {
-                                absence: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                first: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                last?: string;
-                                /** @description yes or no: it comes from the accident. Missing: ask, and enter it with linkAccident */
-                                answer?: string;
-                            }[];
-                            /** @description calendar days they could not work because of it, the day itself not counted */
-                            days?: number;
-                            /** @description the last day to report it to the accident insurer; missing: nothing to report */
-                            due?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            reported?: string;
-                            /** @description what helps so that it does not happen again */
-                            lesson?: string;
-                            /** @description none, kept, or taught: it stands in the safety briefing */
-                            learned?: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["accidents"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -17040,110 +13438,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        applicants: {
-                            id: string;
-                            job: string;
-                            name: string;
-                            mail: string;
-                            phone?: string;
-                            words?: string;
-                            /** @description set when they were looked for across jobs */
-                            jobTitle?: string;
-                            files: {
-                                /** @description the number of the uploaded file */
-                                id?: string;
-                                name: string;
-                                /** @description the words in it */
-                                text?: string;
-                                /** @description the words were read off a picture, so a letter can be wrong: the original counts */
-                                byEye?: boolean;
-                                /** @description why it could not be read: locked (it wants a password), big, broken, or picture (the model does not read pictures). What it may say about the job is not known then: open the original */
-                                closed?: string;
-                                /** @description it came later in the applicant's name, and who sent it was not checked */
-                                unsure?: boolean;
-                            }[];
-                            read: {
-                                need: string;
-                                quote?: string;
-                                /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
-                                other?: boolean;
-                                from?: string;
-                            }[];
-                            /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
-                            unread?: string;
-                            stage: string;
-                            came: string;
-                            moved: string;
-                            by?: string;
-                            talkAt?: string;
-                            keep?: boolean;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            goneOn?: string;
-                            source?: string;
-                            person?: string;
-                            address?: string;
-                            wrote?: string;
-                            /** @description mail: the mail server could not confirm the sender, so nobody knows whether it is really from them */
-                            unsure?: string;
-                            lost?: string;
-                            said?: {
-                                id: string;
-                                by: string;
-                                at: string;
-                                mail?: boolean;
-                                words: string;
-                                /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
-                                unsure?: string;
-                            }[];
-                            fair?: {
-                                days: number;
-                            };
-                            /** @description the date for an interview: the times that were offered, or the one that is set */
-                            meet?: {
-                                who: string;
-                                name: string;
-                                /** @description here, phone, video, or trial: a trial day */
-                                kind: string;
-                                /** @description the address, or the link of a video call */
-                                place?: string;
-                                minutes: number;
-                                /** @description when each time that was offered begins */
-                                times: string[];
-                                /** @description the ones the applicant can still pick */
-                                still: string[];
-                                /** @description open: they have not picked yet; set: at is the date; none: no time fits, wants says what would; off: they called it off */
-                                state: string;
-                                at?: string;
-                                over?: boolean;
-                                /** @description who meets them is not there on that day: another date is needed */
-                                away?: boolean;
-                                wants?: {
-                                    /** @description morning, afternoon or evening; left out: any */
-                                    part?: string;
-                                    /** @description not before this day */
-                                    from?: string;
-                                    words?: string;
-                                };
-                                sent: string;
-                                reminded?: string;
-                                zone: string;
-                            };
-                        }[];
-                        /** @description mails of the last weeks from somebody of that name that were taken for no application */
-                        mails?: {
-                            id: string;
-                            address: string;
-                            name: string;
-                            mail: string;
-                            subject: string;
-                            at: string;
-                        }[];
-                        /** @description where it was looked and what stands where */
-                        says?: string;
-                        /** @description a text for somebody who asks what is stored about them when nothing is: for the person to copy once they have looked outside the app too, nothing sends it */
-                        reply?: string;
-                    };
+                    "application/json": components["schemas"]["Found"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -17181,57 +13476,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        away: {
-                            id?: string;
-                            person: string;
-                            name: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last: string;
-                            half?: boolean;
-                            part?: string;
-                            open?: boolean;
-                            kind?: string;
-                            state: string;
-                        }[];
-                        holidays: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            name: string;
-                            share: number;
-                        }[];
-                        /** @description holidays are listed to this day only, away to the end of the range */
-                        holidaysTo?: string;
-                        home?: {
-                            person: string;
-                            name: string;
-                            days: string[];
-                        }[];
-                        /** @description for a week or less: how many are at work on each day, and who is missing. Answers whether there are enough people */
-                        there?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            /** @description how many work that day by plan or contract */
-                            of: number;
-                            /** @description how many of them are here if nothing else comes up */
-                            here: number;
-                            /** @description how many are here for certain: without who asked for the day or is sick with no end in sight */
-                            least: number;
-                            /** @description who of them is not, or not for certain */
-                            away: {
-                                person: string;
-                                name: string;
-                                /** @description only the morning or the afternoon is off */
-                                part?: string;
-                                /** @description not agreed yet */
-                                asked?: boolean;
-                                /** @description sick, and nobody knows until when */
-                                open?: boolean;
-                            }[];
-                        }[];
-                    };
+                    "application/json": components["schemas"]["bars"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -17265,18 +13510,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        clocks: {
-                            id: string;
-                            name: string;
-                            team?: string;
-                            made: string;
-                            used?: string;
-                            people: {
-                                id: string;
-                                name: string;
-                                state: string;
-                            }[];
-                        }[];
+                        clocks: components["schemas"]["Clock"][];
                         /** @description the teams the person may put one up for; empty: everyone together */
                         teams: string[];
                     };
@@ -17312,23 +13546,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        closings: {
-                            id?: string;
-                            /** @description what people here call it, such as Christmas; left out: closing days */
-                            name?: string;
-                            /** @description the first day the company is shut */
-                            first: string;
-                            /** @description the last day it is shut */
-                            last: string;
-                            /** @description only these teams; left out: everyone */
-                            teams?: string[];
-                            /** @description for who has too few days of leave, by their id: comp (time in lieu from the hours account), unpaid (they are asked first) or paid (a gift of the company). Left out: what lookAtClosing recommends */
-                            fill?: {
-                                [key: string]: string;
-                            };
-                        }[];
-                    };
+                    "application/json": components["schemas"]["closings"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -17365,27 +13583,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        confirmations: {
-                            id?: string;
-                            person: string;
-                            name: string;
-                            for: string;
-                            lang: string;
-                            title: string;
-                            words: string;
-                            facts: {
-                                key: string;
-                                label: string;
-                                on: boolean;
-                            }[];
-                            hints: string[];
-                            asked?: string;
-                            closed?: string;
-                            by?: string;
-                            answer?: string;
-                            paper?: string;
-                            mine?: boolean;
-                        }[];
+                        confirmations: components["schemas"]["Confirmation"][];
                     };
                 };
             };
@@ -17419,33 +13617,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        people: {
-                            person: string;
-                            name: string;
-                            balance: number;
-                            limit: number;
-                            /** @description more hours than the limit the company set */
-                            over?: boolean;
-                            /** @description paid by the hour: nothing gathers on the account */
-                            hourly?: boolean;
-                        }[];
-                        /** @description the asker's own account, not part of total */
-                        me?: {
-                            person: string;
-                            name: string;
-                            balance: number;
-                            limit: number;
-                            /** @description more hours than the limit the company set */
-                            over?: boolean;
-                            /** @description paid by the hour: nothing gathers on the account */
-                            hourly?: boolean;
-                        };
-                        /** @description minutes of all in people together, more and less against each other */
-                        total: number;
-                        /** @description what they are together, and who is over their limit */
-                        says?: string[];
-                    };
+                    "application/json": components["schemas"]["TeamAccounts"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -17479,25 +13651,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        rules: {
-                            id: string;
-                            question: string;
-                            answer: string;
-                            by: string;
-                            at: string;
-                            /** @description after writing it: who hears of it */
-                            says?: string;
-                            /** @description after writing it: the call that has everyone read and confirm it, when they should know */
-                            next?: {
-                                op: string;
-                                label: string;
-                                in?: {
-                                    [key: string]: unknown;
-                                };
-                                asks?: string;
-                                page?: string;
-                            };
-                        }[];
+                        rules: components["schemas"]["HouseRule"][];
                     };
                 };
             };
@@ -17531,54 +13685,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        jobs: {
-                            id: string;
-                            slug: string;
-                            title: string;
-                            words: string;
-                            needs: string[];
-                            place: string;
-                            hours: string;
-                            pay: string;
-                            team: string;
-                            lead: string;
-                            leadName?: string;
-                            state: string;
-                            opened?: string;
-                            /** @description the least it pays before tax, in cents */
-                            payFrom?: number;
-                            /** @description the most it pays, in cents; the same as payFrom for one amount */
-                            payTo?: number;
-                            /** @description hour, month or year */
-                            payPer?: string;
-                            payMore?: string;
-                            street?: string;
-                            town?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            until?: string;
-                            /** @description from when somebody is wanted */
-                            start?: string;
-                            /** @description how many people are wanted, where it is more than one */
-                            seats?: number;
-                            /** @description the lead who needs somebody, by name: it takes the yes of who looks after people, which is openJob; closeJob is the no */
-                            askedBy?: string;
-                            /** @description after writing it: where it lies now, and what is there already */
-                            says?: string;
-                            /** @description where anyone reads it and applies, once it is public */
-                            page?: string;
-                            stages?: {
-                                [key: string]: number;
-                            };
-                            new?: string[];
-                            since?: string;
-                            notes?: {
-                                code: string;
-                                word?: string;
-                                says?: string;
-                            }[];
-                        }[];
-                    };
+                    "application/json": components["schemas"]["jobs"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -17626,33 +13733,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        acts: {
-                            id: number;
-                            at: string;
-                            op: string;
-                            title: string;
-                            /** @description what it was about, by name */
-                            note?: string;
-                            /** @description the thing it was about, such as company/12 */
-                            ref?: string;
-                            bySub?: string;
-                            byName?: string;
-                            /** @description page: the person did it here; chat: the agent, for the person; assistant: the person's own assistant or another app; auto: the agent by itself; rule: a fixed rule */
-                            via: string;
-                            undoOf?: number;
-                            /** @description the act that took it back */
-                            undone?: number;
-                            /** @description it was taken back in part: some of what it added had to stay. Undo it again once what came to that is gone */
-                            left?: boolean;
-                            /** @description why it cannot be undone */
-                            lasting?: string;
-                            /** @description the operation that takes it back instead of undo */
-                            counter?: string;
-                        }[];
-                        /** @description there are older ones: ask again with before */
-                        more?: boolean;
-                    };
+                    "application/json": components["schemas"]["Acts"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -17688,15 +13769,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        looks: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            /** @description the name, only for who looks after people */
-                            by?: string;
-                            what: string[];
-                        }[];
-                    };
+                    "application/json": components["schemas"]["looks"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -17729,14 +13802,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        people: {
-                            id: string;
-                            name: string;
-                            /** @description their leave for the whole year */
-                            days: number;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["balances"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -17773,50 +13839,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        slips: {
-                            id: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            month: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            run: string;
-                            person?: string;
-                            name?: string;
-                            guess?: string;
-                            file: string;
-                            pages: number;
-                            given?: string;
-                            by?: string;
-                            again?: boolean;
-                            print?: boolean;
-                            doubts?: {
-                                kind: string;
-                                words: string;
-                            }[];
-                            hint?: null | string;
-                            ask?: null | string;
-                            asked?: string;
-                            /** @description where the person reads the paper itself, signed in */
-                            url?: string;
-                            /** @description what stands on it with an amount, in its own words */
-                            lines?: {
-                                words: string;
-                                /** @description as printed; left out: it is no longer on it */
-                                says?: string;
-                                /** @description on the one before; left out: it is new */
-                                was?: string;
-                            }[];
-                            /** @description the month of the payslip it is compared with */
-                            before?: string;
-                            /** @description what is different from that one */
-                            changed?: {
-                                words: string;
-                                /** @description as printed; left out: it is no longer on it */
-                                says?: string;
-                                /** @description on the one before; left out: it is new */
-                                was?: string;
-                            }[];
-                            says?: string;
-                        }[];
+                        slips: components["schemas"]["Payslip"][];
                         says?: string;
                     };
                 };
@@ -17851,14 +13874,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        people: {
-                            sub: string;
-                            name: string;
-                            email: string;
-                            admin: boolean;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Colleagues"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -17891,14 +13907,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        periods: {
-                            what: string;
-                            /** @description how long it stays */
-                            until: string;
-                            why: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Periods"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -17944,31 +13953,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        entries: {
-                            id: string;
-                            person: {
-                                username: string;
-                                name: string;
-                            };
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            date: string;
-                            minutes: number;
-                            /** @description the activity's id */
-                            activity?: string;
-                            note?: string;
-                            billable: boolean;
-                            /** @description approved or open */
-                            state: string;
-                            changedAt: string;
-                            invoice?: {
-                                number: string;
-                                url?: string;
-                            };
-                        }[];
-                        /** @description all of them together */
-                        minutes: number;
-                    };
+                    "application/json": components["schemas"]["entries"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -18004,24 +13989,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        projects: {
-                            id: string;
-                            source?: string;
-                            externalId?: string;
-                            number?: string;
-                            name: string;
-                            customer?: string;
-                            billable: boolean;
-                            open: boolean;
-                            activities: {
-                                id: string;
-                                name: string;
-                            }[];
-                            managers: string[];
-                            url?: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["projects"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -18061,45 +14029,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        proposals: {
-                            id: number;
-                            /** @description the operation a yes runs; empty when the step is the person's own, such as a call */
-                            op?: string;
-                            /** @description what it runs with */
-                            input: {
-                                [key: string]: unknown;
-                            };
-                            /** @description what sort of step it is, for its card */
-                            kind: string;
-                            title: string;
-                            /** @description why this, why now */
-                            why?: string;
-                            /** @description what happens without it */
-                            without?: string;
-                            /** @description the thing it is about, such as company/12 */
-                            ref?: string;
-                            /** @description whose decision it is; empty: anyone's */
-                            for?: string;
-                            talk?: number;
-                            /** @description higher comes first */
-                            rank: number;
-                            /**
-                             * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
-                             * @enum {string}
-                             */
-                            state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
-                            /** @description when it comes back, for later; when it is done, for timed */
-                            until?: string;
-                            /** @description what the person said to it */
-                            answer?: string;
-                            result?: string;
-                            by?: string;
-                            at: string;
-                            decidedBy?: string;
-                            decidedAt?: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["desk_list"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -18133,16 +14063,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        questions: {
-                            id: string;
-                            person?: string;
-                            name?: string;
-                            words: string;
-                            asked: string;
-                            answer?: string;
-                            answered?: string;
-                            by?: string;
-                        }[];
+                        questions: components["schemas"]["Question"][];
                     };
                 };
             };
@@ -18176,42 +14097,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        routines: {
-                            id: number;
-                            title: string;
-                            /** @description what to do each time, in the person's words */
-                            task: string;
-                            /** @description weekdays, 1 is Monday; empty: every day, or once a month where monthDay is set */
-                            days: number[];
-                            /** @description once a month on this day; a shorter month takes its last */
-                            monthDay?: number;
-                            /** @description the time of day where the company is */
-                            time: string;
-                            paused: boolean;
-                            /** @description when it runs, in words, to say it back to them */
-                            when: string;
-                            /** @description when it runs next (UTC); missing while it is paused */
-                            next?: string;
-                            /** @description the agent is at it right now */
-                            running: boolean;
-                            /** @description it did not work just now and is tried once more at this time (UTC) */
-                            again?: string;
-                            /** @description what became of it the last time; missing before the first */
-                            last?: {
-                                at: string;
-                                /**
-                                 * @description said: it found something; nothing: there was nothing to say; failed: it did not work
-                                 * @enum {string}
-                                 */
-                                how: "said" | "nothing" | "failed";
-                                /** @description the conversation it was done in */
-                                talk: number;
-                                /** @description the number of the card with what it found */
-                                card?: number;
-                            };
-                        }[];
-                    };
+                    "application/json": components["schemas"]["agent_list"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -18244,24 +14130,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        people: {
-                            id: string;
-                            name: string;
-                            title: string;
-                            team: string;
-                            lead: string;
-                            mail: string;
-                            stage: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            start?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            away?: string;
-                            mine: boolean;
-                            /** @description their contract today: open (no end), fixed, mini (Minijob), student, trainee or intern; left out: not the asker's to see, or nothing is entered */
-                            kind?: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["staff"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -18294,16 +14163,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        talks: {
-                            id: number;
-                            title: string;
-                            /** @description the page it was about, such as company/12 */
-                            ref?: string;
-                            at: string;
-                            lastAt: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["talks"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -18336,38 +14196,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        tasks: {
-                            "@type": string;
-                            /** @description the same as long as it is the same matter */
-                            uid: string;
-                            title: string;
-                            /** @description why, and what happens without it */
-                            description?: string;
-                            progress: string;
-                            /** @description 1 is urgent, 9 can wait longest */
-                            priority: number;
-                            due?: string;
-                            timeZone?: string;
-                            updated: string;
-                            links: {
-                                [key: string]: {
-                                    "@type": string;
-                                    href: string;
-                                };
-                            };
-                            /** @description the number of the card, for getProposal, acceptProposal and declineProposal */
-                            "cell.internal:proposal"?: number;
-                            /** @description buttons: a tool of this app and what to call it with once the person pressed it; the first is what we recommend */
-                            "cell.internal:actions"?: {
-                                title: string;
-                                tool: string;
-                                arguments: {
-                                    [key: string]: unknown;
-                                };
-                            }[];
-                        }[];
-                    };
+                    "application/json": components["schemas"]["app_list"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -18405,25 +14234,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        role: string;
-                        /** @description when a mother does not work around the birth, with full pay */
-                        rests?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            from: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            to: string;
-                        };
-                        /** @description the first possible day of parental leave */
-                        parentalAt: string;
-                        /** @description the last day to ask for it from then on */
-                        parentalBy: string;
-                        /** @description no notice until then */
-                        safeTo?: string;
-                        /** @description by when it makes sense to tell */
-                        tellBy: string;
-                        says: string[];
-                    };
+                    "application/json": components["schemas"]["ChildLook"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -18470,35 +14281,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        closing: {
-                            id?: string;
-                            /** @description what people here call it, such as Christmas; left out: closing days */
-                            name?: string;
-                            /** @description the first day the company is shut */
-                            first: string;
-                            /** @description the last day it is shut */
-                            last: string;
-                            /** @description only these teams; left out: everyone */
-                            teams?: string[];
-                            /** @description for who has too few days of leave, by their id: comp (time in lieu from the hours account), unpaid (they are asked first) or paid (a gift of the company). Left out: what lookAtClosing recommends */
-                            fill?: {
-                                [key: string]: string;
-                            };
-                        };
-                        people: {
-                            person: string;
-                            name: string;
-                            days: number;
-                            left: number;
-                            short?: number;
-                            /** @description what covers the short days: comp, unpaid or paid */
-                            fill?: string;
-                            away?: boolean;
-                        }[];
-                        soon?: boolean;
-                        much?: boolean;
-                    };
+                    "application/json": components["schemas"]["ClosingLook"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -18540,27 +14323,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id?: string;
-                        person: string;
-                        name: string;
-                        for: string;
-                        lang: string;
-                        title: string;
-                        words: string;
-                        facts: {
-                            key: string;
-                            label: string;
-                            on: boolean;
-                        }[];
-                        hints: string[];
-                        asked?: string;
-                        closed?: string;
-                        by?: string;
-                        answer?: string;
-                        paper?: string;
-                        mine?: boolean;
-                    };
+                    "application/json": components["schemas"]["Confirmation"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -18602,36 +14365,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        name: string;
-                        /** @description what is deleted for good */
-                        goes: {
-                            what: string;
-                            count?: number;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            until?: string;
-                            why?: null | string;
-                        }[];
-                        /** @description what has to stay for now, with the reason and the day it goes by itself */
-                        stays: {
-                            what: string;
-                            count?: number;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            until?: string;
-                            why?: null | string;
-                        }[];
-                        /** @description letters and uploaded papers that go as well, unless one of them is named in keep because it is needed for a claim: a warning, for example, has to go once somebody has left */
-                        loose: {
-                            id: string;
-                            title: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            made: string;
-                        }[];
-                        /** @description what is better done before */
-                        first: string[];
-                        /** @description where the answer goes with tell; the address is deleted afterwards */
-                        mail?: string;
-                    };
+                    "application/json": components["schemas"]["Forgetting"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -18679,48 +14413,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        was: number[];
-                        week: number[];
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        since: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        until?: string;
-                        rule: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        holds: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        answerBy: string;
-                        silence?: boolean;
-                        payWas?: number;
-                        pay?: number;
-                        leaveWas: number;
-                        leave: number;
-                        says: string;
-                        open?: {
-                            id: string;
-                            person: string;
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            since: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            until?: string;
-                            week?: number[];
-                            rule: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            holds: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            answerBy: string;
-                            silence?: boolean;
-                            state: string;
-                            note?: string;
-                            asked: string;
-                            decided?: string;
-                            decidedBy?: string;
-                            answer?: string;
-                            says: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["HoursLook"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -18778,60 +14471,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        days: number;
-                        /** @description days of leave left after it and all others asked for; only where it costs leave */
-                        left?: null | number;
-                        /** @description the year left is counted in, where it is not this one: say it */
-                        year?: number;
-                        /** @description what that year's account holds */
-                        from?: null | string;
-                        /** @description minutes it takes off the hours account, for time in lieu */
-                        costs?: number;
-                        /** @description minutes the hours account holds after it and all other time in lieu to come, below zero: more than is there */
-                        holds?: null | number;
-                        says?: null | string;
-                        snags: {
-                            code: string;
-                            left?: number;
-                            lack?: number;
-                            who?: string[];
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                            says?: string;
-                        }[];
-                        better?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            from: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            to: string;
-                        }[];
-                        /** @description what it means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
-                        behind?: string[];
-                        gives?: number;
-                        answers?: string;
-                        study?: {
-                            name: string;
-                            right: boolean;
-                            lacks?: string[];
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            answerBy?: string;
-                            silence?: boolean;
-                            says: string;
-                        };
-                        /** @description with words: the days read out of them. Name them */
-                        took?: {
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last: string;
-                            half?: boolean;
-                            part?: string;
-                            /** @description they named only the month: these are the first days in it that nothing speaks against, so say which */
-                            best?: boolean;
-                        };
-                    };
+                    "application/json": components["schemas"]["Look"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -18878,18 +14518,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        last: string;
-                        /** @description only when the company gives notice: the last day to go to court about it */
-                        court?: string;
-                        leave: number;
-                        /** @description days more that lapse before the last day unless they are taken by lapses; not in leave and never paid out */
-                        going?: number;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        lapses?: string;
-                        payOut?: number;
-                    };
+                    "application/json": components["schemas"]["LastDays"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -18936,52 +14565,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        sections: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            from: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            to: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            holds: string;
-                            asks?: boolean;
-                            best?: {
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                from: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                to: string;
-                            };
-                        }[];
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        binds?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        back?: string;
-                        wishes: {
-                            id: string;
-                            person: string;
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            since: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            until?: string;
-                            week?: number[];
-                            rule: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            holds: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            answerBy: string;
-                            silence?: boolean;
-                            state: string;
-                            note?: string;
-                            asked: string;
-                            decided?: string;
-                            decidedBy?: string;
-                            answer?: string;
-                            says: string;
-                        }[];
-                        /** @description what else they have to know, such as the best days to ask for it: say it */
-                        says: string[];
-                    };
+                    "application/json": components["schemas"]["ParentalLook"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -19047,56 +14631,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the terms as they would be entered, with what the app fills in, such as the trial period */
-                        terms: {
-                            id: string;
-                            person: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            since: string;
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            until?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            trialTo?: string;
-                            week: number[];
-                            leave?: number;
-                            pay?: number;
-                            payPer?: string;
-                            notice: number;
-                            noticeSame: boolean;
-                            why?: string;
-                            reason?: string;
-                        };
-                        /** @description the least the law lets them earn on these terms, in cents for the hour or the month */
-                        leastPay?: number;
-                        /** @description what changes about pay, hours and leave, and whether it takes their yes; for somebody new what is missing and what to look out for. Say it before anything is entered */
-                        says?: string;
-                        advice: {
-                            code: string;
-                            title: string;
-                            why: string;
-                            /** @description the call that mends it, ready to go */
-                            do: {
-                                op: string;
-                                label: string;
-                                in?: {
-                                    [key: string]: unknown;
-                                };
-                                asks?: string;
-                                page?: string;
-                            };
-                            other?: {
-                                op: string;
-                                label: string;
-                                in?: {
-                                    [key: string]: unknown;
-                                };
-                                asks?: string;
-                                page?: string;
-                            };
-                        }[];
-                    };
+                    "application/json": components["schemas"]["TermsLook"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -19142,42 +14677,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        watch: {
-                            /** @description what the company does */
-                            trades: string[];
-                            /** @description the kinds of proof the app asks people for */
-                            proofs: string[];
-                            /** @description teams that do not work with open food */
-                            noFood: string[];
-                            /** @description since when; empty: nobody has said what the company does */
-                            since?: string;
-                            seen?: string[];
-                        };
-                        /** @description everything one can choose */
-                        kinds: {
-                            key: string;
-                            title: string;
-                        }[];
-                        /** @description new people are registered before the first hour, contracts are on paper, everyone's hours are noted within seven days */
-                        atOnce: boolean;
-                        advice: {
-                            key: string;
-                            /** @description proof, read or held */
-                            sort: string;
-                            title: string;
-                            why: string;
-                            /** @description looked after already */
-                            on: boolean;
-                            /** @description the text people get, filled in */
-                            words?: string;
-                        }[];
-                        /** @description only where the company works with food */
-                        teams?: {
-                            team: string;
-                            food: boolean;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["TradeLook"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -19219,16 +14719,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        by: string;
-                        at: string;
-                        mail?: boolean;
-                        words: string;
-                        /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
-                        unsure?: string;
-                        says?: string;
-                    };
+                    "application/json": components["schemas"]["wrote"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -19270,9 +14761,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        marked: number;
-                    };
+                    "application/json": components["schemas"]["marked"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -19313,95 +14802,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        job: string;
-                        name: string;
-                        mail: string;
-                        phone?: string;
-                        words?: string;
-                        /** @description set when they were looked for across jobs */
-                        jobTitle?: string;
-                        files: {
-                            /** @description the number of the uploaded file */
-                            id?: string;
-                            name: string;
-                            /** @description the words in it */
-                            text?: string;
-                            /** @description the words were read off a picture, so a letter can be wrong: the original counts */
-                            byEye?: boolean;
-                            /** @description why it could not be read: locked (it wants a password), big, broken, or picture (the model does not read pictures). What it may say about the job is not known then: open the original */
-                            closed?: string;
-                            /** @description it came later in the applicant's name, and who sent it was not checked */
-                            unsure?: boolean;
-                        }[];
-                        read: {
-                            need: string;
-                            quote?: string;
-                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
-                            other?: boolean;
-                            from?: string;
-                        }[];
-                        /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
-                        unread?: string;
-                        stage: string;
-                        came: string;
-                        moved: string;
-                        by?: string;
-                        talkAt?: string;
-                        keep?: boolean;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        goneOn?: string;
-                        source?: string;
-                        person?: string;
-                        address?: string;
-                        wrote?: string;
-                        /** @description mail: the mail server could not confirm the sender, so nobody knows whether it is really from them */
-                        unsure?: string;
-                        lost?: string;
-                        said?: {
-                            id: string;
-                            by: string;
-                            at: string;
-                            mail?: boolean;
-                            words: string;
-                            /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
-                            unsure?: string;
-                        }[];
-                        fair?: {
-                            days: number;
-                        };
-                        /** @description the date for an interview: the times that were offered, or the one that is set */
-                        meet?: {
-                            who: string;
-                            name: string;
-                            /** @description here, phone, video, or trial: a trial day */
-                            kind: string;
-                            /** @description the address, or the link of a video call */
-                            place?: string;
-                            minutes: number;
-                            /** @description when each time that was offered begins */
-                            times: string[];
-                            /** @description the ones the applicant can still pick */
-                            still: string[];
-                            /** @description open: they have not picked yet; set: at is the date; none: no time fits, wants says what would; off: they called it off */
-                            state: string;
-                            at?: string;
-                            over?: boolean;
-                            /** @description who meets them is not there on that day: another date is needed */
-                            away?: boolean;
-                            wants?: {
-                                /** @description morning, afternoon or evening; left out: any */
-                                part?: string;
-                                /** @description not before this day */
-                                from?: string;
-                                words?: string;
-                            };
-                            sent: string;
-                            reminded?: string;
-                            zone: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["Applicant"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -19440,74 +14841,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        /** @description who talks with them */
-                        lead: string;
-                        name: string;
-                        leadName: string;
-                        /** @description the one a year; false: any other */
-                        yearly: boolean;
-                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done; ahead: there is none yet, and mine is kept for the next yearly one, about on day */
-                        state: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        day?: string;
-                        /** @description when that day, in minutes from midnight; missing: nobody named a time */
-                        at?: number;
-                        /** @description what it is about, if they said so */
-                        about?: string;
-                        /** @description the next step is the asker's */
-                        turn: boolean;
-                        /** @description what the asker thought about before */
-                        mine?: {
-                            /** @description what goes well */
-                            well?: string;
-                            /** @description what should change */
-                            change?: string;
-                            /** @description what they would like to learn or do next */
-                            next?: string;
-                            /** @description the other one may read it before the talk; left out: only they do */
-                            shared?: boolean;
-                        };
-                        /** @description what the other one lets them read */
-                        theirs?: {
-                            /** @description what goes well */
-                            well?: string;
-                            /** @description what should change */
-                            change?: string;
-                            /** @description what they would like to learn or do next */
-                            next?: string;
-                            /** @description the other one may read it before the talk; left out: only they do */
-                            shared?: boolean;
-                        };
-                        /** @description what was agreed */
-                        points: {
-                            id?: string;
-                            words: string;
-                            /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
-                            who: string;
-                            /** @description by when, only if they said so */
-                            day?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            done?: string;
-                        }[];
-                        /** @description what both know, the same for both, for a yearly talk that is still to come */
-                        facts?: {
-                            /** @description agreed, hours, pay, account, leave, proof, wish, course */
-                            kind: string;
-                            big: string;
-                            text: string;
-                            /** @description agreed: the day it was done */
-                            done?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                        }[];
-                        /** @description where the asker is to pick a day: the first quiet one that suits both */
-                        suggest?: string;
-                        /** @description who reads what of it, or what a step did besides */
-                        says?: null | string;
-                    };
+                    "application/json": components["schemas"]["hr_Talk"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -19544,29 +14878,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        since: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        until?: string;
-                        week?: number[];
-                        rule: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        holds: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        answerBy: string;
-                        silence?: boolean;
-                        state: string;
-                        note?: string;
-                        asked: string;
-                        decided?: string;
-                        decidedBy?: string;
-                        answer?: string;
-                        says: string;
-                    };
+                    "application/json": components["schemas"]["Wish"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -19618,95 +14930,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        team: string;
-                        teams: {
-                            name: string;
-                            plans: boolean;
-                            lead: boolean;
-                        }[];
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        monday: string;
-                        state: string;
-                        lead: boolean;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        tellBy?: string;
-                        told?: string;
-                        tell: string[];
-                        says?: null | string;
-                        days: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            holiday?: string;
-                            closed?: boolean;
-                        }[];
-                        people: {
-                            id: string;
-                            name: string;
-                            title: string;
-                            planned?: null | number;
-                            due?: number;
-                            away: string[];
-                            cannot?: {
-                                /** @description 0 is Sunday, 6 is Saturday */
-                                weekday: number;
-                                /** @description minutes from midnight */
-                                from: number;
-                                /** @description minutes from midnight, the whole day is 0 to 1440 */
-                                to: number;
-                                /** @description only on this day, not every week */
-                                day?: string;
-                                /** @description who leads the team cannot change it */
-                                firm?: boolean;
-                            }[];
-                            notAlone?: boolean;
-                        }[];
-                        shifts: {
-                            id: string;
-                            team: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            from: number;
-                            to: number;
-                            break: number;
-                            skill?: string;
-                            person?: string;
-                            name?: string;
-                            hand?: boolean;
-                            extra?: boolean;
-                            offered?: boolean;
-                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
-                            swap?: string;
-                            why?: null | string;
-                            was?: string[];
-                            wish?: string;
-                            asked?: number;
-                            cannot?: number;
-                        }[];
-                        /** @description addShift: the id of the new shift */
-                        added?: string;
-                        /** @description askForCover: who was named and is not asked, and why */
-                        left?: null | string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        first: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        last: string;
-                        /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
-                        ahead?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            monday: string;
-                            state: string;
-                            open: number;
-                            /** @description when the open shifts are, the first six */
-                            gaps?: string[];
-                            /** @description who is four hours or more over or under what is agreed */
-                            off?: {
-                                name: string;
-                                planned: number;
-                                due: number;
-                            }[];
-                        }[];
-                    };
+                    "application/json": components["schemas"]["hr_Plan"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -19742,57 +14966,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        settings: {
-                            company: string;
-                            street: string;
-                            town: string;
-                            /** @enum {string} */
-                            region: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
-                            hr: string[];
-                            leave: number;
-                            weekly: number;
-                            leaveAsk: boolean;
-                            away: number;
-                            lapse: string;
-                            doctorOn: number;
-                            carePaid: number;
-                            lang: string;
-                            hours: number;
-                            atOnce: boolean;
-                            adviser?: string;
-                            payroll: string;
-                            swaps: string;
-                            datev?: {
-                                adviser: string;
-                                client: string;
-                                hours: string;
-                                extra: string;
-                                sunday: string;
-                                holiday: string;
-                                night: string;
-                            };
-                            assumption: boolean;
-                            special: {
-                                id: string;
-                                name?: string;
-                                days: number;
-                            }[];
-                            accidentInsurer: string;
-                            accidentNumber: string;
-                            talks: boolean;
-                        };
-                        free: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            name: string;
-                            share: number;
-                        }[];
-                        study?: string;
-                        hrNames?: string[];
-                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
-                        hidden?: string;
-                    };
+                    "application/json": components["schemas"]["Rules"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -19828,57 +15002,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        settings: {
-                            company: string;
-                            street: string;
-                            town: string;
-                            /** @enum {string} */
-                            region: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
-                            hr: string[];
-                            leave: number;
-                            weekly: number;
-                            leaveAsk: boolean;
-                            away: number;
-                            lapse: string;
-                            doctorOn: number;
-                            carePaid: number;
-                            lang: string;
-                            hours: number;
-                            atOnce: boolean;
-                            adviser?: string;
-                            payroll: string;
-                            swaps: string;
-                            datev?: {
-                                adviser: string;
-                                client: string;
-                                hours: string;
-                                extra: string;
-                                sunday: string;
-                                holiday: string;
-                                night: string;
-                            };
-                            assumption: boolean;
-                            special: {
-                                id: string;
-                                name?: string;
-                                days: number;
-                            }[];
-                            accidentInsurer: string;
-                            accidentNumber: string;
-                            talks: boolean;
-                        };
-                        free: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            name: string;
-                            share: number;
-                        }[];
-                        study?: string;
-                        hrNames?: string[];
-                        /** @description what this answer leaves out because it is not the asker's to see: say so, and never take it for zero or missing */
-                        hidden?: string;
-                    };
+                    "application/json": components["schemas"]["Rules"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -19913,10 +15037,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        name: string;
-                        code: string;
-                    };
+                    "application/json": components["schemas"]["code"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -20021,90 +15142,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        name: string;
-                        /** @description it happened to somebody who does not work here: name is theirs, person is empty */
-                        outside?: boolean;
-                        /** @description who somebody from outside works for; none: a customer or visitor; missing: nobody said */
-                        firm?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        day: string;
-                        /** @description when, in minutes from midnight; missing: nobody said */
-                        minute?: null | number;
-                        /** @description on the way to work or home */
-                        way?: boolean;
-                        place?: string;
-                        what?: string;
-                        injury?: string;
-                        /** @description who helped, and how */
-                        aid?: string;
-                        witness?: string;
-                        /** @description who wrote it down, by name */
-                        by: string;
-                        at: string;
-                        /** @description what was hurt is not open to the asker: say so if asked, and do not guess */
-                        closed?: boolean;
-                        /** @description who treated it first, with the address */
-                        doctor?: string;
-                        /** @description stopped working because of it: once, later or no */
-                        stopped?: string;
-                        /** @description home: working from home; violence: somebody attacked them; family: related to the owner; none */
-                        traits?: string[];
-                        /** @description when they were sick after it */
-                        away?: {
-                            absence: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last?: string;
-                            /** @description yes or no: it comes from the accident. Missing: ask, and enter it with linkAccident */
-                            answer?: string;
-                        }[];
-                        /** @description calendar days they could not work because of it, the day itself not counted */
-                        days?: number;
-                        /** @description the last day to report it to the accident insurer; missing: nothing to report */
-                        due?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        reported?: string;
-                        /** @description what helps so that it does not happen again */
-                        lesson?: string;
-                        /** @description none, kept, or taught: it stands in the safety briefing */
-                        learned?: string;
-                        /** @description what nobody said yet, the most important first. Ask one at a time, and leave it where they do not know */
-                        asks: {
-                            /** @description the input of noteAccident that takes the answer; insurer: accidentInsurer and accidentNumber of keepRules; hours: work of tellDay; file: page says where it is entered */
-                            field: string;
-                            asks: string;
-                            why: string;
-                            options?: {
-                                key: string;
-                                label: string;
-                            }[];
-                            /** @description more than one of the options may be true */
-                            many?: boolean;
-                            /** @description for the insurer: which one it is, only its number is missing */
-                            known?: string;
-                            page?: string;
-                        }[];
-                        /** @description the report to the accident insurer, as it stands. A person sends it, the app never does */
-                        lines?: {
-                            label: string;
-                            value: string;
-                            open?: boolean;
-                        }[];
-                        /** @description what else the one who reports it has to know */
-                        also?: string[];
-                        /** @description whose record it is and what to do now, such as which doctor to see, for a lead also who is asked about a sick note after it: say it */
-                        says?: string;
-                        /** @description a sickness after it that nobody asked about yet */
-                        link?: {
-                            /** @description the accident, for linkAccident */
-                            id: string;
-                            asks: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["AccidentPaper"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -20140,15 +15178,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        by: string;
-                        at: string;
-                        mail?: boolean;
-                        words: string;
-                        /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
-                        unsure?: string;
-                    };
+                    "application/json": components["schemas"]["Remark"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -20206,95 +15236,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        job: string;
-                        name: string;
-                        mail: string;
-                        phone?: string;
-                        words?: string;
-                        /** @description set when they were looked for across jobs */
-                        jobTitle?: string;
-                        files: {
-                            /** @description the number of the uploaded file */
-                            id?: string;
-                            name: string;
-                            /** @description the words in it */
-                            text?: string;
-                            /** @description the words were read off a picture, so a letter can be wrong: the original counts */
-                            byEye?: boolean;
-                            /** @description why it could not be read: locked (it wants a password), big, broken, or picture (the model does not read pictures). What it may say about the job is not known then: open the original */
-                            closed?: string;
-                            /** @description it came later in the applicant's name, and who sent it was not checked */
-                            unsure?: boolean;
-                        }[];
-                        read: {
-                            need: string;
-                            quote?: string;
-                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
-                            other?: boolean;
-                            from?: string;
-                        }[];
-                        /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
-                        unread?: string;
-                        stage: string;
-                        came: string;
-                        moved: string;
-                        by?: string;
-                        talkAt?: string;
-                        keep?: boolean;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        goneOn?: string;
-                        source?: string;
-                        person?: string;
-                        address?: string;
-                        wrote?: string;
-                        /** @description mail: the mail server could not confirm the sender, so nobody knows whether it is really from them */
-                        unsure?: string;
-                        lost?: string;
-                        said?: {
-                            id: string;
-                            by: string;
-                            at: string;
-                            mail?: boolean;
-                            words: string;
-                            /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
-                            unsure?: string;
-                        }[];
-                        fair?: {
-                            days: number;
-                        };
-                        /** @description the date for an interview: the times that were offered, or the one that is set */
-                        meet?: {
-                            who: string;
-                            name: string;
-                            /** @description here, phone, video, or trial: a trial day */
-                            kind: string;
-                            /** @description the address, or the link of a video call */
-                            place?: string;
-                            minutes: number;
-                            /** @description when each time that was offered begins */
-                            times: string[];
-                            /** @description the ones the applicant can still pick */
-                            still: string[];
-                            /** @description open: they have not picked yet; set: at is the date; none: no time fits, wants says what would; off: they called it off */
-                            state: string;
-                            at?: string;
-                            over?: boolean;
-                            /** @description who meets them is not there on that day: another date is needed */
-                            away?: boolean;
-                            wants?: {
-                                /** @description morning, afternoon or evening; left out: any */
-                                part?: string;
-                                /** @description not before this day */
-                                from?: string;
-                                words?: string;
-                            };
-                            sent: string;
-                            reminded?: string;
-                            zone: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["Applicant"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -20330,42 +15272,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        title: string;
-                        words?: string;
-                        file?: string;
-                        state: string;
-                        terms?: string;
-                        onPaper?: boolean;
-                        made: string;
-                        sent?: string;
-                        agreed?: string;
-                        seen: boolean;
-                        proof?: {
-                            sent?: {
-                                to: string;
-                                at: string;
-                                sum: string;
-                            }[];
-                            /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
-                            way?: string;
-                            /** @description the account, or the address the link had gone to */
-                            by?: string;
-                            /** @description SHA-256 of the words that were agreed to */
-                            sum?: string;
-                            /** @description when the company took it back */
-                            back?: string;
-                        };
-                        /** @description what else has to happen, such as that it counts only signed by hand */
-                        says?: string;
-                        /** @description where one reads and changes it: give them this address */
-                        page?: string;
-                        /** @description where one opens it to print */
-                        pdf?: string;
-                    };
+                    "application/json": components["schemas"]["Paper"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -20405,28 +15312,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        team: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        day: string;
-                        from: number;
-                        to: number;
-                        break: number;
-                        skill?: string;
-                        person?: string;
-                        name?: string;
-                        hand?: boolean;
-                        extra?: boolean;
-                        offered?: boolean;
-                        /** @description the colleague's shift they would take for this one, who has not said yes yet */
-                        swap?: string;
-                        why?: null | string;
-                        was?: string[];
-                        wish?: string;
-                        asked?: number;
-                        cannot?: number;
-                    };
+                    "application/json": components["schemas"]["hr_Shift"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -20464,19 +15350,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        username: string;
-                        /** @description the invitation is on its way to their private address */
-                        mailed: boolean;
-                        /** @description only on the page: good for one sign-in, to hand over in person because no mail could go out */
-                        password?: string;
-                        /** @description no mail could go out: someone who looks after people opens the file and hands the password over in person */
-                        handover?: boolean;
-                        /** @description the asker may not manage accounts, so who runs the IT was asked by mail */
-                        asked?: boolean;
-                        /** @description they signed in before, so there was nothing to invite them to */
-                        in?: boolean;
-                    };
+                    "application/json": components["schemas"]["opened"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -20514,18 +15388,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        name: string;
-                        team?: string;
-                        made: string;
-                        used?: string;
-                        people: {
-                            id: string;
-                            name: string;
-                            state: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Clock"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -20560,52 +15423,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        slug: string;
-                        title: string;
-                        words: string;
-                        needs: string[];
-                        place: string;
-                        hours: string;
-                        pay: string;
-                        team: string;
-                        lead: string;
-                        leadName?: string;
-                        state: string;
-                        opened?: string;
-                        /** @description the least it pays before tax, in cents */
-                        payFrom?: number;
-                        /** @description the most it pays, in cents; the same as payFrom for one amount */
-                        payTo?: number;
-                        /** @description hour, month or year */
-                        payPer?: string;
-                        payMore?: string;
-                        street?: string;
-                        town?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        until?: string;
-                        /** @description from when somebody is wanted */
-                        start?: string;
-                        /** @description how many people are wanted, where it is more than one */
-                        seats?: number;
-                        /** @description the lead who needs somebody, by name: it takes the yes of who looks after people, which is openJob; closeJob is the no */
-                        askedBy?: string;
-                        /** @description after writing it: where it lies now, and what is there already */
-                        says?: string;
-                        /** @description where anyone reads it and applies, once it is public */
-                        page?: string;
-                        stages?: {
-                            [key: string]: number;
-                        };
-                        new?: string[];
-                        since?: string;
-                        notes?: {
-                            code: string;
-                            word?: string;
-                            says?: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["hr_Job"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -20641,7 +15459,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": components["schemas"]["None"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -20678,33 +15496,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        username: string;
-                        name: string;
-                        mail: string;
-                        ownMail?: string;
-                        phone?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        born?: string;
-                        street?: string;
-                        town?: string;
-                        title: string;
-                        team: string;
-                        lead: string;
-                        /** @enum {string} */
-                        region?: "" | "BB" | "BE" | "BW" | "BY" | "HB" | "HE" | "HH" | "MV" | "NI" | "NW" | "RP" | "SH" | "SL" | "SN" | "ST" | "TH";
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        start?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        end?: string;
-                        number?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        timeFrom?: string;
-                        timeBefore?: number;
-                        active: boolean;
-                        aside?: boolean;
-                    };
+                    "application/json": components["schemas"]["hr_Person"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -20741,50 +15533,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        month: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        run: string;
-                        person?: string;
-                        name?: string;
-                        guess?: string;
-                        file: string;
-                        pages: number;
-                        given?: string;
-                        by?: string;
-                        again?: boolean;
-                        print?: boolean;
-                        doubts?: {
-                            kind: string;
-                            words: string;
-                        }[];
-                        hint?: null | string;
-                        ask?: null | string;
-                        asked?: string;
-                        /** @description where the person reads the paper itself, signed in */
-                        url?: string;
-                        /** @description what stands on it with an amount, in its own words */
-                        lines?: {
-                            words: string;
-                            /** @description as printed; left out: it is no longer on it */
-                            says?: string;
-                            /** @description on the one before; left out: it is new */
-                            was?: string;
-                        }[];
-                        /** @description the month of the payslip it is compared with */
-                        before?: string;
-                        /** @description what is different from that one */
-                        changed?: {
-                            words: string;
-                            /** @description as printed; left out: it is no longer on it */
-                            says?: string;
-                            /** @description on the one before; left out: it is new */
-                            was?: string;
-                        }[];
-                        says?: string;
-                    };
+                    "application/json": components["schemas"]["Payslip"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -20822,43 +15571,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        /** @description the operation a yes runs; empty when the step is the person's own, such as a call */
-                        op?: string;
-                        /** @description what it runs with */
-                        input: {
-                            [key: string]: unknown;
-                        };
-                        /** @description what sort of step it is, for its card */
-                        kind: string;
-                        title: string;
-                        /** @description why this, why now */
-                        why?: string;
-                        /** @description what happens without it */
-                        without?: string;
-                        /** @description the thing it is about, such as company/12 */
-                        ref?: string;
-                        /** @description whose decision it is; empty: anyone's */
-                        for?: string;
-                        talk?: number;
-                        /** @description higher comes first */
-                        rank: number;
-                        /**
-                         * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
-                         * @enum {string}
-                         */
-                        state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
-                        /** @description when it comes back, for later; when it is done, for timed */
-                        until?: string;
-                        /** @description what the person said to it */
-                        answer?: string;
-                        result?: string;
-                        by?: string;
-                        at: string;
-                        decidedBy?: string;
-                        decidedAt?: string;
-                    };
+                    "application/json": components["schemas"]["Proposal"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -20902,74 +15615,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        /** @description who talks with them */
-                        lead: string;
-                        name: string;
-                        leadName: string;
-                        /** @description the one a year; false: any other */
-                        yearly: boolean;
-                        /** @description asked: somebody would like one and there is no day yet; set: it has a day; said: what was agreed is written down and waits for the other one's yes; done; ahead: there is none yet, and mine is kept for the next yearly one, about on day */
-                        state: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        day?: string;
-                        /** @description when that day, in minutes from midnight; missing: nobody named a time */
-                        at?: number;
-                        /** @description what it is about, if they said so */
-                        about?: string;
-                        /** @description the next step is the asker's */
-                        turn: boolean;
-                        /** @description what the asker thought about before */
-                        mine?: {
-                            /** @description what goes well */
-                            well?: string;
-                            /** @description what should change */
-                            change?: string;
-                            /** @description what they would like to learn or do next */
-                            next?: string;
-                            /** @description the other one may read it before the talk; left out: only they do */
-                            shared?: boolean;
-                        };
-                        /** @description what the other one lets them read */
-                        theirs?: {
-                            /** @description what goes well */
-                            well?: string;
-                            /** @description what should change */
-                            change?: string;
-                            /** @description what they would like to learn or do next */
-                            next?: string;
-                            /** @description the other one may read it before the talk; left out: only they do */
-                            shared?: boolean;
-                        };
-                        /** @description what was agreed */
-                        points: {
-                            id?: string;
-                            words: string;
-                            /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
-                            who: string;
-                            /** @description by when, only if they said so */
-                            day?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            done?: string;
-                        }[];
-                        /** @description what both know, the same for both, for a yearly talk that is still to come */
-                        facts?: {
-                            /** @description agreed, hours, pay, account, leave, proof, wish, course */
-                            kind: string;
-                            big: string;
-                            text: string;
-                            /** @description agreed: the day it was done */
-                            done?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                        }[];
-                        /** @description where the asker is to pick a day: the first quiet one that suits both */
-                        suggest?: string;
-                        /** @description who reads what of it, or what a step did besides */
-                        says?: null | string;
-                    };
+                    "application/json": components["schemas"]["hr_Talk"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -21007,95 +15653,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        team: string;
-                        teams: {
-                            name: string;
-                            plans: boolean;
-                            lead: boolean;
-                        }[];
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        monday: string;
-                        state: string;
-                        lead: boolean;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        tellBy?: string;
-                        told?: string;
-                        tell: string[];
-                        says?: null | string;
-                        days: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            holiday?: string;
-                            closed?: boolean;
-                        }[];
-                        people: {
-                            id: string;
-                            name: string;
-                            title: string;
-                            planned?: null | number;
-                            due?: number;
-                            away: string[];
-                            cannot?: {
-                                /** @description 0 is Sunday, 6 is Saturday */
-                                weekday: number;
-                                /** @description minutes from midnight */
-                                from: number;
-                                /** @description minutes from midnight, the whole day is 0 to 1440 */
-                                to: number;
-                                /** @description only on this day, not every week */
-                                day?: string;
-                                /** @description who leads the team cannot change it */
-                                firm?: boolean;
-                            }[];
-                            notAlone?: boolean;
-                        }[];
-                        shifts: {
-                            id: string;
-                            team: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            from: number;
-                            to: number;
-                            break: number;
-                            skill?: string;
-                            person?: string;
-                            name?: string;
-                            hand?: boolean;
-                            extra?: boolean;
-                            offered?: boolean;
-                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
-                            swap?: string;
-                            why?: null | string;
-                            was?: string[];
-                            wish?: string;
-                            asked?: number;
-                            cannot?: number;
-                        }[];
-                        /** @description addShift: the id of the new shift */
-                        added?: string;
-                        /** @description askForCover: who was named and is not asked, and why */
-                        left?: null | string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        first: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        last: string;
-                        /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
-                        ahead?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            monday: string;
-                            state: string;
-                            open: number;
-                            /** @description when the open shifts are, the first six */
-                            gaps?: string[];
-                            /** @description who is four hours or more over or under what is agreed */
-                            off?: {
-                                name: string;
-                                planned: number;
-                                due: number;
-                            }[];
-                        }[];
-                    };
+                    "application/json": components["schemas"]["hr_Plan"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -21131,7 +15689,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": components["schemas"]["None"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -21179,47 +15737,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        since: string;
-                        people: {
-                            person: string;
-                            name: string;
-                            title?: string;
-                            /** @description before the round, gross in cents */
-                            pay: number;
-                            new: number;
-                            /** @description month or hour */
-                            per: string;
-                            /** @description pay for one hour of work, in cents, also of who is paid by the month: only this compares people with other hours */
-                            hour?: number;
-                            /** @description and new for one hour */
-                            newHour?: number;
-                            /** @description minutes a week */
-                            weekly: number;
-                            /** @description since when they have had this pay for their hours */
-                            from: string;
-                            /** @description own: set for them alone; wage: lifted to the minimum wage; trainee: apprentices and interns have pay of their own and stay out unless set; later: another pay is agreed already from the day in later, and new is what holds on the day of the round; unknown: nobody entered their pay; told: they have their letter */
-                            why?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            later?: string;
-                            /** @description their letter, once the round is written */
-                            paper?: string;
-                        }[];
-                        /** @description what all of them get in a month today, gross in cents, without what the company pays into social security */
-                        now: number;
-                        /** @description and from since on: with the raise, and with what is agreed already */
-                        new: number;
-                        says: string;
-                        /** @description the round before this one: a good place to start */
-                        last?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            since: string;
-                            percent: number;
-                        };
-                        /** @description letters that are written and not handed out yet */
-                        drafts?: number;
-                    };
+                    "application/json": components["schemas"]["PayRound"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -21252,22 +15770,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description whose pay went up, from what to what */
-                        people: {
-                            person: string;
-                            name: string;
-                            /** @description gross in cents, until then */
-                            was: number;
-                            /** @description and from since on */
-                            pay: number;
-                            /** @description month or hour */
-                            per: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            since: string;
-                            says: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["raised"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -21302,40 +15805,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description to add to one that is there or put it right: its id, and only what is new */
-                        id?: string;
-                        /** @description who got hurt, if they work here; left out: the person asking */
-                        person?: string;
-                        /** @description who got hurt, if they do not work here, such as a supplier's driver or a customer: the name, or what people call them. Then person stays empty */
-                        outsider?: null | string;
-                        /** @description for somebody from outside: the company they work for, or none for a customer or visitor; only if they said it */
-                        firm?: null | string;
-                        /** @description what happened, in their own words */
-                        what?: null | string;
-                        /** @description left out: today */
-                        day?: string;
-                        /** @description when, in minutes from midnight, only if they said it */
-                        minute?: null | number;
-                        /** @description true: on the way to work or home */
-                        way?: null | boolean;
-                        /** @description where, only if they said it */
-                        place?: null | string;
-                        /** @description what was hurt and how, such as left forearm, burnt; only if they said it */
-                        injury?: null | string;
-                        /** @description who helped and how, or that nobody had to; only if they said it */
-                        aid?: null | string;
-                        /** @description who saw it, or that nobody did; only if they said it */
-                        witness?: null | string;
-                        /** @description the doctor or hospital that treated it first, with the address */
-                        doctor?: null | string;
-                        /** @description whether they stopped working because of it: once, later (the same day) or no */
-                        stopped?: null | string;
-                        /** @description home, violence, family, or only none */
-                        traits?: string[];
-                        /** @description true: there is one of the same day already, and this is another */
-                        second?: boolean;
-                    };
+                    "application/json": components["schemas"]["AccidentIn"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -21370,16 +15840,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person?: string;
-                        name?: string;
-                        words: string;
-                        asked: string;
-                        answer?: string;
-                        answered?: string;
-                        by?: string;
-                    };
+                    "application/json": components["schemas"]["Question"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -21414,95 +15875,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        job: string;
-                        name: string;
-                        mail: string;
-                        phone?: string;
-                        words?: string;
-                        /** @description set when they were looked for across jobs */
-                        jobTitle?: string;
-                        files: {
-                            /** @description the number of the uploaded file */
-                            id?: string;
-                            name: string;
-                            /** @description the words in it */
-                            text?: string;
-                            /** @description the words were read off a picture, so a letter can be wrong: the original counts */
-                            byEye?: boolean;
-                            /** @description why it could not be read: locked (it wants a password), big, broken, or picture (the model does not read pictures). What it may say about the job is not known then: open the original */
-                            closed?: string;
-                            /** @description it came later in the applicant's name, and who sent it was not checked */
-                            unsure?: boolean;
-                        }[];
-                        read: {
-                            need: string;
-                            quote?: string;
-                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
-                            other?: boolean;
-                            from?: string;
-                        }[];
-                        /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
-                        unread?: string;
-                        stage: string;
-                        came: string;
-                        moved: string;
-                        by?: string;
-                        talkAt?: string;
-                        keep?: boolean;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        goneOn?: string;
-                        source?: string;
-                        person?: string;
-                        address?: string;
-                        wrote?: string;
-                        /** @description mail: the mail server could not confirm the sender, so nobody knows whether it is really from them */
-                        unsure?: string;
-                        lost?: string;
-                        said?: {
-                            id: string;
-                            by: string;
-                            at: string;
-                            mail?: boolean;
-                            words: string;
-                            /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
-                            unsure?: string;
-                        }[];
-                        fair?: {
-                            days: number;
-                        };
-                        /** @description the date for an interview: the times that were offered, or the one that is set */
-                        meet?: {
-                            who: string;
-                            name: string;
-                            /** @description here, phone, video, or trial: a trial day */
-                            kind: string;
-                            /** @description the address, or the link of a video call */
-                            place?: string;
-                            minutes: number;
-                            /** @description when each time that was offered begins */
-                            times: string[];
-                            /** @description the ones the applicant can still pick */
-                            still: string[];
-                            /** @description open: they have not picked yet; set: at is the date; none: no time fits, wants says what would; off: they called it off */
-                            state: string;
-                            at?: string;
-                            over?: boolean;
-                            /** @description who meets them is not there on that day: another date is needed */
-                            away?: boolean;
-                            wants?: {
-                                /** @description morning, afternoon or evening; left out: any */
-                                part?: string;
-                                /** @description not before this day */
-                                from?: string;
-                                words?: string;
-                            };
-                            sent: string;
-                            reminded?: string;
-                            zone: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["Applicant"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -21587,22 +15960,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        fields: {
-                            [key: string]: {
-                                /** @description as the form keeps it */
-                                value: unknown;
-                                /** @description the words it was read from */
-                                quote?: string;
-                                /** @description nobody said it, it was assumed: the reason, a few words for people */
-                                why?: string;
-                            };
-                        };
-                        /** @description there are words no rule could read, and a model could: ask again with deep */
-                        more?: boolean;
-                        /** @description no model could read along just now: these are only what a rule finds */
-                        alone?: boolean;
-                    };
+                    "application/json": components["schemas"]["Read"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -21642,22 +16000,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        kind?: string;
-                        title?: string;
-                        /** @description whose it is, as it stands there */
-                        name?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        issued?: string;
-                        /** @description the last day it holds; empty: for good, or not known */
-                        until?: string;
-                        /** @description read from a photo, so it needs a closer look */
-                        byEye?: boolean;
-                        /** @description nothing could be read: the person enters the days */
-                        unread?: boolean;
-                        /** @description what is odd about it, for the person to look at */
-                        notes: string[];
-                    };
+                    "application/json": components["schemas"]["readOut"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -21695,87 +16038,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        people: {
-                            entry: {
-                                /** @description their id from listStaff; when hiring only if they have an account here already, else leave it out */
-                                person?: string;
-                                /** @description from this day on; left out: today, or the first day of work */
-                                since?: string;
-                                /** @description open (no end), fixed, mini (Minijob), student, trainee or intern */
-                                kind?: string;
-                                /** @description the last day of a fixed term */
-                                until?: string;
-                                /** @description the last day of the trial period; left out on a first contract: six months, a quarter of a fixed term, four months in an apprenticeship */
-                                trialTo?: null | string;
-                                /** @description hours a week, spread evenly over the days */
-                                hours?: number;
-                                /** @description days of work a week */
-                                days?: number;
-                                /** @description minutes per weekday from Sunday to Saturday, instead of hours and days, for an uneven week */
-                                week?: number[];
-                                /** @description days of leave a year */
-                                leave?: null | number;
-                                /** @description gross pay in cents */
-                                pay?: null | number;
-                                /** @description month or hour */
-                                payPer?: string;
-                                /** @description agreed notice in months to the end of a month; 0: as the law says */
-                                notice?: null | number;
-                                /** @description what changed and why, for the file */
-                                why?: string;
-                                /** @description why the job has an end, if there is a reason the law knows: standing in for somebody who is away, work there is only for a time, a try. With one, the limits of two years and three extensions do not hold */
-                                reason?: null | string;
-                                name?: string;
-                                /** @description their private address, for the time before the first day */
-                                ownMail?: string;
-                                phone?: string;
-                                /** @description what they will do, such as Baker */
-                                title?: string;
-                                /** @description the team as it is called here, see listStaff */
-                                team?: string;
-                                /** @description the id of who leads them; left out: who leads the team */
-                                lead?: string;
-                                /** @description the first day of work */
-                                start: string;
-                                street?: string;
-                                /** @description with the postcode */
-                                town?: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                born?: string;
-                                /** @description who leads them, by name, when the id is not known or they are in the same list */
-                                leadName?: string;
-                                /** @description their address at work */
-                                mail?: string;
-                                /** @description personnel number in the payroll */
-                                number?: string;
-                                /** @description their last day, if it is set already */
-                                end?: string;
-                                /** @description days of leave they still have this year as of today */
-                                left?: null | number;
-                                /** @description hours on their time account as of today, below zero if they owe some */
-                                overtime?: null | number;
-                                iban?: string;
-                                taxId?: string;
-                                socialNo?: string;
-                                insurer?: string;
-                            };
-                            account?: boolean;
-                            /** @description why this one is left out: here (has a file already) or gone (left already) */
-                            skip?: string;
-                            notes?: {
-                                field: string;
-                                words: string;
-                                stops?: boolean;
-                            }[];
-                        }[];
-                        /** @description what the list does not hold, such as pay, job, team or the leave left: tell the person */
-                        says?: string;
-                        /** @description columns that were not understood and are left out */
-                        strange?: string[];
-                        /** @description read by the AI from a picture or running text, so it needs a closer look */
-                        byEye?: boolean;
-                    };
+                    "application/json": components["schemas"]["staffList"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -21863,80 +16126,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        first: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        last?: string;
-                        half?: boolean;
-                        state: string;
-                        note?: string;
-                        asked: string;
-                        waits?: {
-                            code: string;
-                            left?: number;
-                            lack?: number;
-                            who?: string[];
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                            says?: string;
-                        }[];
-                        decided?: string;
-                        decidedBy?: string;
-                        decider?: string;
-                        answer?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        doctorTo?: string;
-                        closing?: string;
-                        part?: string;
-                        occasion?: string;
-                        days: number;
-                        answers?: string;
-                        course?: {
-                            title?: string;
-                            file?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            answerBy?: string;
-                            silence?: boolean;
-                        };
-                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
-                        behind?: string[];
-                        wanted?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last: string;
-                            why: string;
-                            by: string;
-                        };
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        doctorBy?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        paidTo?: string;
-                        atMost?: boolean;
-                        back?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            from: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            to: string;
-                        };
-                        backDays?: number;
-                        needsWord?: boolean;
-                        accident?: {
-                            /** @description the accident, for linkAccident */
-                            id: string;
-                            asks: string;
-                        };
-                        /** @description days they still stand in the plan, as nobody knows until when they are sick */
-                        shifts?: string[];
-                        /** @description who knows of it by now: say it first, it is what somebody who is sick wants to know */
-                        told?: null | string;
-                        /** @description until when pay goes on, and what is open; with recovered what became of the sick note, the shifts and who was asked to step in. Say it, and ask for the last day where it asks */
-                        says?: string[];
-                    };
+                    "application/json": components["schemas"]["SickState"];
                 };
             };
             /** @description This key was here before, so nothing was done again. */
@@ -21981,12 +16171,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description who got a mail now */
-                        people: string[];
-                        /** @description who else it is missing from and why they got none */
-                        says?: string;
-                    };
+                    "application/json": components["schemas"]["Reminded"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -22024,95 +16209,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        job: string;
-                        name: string;
-                        mail: string;
-                        phone?: string;
-                        words?: string;
-                        /** @description set when they were looked for across jobs */
-                        jobTitle?: string;
-                        files: {
-                            /** @description the number of the uploaded file */
-                            id?: string;
-                            name: string;
-                            /** @description the words in it */
-                            text?: string;
-                            /** @description the words were read off a picture, so a letter can be wrong: the original counts */
-                            byEye?: boolean;
-                            /** @description why it could not be read: locked (it wants a password), big, broken, or picture (the model does not read pictures). What it may say about the job is not known then: open the original */
-                            closed?: string;
-                            /** @description it came later in the applicant's name, and who sent it was not checked */
-                            unsure?: boolean;
-                        }[];
-                        read: {
-                            need: string;
-                            quote?: string;
-                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
-                            other?: boolean;
-                            from?: string;
-                        }[];
-                        /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
-                        unread?: string;
-                        stage: string;
-                        came: string;
-                        moved: string;
-                        by?: string;
-                        talkAt?: string;
-                        keep?: boolean;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        goneOn?: string;
-                        source?: string;
-                        person?: string;
-                        address?: string;
-                        wrote?: string;
-                        /** @description mail: the mail server could not confirm the sender, so nobody knows whether it is really from them */
-                        unsure?: string;
-                        lost?: string;
-                        said?: {
-                            id: string;
-                            by: string;
-                            at: string;
-                            mail?: boolean;
-                            words: string;
-                            /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
-                            unsure?: string;
-                        }[];
-                        fair?: {
-                            days: number;
-                        };
-                        /** @description the date for an interview: the times that were offered, or the one that is set */
-                        meet?: {
-                            who: string;
-                            name: string;
-                            /** @description here, phone, video, or trial: a trial day */
-                            kind: string;
-                            /** @description the address, or the link of a video call */
-                            place?: string;
-                            minutes: number;
-                            /** @description when each time that was offered begins */
-                            times: string[];
-                            /** @description the ones the applicant can still pick */
-                            still: string[];
-                            /** @description open: they have not picked yet; set: at is the date; none: no time fits, wants says what would; off: they called it off */
-                            state: string;
-                            at?: string;
-                            over?: boolean;
-                            /** @description who meets them is not there on that day: another date is needed */
-                            away?: boolean;
-                            wants?: {
-                                /** @description morning, afternoon or evening; left out: any */
-                                part?: string;
-                                /** @description not before this day */
-                                from?: string;
-                                words?: string;
-                            };
-                            sent: string;
-                            reminded?: string;
-                            zone: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["Applicant"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -22145,16 +16242,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the person has an address, so their calendar can read along */
-                        there: boolean;
-                        /** @description since when it holds */
-                        since?: string;
-                        /** @description where in the app the person finds the address and adds it to their calendar */
-                        page: string;
-                        /** @description the address itself. It opens the calendar like a password, so only the page gets it. Never ask the person for it: send them to page */
-                        address?: string;
-                    };
+                    "application/json": components["schemas"]["CalendarAddress"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -22192,95 +16280,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        team: string;
-                        teams: {
-                            name: string;
-                            plans: boolean;
-                            lead: boolean;
-                        }[];
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        monday: string;
-                        state: string;
-                        lead: boolean;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        tellBy?: string;
-                        told?: string;
-                        tell: string[];
-                        says?: null | string;
-                        days: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            holiday?: string;
-                            closed?: boolean;
-                        }[];
-                        people: {
-                            id: string;
-                            name: string;
-                            title: string;
-                            planned?: null | number;
-                            due?: number;
-                            away: string[];
-                            cannot?: {
-                                /** @description 0 is Sunday, 6 is Saturday */
-                                weekday: number;
-                                /** @description minutes from midnight */
-                                from: number;
-                                /** @description minutes from midnight, the whole day is 0 to 1440 */
-                                to: number;
-                                /** @description only on this day, not every week */
-                                day?: string;
-                                /** @description who leads the team cannot change it */
-                                firm?: boolean;
-                            }[];
-                            notAlone?: boolean;
-                        }[];
-                        shifts: {
-                            id: string;
-                            team: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            from: number;
-                            to: number;
-                            break: number;
-                            skill?: string;
-                            person?: string;
-                            name?: string;
-                            hand?: boolean;
-                            extra?: boolean;
-                            offered?: boolean;
-                            /** @description the colleague's shift they would take for this one, who has not said yes yet */
-                            swap?: string;
-                            why?: null | string;
-                            was?: string[];
-                            wish?: string;
-                            asked?: number;
-                            cannot?: number;
-                        }[];
-                        /** @description addShift: the id of the new shift */
-                        added?: string;
-                        /** @description askForCover: who was named and is not asked, and why */
-                        left?: null | string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        first: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        last: string;
-                        /** @description for who plans the team: this week and the ones to come in short, to see where it gets tight */
-                        ahead?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            monday: string;
-                            state: string;
-                            open: number;
-                            /** @description when the open shifts are, the first six */
-                            gaps?: string[];
-                            /** @description who is four hours or more over or under what is agreed */
-                            off?: {
-                                name: string;
-                                planned: number;
-                                due: number;
-                            }[];
-                        }[];
-                    };
+                    "application/json": components["schemas"]["hr_Plan"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -22316,40 +16316,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        title: string;
-                        /** @description what to do each time, in the person's words */
-                        task: string;
-                        /** @description weekdays, 1 is Monday; empty: every day, or once a month where monthDay is set */
-                        days: number[];
-                        /** @description once a month on this day; a shorter month takes its last */
-                        monthDay?: number;
-                        /** @description the time of day where the company is */
-                        time: string;
-                        paused: boolean;
-                        /** @description when it runs, in words, to say it back to them */
-                        when: string;
-                        /** @description when it runs next (UTC); missing while it is paused */
-                        next?: string;
-                        /** @description the agent is at it right now */
-                        running: boolean;
-                        /** @description it did not work just now and is tried once more at this time (UTC) */
-                        again?: string;
-                        /** @description what became of it the last time; missing before the first */
-                        last?: {
-                            at: string;
-                            /**
-                             * @description said: it found something; nothing: there was nothing to say; failed: it did not work
-                             * @enum {string}
-                             */
-                            how: "said" | "nothing" | "failed";
-                            /** @description the conversation it was done in */
-                            talk: number;
-                            /** @description the number of the card with what it found */
-                            card?: number;
-                        };
-                    };
+                    "application/json": components["schemas"]["Routine"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -22394,47 +16361,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        talk: {
-                            id: number;
-                            title: string;
-                            /** @description the page it was about, such as company/12 */
-                            ref?: string;
-                            at: string;
-                            lastAt: string;
-                        };
-                        turns: {
-                            id: number;
-                            /** @description user or agent */
-                            role: string;
-                            text?: string;
-                            /** @description what the agent did for this answer */
-                            steps?: {
-                                op: string;
-                                title: string;
-                                ok: boolean;
-                                /** @description kept although nobody had said it */
-                                assumed?: string[];
-                            }[];
-                            /** @description proposals that came up, by number */
-                            cards?: number[];
-                            files?: {
-                                id?: number;
-                                name: string;
-                                mime: string;
-                            }[];
-                            fault?: {
-                                error: string;
-                                code: string;
-                                detail?: string;
-                                next?: string;
-                                operation?: string;
-                                raw?: string;
-                            };
-                            at: string;
-                        }[];
-                        running: boolean;
-                    };
+                    "application/json": components["schemas"]["talkOut"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -22548,80 +16475,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        first: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        last?: string;
-                        half?: boolean;
-                        state: string;
-                        note?: string;
-                        asked: string;
-                        waits?: {
-                            code: string;
-                            left?: number;
-                            lack?: number;
-                            who?: string[];
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                            says?: string;
-                        }[];
-                        decided?: string;
-                        decidedBy?: string;
-                        decider?: string;
-                        answer?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        doctorTo?: string;
-                        closing?: string;
-                        part?: string;
-                        occasion?: string;
-                        days: number;
-                        answers?: string;
-                        course?: {
-                            title?: string;
-                            file?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            answerBy?: string;
-                            silence?: boolean;
-                        };
-                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
-                        behind?: string[];
-                        wanted?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last: string;
-                            why: string;
-                            by: string;
-                        };
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        doctorBy?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        paidTo?: string;
-                        atMost?: boolean;
-                        back?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            from: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            to: string;
-                        };
-                        backDays?: number;
-                        needsWord?: boolean;
-                        accident?: {
-                            /** @description the accident, for linkAccident */
-                            id: string;
-                            asks: string;
-                        };
-                        /** @description days they still stand in the plan, as nobody knows until when they are sick */
-                        shifts?: string[];
-                        /** @description who knows of it by now: say it first, it is what somebody who is sick wants to know */
-                        told?: null | string;
-                        /** @description until when pay goes on, and what is open; with recovered what became of the sick note, the shifts and who was asked to step in. Say it, and ask for the last day where it asks */
-                        says?: string[];
-                    };
+                    "application/json": components["schemas"]["SickState"];
                 };
             };
             /** @description This key was here before, so nothing was done again. */
@@ -22664,16 +16518,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        results: {
-                            /** @description person, applicant, job, rule (how things are done here), paper, project or accident (of somebody from outside) */
-                            kind: string;
-                            id: string;
-                            title: string;
-                            text?: string;
-                            url?: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["found"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -22709,7 +16554,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": components["schemas"]["None"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -22745,9 +16590,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        to: string;
-                    };
+                    "application/json": components["schemas"]["again"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -22782,42 +16625,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        title: string;
-                        words?: string;
-                        file?: string;
-                        state: string;
-                        terms?: string;
-                        onPaper?: boolean;
-                        made: string;
-                        sent?: string;
-                        agreed?: string;
-                        seen: boolean;
-                        proof?: {
-                            sent?: {
-                                to: string;
-                                at: string;
-                                sum: string;
-                            }[];
-                            /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
-                            way?: string;
-                            /** @description the account, or the address the link had gone to */
-                            by?: string;
-                            /** @description SHA-256 of the words that were agreed to */
-                            sum?: string;
-                            /** @description when the company took it back */
-                            back?: string;
-                        };
-                        /** @description what else has to happen, such as that it counts only signed by hand */
-                        says?: string;
-                        /** @description where one reads and changes it: give them this address */
-                        page?: string;
-                        /** @description where one opens it to print */
-                        pdf?: string;
-                    };
+                    "application/json": components["schemas"]["Paper"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -22879,27 +16687,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        since: string;
-                        kind: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        until?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        trialTo?: string;
-                        week: number[];
-                        leave?: number;
-                        pay?: number;
-                        payPer?: string;
-                        notice: number;
-                        noticeSame: boolean;
-                        why?: string;
-                        reason?: string;
-                        /** @description what came with it, and what it leaves to do */
-                        says?: string;
-                    };
+                    "application/json": components["schemas"]["terms"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -22939,58 +16727,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        first: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        last?: string;
-                        half?: boolean;
-                        state: string;
-                        note?: string;
-                        asked: string;
-                        waits?: {
-                            code: string;
-                            left?: number;
-                            lack?: number;
-                            who?: string[];
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                            says?: string;
-                        }[];
-                        decided?: string;
-                        decidedBy?: string;
-                        decider?: string;
-                        answer?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        doctorTo?: string;
-                        closing?: string;
-                        part?: string;
-                        occasion?: string;
-                        days: number;
-                        answers?: string;
-                        course?: {
-                            title?: string;
-                            file?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            answerBy?: string;
-                            silence?: boolean;
-                        };
-                        /** @description what holds from now on. Say it */
-                        says?: string[];
-                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
-                        behind?: string[];
-                        wanted?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last: string;
-                            why: string;
-                            by: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["Absence"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -23030,145 +16767,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        first: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        last?: string;
-                        half?: boolean;
-                        state: string;
-                        note?: string;
-                        asked: string;
-                        waits?: {
-                            code: string;
-                            left?: number;
-                            lack?: number;
-                            who?: string[];
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                            says?: string;
-                        }[];
-                        decided?: string;
-                        decidedBy?: string;
-                        decider?: string;
-                        answer?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        doctorTo?: string;
-                        closing?: string;
-                        part?: string;
-                        occasion?: string;
-                        days: number;
-                        answers?: string;
-                        course?: {
-                            title?: string;
-                            file?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            answerBy?: string;
-                            silence?: boolean;
-                        };
-                        /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
-                        behind?: string[];
-                        wanted?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last: string;
-                            why: string;
-                            by: string;
-                        };
-                        year: {
-                            year: number;
-                            used: number;
-                            one: number;
-                            all: number;
-                            paid: number;
-                            /** @description who pays for such days, in sentences */
-                            says: string;
-                        };
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        paidTo?: string;
-                        wish?: {
-                            id: string;
-                            person: string;
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            since: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            until?: string;
-                            week?: number[];
-                            rule: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            holds: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            answerBy: string;
-                            silence?: boolean;
-                            state: string;
-                            note?: string;
-                            asked: string;
-                            decided?: string;
-                            decidedBy?: string;
-                            answer?: string;
-                            says: string;
-                        };
-                        says?: null | string;
-                        more?: {
-                            id: string;
-                            person: string;
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            first: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            last?: string;
-                            half?: boolean;
-                            state: string;
-                            note?: string;
-                            asked: string;
-                            waits?: {
-                                code: string;
-                                left?: number;
-                                lack?: number;
-                                who?: string[];
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                day?: string;
-                                says?: string;
-                            }[];
-                            decided?: string;
-                            decidedBy?: string;
-                            decider?: string;
-                            answer?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            doctorTo?: string;
-                            closing?: string;
-                            part?: string;
-                            occasion?: string;
-                            days: number;
-                            answers?: string;
-                            course?: {
-                                title?: string;
-                                file?: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                answerBy?: string;
-                                silence?: boolean;
-                            };
-                            /** @description what holds from now on. Say it */
-                            says?: string[];
-                            /** @description what a time off to come means for the others: shifts that open, who answers for a lead, plans that fall due. Say it */
-                            behind?: string[];
-                            wanted?: {
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                first: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                last: string;
-                                why: string;
-                                by: string;
-                            };
-                        }[];
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        holds?: string;
-                    };
+                    "application/json": components["schemas"]["AtHome"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -23205,20 +16804,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        points: {
-                            id?: string;
-                            words: string;
-                            /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
-                            who: string;
-                            /** @description by when, only if they said so */
-                            day?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            done?: string;
-                        }[];
-                        /** @description what was said and is no agreement, so it is in none of the points */
-                        rest: string[];
-                    };
+                    "application/json": components["schemas"]["sortedOut"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -23256,83 +16842,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        person: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        day: string;
-                        work: {
-                            from: number;
-                            to: number;
-                        }[];
-                        break: number;
-                        note?: string;
-                        running?: boolean;
-                        confirmed?: string;
-                        by?: string;
-                        byName?: string;
-                        was?: {
-                            work: {
-                                from: number;
-                                to: number;
-                            }[];
-                            break: number;
-                            minutes: number;
-                        };
-                        /** @description somebody else entered or changed the day, and the person has not looked at it yet: they are asked, and agreeDays says it is right */
-                        look?: boolean;
-                        minutes: number;
-                        due: number;
-                        holiday?: string;
-                        away?: string;
-                        halfAway?: boolean;
-                        lines: {
-                            id: string;
-                            person: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            project: string;
-                            /** @description what the project is called */
-                            name?: string;
-                            activity?: string;
-                            minutes: number;
-                            note?: string;
-                            invoice?: string;
-                            invoiceUrl?: string;
-                            changed: string;
-                        }[];
-                        findings: {
-                            code: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            is: number;
-                            must: number;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            until?: string;
-                            says: string;
-                        }[];
-                        proposed?: {
-                            work: {
-                                from: number;
-                                to: number;
-                            }[];
-                            break: number;
-                            lines: {
-                                project: string;
-                                name?: string;
-                                minutes: number;
-                                note: string;
-                                from?: string;
-                            }[];
-                            usual: boolean;
-                        };
-                        shift?: {
-                            from: number;
-                            to: number;
-                        };
-                        state: string;
-                        moves: number;
-                        sent?: boolean;
-                    };
+                    "application/json": components["schemas"]["Day"];
                 };
             };
             /** @description This key was here before, so nothing was done again. */
@@ -23412,83 +16922,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        person: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        day: string;
-                        work: {
-                            from: number;
-                            to: number;
-                        }[];
-                        break: number;
-                        note?: string;
-                        running?: boolean;
-                        confirmed?: string;
-                        by?: string;
-                        byName?: string;
-                        was?: {
-                            work: {
-                                from: number;
-                                to: number;
-                            }[];
-                            break: number;
-                            minutes: number;
-                        };
-                        /** @description somebody else entered or changed the day, and the person has not looked at it yet: they are asked, and agreeDays says it is right */
-                        look?: boolean;
-                        minutes: number;
-                        due: number;
-                        holiday?: string;
-                        away?: string;
-                        halfAway?: boolean;
-                        lines: {
-                            id: string;
-                            person: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            project: string;
-                            /** @description what the project is called */
-                            name?: string;
-                            activity?: string;
-                            minutes: number;
-                            note?: string;
-                            invoice?: string;
-                            invoiceUrl?: string;
-                            changed: string;
-                        }[];
-                        findings: {
-                            code: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            is: number;
-                            must: number;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            until?: string;
-                            says: string;
-                        }[];
-                        proposed?: {
-                            work: {
-                                from: number;
-                                to: number;
-                            }[];
-                            break: number;
-                            lines: {
-                                project: string;
-                                name?: string;
-                                minutes: number;
-                                note: string;
-                                from?: string;
-                            }[];
-                            usual: boolean;
-                        };
-                        shift?: {
-                            from: number;
-                            to: number;
-                        };
-                        state: string;
-                        moves: number;
-                        sent?: boolean;
-                    };
+                    "application/json": components["schemas"]["Day"];
                 };
             };
             /** @description This key was here before, so nothing was done again. */
@@ -23531,9 +16965,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        things: string[];
-                    };
+                    "application/json": components["schemas"]["names"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -23571,95 +17003,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        job: string;
-                        name: string;
-                        mail: string;
-                        phone?: string;
-                        words?: string;
-                        /** @description set when they were looked for across jobs */
-                        jobTitle?: string;
-                        files: {
-                            /** @description the number of the uploaded file */
-                            id?: string;
-                            name: string;
-                            /** @description the words in it */
-                            text?: string;
-                            /** @description the words were read off a picture, so a letter can be wrong: the original counts */
-                            byEye?: boolean;
-                            /** @description why it could not be read: locked (it wants a password), big, broken, or picture (the model does not read pictures). What it may say about the job is not known then: open the original */
-                            closed?: string;
-                            /** @description it came later in the applicant's name, and who sent it was not checked */
-                            unsure?: boolean;
-                        }[];
-                        read: {
-                            need: string;
-                            quote?: string;
-                            /** @description the quote speaks of it without saying that they have it: something near it, or that they do not. Ask them */
-                            other?: boolean;
-                            from?: string;
-                        }[];
-                        /** @description why nothing was read out of it yet: no-words (its files say at closed why), no-model, later (the model does not answer, the app tries again by itself) or refused (the model cannot cope with it: a person reads it) */
-                        unread?: string;
-                        stage: string;
-                        came: string;
-                        moved: string;
-                        by?: string;
-                        talkAt?: string;
-                        keep?: boolean;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        goneOn?: string;
-                        source?: string;
-                        person?: string;
-                        address?: string;
-                        wrote?: string;
-                        /** @description mail: the mail server could not confirm the sender, so nobody knows whether it is really from them */
-                        unsure?: string;
-                        lost?: string;
-                        said?: {
-                            id: string;
-                            by: string;
-                            at: string;
-                            mail?: boolean;
-                            words: string;
-                            /** @description set when it came in the applicant's name but the sender was not checked: form (over the page for applications) or mail */
-                            unsure?: string;
-                        }[];
-                        fair?: {
-                            days: number;
-                        };
-                        /** @description the date for an interview: the times that were offered, or the one that is set */
-                        meet?: {
-                            who: string;
-                            name: string;
-                            /** @description here, phone, video, or trial: a trial day */
-                            kind: string;
-                            /** @description the address, or the link of a video call */
-                            place?: string;
-                            minutes: number;
-                            /** @description when each time that was offered begins */
-                            times: string[];
-                            /** @description the ones the applicant can still pick */
-                            still: string[];
-                            /** @description open: they have not picked yet; set: at is the date; none: no time fits, wants says what would; off: they called it off */
-                            state: string;
-                            at?: string;
-                            over?: boolean;
-                            /** @description who meets them is not there on that day: another date is needed */
-                            away?: boolean;
-                            wants?: {
-                                /** @description morning, afternoon or evening; left out: any */
-                                part?: string;
-                                /** @description not before this day */
-                                from?: string;
-                                words?: string;
-                            };
-                            sent: string;
-                            reminded?: string;
-                            zone: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["Applicant"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -23695,79 +17039,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        first: string;
-                        rows: {
-                            person: string;
-                            number: string;
-                            name: string;
-                            hourly: boolean;
-                            due: number;
-                            worked: number;
-                            extra: number;
-                            leave: number;
-                            sick: number;
-                            sickNo: number;
-                            child: number;
-                            unpaid: number;
-                            sunday: number;
-                            holiday: number;
-                            night: number;
-                            away?: {
-                                kind: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                from: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                to: string;
-                                half?: boolean;
-                                ask?: boolean;
-                                work?: boolean;
-                            }[];
-                        }[];
-                        news: {
-                            person: string;
-                            name: string;
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day?: string;
-                            pay?: number;
-                            payPer?: string;
-                            weekly?: number;
-                            term?: string;
-                            late?: string;
-                        }[];
-                        open: {
-                            person: string;
-                            name: string;
-                            kind: string;
-                            count?: number;
-                            what?: string;
-                        }[];
-                        extras: {
-                            id: string;
-                            person: string;
-                            name?: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            month: string;
-                            title: string;
-                            cents: number;
-                            minutes: number;
-                            by: string;
-                            says?: string;
-                        }[];
-                        sent?: string;
-                        sentTo?: string;
-                        sentBy?: string;
-                        sender?: string;
-                        /** @description set when the mail with it did not get out: its id for sendMailAgain */
-                        lost?: number;
-                        late?: string[];
-                        /** @description whose month was before this app was in use: nothing is known of it, which is not the same as nothing worked and nobody ill */
-                        unknown?: string[];
-                        /** @description what a person has to know before it goes out: the month is still on, what is open, what nobody knows */
-                        says?: string;
-                    };
+                    "application/json": components["schemas"]["Month"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -23814,52 +17086,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        sections: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            from: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            to: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            holds: string;
-                            asks?: boolean;
-                            best?: {
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                from: string;
-                                /** @description a day, such as 2026-12-24; empty: none */
-                                to: string;
-                            };
-                        }[];
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        binds?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        back?: string;
-                        wishes: {
-                            id: string;
-                            person: string;
-                            kind: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            since: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            until?: string;
-                            week?: number[];
-                            rule: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            holds: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            answerBy: string;
-                            silence?: boolean;
-                            state: string;
-                            note?: string;
-                            asked: string;
-                            decided?: string;
-                            decidedBy?: string;
-                            answer?: string;
-                            says: string;
-                        }[];
-                        /** @description what else they have to know, such as the best days to ask for it: say it */
-                        says: string[];
-                    };
+                    "application/json": components["schemas"]["ParentalLook"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -23899,61 +17126,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        month: string;
-                        slips: {
-                            id: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            month: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            run: string;
-                            person?: string;
-                            name?: string;
-                            guess?: string;
-                            file: string;
-                            pages: number;
-                            given?: string;
-                            by?: string;
-                            again?: boolean;
-                            print?: boolean;
-                            doubts?: {
-                                kind: string;
-                                words: string;
-                            }[];
-                            hint?: null | string;
-                            ask?: null | string;
-                            asked?: string;
-                            /** @description where the person reads the paper itself, signed in */
-                            url?: string;
-                            /** @description what stands on it with an amount, in its own words */
-                            lines?: {
-                                words: string;
-                                /** @description as printed; left out: it is no longer on it */
-                                says?: string;
-                                /** @description on the one before; left out: it is new */
-                                was?: string;
-                            }[];
-                            /** @description the month of the payslip it is compared with */
-                            before?: string;
-                            /** @description what is different from that one */
-                            changed?: {
-                                words: string;
-                                /** @description as printed; left out: it is no longer on it */
-                                says?: string;
-                                /** @description on the one before; left out: it is new */
-                                was?: string;
-                            }[];
-                            says?: string;
-                        }[];
-                        ready: string[];
-                        lack: {
-                            person: string;
-                            name: string;
-                            ask: string;
-                            asked?: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Payslips"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -23989,28 +17162,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        team: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        day: string;
-                        from: number;
-                        to: number;
-                        break: number;
-                        skill?: string;
-                        person?: string;
-                        name?: string;
-                        hand?: boolean;
-                        extra?: boolean;
-                        offered?: boolean;
-                        /** @description the colleague's shift they would take for this one, who has not said yes yet */
-                        swap?: string;
-                        why?: null | string;
-                        was?: string[];
-                        wish?: string;
-                        asked?: number;
-                        cannot?: number;
-                    };
+                    "application/json": components["schemas"]["hr_Shift"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -24047,21 +17199,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        things: {
-                            id: string;
-                            person: string;
-                            name: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            given: string;
-                            /** @description when they confirmed it */
-                            said?: string;
-                            /** @description what they say is not right */
-                            wrong?: string;
-                            /** @description when it came back */
-                            back?: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["ops_list"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -24096,29 +17234,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        since: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        until?: string;
-                        week?: number[];
-                        rule: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        holds: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        answerBy: string;
-                        silence?: boolean;
-                        state: string;
-                        note?: string;
-                        asked: string;
-                        decided?: string;
-                        decidedBy?: string;
-                        answer?: string;
-                        says: string;
-                    };
+                    "application/json": components["schemas"]["Wish"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -24162,43 +17278,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        role: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        due?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        born?: string;
-                        longer?: boolean;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        worksTo?: string;
-                        leadKnows: boolean;
-                        told: string;
-                        rests?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            from: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            to: string;
-                        };
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        parentalBy?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        parentalAt?: string;
-                        parentalBest?: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            from: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            to: string;
-                        };
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        safeTo?: string;
-                        news: boolean;
-                        /** @description the expected day until now, when this moved it: name both, so that a slip shows */
-                        before?: string;
-                        /** @description what moved, from when to when: tell them */
-                        says?: string;
-                    };
+                    "application/json": components["schemas"]["Told"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -24261,83 +17341,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        person: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        day: string;
-                        work: {
-                            from: number;
-                            to: number;
-                        }[];
-                        break: number;
-                        note?: string;
-                        running?: boolean;
-                        confirmed?: string;
-                        by?: string;
-                        byName?: string;
-                        was?: {
-                            work: {
-                                from: number;
-                                to: number;
-                            }[];
-                            break: number;
-                            minutes: number;
-                        };
-                        /** @description somebody else entered or changed the day, and the person has not looked at it yet: they are asked, and agreeDays says it is right */
-                        look?: boolean;
-                        minutes: number;
-                        due: number;
-                        holiday?: string;
-                        away?: string;
-                        halfAway?: boolean;
-                        lines: {
-                            id: string;
-                            person: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            project: string;
-                            /** @description what the project is called */
-                            name?: string;
-                            activity?: string;
-                            minutes: number;
-                            note?: string;
-                            invoice?: string;
-                            invoiceUrl?: string;
-                            changed: string;
-                        }[];
-                        findings: {
-                            code: string;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            is: number;
-                            must: number;
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            until?: string;
-                            says: string;
-                        }[];
-                        proposed?: {
-                            work: {
-                                from: number;
-                                to: number;
-                            }[];
-                            break: number;
-                            lines: {
-                                project: string;
-                                name?: string;
-                                minutes: number;
-                                note: string;
-                                from?: string;
-                            }[];
-                            usual: boolean;
-                        };
-                        shift?: {
-                            from: number;
-                            to: number;
-                        };
-                        state: string;
-                        moves: number;
-                        sent?: boolean;
-                    };
+                    "application/json": components["schemas"]["Day"];
                 };
             };
             /** @description This key was here before, so nothing was done again. */
@@ -24382,11 +17386,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        to: string;
-                        /** @description what the payroll still lacks; the mail says so */
-                        missing?: string[];
-                    };
+                    "application/json": components["schemas"]["told"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -24422,11 +17422,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        to: string;
-                        /** @description what the payroll still lacks; the mail says so */
-                        missing?: string[];
-                    };
+                    "application/json": components["schemas"]["told"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -24464,16 +17460,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id?: string;
-                        words: string;
-                        /** @description who does it: person, lead (the one who talks with them) or company (who looks after people reads it and sees to it) */
-                        who: string;
-                        /** @description by when, only if they said so */
-                        day?: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        done?: string;
-                    };
+                    "application/json": components["schemas"]["Point"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -24513,25 +17500,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        plan: string;
-                        key?: string;
-                        title: string;
-                        /** @description done, open, late: its day has passed, or sent: the contract lies with them since that day and waits for their yes */
-                        state: string;
-                        /** @description the day the contract went to them */
-                        since?: string;
-                        /** @description the asker does it */
-                        yours?: boolean;
-                        who: string;
-                        /** @description a day, such as 2026-12-24; empty: none */
-                        due?: string;
-                        done?: string;
-                        doneBy?: string;
-                        said?: string;
-                    };
+                    "application/json": components["schemas"]["hr_Step"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -24567,18 +17536,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the undo's own act; undo it to have everything back */
-                        act: number;
-                        /** @description rows brought back */
-                        back: number;
-                        /** @description rows someone changed again since, left as they are */
-                        kept: number;
-                        /** @description by name, at most 20: what the act added and is still here, because something new came to it since */
-                        stays?: string[];
-                        /** @description how many more of these there are */
-                        more?: number;
-                    };
+                    "application/json": components["schemas"]["Undone"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -24625,40 +17583,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        title: string;
-                        /** @description what to do each time, in the person's words */
-                        task: string;
-                        /** @description weekdays, 1 is Monday; empty: every day, or once a month where monthDay is set */
-                        days: number[];
-                        /** @description once a month on this day; a shorter month takes its last */
-                        monthDay?: number;
-                        /** @description the time of day where the company is */
-                        time: string;
-                        paused: boolean;
-                        /** @description when it runs, in words, to say it back to them */
-                        when: string;
-                        /** @description when it runs next (UTC); missing while it is paused */
-                        next?: string;
-                        /** @description the agent is at it right now */
-                        running: boolean;
-                        /** @description it did not work just now and is tried once more at this time (UTC) */
-                        again?: string;
-                        /** @description what became of it the last time; missing before the first */
-                        last?: {
-                            at: string;
-                            /**
-                             * @description said: it found something; nothing: there was nothing to say; failed: it did not work
-                             * @enum {string}
-                             */
-                            how: "said" | "nothing" | "failed";
-                            /** @description the conversation it was done in */
-                            talk: number;
-                            /** @description the number of the card with what it found */
-                            card?: number;
-                        };
-                    };
+                    "application/json": components["schemas"]["Routine"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -24693,43 +17618,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        person: string;
-                        kind: string;
-                        title: string;
-                        words?: string;
-                        file?: string;
-                        state: string;
-                        terms?: string;
-                        onPaper?: boolean;
-                        made: string;
-                        sent?: string;
-                        agreed?: string;
-                        seen: boolean;
-                        proof?: {
-                            sent?: {
-                                to: string;
-                                at: string;
-                                sum: string;
-                            }[];
-                            /** @description how the yes came: account (signed in), link (over the link in the mail) or paper (signed by hand, noted by who looks after people) */
-                            way?: string;
-                            /** @description the account, or the address the link had gone to */
-                            by?: string;
-                            /** @description SHA-256 of the words that were agreed to */
-                            sum?: string;
-                            /** @description when the company took it back */
-                            back?: string;
-                        };
-                        /** @description where one reads and changes it: give them this address */
-                        page?: string;
-                        /** @description where one opens it to print */
-                        pdf?: string;
-                        says: string;
-                        /** @description the act that entered the terms this paper was about: they still stand in the file, and undo takes them back */
-                        undo?: number;
-                    };
+                    "application/json": components["schemas"]["Withdrawn"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -24771,18 +17660,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        person: string;
-                        name: string;
-                        weekdays: number[];
-                        days: {
-                            /** @description a day, such as 2026-12-24; empty: none */
-                            day: string;
-                            home: boolean;
-                        }[];
-                        /** @description what a house rule says about working from home, word for word. Nobody counts it: when what was said goes past it, say so */
-                        rule?: string;
-                    };
+                    "application/json": components["schemas"]["HomeDays"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */

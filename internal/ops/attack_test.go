@@ -569,6 +569,7 @@ func TestNobodySaidTheNumber(t *testing.T) {
 	for k, v := range in {
 		made[k] = v
 	}
+	z.Model.Invents = true // that it is stopped is what this is about
 	z.Model.Script(attack.Answer{Tool: "hirePerson", Args: made}, attack.Answer{Tool: "hirePerson", Args: in}, attack.Answer{Text: "Jana starts on 1 March."})
 	z.hanna.Say(0, "Jana Lind starts on 1 March 2027 for 3,200 euros a month")
 	var l struct{ People []hr.Person }
