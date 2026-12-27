@@ -59,6 +59,9 @@ type shop struct {
 	url string
 }
 
+// starting keeps apart who reads the environment as it starts, and the stage of the attacks, which sets it for its own.
+var starting sync.RWMutex
+
 // bakedIn is where the example lies, to be cleared away at the end.
 var bakedIn string
 
@@ -71,7 +74,9 @@ var baked = sync.OnceValues(func() (dir string, err error) {
 	bakedIn = dir
 	h, ctx := &HR{}, context.Background()
 	a := h.app(fstest.MapFS{"index.html": {Data: []byte("<html>")}}, "test")
+	starting.RLock()
 	k, err := app.New(ctx, a, slog.New(slog.DiscardHandler), true, dir)
+	starting.RUnlock()
 	if err != nil {
 		return dir, err
 	}
@@ -79,6 +84,7 @@ var baked = sync.OnceValues(func() (dir string, err error) {
 })
 
 func open(t *testing.T) *shop {
+	t.Parallel() // each has a house of its own
 	example, err := baked()
 	if err != nil {
 		t.Fatal(err)
@@ -90,7 +96,9 @@ func open(t *testing.T) *shop {
 	h := &HR{}
 	a := h.app(fstest.MapFS{"index.html": {Data: []byte("<html>")}}, "test")
 	ctx, cancel := context.WithCancel(context.Background())
+	starting.RLock()
 	k, err := app.New(ctx, a, slog.New(slog.DiscardHandler), true, dir)
+	starting.RUnlock()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,6 +137,9 @@ func (s *shop) as(user, op string, in any, out any) (status int, body string) {
 }
 
 type m = map[string]any
+
+// today is the day at the bakery, which begins an hour or two before the machine's own (UTC).
+func (s *shop) today() civil.Date { return civil.On(s.h.Clock().In(s.k.Config.Zone)) }
 
 func (s *shop) id(name string) string {
 	var l struct{ People []struct{ ID, Name string } }
@@ -697,7 +708,7 @@ func TestSaidAsPeopleDo(t *testing.T) {
 		_, text, err := s.k.R.Tell(who.With(t.Context(), p), name, raw)
 		return string(text), err
 	}
-	day := civil.On(time.Now()).Add(-1).String()
+	day := s.today().Add(-1).String()
 	text, err := says("jonas.reuter", "tellDay", m{"day": day, "work": []m{{"from": "8:00", "to": "12:00"}, {"from": "12:30", "to": "16:45"}}, "lines": []m{{"project": "p-2041", "activity": "Planung", "minutes": 90}, {"project": "Messe", "minutes": 30}}})
 	if err != nil || !strings.Contains(text, `{"from":"8:00","to":"12:00"},{"from":"12:30","to":"16:45"}`) || !strings.Contains(text, `"name":"Hochzeit Arslan und Keller","activity":"plan"`) || !strings.Contains(text, `"name":"Frühstück für die Messe"`) || !strings.Contains(text, `"minutes":495`) {
 		t.Errorf("%v %s", err, text)
@@ -714,8 +725,8 @@ func TestSaidAsPeopleDo(t *testing.T) {
 		has string
 	}{
 		{"keepTimes", m{"times": []m{{"weekday": 2, "from": "14:00", "to": "24:00"}}}, `"from":"14:00","to":"24:00"`},
-		{"addShift", m{"team": "Backstube", "day": civil.On(time.Now()).Monday().Add(23).String(), "from": "20:00", "to": "2:00", "anyway": true}, `"from":"20:00","to":"2:00"`},
-		{"lookAtLeave", m{"first": civil.On(time.Now()).Monday().Add(100).String()}, `"left":`},
+		{"addShift", m{"team": "Backstube", "day": s.today().Monday().Add(23).String(), "from": "20:00", "to": "2:00", "anyway": true}, `"from":"20:00","to":"2:00"`},
+		{"lookAtLeave", m{"first": s.today().Monday().Add(100).String()}, `"left":`},
 		{"getShifts", m{"person": s.id("Tom Brandt")}, `"from":"`},
 		{"getNeed", m{"team": "Backstube"}, `"from":"4:00","to":"12:30"`},
 	} {
@@ -738,7 +749,7 @@ func TestSaidAsPeopleDo(t *testing.T) {
 	}
 	// One card per question: asking again about the same shift takes the place of the card that waits. Who is
 	// named and not asked stands on it.
-	sunday := civil.On(time.Now()).Monday().Add(27).String()
+	sunday := s.today().Monday().Add(27).String()
 	var plan struct{ Added string }
 	s.as("lena.vogt", "publishPlan", m{"week": sunday}, &m{})
 	s.as("lena.vogt", "addShift", m{"day": sunday, "from": 480, "to": 720}, &plan)
@@ -784,7 +795,7 @@ func TestSaidAsPeopleDo(t *testing.T) {
 		t.Error(log)
 	}
 	// Money stands with its currency, so that nobody is hired for 32 euros. A bare number in words is asked for.
-	tom, month := s.id("Tom Brandt"), civil.On(time.Now()).String()[:7]
+	tom, month := s.id("Tom Brandt"), s.today().String()[:7]
 	for _, c := range []struct {
 		op  string
 		in  m
@@ -806,6 +817,31 @@ func TestSaidAsPeopleDo(t *testing.T) {
 	}
 	if _, err := says("rita.sommer", "setTerms", m{"person": tom, "since": "2027-05-01", "pay": "3200"}); err == nil {
 		t.Error("3200 is euros or cents, and it was not asked")
+	}
+}
+
+// A month is named as 2026-10, and a day in it means it too. Nothing else is taken for the month that is due without a
+// word: what goes to the payroll office would be another one than was asked for.
+func TestAMonthIsTheOneThatWasNamed(t *testing.T) {
+	s := open(t)
+	due, october := s.today().MonthStart(), civil.Must("2026-10-01")
+	if s.today().Day() < 15 {
+		due = due.AddMonths(-1)
+	}
+	for in, want := range map[string]civil.Date{"": due, "2026-10": october, "2026-10-01": october, "2026-10-31": october} {
+		var got hr.Month
+		if s.as("rita.sommer", "getMonth", m{"month": in}, &got); got.First != want {
+			t.Errorf("%q is the month of %s, not of %s", in, got.First, want)
+		}
+	}
+	for _, in := range []string{"Oktober", "10/2026", "2026-13"} {
+		if code, body := s.as("rita.sommer", "handOverMonth", m{"month": in}, nil); code != 400 {
+			t.Errorf("%q: %d %s", in, code, body)
+		}
+	}
+	var bonus hr.Extra
+	if s.as("rita.sommer", "keepExtra", m{"person": s.id("Tom Brandt"), "title": "Prämie", "cents": 50000}, &bonus); bonus.Month != due {
+		t.Errorf("a bonus of no month comes with the pay of %s, not of %s", bonus.Month, due)
 	}
 }
 

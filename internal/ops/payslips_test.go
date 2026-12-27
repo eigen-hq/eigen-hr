@@ -96,11 +96,16 @@ func TestPayslipsComeBack(t *testing.T) {
 		Slips []struct{ ID, Month string }
 		Says  string
 	}
-	month := hr.MonthName(run).DE
+	// Until the 15th the last month is not with the payroll office yet, so nobody can have its payslip.
+	last, there, after := s.today().MonthStart().AddMonths(-1), "Sie ist da, aber noch nicht ausgeteilt.", ""
+	month := hr.MonthName(last).DE
+	if run != last {
+		there, after = "Frag beim Lohnbüro nach.", "Die neueste ist vom "+hr.MonthName(run).DE+". Für "+month+" hast du noch keine. Frag Rita Sommer."
+	}
 	if s.as("mia.novak", "listPayslips", m{}, &hers); !strings.HasSuffix(hers.Says, " Für "+month+" hast du noch keine. Frag Rita Sommer.") {
 		t.Errorf("Mia takes an older one for it: %q", hers.Says)
 	}
-	if s.as("rita.sommer", "listPayslips", m{"person": mia}, &hers); !strings.HasSuffix(hers.Says, " Für "+month+" hat Mia noch keine. Sie ist da, aber noch nicht ausgeteilt.") {
+	if s.as("rita.sommer", "listPayslips", m{"person": mia}, &hers); !strings.HasSuffix(hers.Says, " Für "+month+" hat Mia noch keine. "+there) {
 		t.Errorf("Rita reads %q", hers.Says)
 	}
 	var given struct{ People, Waiting, Print int }
@@ -118,7 +123,7 @@ func TestPayslipsComeBack(t *testing.T) {
 	}
 	hers.Says = ""
 	s.as("mia.novak", "listPayslips", m{}, &hers)
-	if len(hers.Slips) != 3 || hers.Says != "" || hers.Slips[0].Month != run.String() {
+	if len(hers.Slips) != 3 || hers.Says != after || hers.Slips[0].Month != run.String() {
 		t.Fatalf("Mia has %+v", hers.Slips)
 	}
 	page := "/api/payslips/" + hers.Slips[0].ID + "/1"

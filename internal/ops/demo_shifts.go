@@ -52,7 +52,9 @@ func (x *example) shifts(today civil.Date) {
 			// the day that Hana will be missing Paul is off and can step in.
 			for i := 0; i < 9 && x.err == nil; i++ {
 				p = did[hr.Plan](x)(d.Plan(t.team, week))
-				k := slices.IndexFunc(p.Shifts, func(s hr.Shift) bool { return s.Person == "" || s.Extra && t.lead == "sofia" })
+				k := slices.IndexFunc(p.Shifts, func(s hr.Shift) bool {
+					return s.Person == "" || s.Extra && t.lead == "sofia" || s.Day == hers && s.Person == x.id["paul"]
+				})
 				if k < 0 {
 					break
 				}

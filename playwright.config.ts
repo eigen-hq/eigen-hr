@@ -12,7 +12,7 @@ const asked = process.argv.filter((a) => a.endsWith(".spec.ts")).map((a) => a.sp
 const at = (i: number) => `http://localhost:${from + i}`;
 export default defineConfig({
   testDir: "e2e",
-  workers: 3,
+  workers: process.env.CI ? 4 : 3,
   timeout: 30_000,
   expect: { timeout: 5_000 },
   use: { locale: "de-DE", timezoneId: "Europe/Berlin", contextOptions: { reducedMotion: "reduce" }, launchOptions: { executablePath: process.env.CHROMIUM || undefined } },

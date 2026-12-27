@@ -1,5 +1,5 @@
 // Proofs, briefings and things handed out, done as people do them.
-import { expect, test, unfold } from "./as";
+import { day, expect, test, unfold } from "./as";
 
 test("a text goes out, a question comes first, and only then the yes", async ({ as }) => {
   const rita = await as("rita.sommer");
@@ -11,7 +11,7 @@ test("a text goes out, a question comes first, and only then the yes", async ({ 
   await sheet.getByLabel("Text", { exact: true }).fill("Er wird um halb vier eingeschaltet. Wer zuerst da ist, macht das.");
   await sheet.getByRole("radio", { name: "Teams" }).click();
   await sheet.getByRole("button", { name: "Backstube" }).click();
-  await sheet.getByLabel("Bis wann lesen?").fill(new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10));
+  await sheet.getByLabel("Bis wann lesen?").fill(day(2));
   await sheet.getByRole("button", { name: "Zum Lesen geben" }).click();
   await expect(rita.getByRole("button", { name: /^Der neue Ofen/ })).toBeVisible();
 
@@ -61,12 +61,12 @@ test("a lead holds the briefing, and who was there confirms it", async ({ as }) 
 test("a paper is read, looked at and kept, and nobody is asked any more", async ({ as }) => {
   const ben = await as("ben.krueger", 390);
   await ben.goto("/me?proof=hygiene");
-  const day = new Date(Date.now() - 20 * 864e5), two = (n: number) => String(n).padStart(2, "0");
-  const words = `Gesundheitsamt\nBescheinigung nach dem Infektionsschutzgesetz\nHerr Ben Krüger wurde am ${two(day.getDate())}.${two(day.getMonth() + 1)}.${day.getFullYear()} belehrt.`;
+  const on = day(-20);
+  const words = `Gesundheitsamt\nBescheinigung nach dem Infektionsschutzgesetz\nHerr Ben Krüger wurde am ${on.split("-").reverse().join(".")} belehrt.`;
   const sheet = ben.getByRole("dialog");
   await sheet.locator("input[type=file]").setInputFiles({ name: "blatt.txt", mimeType: "text/plain", buffer: Buffer.from(words) });
   await expect(sheet.getByText("Das steht darauf. Stimmt es?")).toBeVisible();
-  await expect(sheet.getByLabel("Ausgestellt am")).toHaveValue(`${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`);
+  await expect(sheet.getByLabel("Ausgestellt am")).toHaveValue(on);
   await sheet.getByRole("button", { name: "Stimmt, eintragen" }).click();
   await expect(ben.locator("#proofs").getByText("Bescheinigung vom Gesundheitsamt")).toBeVisible();
   await expect(ben.getByRole("link", { name: "Bescheinigung vom Gesundheitsamt öffnen" })).toBeVisible();

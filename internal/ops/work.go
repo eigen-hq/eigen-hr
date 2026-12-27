@@ -570,7 +570,7 @@ func (h *HR) payrollText(d *hr.Do, s hr.Settings, m hr.Month, note, back string)
 	var b strings.Builder
 	w := func(de, en string) { b.WriteString(words1(s.Lang, de, en)) }
 	w("Guten Tag,\n\nanbei die Angaben für die Lohnabrechnung ", "Hello,\n\nattached is what the payroll needs for ")
-	b.WriteString(hr.MonthOf(m.First.String()[:7]).In(s.Lang))
+	b.WriteString(hr.MonthOf(m.First).In(s.Lang))
 	fmt.Fprintf(&b, words1(s.Lang, ", %d Beschäftigte.", ", %d people."), len(m.Rows))
 	if note != "" {
 		b.WriteString("\n\n" + note)
@@ -718,6 +718,9 @@ func (h *HR) theirs(d *hr.Do, file int64) error {
 
 // MayUse keeps an operation to those it can be for at all, so nobody's assistant carries it along in vain.
 func (h *HR) MayUse(ctx context.Context, name string) error {
+	if hr.Everyones(name) {
+		return nil
+	}
 	_, err := Look(ctx, h, func(d *hr.Do) (none, error) { return none{}, d.MayUse(name) })
 	return err
 }

@@ -29,7 +29,8 @@ test("payslips come back, one is wrong, and everyone finds theirs", async ({ as,
   await expect(p.getByText("Gefragt heute.")).toBeVisible();
   const right = await pdf(browser, `<p>Bäckerei Krume GmbH</p><h1>Abrechnung ${month.slice(5)}/${month.slice(0, 4)}</h1><p>Tom Brandt</p><p>Personal-Nr. 105</p><p>Gehalt 3.150,00</p><p>Prämie 200,00</p><p>Gesamt-Brutto 3.350,00</p>`);
   await p.getByLabel("Noch eine ablegen").setInputFiles({ name: "Brandt.pdf", mimeType: "application/pdf", buffer: right });
-  await expect(p.getByText("Alle 14 passen.")).toBeVisible();
+  // The first PDF on a computer waits for its reader to be compiled, which takes seconds; the image brings that along.
+  await expect(p.getByText("Alle 14 passen.")).toBeVisible({ timeout: 20_000 });
   await p.getByRole("button", { name: "Alle 14 austeilen" }).click();
   await expect(p.getByText("Alle haben ihre Abrechnung.")).toBeVisible();
 

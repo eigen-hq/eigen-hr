@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/hr"
@@ -50,7 +52,13 @@ func TestWhatGoesOutIsReadBeforeTheYes(t *testing.T) {
 		n, _ := store.One[int](ctx, s.k.DB, `SELECT count(*) FROM kit_job WHERE kind = 'mail'`)
 		return n
 	}
+	// The month before is over on any day, and can go out once it is open again.
+	last := s.today().MonthStart().AddMonths(-1)
+	s.as("rita.sommer", "takeMonthBack", m{"month": last}, nil)
 	before := mails()
+	// Next year's summer: the year is said where it is not this one.
+	summer := civil.Of(s.today().Year()+1, time.August, 7).Monday()
+	week := fmt.Sprintf("vom %d.8. bis %d.8.%d", summer.Day(), summer.Day()+4, summer.Year())
 	for _, c := range []struct {
 		op    string
 		in    m
@@ -64,15 +72,15 @@ func TestWhatGoesOutIsReadBeforeTheYes(t *testing.T) {
 		{"mailApplicant", m{"id": applicant("talk"), "subject": "Deine Bewerbung", "words": "Danke dir.", "no": true}, []string{"Der Termin fällt weg, auch in beiden Kalendern: ", "löscht sich am ", "Danke dir."}, ""},
 		{"openJob", m{"id": draft}, []string{"Freude am Umgang mit Gästen", "30 Stunden"}, ""},
 		{"tellPayroll", m{"person": mia}, []string{"Betreff: Anmeldung: Mia Novak", "IBAN: …2051"}, "DE02"},
-		{"keepClosing", m{"first": "2027-08-02", "last": "2027-08-06"}, []string{"Mails gehen hinaus, an: Ali Demir", "Eine davon:", "bleiben dir noch", "vom 2.8. bis 6.8.2027"}, ""},
+		{"keepClosing", m{"first": summer, "last": summer.Add(4)}, []string{"Mails gehen hinaus, an: Ali Demir", "Eine davon:", "bleiben dir noch", week}, ""},
 		{"forgetPerson", m{"person": nele, "tell": true}, []string{"Für immer weg:", "Danach geht eine Mail an Nele Friedrich"}, ""},
 		{"giveBriefing", m{"title": "Hausordnung", "words": "Die Hintertür bleibt zu."}, []string{"Die Hintertür bleibt zu."}, ""},
 		{"namePayroll", m{"mail": "neu@lohn.example"}, []string{"Bisher: ", "@", "Künftig: neu@lohn.example", "alle Gehälter mit Namen"}, ""},
 		{"keepStandIn", m{"person": s.id("Lena Vogt"), "standIn": mia}, []string{"Mia sieht in dieser Zeit Abwesenheiten, Zeiten, Pläne und Wünsche von: Ali Demir", "Gehälter und Gründe, warum jemand fehlt, sieht Mia nicht"}, ""},
 		{"openAccount", m{"person": nele}, []string{"das Konto nele.friedrich", "schickt die Einladung an nele"}, ""},
-		{"takeMonthBack", m{"month": civil.On(s.h.Clock()).MonthStart()}, []string{"Was das Lohnbüro schon bekommen hat"}, ""},
+		{"takeMonthBack", m{"month": s.today().MonthStart()}, []string{"Was das Lohnbüro schon bekommen hat"}, ""},
 		{"keepTrade", m{"trades": []string{"food"}}, []string{"- Bescheinigung vom Gesundheitsamt: Wer mit offenen"}, ""},
-		{"handOverMonth", m{"month": civil.On(s.h.Clock()).MonthStart()}, []string{"läuft noch bis zum ", "Arbeitstage sind noch nicht bestätigt: "}, ""},
+		{"handOverMonth", m{"month": last}, []string{"Für den Lohn fehlt bei Ben Krüger: die Bankverbindung.", "Betreff: Lohn " + last.String()[:7], "Anlagen: lohn-"}, ""},
 	} {
 		raw, _ := json.Marshal(c.in)
 		ask := func(ctx context.Context) op.Question {

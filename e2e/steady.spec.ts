@@ -50,7 +50,7 @@ const places = (p: Page) =>
   p.getByRole("dialog").evaluate((d) => {
     const out: Record<string, number[]> = {};
     for (const e of d.querySelectorAll<HTMLElement>("input, select, textarea, button, summary")) {
-      if (!e.offsetParent) continue;
+      if (!e.offsetParent || e.closest('[aria-label="Monat"]')) continue; // the row of months goes to the one that was said, and is to
       const r = e.getBoundingClientRect();
       let down = 0;
       for (let x = e.parentElement; x && x !== d.parentElement; x = x.parentElement) down += x.scrollTop;

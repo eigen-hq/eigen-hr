@@ -1,6 +1,6 @@
 // The big moments, each walked as the person it happens to and as the one who
 // has something to do for them.
-import { expect, test, unfold } from "./as";
+import { day, expect, test, unfold } from "./as";
 import type { Page } from "@playwright/test";
 
 async function file(p: Page, name: string) {
@@ -8,7 +8,6 @@ async function file(p: Page, name: string) {
   const { people } = await (await p.request.post("/api/listStaff", { data: {} })).json();
   await p.goto(`/people/${people.find((x: { name: string }) => x.name === name).id}`);
 }
-const inDays = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 
 test("a child is coming, only who has to know knows, and one press takes it all back", async ({ as }) => {
   const klara = await as("klara.busch", 390);
@@ -16,7 +15,7 @@ test("a child is coming, only who has to know knows, and one press takes it all 
   await klara.getByRole("button", { name: "Familie und Stunden" }).click();
   await klara.getByRole("button", { name: /Ich bekomme ein Kind/ }).click();
   let sheet = klara.getByRole("dialog");
-  await sheet.getByLabel("Errechneter Termin").fill(inDays(130));
+  await sheet.getByLabel("Errechneter Termin").fill(day(130));
   await sheet.getByRole("button", { name: "Erzählen" }).click();
   await expect(klara.getByRole("heading", { name: "Herzlichen Glückwunsch." })).toBeVisible();
   await expect(klara.getByText("Yusuf noch nicht.")).toBeVisible();

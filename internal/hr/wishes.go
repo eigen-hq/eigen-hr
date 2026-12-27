@@ -5,6 +5,7 @@ import (
 	"math"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-hr/internal/law"
@@ -195,7 +196,7 @@ func (d *Do) lookAtHours(p Person, k Hours) (out HoursLook, err error) {
 		return out, err
 	}
 	if before != "" {
-		ask.Before, _ = civil.Parse(before[:10])
+		ask.Before = d.date(before)
 	}
 	r := ask.Right()
 	out.Rule, out.Holds, out.AnswerBy, out.Silence = r.Rule, r.From, r.AnswerBy, r.Silence
@@ -389,10 +390,17 @@ func (d *Do) DecideWish(id string, yes bool, answer string) (Decision, error) {
 
 const answerTitle = "Antwort auf deinen Wunsch"
 
-// date is the day of a stamp.
+// date is the day of a stamp where the company is: just after midnight there, the stamp (UTC) is still at the day before.
 func (d *Do) date(stamp string) civil.Date {
-	day, _ := civil.Parse(stamp[:10])
-	return day
+	at, err := time.Parse(time.RFC3339, stamp)
+	if err != nil { // a day alone
+		day, _ := civil.Parse(stamp[:min(len(stamp), 10)])
+		return day
+	}
+	if d.In != nil {
+		at = at.In(d.In)
+	}
+	return civil.On(at)
 }
 
 // grant carries out a yes from a day on.

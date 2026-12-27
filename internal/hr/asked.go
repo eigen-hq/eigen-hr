@@ -80,9 +80,7 @@ func (d *Do) asked() ([]Asked, error) {
 		if slices.Contains([]string{"take", "give", "swap", "offer"}, x.what) {
 			a.Kind, a.Page = "shift", "/plan?week="+x.first.Monday().String()
 		}
-		if len(x.since) >= 10 {
-			a.Since, _ = civil.Parse(x.since[:10])
-		}
+		a.Since = d.date(x.since)
 		switch at := stretch(x.first, x.last); x.what {
 		case "leave":
 			a.Who, a.Page = lead, "/leave"

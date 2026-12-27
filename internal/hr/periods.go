@@ -45,10 +45,7 @@ func (d *Do) Deleted() (Period, bool, error) {
 		return out, false, err
 	}
 	if len(l) > 0 {
-		at, err := civil.Parse(l[0].At[:10])
-		if err != nil {
-			return out, false, err
-		}
+		at := d.date(l[0].At)
 		out.Until, out.Why = Text{"am " + german(at), "on " + dayEN(at)}, Text{"Ich sehe jede Nacht nach.", "I look every night."}
 		for _, n := range slices.Backward(l) {
 			out.Why = Text{n.Words.DE + ". " + out.Why.DE, n.Words.EN + ". " + out.Why.EN}
