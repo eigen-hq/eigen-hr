@@ -2,11 +2,11 @@
 // keyboard, with a screen reader, with larger letters (WCAG 2.2 AA).
 import { audit } from "@cell/ui/a11y";
 import type { Locator, Page } from "@playwright/test";
-import { expect, test } from "./as";
+import { day, expect, test } from "./as";
 
 test.describe.configure({ mode: "parallel", timeout: 180_000 });
 type Named = { id: string; name: string };
-const last = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 15).toISOString().slice(0, 7);
+const last = day(-Number(day().slice(8))).slice(0, 7);
 const asker = (page: Page) => async (op: string, input = {}) => (await page.request.post(`/api/${op}`, { data: input })).json();
 type Ask = ReturnType<typeof asker>;
 const whoIs = async (ask: Ask, name: string) => (await ask("listStaff")).people.find((p: Named) => p.name === name).id as string;

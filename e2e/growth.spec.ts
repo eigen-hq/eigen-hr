@@ -1,7 +1,7 @@
 // The talk once a year and paid days for a course, each walked by both sides.
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, test, unfold } from "./as";
+import { day, expect, test, unfold } from "./as";
 
 const ask = async (p: Page, op: string, data = {}) => p.request.post(`/api/${op}`, { data });
 const idOf = async (p: Page, name: string) => (await (await ask(p, "listStaff")).json()).people.find((x: { name: string }) => x.name === name).id as string;
@@ -83,7 +83,7 @@ test("anybody can ask for a talk, and nobody else learns of it", async ({ as }) 
   // The other way round: Lena names a day, an hour and what it is about, and it is not the yearly one.
   await lena.goto(`/people/${await idOf(lena, "Mia Novak")}`);
   await lena.getByRole("button", { name: "Mit Mia sprechen" }).click();
-  await lena.getByLabel("An welchem Tag?").fill(new Date(Date.now() + 9 * 864e5).toISOString().slice(0, 10));
+  await lena.getByLabel("An welchem Tag?").fill(day(9));
   await lena.getByLabel("Um wie viel Uhr?").fill("14:00");
   await lena.getByLabel("Worum geht es?").fill("Dein Lehrgang im Frühjahr");
   await lena.getByRole("button", { name: "Mia den Tag vorschlagen" }).click();
@@ -96,7 +96,6 @@ test("anybody can ask for a talk, and nobody else learns of it", async ({ as }) 
 test("a course costs no leave: a photo, the law's day for an answer, and a yes", async ({ as }) => {
   const tom = await as("tom.brandt", 390);
   // The first Tuesday, Wednesday or Thursday far enough ahead that is no holiday.
-  const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
   const { holidays } = await (await ask(tom, "listAway", { from: day(63), to: day(80) })).json();
   const on = [...Array(17).keys()].map((n) => day(63 + n)).find((d) => [2, 3, 4].includes(new Date(d).getUTCDay()) && !holidays.some((h: { day: string }) => h.day === d))!;
   await tom.goto("/leave");

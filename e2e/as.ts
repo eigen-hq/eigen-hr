@@ -23,6 +23,9 @@ export const test = base.extend<{ as: As }>({
 });
 export { expect };
 
+/** A day as the bakery counts them, today and n days on, whatever clock the machine goes by. */
+export const day = (n = 0) => new Date(Date.parse(new Date().toLocaleDateString("sv", { timeZone: "Europe/Berlin" })) + n * 864e5).toISOString().slice(0, 10);
+
 /** Opens what the start page folds: a long day after a few, and what has time. */
 export async function unfold(p: Page) {
   await p.locator("article").or(p.getByRole("heading", { name: "Nichts wartet auf dich." })).first().waitFor();

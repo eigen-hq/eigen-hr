@@ -1,6 +1,6 @@
 // Closing days, leave at its edges and terms that hold, walked as the people
 // who meet them. Every date is counted from today.
-import { expect, test } from "./as";
+import { day, expect, test } from "./as";
 import type { Page } from "@playwright/test";
 
 /** The third Tuesday some months from now: never a public holiday in Berlin. */
@@ -74,7 +74,7 @@ test("a lead names who answers while they are away", async ({ as }) => {
   const rita = await as("rita.sommer", 390);
   const { people } = await (await rita.request.post("/api/listStaff", { data: {} })).json();
   const yusuf = people.find((x: { name: string }) => x.name === "Yusuf Arslan").id;
-  await rita.request.post("/api/endJob", { data: { person: yusuf, last: new Date(Date.now() + 40 * 864e5).toISOString().slice(0, 10) } });
+  await rita.request.post("/api/endJob", { data: { person: yusuf, last: day(40) } });
   await rita.goto(`/people/${yusuf}`);
   await rita.getByRole("button", { name: "Festlegen", exact: true }).click();
   await expect(rita.getByLabel("Neue Leitung").locator("option:checked")).toHaveText("Jonas Reuter");

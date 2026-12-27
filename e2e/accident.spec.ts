@@ -1,10 +1,5 @@
 // Somebody gets hurt at work: from one sentence to the report that is out.
-import { expect, test, unfold } from "./as";
-
-const iso = (n: number) => {
-  const d = new Date(Date.now() + n * 864e5);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60e3).toISOString().slice(0, 10);
-};
+import { day, expect, test, unfold } from "./as";
 
 test("one sentence is written down, and the report is ready before it is due", async ({ as }) => {
   const tom = await as("tom.brandt", 390);
@@ -20,7 +15,7 @@ test("one sentence is written down, and the report is ready before it is due", a
   await expect(sheet.getByText("Durchgangsarzt")).toBeVisible();
   await sheet.getByRole("button", { name: "Ich kann nicht arbeiten" }).click();
   await sheet.getByText("Ich weiß schon mehr").click();
-  await sheet.getByLabel("Voraussichtlich bis").fill(iso(5));
+  await sheet.getByLabel("Voraussichtlich bis").fill(day(5));
   await sheet.getByRole("button", { name: "Krank melden" }).click();
   await expect(sheet).toHaveCount(0); // he said what it comes from, so nobody asks
 
@@ -91,7 +86,7 @@ test("a lead writes it down for someone, and what helps goes into the briefing",
 
 test("ill after an accident: one question, and the pay office learns the reason", async ({ as }) => {
   const oskar = await as("oskar.lind", 390);
-  await oskar.request.post("/api/noteAccident", { data: { what: "In der Backstube ausgerutscht", day: iso(-1) } });
+  await oskar.request.post("/api/noteAccident", { data: { what: "In der Backstube ausgerutscht", day: day(-1) } });
   await oskar.goto("/");
   await oskar.getByRole("button", { name: "Krank melden" }).click();
   await oskar.getByRole("dialog").getByRole("button", { name: "Krank melden" }).click();
@@ -99,7 +94,7 @@ test("ill after an accident: one question, and the pay office learns the reason"
   await ask.getByRole("button", { name: "Ja, davon" }).click();
   await expect(ask).toHaveCount(0);
   const rita = await as("rita.sommer");
-  const { month } = { month: iso(0).slice(0, 7) };
+  const { month } = { month: day(0).slice(0, 7) };
   expect(await (await rita.request.post("/api/getMonth", { data: { month } })).text()).toContain('"work":true');
 });
 
