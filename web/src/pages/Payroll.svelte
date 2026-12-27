@@ -7,7 +7,7 @@
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type Month } from "../api.ts";
-  import { contracts, days, hours, longDay, missing, monthName, part } from "../words.ts";
+  import { contracts, days, hours, iso, longDay, missing, monthName, part } from "../words.ts";
   import { cents } from "../parts/number.ts";
   import ExtraSheet from "../parts/ExtraSheet.svelte";
   import Slips from "../parts/Slips.svelte";
@@ -25,7 +25,7 @@
     d.setUTCMonth(d.getUTCMonth() + n);
     return d.toISOString().slice(0, 7);
   };
-  const running = $derived(key >= new Date().toISOString().slice(0, 7));
+  const running = $derived(key >= iso(new Date()).slice(0, 7));
   // A month goes out from ten days before its end: the payroll office often waits before it is over.
   const from = $derived.by(() => {
     if (!m) return "";

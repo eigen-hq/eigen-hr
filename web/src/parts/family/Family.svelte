@@ -11,7 +11,7 @@
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type Family, type Step } from "../../api.ts";
-  import { between, iso, longDay } from "../../words.ts";
+  import { between, dayOf, iso, longDay } from "../../words.ts";
   import SickSheet from "../SickSheet.svelte";
   import BornSheet from "./BornSheet.svelte";
   import CareSheet from "./CareSheet.svelte";
@@ -32,7 +32,7 @@
   const later = $derived((f?.parental ?? []).filter((s) => s.to >= today));
   // Once everyone is back at work and nothing is planned, the card goes.
   const shows = $derived(!!f && ((!!c && (!c.born || (c.rests?.to ?? "") >= today || between(c.born, today) < 120)) || later.length > 0));
-  const fresh = $derived(!!c && !c.born && c.told.slice(0, 10) >= today);
+  const fresh = $derived(!!c && !c.born && dayOf(c.told) >= today);
   const near = $derived(!!c && !c.born && days <= 21);
   const its = $derived(name ? t("das Kind", "the child") : t("dein Kind", "your child"));
   const title = $derived.by(() => {
@@ -70,7 +70,7 @@
       [f?.back ? t("Wieder zu Hause ab", "At home again from") : "", later.find((s) => s.from > f!.back!)?.from],
     ] as [string, string | undefined][]).filter(([l, d]) => l && d) as [string, string][],
   );
-  const wishes = $derived((f?.wishes ?? []).filter((w) => w.state === "asked" || (w.decided && between(w.decided.slice(0, 10), today) < 45)).slice(0, 3));
+  const wishes = $derived((f?.wishes ?? []).filter((w) => w.state === "asked" || (w.decided && between(dayOf(w.decided), today) < 45)).slice(0, 3));
   const paper = $derived(plan.filter((s) => s.plan === "family" && s.who !== "person" && ["authority", "place", "payroll", "born", "cover", "return", "first"].includes(s.key ?? "")));
   // What is up can be done right here, as on the start page.
   const [see, send, tick] = [t("Brief ansehen", "See the letter"), t("Dem Lohnbüro schicken", "Send to the payroll office"), t("Erledigt", "Done")];

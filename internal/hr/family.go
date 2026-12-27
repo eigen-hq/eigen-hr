@@ -475,7 +475,7 @@ func (d *Do) follow(p Person, c Child) error {
 		return err
 	}
 	if c.Born.IsZero() {
-		told, _ := civil.Parse(c.Told[:10])
+		told := d.date(c.Told)
 		steps = append(steps, planned{"authority", "people", told}, planned{"place", "people", told}, planned{"payroll", "people", soon(s.From.Add(-21))}, planned{"birthday", "people", c.Due.Add(21)})
 		if c.LeadKnows || p.Lead == "" {
 			steps = append(steps, planned{"cover", "lead", soon(s.From.Add(-70))})
@@ -785,7 +785,7 @@ func (d *Do) protected(p Person, on civil.Date) (*Safe, error) {
 		return nil, err
 	}
 	for _, x := range l {
-		asked, _ := civil.Parse(x.asked[:10])
+		asked := d.date(x.asked)
 		if x.kind == "care" {
 			add(law.CareSafeFrom(asked, x.From), x.To, Text{"wegen der Pflege", "because of the care"})
 		} else {

@@ -1,6 +1,9 @@
 package hr
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 // "Can I have a week off in March?" in one sentence: the rule reads the days,
 // and what it is not sure of it leaves to somebody who can ask back.
@@ -79,5 +82,22 @@ func TestDaysInWords(t *testing.T) {
 	}
 	if l := must(tom.LookAtWords(Ask{}, "eine Woche im April"))(t); l.Took == nil || !l.Took.Best || len(l.Snags) != 0 || l.Days == 0 {
 		t.Errorf("a week in April: %+v", l)
+	}
+}
+
+// Just after midnight a stamp, in UTC, still says the day before. What counts is the day at the company.
+func TestTheDayOfAStamp(t *testing.T) {
+	berlin, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := &Do{In: berlin}
+	for stamp, want := range map[string]string{
+		"2026-12-26T23:30:00Z": "2026-12-27", "2027-07-01T22:10:00Z": "2027-07-02",
+		"2026-12-26T12:00:00Z": "2026-12-26", "2026-12-26": "2026-12-26", "": "",
+	} {
+		if got := d.date(stamp).String(); got != want {
+			t.Errorf("%q is %q, not %q", stamp, got, want)
+		}
 	}
 }

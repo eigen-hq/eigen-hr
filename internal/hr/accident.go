@@ -108,13 +108,13 @@ func (d *Do) accidents(where string, args ...any) ([]Accident, error) {
 		a.Away = append(a.Away, x.w)
 	}
 	for i := range out {
-		out[i].count(today)
+		out[i].count(today, d.date(out[i].At))
 	}
 	return out, nil
 }
 
-// count works out what the law asks for from the days away.
-func (a *Accident) count(today civil.Date) {
+// count works out what the law asks for from the days away; known is the day the company heard of it.
+func (a *Accident) count(today, known civil.Date) {
 	spans := func(ok func(AccidentAway) bool) (l []civil.Span, long civil.Date) {
 		for _, w := range a.Away {
 			if ok(w) {
@@ -128,7 +128,6 @@ func (a *Accident) count(today civil.Date) {
 		}
 		return l, long
 	}
-	known := civil.Must(a.At[:10])
 	yes, long := spans(func(w AccidentAway) bool { return w.Answer == "yes" })
 	if a.Days = law.UnableDays(a.Day, yes); !long.IsZero() {
 		a.Due = law.ReportBy(known, long)
@@ -347,7 +346,7 @@ func (d *Do) tie(person string) error {
 	}
 	said := map[string]civil.Date{}
 	for _, s := range ill {
-		said[s.ID] = civil.Must(s.Asked[:10])
+		said[s.ID] = d.date(s.Asked)
 		has := func(a Accident) bool {
 			return slices.ContainsFunc(a.Away, func(w AccidentAway) bool { return w.Absence == s.ID })
 		}

@@ -30,6 +30,8 @@ export const longDay = full;
 
 // Days as the server writes them, counted without a clock in the way.
 export const iso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60e3).toISOString().slice(0, 10);
+/** The day of a stamp for whoever reads: just after midnight the stamp, in UTC, still says the day before. */
+export const dayOf = (at: string) => iso(new Date(at));
 export const add = (d: string, n: number) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 export const addMonths = (d: string, n: number) => {
   const m = new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1 + n, 1)), last = new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + 1, 0)).getUTCDate();

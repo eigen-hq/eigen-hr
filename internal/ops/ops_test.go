@@ -130,6 +130,9 @@ func (s *shop) as(user, op string, in any, out any) (status int, body string) {
 
 type m = map[string]any
 
+// today is the day at the bakery, which begins an hour or two before the machine's own (UTC).
+func (s *shop) today() civil.Date { return civil.On(s.h.Clock().In(s.k.Config.Zone)) }
+
 func (s *shop) id(name string) string {
 	var l struct{ People []struct{ ID, Name string } }
 	s.as("rita.sommer", "listStaff", m{}, &l)
@@ -697,7 +700,7 @@ func TestSaidAsPeopleDo(t *testing.T) {
 		_, text, err := s.k.R.Tell(who.With(t.Context(), p), name, raw)
 		return string(text), err
 	}
-	day := civil.On(time.Now()).Add(-1).String()
+	day := s.today().Add(-1).String()
 	text, err := says("jonas.reuter", "tellDay", m{"day": day, "work": []m{{"from": "8:00", "to": "12:00"}, {"from": "12:30", "to": "16:45"}}, "lines": []m{{"project": "p-2041", "activity": "Planung", "minutes": 90}, {"project": "Messe", "minutes": 30}}})
 	if err != nil || !strings.Contains(text, `{"from":"8:00","to":"12:00"},{"from":"12:30","to":"16:45"}`) || !strings.Contains(text, `"name":"Hochzeit Arslan und Keller","activity":"plan"`) || !strings.Contains(text, `"name":"Frühstück für die Messe"`) || !strings.Contains(text, `"minutes":495`) {
 		t.Errorf("%v %s", err, text)
@@ -714,8 +717,8 @@ func TestSaidAsPeopleDo(t *testing.T) {
 		has string
 	}{
 		{"keepTimes", m{"times": []m{{"weekday": 2, "from": "14:00", "to": "24:00"}}}, `"from":"14:00","to":"24:00"`},
-		{"addShift", m{"team": "Backstube", "day": civil.On(time.Now()).Monday().Add(23).String(), "from": "20:00", "to": "2:00", "anyway": true}, `"from":"20:00","to":"2:00"`},
-		{"lookAtLeave", m{"first": civil.On(time.Now()).Monday().Add(100).String()}, `"left":`},
+		{"addShift", m{"team": "Backstube", "day": s.today().Monday().Add(23).String(), "from": "20:00", "to": "2:00", "anyway": true}, `"from":"20:00","to":"2:00"`},
+		{"lookAtLeave", m{"first": s.today().Monday().Add(100).String()}, `"left":`},
 		{"getShifts", m{"person": s.id("Tom Brandt")}, `"from":"`},
 		{"getNeed", m{"team": "Backstube"}, `"from":"4:00","to":"12:30"`},
 	} {
@@ -738,7 +741,7 @@ func TestSaidAsPeopleDo(t *testing.T) {
 	}
 	// One card per question: asking again about the same shift takes the place of the card that waits. Who is
 	// named and not asked stands on it.
-	sunday := civil.On(time.Now()).Monday().Add(27).String()
+	sunday := s.today().Monday().Add(27).String()
 	var plan struct{ Added string }
 	s.as("lena.vogt", "publishPlan", m{"week": sunday}, &m{})
 	s.as("lena.vogt", "addShift", m{"day": sunday, "from": 480, "to": 720}, &plan)
@@ -784,7 +787,7 @@ func TestSaidAsPeopleDo(t *testing.T) {
 		t.Error(log)
 	}
 	// Money stands with its currency, so that nobody is hired for 32 euros. A bare number in words is asked for.
-	tom, month := s.id("Tom Brandt"), civil.On(time.Now()).String()[:7]
+	tom, month := s.id("Tom Brandt"), s.today().String()[:7]
 	for _, c := range []struct {
 		op  string
 		in  m

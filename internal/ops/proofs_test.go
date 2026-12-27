@@ -32,7 +32,7 @@ func TestReadAProof(t *testing.T) {
 		s.as("ben.krueger", "readProof", in, &r)
 		return r
 	}
-	was := time.Now().AddDate(0, 0, -40)
+	was := s.today().Add(-40).Time()
 	on, iso := was.Format("02.01.2006"), was.Format(time.DateOnly)
 	file := put("ben", "Erste Hilfe\nBen Krüger, geboren am 11.07.2003, hat am "+on+" an einem Kurs teilgenommen.")
 	for _, c := range []struct {
