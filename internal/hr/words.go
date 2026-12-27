@@ -28,7 +28,10 @@ func join(l []string) string { return strings.Join(l, ", ") }
 
 // Name is what someone is called, empty if they are not here.
 func (d *Do) Name(id string) string {
-	n, _, _ := one(d, text, `SELECT name FROM people WHERE id = ?`, id)
+	n, _ := once(d, "name/"+id, func() (string, error) {
+		n, _, err := one(d, text, `SELECT name FROM people WHERE id = ?`, id)
+		return n, err
+	})
 	return n
 }
 

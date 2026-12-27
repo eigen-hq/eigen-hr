@@ -80,7 +80,8 @@ func (d *Do) inPlan(p Person, a Absence, span civil.Span) (Text, bool, error) {
 		return Text{}, false, nil
 	}
 	own := func(s Shift) bool { return s.Person == p.ID && span.Has(s.Day) && !a.Half }
-	now, err := d.crew(p.Team)
+	// The plan as it is, the same for every time off somebody decides on. It shows only what the asker may know.
+	now, err := once(d, fmt.Sprintf("crew/%s/%v/%s", d.By.ID, d.By.HR, p.Team), func() (*crew, error) { return d.crew(p.Team) })
 	if err != nil {
 		return Text{}, false, err
 	}

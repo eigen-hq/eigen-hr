@@ -90,6 +90,7 @@ func Look[O any](ctx context.Context, h *HR, f func(d *hr.Do) (O, error)) (O, er
 		var none O
 		return none, err
 	}
+	d.Remember()
 	return f(d)
 }
 

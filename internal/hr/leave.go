@@ -484,6 +484,7 @@ type Ask struct {
 	File   int64  `json:"file,omitempty" jsonschema:"with education: the uploaded paper that says the state recognizes the course, a photo is enough; it comes from who runs the course"`
 
 	again Absence // looks at this request once more, as if it were not there
+	clear bool    // asks only whether it is clear, not what it means for the others
 	along string  // a kind of absence that may already be there and goes on
 	crew  *crew   // the plan of their team, once it is read
 	have  *int    // the minutes there are for time in lieu, once they are counted
@@ -644,7 +645,10 @@ func (d *Do) LookAtLeave(k Ask) (Look, error) {
 	if err != nil {
 		return l, err
 	}
-	if l.Behind, err = d.behind(p, Absence{Person: p.ID, Kind: k.Kind, First: k.First, Last: k.Last, Half: k.Half}); err != nil || len(l.Snags) == 0 {
+	if !k.clear {
+		l.Behind, err = d.behind(p, Absence{Person: p.ID, Kind: k.Kind, First: k.First, Last: k.Last, Half: k.Half})
+	}
+	if err != nil || len(l.Snags) == 0 {
 		return l, err
 	}
 	if l.Answers, err = d.answersName(p); err != nil || k.Kind == "education" { // a course has its days

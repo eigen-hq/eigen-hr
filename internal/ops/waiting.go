@@ -20,14 +20,14 @@ import (
 // title and the reason are enough and nothing leaves the house by it; for the
 // rest they open the matter here. What has time stays on the page of this app.
 func (h *HR) waiting(ctx context.Context, _ *app.Kit) ([]app.Waiting, error) {
-	t, err := Look(ctx, h, func(d *hr.Do) (hr.Today, error) { return d.Today() })
+	waits, err := Look(ctx, h, func(d *hr.Do) ([]hr.Wait, error) { return d.Waits() })
 	if err != nil {
 		return nil, err
 	}
 	lang, away := who.From(ctx).Lang, who.As(ctx, who.Assistant)
 	since := store.Time(civil.On(h.Clock()).Time())
-	out := make([]app.Waiting, 0, len(t.Waits))
-	for _, w := range t.Waits {
+	out := make([]app.Waiting, 0, len(waits))
+	for _, w := range waits {
 		if w.Later {
 			continue
 		}

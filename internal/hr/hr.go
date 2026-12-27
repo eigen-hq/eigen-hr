@@ -57,11 +57,29 @@ type Do struct {
 	// Company is its name as the platform has it, until the rules say another.
 	Company string
 
+	read   map[string]any    // what was read before, see Remember
 	answer map[string]string // who answers for a lead today, see answers
 	asIf   *Absence          // a time off the plan is worked out with, as if it were agreed on
 	said   []Text
 	back   []Shift   // shifts that are with who had them again
 	spared []settled // and who need not step in for them any more
+}
+
+// Remember has the request keep in mind the rules, people, their terms and the like once it has read them:
+// the start page asks for them again for everybody who waits for something. Only for a request that changes
+// nothing, as a change would make them untrue.
+func (d *Do) Remember() { d.read = map[string]any{} }
+
+// once reads something once for a request that remembers. What it answers is shared: nobody changes it.
+func once[T any](d *Do, name string, read func() (T, error)) (T, error) {
+	if v, ok := d.read[name].(T); ok {
+		return v, nil
+	}
+	v, err := read()
+	if err == nil && d.read != nil {
+		d.read[name] = v
+	}
+	return v, err
 }
 
 // tell keeps a sentence for whoever asked for a change: what came with it, or what it leaves to do.
@@ -269,10 +287,12 @@ func defaults() Settings {
 
 // Settings reads the company's rules.
 func (d *Do) Settings() (Settings, error) {
-	s := defaults()
-	_, _, err := one(d, func(r scanner) (struct{}, error) { return struct{}{}, r.Scan(js[Settings]{&s}) }, `SELECT value FROM settings WHERE key = 'company'`)
-	s.Company = cmp.Or(s.Company, d.Company)
-	return s, err
+	return once(d, "settings", func() (Settings, error) {
+		s := defaults()
+		_, _, err := one(d, func(r scanner) (struct{}, error) { return struct{}{}, r.Scan(js[Settings]{&s}) }, `SELECT value FROM settings WHERE key = 'company'`)
+		s.Company = cmp.Or(s.Company, d.Company)
+		return s, err
+	})
 }
 
 // KeepSettings changes the rules.
@@ -305,7 +325,9 @@ type FreeDay struct {
 }
 
 func (d *Do) freeDays() (map[civil.Date]float64, []FreeDay, error) {
-	l, err := list(d, func(r scanner) (f FreeDay, err error) { return f, r.Scan(&f.Day, &f.Name, &f.Share) }, `SELECT day, name, share FROM freedays ORDER BY day`)
+	l, err := once(d, "freedays", func() ([]FreeDay, error) {
+		return list(d, func(r scanner) (f FreeDay, err error) { return f, r.Scan(&f.Day, &f.Name, &f.Share) }, `SELECT day, name, share FROM freedays ORDER BY day`)
+	})
 	m := map[civil.Date]float64{}
 	for _, f := range l {
 		m[f.Day] = f.Share

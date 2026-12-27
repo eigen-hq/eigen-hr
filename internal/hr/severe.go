@@ -12,9 +12,11 @@ type Severe struct {
 	Until  civil.Date `json:"until,omitzero" jsonschema:"the last day the card holds; left out: it has no end"`
 }
 
-func (d *Do) severe(person string) (s Severe, err error) {
-	s, _, err = one(d, func(r scanner) (s Severe, err error) { return s, r.Scan(&s.Since, &s.Until) }, `SELECT since, until FROM severe WHERE person = ?`, person)
-	return s, err
+func (d *Do) severe(person string) (Severe, error) {
+	return once(d, "severe/"+person, func() (Severe, error) {
+		s, _, err := one(d, func(r scanner) (s Severe, err error) { return s, r.Scan(&s.Since, &s.Until) }, `SELECT since, until FROM severe WHERE person = ?`, person)
+		return s, err
+	})
 }
 
 // KeepSevere notes it and answers the leave account that follows. It is the
