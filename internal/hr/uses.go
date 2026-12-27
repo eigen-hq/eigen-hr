@@ -45,6 +45,9 @@ var kept = func() map[string]int {
 // Uses are all operations that are not for everyone.
 func Uses() []string { return slices.Sorted(maps.Keys(kept)) }
 
+// Everyones says whether an operation is for everyone who works here: then nobody has to be looked up for it.
+func Everyones(name string) bool { return kept[name] == 0 }
+
 // MayUse says whether an operation can be for the asker at all: nil, or who does it here.
 func (d *Do) MayUse(name string) error {
 	set := kept[name]

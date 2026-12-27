@@ -59,11 +59,16 @@ const houseDay = "2026-03-11" // a Wednesday
 
 func newHouse(t *testing.T) *house {
 	t.Helper()
+	t.Parallel() // each has a house of its own
 	h := &HR{Clock: func() time.Time { return time.Date(2026, 3, 11, 9, 0, 0, 0, time.UTC) }}
 	z := &house{h: h, id: map[string]string{}}
-	z.Stage = attack.New(t, h.app(fstest.MapFS{"index.html": {Data: []byte("<html>page")}}, "1"),
-		worker("ada", "Ada Admin", "cell-admins"), worker("hanna", "Hanna Hart", "staff"), worker("lea", "Lea Lind", "staff"), worker("ben", "Ben Berg", "staff"),
-		worker("eve", "Eve Evers", "staff"), worker("jo", "Jo Jung", "staff"), worker("max", "Max Maus", "staff"))
+	func() {
+		starting.Lock()
+		defer starting.Unlock()
+		z.Stage = attack.New(t, h.app(fstest.MapFS{"index.html": {Data: []byte("<html>page")}}, "1"),
+			worker("ada", "Ada Admin", "cell-admins"), worker("hanna", "Hanna Hart", "staff"), worker("lea", "Lea Lind", "staff"), worker("ben", "Ben Berg", "staff"),
+			worker("eve", "Eve Evers", "staff"), worker("jo", "Jo Jung", "staff"), worker("max", "Max Maus", "staff"))
+	}()
 	for n, c := range map[string]**attack.Caller{"ada": &z.ada, "hanna": &z.hanna, "lea": &z.lea, "ben": &z.ben, "eve": &z.eve, "jo": &z.jo, "max": &z.max} {
 		*c = z.Page(n)
 		(*c).Must("getToday", nil, nil)
@@ -334,7 +339,8 @@ func (z *house) payslip(person, month string) string {
 	}
 	if err := Quiet(z.T.Context(), z.h, func(d *hr.Do) error {
 		d.By.HR = true
-		_, err := d.KeepPayslips(monthOf(month), []hr.Cut{{Slip: hr.Slip{Pages: []int{0}, Person: person, Month: monthOf(month), Sums: []int64{312399}}, File: fmt.Sprint(f.ID)}})
+		run := civil.Must(month + "-01")
+		_, err := d.KeepPayslips(run, []hr.Cut{{Slip: hr.Slip{Pages: []int{0}, Person: person, Month: run, Sums: []int64{312399}}, File: fmt.Sprint(f.ID)}})
 		return err
 	}); err != nil {
 		z.T.Fatal(err)
@@ -443,7 +449,6 @@ func TestWhoReachesWhat(t *testing.T) {
 				continue
 			}
 			t.Run(who+"/"+way, func(t *testing.T) {
-				t.Parallel() // each has a house of its own
 				z := fullHouse(t)
 				allowed := " " + may["all"] + " " + may[who] + " "
 				var c *attack.Caller

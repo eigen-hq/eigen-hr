@@ -10,7 +10,7 @@
   import { on, portal, tables, when } from "../parts/accident/accident.ts";
   import Letterhead from "../parts/Letterhead.svelte";
   import Lost from "../parts/Lost.svelte";
-  import { add, dayName, days, iso, longDay, part } from "../words.ts";
+  import { add, dayName, dayOf, days, iso, longDay, part } from "../words.ts";
   let { me }: { me: Me } = $props();
   const id = part(1);
   const one = data(() => api.getAccident({ id }), tables);
@@ -45,7 +45,7 @@
             { label: t("Erste Hilfe", "First aid"), value: a.aid ?? "", open: !a.aid },
             { label: t("Gesehen von", "Seen by"), value: a.witness ?? "", open: !a.witness },
             ...(a.doctor ? [{ label: t("Behandelt von", "Treated by"), value: a.doctor }] : []),
-            { label: t("Aufgeschrieben", "Written down"), value: t(`von ${a.by} am ${longDay(a.at.slice(0, 10))}`, `by ${a.by} on ${longDay(a.at.slice(0, 10))}`) },
+            { label: t("Aufgeschrieben", "Written down"), value: t(`von ${a.by} am ${longDay(dayOf(a.at))}`, `by ${a.by} on ${longDay(dayOf(a.at))}`) },
           ]
         : []) as { label: string; value: string; open?: boolean }[],
   );

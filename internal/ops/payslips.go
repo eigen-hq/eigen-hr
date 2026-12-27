@@ -23,26 +23,18 @@ import (
 	"github.com/eigen-hq/eigen-kit/who"
 )
 
-func monthOf(s string) civil.Date {
-	m, err := civil.Parse(s + "-01")
-	if err != nil {
-		return civil.Date{}
-	}
-	return m
-}
-
 // payslips brings what the payroll office made back to the people it is for.
 func (h *HR) payslips() {
 	type month struct {
-		Month string `json:"month" jsonschema:"such as 2026-12"`
+		Month civil.Month `json:"month" jsonschema:"such as 2026-12"`
 	}
 	add(h, op.Op{Name: "getPayslips", Kind: op.Read, Title: t("Abrechnungen ansehen", "See payslips"),
 		About: "The payslips the payroll office sent back for a month, checked against what is known here: whose each one is, what does not fit (doubts: the agreed pay or a bonus is not on it, it is there twice, nobody knows whose it is), who has none (lack), and which are ready to hand out. ask is the question to the payroll office, ready to send."},
-		func(d *hr.Do, in month) (hr.Payslips, error) { return d.Payslips(monthOf(in.Month)) })
+		func(d *hr.Do, in month) (hr.Payslips, error) { return d.Payslips(in.Month.Date) })
 	type take struct {
-		Month    string  `json:"month,omitempty" jsonschema:"such as 2026-12; the month written on them counts more"`
-		Files    []int64 `json:"files" jsonschema:"the uploaded PDFs: one with all payslips, or one each"`
-		Password string  `json:"password,omitempty" jsonschema:"if the PDF is locked with one"`
+		Month    civil.Month `json:"month,omitzero" jsonschema:"such as 2026-12; the month written on them counts more"`
+		Files    []int64     `json:"files" jsonschema:"the uploaded PDFs: one with all payslips, or one each"`
+		Password string      `json:"password,omitempty" jsonschema:"if the PDF is locked with one"`
 	}
 	op.Add(h.k.R, op.Op{Name: "takePayslips", Kind: op.Write, Title: t("Abrechnungen angenommen", "Took payslips in"), Does: t("Abrechnungen annehmen", "Take payslips in"),
 		About: "Takes in the PDF with everyone's payslips, or one PDF each, as the payroll office made them: cuts it up by person and checks each one. Nobody gets anything yet; handOutPayslips does that."},
@@ -63,7 +55,7 @@ func (h *HR) payslips() {
 				}
 				files, ids = append(files, b), append(ids, strconv.FormatInt(id, 10))
 			}
-			run, err := h.takeIn(ctx, monthOf(in.Month), files, ids, in.Password)
+			run, err := h.takeIn(ctx, in.Month.Date, files, ids, in.Password)
 			if err != nil {
 				return none, err
 			}
@@ -95,8 +87,8 @@ func (h *HR) payslips() {
 			return s, h.sweep(d.Ctx, []string{s.File})
 		})
 	type give struct {
-		Month string   `json:"month" jsonschema:"such as 2026-12"`
-		Slips []string `json:"slips,omitempty" jsonschema:"the ids to hand out; left out: all that fit"`
+		Month civil.Month `json:"month" jsonschema:"such as 2026-12"`
+		Slips []string    `json:"slips,omitempty" jsonschema:"the ids to hand out; left out: all that fit"`
 	}
 	type given struct {
 		People  int  `json:"people" jsonschema:"how many got theirs"`
@@ -107,12 +99,12 @@ func (h *HR) payslips() {
 	add(h, op.Op{Name: "handOutPayslips", Kind: op.Reach, Title: t("Abrechnungen ausgeteilt", "Handed out payslips"), Does: t("Abrechnungen austeilen", "Hand out payslips"),
 		About: "Hands the payslips of a month to the people they are for: all that fit, or the ones named. Everyone finds theirs in their file and gets a mail that says so, without the payslip in it. Whoever has no account gets it printed. Look at getPayslips first and say what is held back and why."},
 		func(d *hr.Do, in give) (given, error) {
-			l, err := d.HandOut(monthOf(in.Month), in.Slips)
+			l, err := d.HandOut(in.Month.Date, in.Slips)
 			if err != nil {
 				return given{}, err
 			}
-			store.Note(d.Ctx, ref("month", in.Month), in.Month)
-			out := given{People: len(l), Month: hr.MonthName(monthOf(in.Month))}
+			store.Note(d.Ctx, ref("month", in.Month.String()), in.Month.String())
+			out := given{People: len(l), Month: hr.MonthName(in.Month.Date)}
 			for _, s := range l {
 				if s.Print {
 					out.Print++
@@ -121,7 +113,7 @@ func (h *HR) payslips() {
 					return out, err
 				}
 			}
-			all, err := d.Payslips(monthOf(in.Month))
+			all, err := d.Payslips(in.Month.Date)
 			for _, s := range all.Slips {
 				if s.Given == "" {
 					out.Waiting++
@@ -129,15 +121,15 @@ func (h *HR) payslips() {
 			}
 			return out, err
 		}, op.Card(func(ctx context.Context, in give) (string, string) {
-			all, err := Look(ctx, h, func(d *hr.Do) (hr.Payslips, error) { return d.Payslips(monthOf(in.Month)) })
+			all, err := Look(ctx, h, func(d *hr.Do) (hr.Payslips, error) { return d.Payslips(in.Month.Date) })
 			if err != nil {
 				return "", ""
 			}
-			n, m := len(in.Slips), hr.MonthName(monthOf(in.Month))
+			n, m := len(in.Slips), hr.MonthName(in.Month.Date)
 			if n == 0 {
 				n = len(all.Ready)
 			}
-			return t(fmt.Sprintf("%d Abrechnungen für %s austeilen", n, m.DE), fmt.Sprintf("Hand out %d payslips for %s", n, m.EN)).In(who.From(ctx).Lang), ref("month", in.Month)
+			return t(fmt.Sprintf("%d Abrechnungen für %s austeilen", n, m.DE), fmt.Sprintf("Hand out %d payslips for %s", n, m.EN)).In(who.From(ctx).Lang), ref("month", in.Month.String())
 		}))
 	add(h, op.Op{Name: "listPayslips", Kind: op.Read, Title: t("Abrechnungen einer Akte", "Payslips of a file"),
 		About: "The payslips someone was given, newest first, with the month of each; says tells when the last month is missing and whom to ask. Without a person: the asker's own. Only the person and who looks after people may."},
@@ -165,9 +157,9 @@ func (h *HR) payslips() {
 			return s, h.tellSlip(d, &s)
 		})
 	type ask struct {
-		Month  string `json:"month" jsonschema:"such as 2026-12"`
-		Person string `json:"person,omitempty" jsonschema:"whose payslip it is about; left out: all of them are missing"`
-		Words  string `json:"words,omitempty" jsonschema:"the question in your words; left out: what getPayslips has as ask"`
+		Month  civil.Month `json:"month" jsonschema:"such as 2026-12"`
+		Person string      `json:"person,omitempty" jsonschema:"whose payslip it is about; left out: all of them are missing"`
+		Words  string      `json:"words,omitempty" jsonschema:"the question in your words; left out: what getPayslips has as ask"`
 	}
 	type asked struct {
 		To    string `json:"to"`
@@ -176,7 +168,7 @@ func (h *HR) payslips() {
 	add(h, op.Op{Name: "askPayrollOffice", Kind: op.Reach, Rare: true, Title: t("Beim Lohnbüro nachgefragt", "Asked the payroll office"), Does: t("Beim Lohnbüro nachfragen", "Ask the payroll office"), Lasting: t("Das Lohnbüro hat die Mail schon.", "The payroll office has the mail already.").Both(),
 		About: "Mails who runs the payroll a question about someone's payslip, or that all are missing, with a private link to send new ones in by."},
 		func(d *hr.Do, in ask) (asked, error) {
-			run := monthOf(in.Month)
+			run := in.Month.Date
 			if err := d.Asked(run, in.Person); err != nil {
 				return asked{}, err
 			}
@@ -210,14 +202,15 @@ func (h *HR) payslips() {
 				body += "\n" + s.Company
 			}
 			m := hr.MonthName(run)
-			if err := h.post(d, "payslip-question-"+in.Month+"-"+in.Person, mailOut{To: s.Adviser, Subject: words1(s.Lang, "Abrechnungen "+m.DE+": eine Frage", "Payslips "+m.EN+": a question"), Text: body}); err != nil {
+			if err := h.post(d, "payslip-question-"+in.Month.String()+"-"+in.Person, mailOut{To: s.Adviser, Subject: words1(s.Lang, "Abrechnungen "+m.DE+": eine Frage", "Payslips "+m.EN+": a question"), Text: body}); err != nil {
 				return asked{}, err
 			}
 			return asked{s.Adviser, q}, nil
 		}, op.Card(func(ctx context.Context, in ask) (string, string) {
 			name, to := "", h.adviser(ctx)
 			if in.Person == "" {
-				return t("Beim Lohnbüro nach den Abrechnungen "+in.Month+" fragen, an "+to, "Ask the payroll office for the payslips "+in.Month+", at "+to).In(who.From(ctx).Lang), ref("month", in.Month)
+				m := hr.MonthOf(in.Month.Date)
+				return t("Beim Lohnbüro nach den Abrechnungen für "+m.DE+" fragen, an "+to, "Ask the payroll office for the payslips for "+m.EN+", at "+to).In(who.From(ctx).Lang), ref("month", in.Month.String())
 			}
 			name, _ = Look(ctx, h, func(d *hr.Do) (string, error) { return d.Name(in.Person), nil })
 			return t("Beim Lohnbüro nach der Abrechnung von "+name+" fragen, an "+to, "Ask the payroll office about the payslip of "+name+", at "+to).In(who.From(ctx).Lang), ref("person", in.Person)
@@ -368,7 +361,8 @@ func (h *HR) payslipPages(k *app.Kit, mux *http.ServeMux) {
 	}))
 	mux.HandleFunc("GET /api/payslips/{month}", h.signed(func(w http.ResponseWriter, r *http.Request) error {
 		month, _ := strings.CutSuffix(r.PathValue("month"), ".pdf")
-		all, err := Look(r.Context(), h, func(d *hr.Do) (hr.Payslips, error) { return d.Payslips(monthOf(month)) })
+		first, _ := civil.Parse(month + "-01")
+		all, err := Look(r.Context(), h, func(d *hr.Do) (hr.Payslips, error) { return d.Payslips(first) })
 		if err != nil {
 			return err
 		}

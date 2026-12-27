@@ -8,7 +8,7 @@
   import Fault from "@cell/app/Fault.svelte";
   import Prose from "@cell/app/Prose.svelte";
   import { api, type Told } from "../api.ts";
-  import { longDay, part } from "../words.ts";
+  import { dayOf, longDay, part } from "../words.ts";
   import { tables } from "../parts/proofs.ts";
   const id = part(1) || undefined;
   const all = data(async () => (id ? [await api.getBriefing({ id })] : (await api.getReading({})).texts), tables);
@@ -86,7 +86,7 @@
           {:else if mine}<section class="card"><p class="done">{#if mine.state === "ok"}<Icon name="check" size={16} />{/if}{mine.state === "ok" ? t(`Du hast es am ${longDay(mine.on ?? "")} bestätigt.`, `You confirmed it on ${longDay(mine.on ?? "")}.`) : t("Deine Leitung geht das mit euch zusammen durch.", "Who leads you goes through it with you.")}</p></section>{/if}
           {#if id}
             <section class="card"><div class="acts"><button class="b l" onclick={() => print()}>{t("Drucken", "Print")}</button></div>
-              {#if x.old?.length}<details><summary>{t("Frühere Fassungen", "Earlier versions")}</summary>{#each x.old as o (o.no)}<details class="old"><summary>{t(`Bis zur Fassung ${o.no + 1}, vom ${longDay(o.at.slice(0, 10))}`, `Until version ${o.no + 1}, from ${longDay(o.at.slice(0, 10))}`)}</summary>{#if o.words}<Prose text={o.words} />{:else if o.file}<a class="lk" href={fileURL(+o.file)} target="_blank" rel="noreferrer">{t("Datei öffnen", "Open the file")}</a>{/if}</details>{/each}</details>{/if}
+              {#if x.old?.length}<details><summary>{t("Frühere Fassungen", "Earlier versions")}</summary>{#each x.old as o (o.no)}<details class="old"><summary>{t(`Bis zur Fassung ${o.no + 1}, vom ${longDay(dayOf(o.at))}`, `Until version ${o.no + 1}, from ${longDay(dayOf(o.at))}`)}</summary>{#if o.words}<Prose text={o.words} />{:else if o.file}<a class="lk" href={fileURL(+o.file)} target="_blank" rel="noreferrer">{t("Datei öffnen", "Open the file")}</a>{/if}</details>{/each}</details>{/if}
             </section>
           {/if}
         </div>

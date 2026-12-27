@@ -79,7 +79,6 @@ func TestWaitingInOnePlace(t *testing.T) {
 // Some see only the title of a card, in their own assistant for example, and say yes to it: it names what goes
 // where, or about whom it is.
 func TestTheQuestionSaysItAll(t *testing.T) {
-	t.Parallel()
 	z := fullHouse(t)
 	z.post(t)
 	for _, who := range []string{"hanna", "ben", "ada", "lea"} {

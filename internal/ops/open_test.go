@@ -96,7 +96,7 @@ func TestFilesOfAnApplication(t *testing.T) {
 		t.Errorf("Ada is not found: %+v", found)
 	}
 	s.as("sofia.marino", "noteAccident", m{"outsider": "Kurt Fuhrmann", "firm": "Mühle Nord", "what": "Von der Leiter gefallen."}, &m{})
-	s.as("sofia.marino", "askToHire", m{"name": "Lina Roth", "start": time.Now().AddDate(0, 0, 40).Format(time.DateOnly)}, &m{})
+	s.as("sofia.marino", "askToHire", m{"name": "Lina Roth", "start": s.today().Add(40)}, &m{})
 	for _, x := range []struct {
 		in          m
 		says, reply string // what stands in them; "": there is none

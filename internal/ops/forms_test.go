@@ -6,7 +6,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/eigen-hq/eigen-hr/internal/civil"
 	"github.com/eigen-hq/eigen-kit/form"
@@ -17,7 +16,7 @@ import (
 func TestASentenceFillsAForm(t *testing.T) {
 	s := open(t)
 	tom, mia, lena := s.id("Tom Brandt"), s.id("Mia Novak"), s.id("Lena Vogt")
-	today := civil.On(time.Now())
+	today := s.today()
 	// Months and weekdays in the sentences are counted from today, so that they mean the same on every day of the year.
 	far := civil.Of(today.Year(), today.Month()+2, 1)
 	end := civil.Of(far.Year(), far.Month()+1, 1).Add(-1)

@@ -182,8 +182,11 @@ export function settle() {
   document.head.append(link);
   void navigator.serviceWorker?.register("/clock/worker.js", { scope: "/clock/" }).then(async () => {
     // The first time nobody was there yet to keep the page and its files.
+    const page = await fetch(location.pathname);
+    if (!page.ok) return; // closed: nothing of it stays
     const files = performance.getEntriesByType("resource").map((r) => new URL(r.name)).filter((u) => u.origin === location.origin && u.pathname.startsWith("/assets/")).map((u) => u.pathname);
-    await (await caches.open("clock-1")).addAll([location.pathname, ...new Set(files)]);
+    const box = await caches.open("clock-1");
+    await Promise.all([box.addAll([...new Set(files)]), box.put(location.pathname, page)]);
   }).catch(() => undefined); // without it the clock works as long as there is a network
   const awake = () => document.visibilityState === "visible" && void navigator.wakeLock?.request("screen").catch(() => undefined);
   awake();

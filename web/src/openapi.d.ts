@@ -12144,6 +12144,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description a month, such as 2026-12 */
                     month: string;
                     /** @description a word to who runs the payroll */
                     note?: string;
@@ -12596,7 +12597,7 @@ export interface operations {
                     /** @description of one that is to change; then only what is new, and nothing else takes it back */
                     id?: string;
                     person?: string;
-                    /** @description such as 2026-12 */
+                    /** @description such as 2026-12; left out: the next pay that has not gone out */
                     month?: string;
                     /** @description such as bonus */
                     title?: string;

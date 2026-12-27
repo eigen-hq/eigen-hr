@@ -1,6 +1,7 @@
 package hr
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
@@ -731,6 +732,9 @@ func noTerms(p Person, why Text) error {
 type Account struct {
 	Sub, Username, Name, Mail string
 	Active                    bool
+	// ID is what they are called in here, for the example: left out, it is made up. A plan in which two
+	// people fit equally well goes by it, so the example would be another one each time.
+	ID string
 }
 
 // KeepAccount takes over someone the platform knows. Whoever was hired here
@@ -750,7 +754,7 @@ func (d *Do) KeepAccount(a Account) (Person, error) {
 		}
 	}
 	if !ok {
-		p = Person{ID: newID("p"), Name: a.Name}
+		p = Person{ID: cmp.Or(a.ID, newID("p")), Name: a.Name}
 	}
 	was := p
 	p.Sub, p.Active = a.Sub, a.Active

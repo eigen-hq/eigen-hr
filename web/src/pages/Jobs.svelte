@@ -7,7 +7,7 @@
   import Fault from "@cell/app/Fault.svelte";
   import { api, type Job } from "../api.ts";
   import JobSheet from "../parts/JobSheet.svelte";
-  import { adFacts, longDay } from "../words.ts";
+  import { adFacts, dayOf, longDay } from "../words.ts";
   let { me }: { me: Me } = $props();
   const jobs = data(() => api.listJobs({}), ["jobs", "applicants"]);
   const all = $derived(jobs.value?.jobs ?? []);
@@ -32,7 +32,7 @@
       tell(t(`${out.address} ist verbunden. Ich sehe ab jetzt alle zwei Minuten nach.`, `${out.address} is connected. I look every two minutes from now on.`));
       mail.again();
     });
-  const short = (at: string) => { const d = day(at); return d === t("heute", "today") || d === t("gestern", "yesterday") ? d : longDay(at.slice(0, 10)); };
+  const short = (at: string) => { const d = day(at); return d === t("heute", "today") || d === t("gestern", "yesterday") ? d : longDay(dayOf(at)); };
   const some = (l: string[]) => (l.length < 4 ? list(l) : t(`${l[0]}, ${l[1]} und ${l.length - 2} weitere`, `${l[0]}, ${l[1]} and ${l.length - 2} more`));
   const stages: [string, string][] = [["new", t("neu", "new")], ["talk", t("im Gespräch", "to interview")], ["offer", t("mit Angebot", "with an offer")]];
 </script>

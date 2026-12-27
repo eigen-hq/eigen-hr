@@ -38,7 +38,7 @@
   .y {
     display: grid;
     grid-template-columns: 40px minmax(0, 1fr);
-    gap: 5px 10px;
+    gap: 8px 10px;
     align-items: center;
   }
   .m {
@@ -84,7 +84,7 @@
     background: none;
     box-shadow: inset 0 0 0 1.5px var(--ink);
   }
-  .now {
+  .now:not(:focus-visible) {
     outline: 2px solid var(--ink);
     outline-offset: 1px;
   }
