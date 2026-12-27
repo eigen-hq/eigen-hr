@@ -115,6 +115,7 @@ test("a customer slips: no accident of ours, and the liability insurance has to 
 
   const rita = await as("rita.sommer");
   await rita.goto("/");
+  await unfold(rita); // on a full day it is not among the first
   const card = rita.locator("article", { hasText: "Eurer Haftpflichtversicherung Bescheid sagen, bis" });
   await card.getByRole("button").first().click();
   await card.getByRole("button", { name: "Eintrag ansehen" }).click();
@@ -122,5 +123,6 @@ test("a customer slips: no accident of ours, and the liability insurance has to 
   await rita.getByRole("button", { name: "Bescheid ist gesagt" }).click();
   await expect(rita.getByText(/Bescheid gesagt am/)).toBeVisible();
   await rita.goto("/");
+  await unfold(rita);
   await expect(card).toHaveCount(0);
 });

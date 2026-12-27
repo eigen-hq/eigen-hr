@@ -74,7 +74,7 @@ test("anybody can ask for a talk, and nobody else learns of it", async ({ as }) 
   await lena.goto("/");
   await (await step(lena, "Tom möchte mit dir sprechen")).getByRole("button", { name: "Tag vorschlagen" }).click();
   await expect(lena.getByText(/^Ihr sprecht am/)).toBeVisible();
-  await expect(tom.getByRole("link", { name: /Gespräch mit Lena/ })).toContainText(/tag, \d+\./); // the day is there by itself
+  await expect(tom.getByRole("link", { name: /Gespräch mit Lena/ })).toContainText(/(tag|woch), \d+\./); // the day is there by itself
 
   const rita = await as("rita.sommer");
   const tomsID = await idOf(rita, "Tom Brandt");
