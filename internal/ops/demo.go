@@ -140,11 +140,11 @@ func (x *example) fill() error {
 	s.Adviser = "lohn@steuerbuero.example"
 	did[hr.Settings](x)(x.as("", back).KeepSettings(s))
 	for _, p := range bakery {
-		a := did[hr.Person](x)(x.as("", back).KeepAccount(hr.Account{Sub: p.Sub, Username: p.Username, Name: p.Name, Mail: p.Email, Active: true}))
+		a := did[hr.Person](x)(x.as("", back).KeepAccount(hr.Account{ID: "p_" + p.Sub, Sub: p.Sub, Username: p.Username, Name: p.Name, Mail: p.Email, Active: true}))
 		x.id[p.Sub] = a.ID
 	}
 	for _, p := range guests {
-		a := did[hr.Person](x)(x.as("", back).KeepAccount(hr.Account{Sub: p.Sub, Username: p.Username, Name: p.Name, Mail: p.Email, Active: true}))
+		a := did[hr.Person](x)(x.as("", back).KeepAccount(hr.Account{ID: "p_" + p.Sub, Sub: p.Sub, Username: p.Username, Name: p.Name, Mail: p.Email, Active: true}))
 		did[hr.Person](x)(x.as("", back).KeepAside(a.ID, true))
 	}
 	born := []string{"1979-04-12", "1985-11-02", "1991-07-23", "1983-01-30", "1990-05-17", "1994-09-08", "1997-02-26", "1976-12-05", "1982-08-19", "1999-03-14", "2001-10-27", "1980-06-06", "1996-04-21", "2003-07-11"}
@@ -238,7 +238,8 @@ func (x *example) absences(today civil.Date) {
 
 func (x *example) days(today civil.Date, back int) {
 	r := rand.New(rand.NewPCG(7, 24)) //nolint:gosec // made-up hours
-	open := map[string]int{"rita": 1, "mia": 3, "paul": 5, "ben": 2, "tom": 1, "ali": 1}
+	// How many of the days they last worked still wait for their yes, on a Monday after Christmas too.
+	open := map[string]int{"rita": 1, "mia": 2, "paul": 3, "ben": 1, "tom": 1, "ali": 1}
 	projects := did[[]hr.Project](x)(x.Projects(false))
 	at := map[string]string{}
 	for _, p := range projects {
@@ -247,14 +248,20 @@ func (x *example) days(today civil.Date, back int) {
 	for _, c := range crew {
 		from := since(c.sub, back)
 		sheet := did[hr.Sheet](x)(x.as(c.sub, 0).Days("me", civil.Span{From: today.Add(-from), To: today}, nil))
-		for ago := from; ago > open[c.sub]; ago-- {
+		if x.err != nil {
+			return
+		}
+		var worked []int // so many days ago
+		for ago := from; ago > 0; ago-- {
+			if d := sheet.Days[from-ago]; d.Due > 0 && (d.Away == "" || d.HalfAway) && d.Holiday == "" {
+				worked = append(worked, ago)
+			}
+		}
+		for _, ago := range worked[:max(0, len(worked)-open[c.sub])] {
 			if x.err != nil {
 				return
 			}
 			day, d := today.Add(-ago), sheet.Days[from-ago]
-			if d.Due == 0 || d.Away != "" && !d.HalfAway || d.Holiday != "" {
-				continue
-			}
 			begin := c.begin + 5*r.IntN(4) - 5
 			if d.Shift != nil {
 				begin += d.Shift.From - c.begin
