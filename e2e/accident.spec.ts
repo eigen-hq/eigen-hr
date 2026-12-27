@@ -94,8 +94,9 @@ test("ill after an accident: one question, and the pay office learns the reason"
   await ask.getByRole("button", { name: "Ja, davon" }).click();
   await expect(ask).toHaveCount(0);
   const rita = await as("rita.sommer");
-  const { month } = { month: day(0).slice(0, 7) };
-  expect(await (await rita.request.post("/api/getMonth", { data: { month } })).text()).toContain('"work":true');
+  // On a month's last Sunday it begins with the next one.
+  const months = await Promise.all([day(0), day(3)].map(async (d) => (await rita.request.post("/api/getMonth", { data: { month: d.slice(0, 7) } })).text()));
+  expect(months.join()).toContain('"work":true');
 });
 
 test("a customer slips: no accident of ours, and the liability insurance has to know", async ({ as }) => {

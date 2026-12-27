@@ -95,9 +95,11 @@ test("anybody can ask for a talk, and nobody else learns of it", async ({ as }) 
 
 test("a course costs no leave: a photo, the law's day for an answer, and a yes", async ({ as }) => {
   const tom = await as("tom.brandt", 390);
-  // The first Tuesday, Wednesday or Thursday far enough ahead that is no holiday.
-  const { holidays } = await (await ask(tom, "listAway", { from: day(63), to: day(80) })).json();
-  const on = [...Array(17).keys()].map((n) => day(63 + n)).find((d) => [2, 3, 4].includes(new Date(d).getUTCDay()) && !holidays.some((h: { day: string }) => h.day === d))!;
+  // The first Tuesday, Wednesday or Thursday far enough ahead that is no holiday and no day the bakery is closed.
+  const { holidays, away } = await (await ask(tom, "listAway", { from: day(63), to: day(80) })).json();
+  const his = await idOf(tom, "Tom Brandt");
+  const off = (d: string) => holidays.some((h: { day: string }) => h.day === d) || away.some((a: { person: string; first: string; last: string }) => a.person === his && a.first <= d && d <= a.last);
+  const on = [...Array(17).keys()].map((n) => day(63 + n)).find((d) => [2, 3, 4].includes(new Date(d).getUTCDay()) && !off(d))!;
   await tom.goto("/leave");
   await tom.getByRole("button", { name: "Frei nehmen" }).first().click();
   const sheet = tom.getByRole("dialog");

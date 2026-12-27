@@ -79,7 +79,7 @@ const ways: [name: string, who: string, most: number, go: (w: Way) => Promise<vo
     await expect(w.sheet.getByText(/^Eingetragen/)).toBeVisible(); // it counts; until when may follow
   }],
   ["days off for somebody", rita, 5, async (w) => {
-    await w.file("Ali Demir");
+    await w.file("Oskar Lind");
     await w.press(button(w, "Freie Tage"));
     await w.say("eine Woche im Mai");
     await w.p.waitForTimeout(900);
@@ -104,7 +104,7 @@ const ways: [name: string, who: string, most: number, go: (w: Way) => Promise<vo
   ["one more shift", "lena.vogt", 4, async (w) => {
     await w.press(w.p.getByRole("link", { name: /^(Zum Plan|Schichten planen)/ }).first());
     await w.press(button(w, "Schicht dazu"));
-    await w.say("Mittwoch 8 bis 12 Uhr");
+    await w.say("Sonntag 8 bis 12 Uhr"); // the one day of the week that is never over
     await expect(w.sheet.getByLabel("Bis")).toHaveValue("12:00");
     await w.yes("In den Plan");
   }],
