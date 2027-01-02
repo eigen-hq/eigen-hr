@@ -9,7 +9,8 @@ test("leave that is in nobody's way is settled at once", async ({ as }) => {
   const sheet = p.getByRole("dialog");
   // Two months on, nobody has plans yet.
   await sheet.getByRole("group", { name: "Monat" }).getByRole("button").nth(4).click();
-  await sheet.getByRole("group", { name: "Tage" }).getByText("12", { exact: true }).click();
+  // Six weeks stand there: where a month begins on a Monday, the twelfth of the next one does too, below its own.
+  await sheet.getByRole("group", { name: "Tage" }).getByText("12", { exact: true }).first().click();
   await sheet.getByRole("group", { name: "Tage" }).getByText("18", { exact: true }).click();
   await expect(sheet.getByText("Passt für alle.")).toBeVisible();
   await sheet.getByRole("button", { name: "Urlaub nehmen" }).click();
